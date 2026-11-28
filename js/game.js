@@ -17,7 +17,7 @@ function boot() {
   resize();
   G.save = loadSave();
   G.settings = loadSettings();
-  G.state = 'hub';
+  Title.enter();
   vignette = document.createElement('canvas');
   vignette.width = VW; vignette.height = VH;
   const g = vignette.getContext('2d');
@@ -73,6 +73,8 @@ function frame(rdt) {
 // Real-time things: menus, pause, the Arise prompt and cinematic, banners.
 function frameUpdate(rdt) {
   if (G.toast) { G.toast.t -= rdt; if (G.toast.t <= 0) G.toast = null; }
+  if (G.state === 'title') { Title.update(rdt); return; }
+  if (G.state === 'hub' && Input.pressed.Escape) { Title.enter(); return; }
   if (G.state !== 'run') return;
   G.fade = Math.max(0, G.fade - rdt * 2.5);
   G.lvlBanner -= rdt;
@@ -375,7 +377,8 @@ function render(alpha) {
   ctx.setTransform(view.s, 0, 0, view.s, view.ox, view.oy);
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, VW, VH); ctx.clip();
-  if (G.state === 'hub') drawHub();
+  if (G.state === 'title') Title.draw();
+  else if (G.state === 'hub') drawHub();
   else drawRun(alpha);
   if (G.toast) {
     ctx.globalAlpha = Math.min(1, G.toast.t);
@@ -383,6 +386,7 @@ function render(alpha) {
     txt(G.toast.text, VW / 2, 180, 15, '#cfeaff', 'center', 700, 2);
     ctx.globalAlpha = 1;
   }
+  drawVersion();
   ctx.restore();
 }
 

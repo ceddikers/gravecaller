@@ -363,7 +363,7 @@ function drawHub() {
   if (btn(60, 206, 286, 30, `ART STYLE  ${G.settings.style}  -  ${style.name.toUpperCase()}`, { size: 10 })) {
     G.settings.style = G.settings.style === 'A' ? 'B' : 'A'; writeSettings();
   }
-  if (btn(352, 206, 92, 30, 'SHOWCASE', { size: 10 })) { window.location.href = 'showcase.html'; return; }
+  if (btn(352, 206, 92, 30, 'MAIN MENU', { size: 10 })) { Title.enter(); return; }
 
   const px = 490, py = 70, pw = 740, ph = 590;
   if (G.hubTab === 'status') drawStatusPanel(px, py, pw, ph);

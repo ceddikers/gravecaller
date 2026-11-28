@@ -5,6 +5,11 @@ const SAVE_KEY = 'gravecaller_save_v1';
 const SAVE_VERSION = 2;
 const SETTINGS_KEY = 'gravecaller_settings';
 
+// Shown in the bottom-right corner so playtest notes can say which build they were on.
+// Bump the minor number each milestone, the patch number for fixes in between.
+const GAME_VERSION = '0.2.0';
+const BUILD_NAME = 'Milestone 1: Move and swing';
+
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander'];
 const GRADE_MULT = [1, 1.3, 1.7, 2.2];
 const GRADE_COL = ['#9aa4b8', '#5fd0ff', '#b48cff', '#ffcf5a'];

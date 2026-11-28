@@ -256,6 +256,7 @@ function setupUI() {
 }
 
 setupUI();
+document.getElementById('ver').textContent = `v${GAME_VERSION}  ·  ${BUILD_NAME}`;
 selectClip(new URLSearchParams(location.search).get('clip') || 'chain');
 if (STEP_MODE) setInterval(() => loop(performance.now()), 16);
 else requestAnimationFrame(loop);
