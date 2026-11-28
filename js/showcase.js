@@ -1,0 +1,261 @@
+'use strict';
+// Showcase: the player rig on a stage, driven by scripted clips, drawn in both art styles side by
+// side. Slow motion, pause, step, a scrubber over the last three seconds, onion skin, and toggles
+// for smoothing, outline and effects so before and after can be compared.
+
+const view = { s: 1, ox: 0, oy: 0 };
+function onPlayerDeath() {}
+
+const SC = { clip: 'chain', speed: 1, paused: false, step: false, t: 0, hist: [], onionT: 0, acc: 0 };
+const CENTER = { x: 2000, y: 2000 };
+const OPT = { smooth: true, outline: true, fx: true, onion: false };
+const ZOOM = +(new URLSearchParams(location.search).get('zoom') || 1);
+
+// A training post to hit, so hit-stop, stars and smears show.
+class Dummy {
+  constructor(x, y) { this.x = x; this.y = y; this.z = 0; this.r = 22; this.team = 'foe'; this.flash = 0; this.wob = 0; this.wang = 0; this.dead = false; }
+  takeHit(dmg, src, o) { this.flash = 0.1; this.wob = 1; this.wang = o.ang || 0; return 'hit'; }
+  update(dt) { this.flash -= dt; this.wob *= Math.exp(-5 * dt); }
+  draw(ctx) {
+    const sx = this.x, sy = this.y * TILT;
+    const lean = Math.cos(this.wang) * this.wob * 0.35 + Math.sin(G.simTime * 28) * this.wob * 0.08;
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath(); ctx.ellipse(0, 0, 26, 9, 0, 0, TAU); ctx.fill();
+    ctx.rotate(lean);
+    const wood = this.flash > 0 ? '#ffffff' : '#3a2c22', sack = this.flash > 0 ? '#ffffff' : '#6d5a3e';
+    ctx.fillStyle = wood; ctx.fillRect(-4, -92, 8, 92);
+    ctx.fillRect(-26, -70, 52, 6);
+    ctx.fillStyle = sack;
+    ctx.beginPath(); ctx.ellipse(0, -52, 17, 26, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -90, 11, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-15, -60); ctx.lineTo(15, -44); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+G.save = newSave();
+G.settings = loadSettings();
+G.room = { W: 4000, H: 4000 };
+G.enemies = []; G.allies = []; G.projectiles = []; G.hazards = []; G.souls = [];
+G.run = { xp: 0, time: 0, hits: 0, potions: 0, perfects: 0, staggers: 0, fang: false };
+const dummy = new Dummy(CENTER.x + 130, CENTER.y - 20);
+G.enemies.push(dummy);
+const P = new Player();
+G.player = P;
+
+// ---------------------------------------------------------------- clips
+
+const toward = (from, to) => { const d = Math.hypot(to.x - from.x, to.y - from.y) || 1; return { mx: (to.x - from.x) / d, my: (to.y - from.y) / d }; };
+const atDummy = () => ({ x: dummy.x, y: dummy.y });
+const circle = (t, r, w) => ({ x: CENTER.x + Math.cos(t * w) * r, y: CENTER.y + Math.sin(t * w) * r });
+const finisher = (n, label) => ({
+  label, cycle: 2.6, place: true, events: [...Array(n)].map((_, i) => [0.15 + i * 0.19, 'light']).concat([[0.15 + n * 0.19 + 0.02, 'smash']]),
+});
+
+const CLIPS = {
+  idle: { label: 'Idle', hold: () => ({ aim: { x: P.x + 200, y: P.y + 80 } }) },
+  turn: { label: 'Turn in place', hold: t => ({ aim: { x: P.x + Math.cos(t * 1.3) * 200, y: P.y + Math.sin(t * 1.3) * 200 } }) },
+  walk: { label: 'Run circle', hold: t => { const g = circle(t + 0.25, 230, 1.1); const m = toward(P, g); return { ...m, aim: { x: P.x + m.mx * 100, y: P.y + m.my * 100 } }; } },
+  stop: {
+    label: 'Run and stop', cycle: 4,
+    hold: (t, c) => {
+      const dir = c < 2 ? 1 : -1, running = (c % 2) < 0.8;
+      return { mx: running ? dir : 0, my: 0, aim: { x: P.x + dir * 200, y: P.y + 20 } };
+    },
+  },
+  move: { label: 'Walk and attack', hold: t => { const g = circle(t + 0.25, 150, 0.8); return { ...toward(P, g), aim: atDummy(), lightHeld: true }; } },
+  chain: { label: 'Light chain', cycle: 2, place: true, events: [[0.15, 'light'], [0.34, 'light'], [0.53, 'light'], [0.74, 'light']] },
+  heavy: finisher(0, 'Heavy Cut'),
+  rising: finisher(1, 'Rising Fang'),
+  reap: finisher(2, 'Crescent Reap'),
+  grave: finisher(3, 'Gravebreaker'),
+  grave4: finisher(4, 'True Gravebreaker'),
+  dash: {
+    label: 'Dash', cycle: 2.4,
+    hold: (t, c) => ({ mx: c < 1.2 ? -1 : 1, my: 0, aim: { x: P.x + (c < 1.2 ? -200 : 200), y: P.y } }),
+    events: [[0.2, 'dash'], [1.4, 'dash']],
+    release: [[0.24, 1.5]],
+  },
+};
+
+function selectClip(k) {
+  SC.clip = k; SC.t = 0; SC.hist = []; G.hitstop = 0;
+  FX.clear();
+  P.place(CENTER.x - 40, CENTER.y + 30, 0);
+  P.buf = null; P.pips = 0;
+  for (const b of document.querySelectorAll('#clips button')) b.classList.toggle('on', b.dataset.k === k);
+}
+
+function simStep(dt) {
+  const c = CLIPS[SC.clip];
+  const pt = c.cycle ? SC.t % c.cycle : SC.t;
+  SC.t += dt;
+  const ct = c.cycle ? SC.t % c.cycle : SC.t;
+  if (c.place && ct < pt) P.place(CENTER.x - 40, CENTER.y + 30, 0);
+  const base = c.hold ? c.hold(SC.t, ct) : {};
+  // dash clips steer only while the dash is fresh, then let go so the skid shows
+  let mx = base.mx || 0, my = base.my || 0;
+  if (SC.clip === 'dash' && !((ct > 0.18 && ct < 0.3) || (ct > 1.38 && ct < 1.5))) { mx = 0; my = 0; }
+  const ctrl = { mx, my, aim: base.aim || atDummy(), lightHeld: !!base.lightHeld };
+  for (const [at, key] of c.events || []) {
+    const fired = ct >= pt ? (at > pt && at <= ct) : (at > pt || at <= ct);
+    if (fired) ctrl[key] = true;
+  }
+  P.readInput(ctrl);
+  if (G.hitstop > 0) { G.hitstop -= dt; return; }
+  G.simTime += dt;
+  P.update(dt);
+  dummy.update(dt);
+  for (const pr of G.projectiles) pr.update(dt);
+  G.projectiles = G.projectiles.filter(x => !x.dead);
+  if (dist(P, CENTER) > 700) P.place(CENTER.x, CENTER.y, 0);
+  SC.hist.push({ J: P.rig.J, smear: P.smear.slice(), t: G.simTime });
+  if (SC.hist.length > 360) SC.hist.shift();
+  SC.onionT -= dt;
+  if (SC.onionT <= 0) { SC.onionT = 0.07; SC.wantOnion = true; }
+}
+
+// ---------------------------------------------------------------- drawing
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let dpr = 1;
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(innerWidth * dpr);
+  canvas.height = Math.round(innerHeight * dpr);
+}
+window.addEventListener('resize', resize);
+resize();
+
+function drawStage(fx, fy) {
+  onGround(ctx, fx, fy, () => {
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 520);
+    g.addColorStop(0, '#24222e'); g.addColorStop(1, 'rgba(10,10,16,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 520, 0, TAU); ctx.fill();
+  });
+  // a ground grid fixed to the world so movement reads
+  ctx.strokeStyle = 'rgba(140,150,190,0.08)'; ctx.lineWidth = 1;
+  const step = 60, x0 = Math.floor((fx - 500) / step) * step, y0 = Math.floor((fy - 500) / step) * step;
+  for (let x = x0; x < fx + 500; x += step) { ctx.beginPath(); ctx.moveTo(x, (fy - 500) * TILT); ctx.lineTo(x, (fy + 500) * TILT); ctx.stroke(); }
+  for (let y = y0; y < fy + 500; y += step) { ctx.beginPath(); ctx.moveTo(fx - 500, y * TILT); ctx.lineTo(fx + 500, y * TILT); ctx.stroke(); }
+}
+
+function render(alpha) {
+  const W = canvas.width, H = canvas.height, top = Math.round(document.getElementById('bar').offsetHeight * dpr);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#05070f'; ctx.fillRect(0, 0, W, H);
+
+  const scrubbing = SC.paused && SC.scrubIdx !== undefined && SC.hist[SC.scrubIdx];
+  const frame = scrubbing ? SC.hist[SC.scrubIdx] : null;
+  const J = frame ? frame.J : P.rig.lerpJ(alpha);
+  if (!J) return;
+  const smear = frame ? frame.smear : P.smear, now = frame ? frame.t : G.simTime;
+  const fxX = J.root.x, fxY = J.root.y;
+
+  const paneW = W / 2, paneH = H - top;
+  const zoom = Math.min(paneW / 460, paneH / 330) * ZOOM;
+  const ghostNow = P.rig.wantGhost && OPT.fx && !frame;
+  const onionNow = SC.wantOnion && OPT.onion && !frame;
+  ['A', 'B'].forEach((style, i) => {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(i * paneW, top, paneW, paneH); ctx.clip();
+    const z = zoom * (1 + Cam.pz);
+    ctx.translate(i * paneW + paneW / 2 + Cam.ox * zoom, top + paneH * 0.66 + Cam.oy * zoom);
+    ctx.scale(z, z);
+    ctx.translate(-fxX, -fxY * TILT + 20);
+    drawStage(fxX, fxY);
+    if (OPT.fx) FX.drawGround(ctx);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath(); ctx.ellipse(J.root.x, J.root.y * TILT, 21, 8, 0, 0, TAU); ctx.fill();
+    if (OPT.onion) FX.drawGhosts(ctx, 'onion' + style);
+    if (OPT.fx) FX.drawGhosts(ctx, style);
+    const playerFirst = dummy.y > J.root.y;
+    if (!playerFirst) dummy.draw(ctx);
+    renderBiped(ctx, J, style, { scale: z, outline: OPT.outline, ghost: ghostNow, ghostTag: style });
+    if (onionNow) renderBiped(ctx, J, style, { scale: z, outline: OPT.outline, alpha: 0, ghost: true, ghostTag: 'onion' + style, ghostColor: 'rgba(150,160,190,1)', ghostLife: 0.42 });
+    if (playerFirst) dummy.draw(ctx);
+    if (OPT.fx) { drawSmear(ctx, smear, style, now); for (const pr of G.projectiles) pr.draw(ctx); FX.draw(ctx); }
+    ctx.restore();
+
+    ctx.fillStyle = '#d6e6ff';
+    ctx.font = `600 ${Math.round(14 * dpr)}px "Segoe UI", sans-serif`;
+    const used = G.settings.style === style ? '   (used in game)' : '';
+    ctx.fillText(`${style}. ${STYLES[style].name}${used}`, i * paneW + 16 * dpr, top + 24 * dpr);
+  });
+  if (!frame) { P.rig.wantGhost = false; SC.wantOnion = false; }
+  ctx.strokeStyle = '#1a2a50'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(paneW, top); ctx.lineTo(paneW, H); ctx.stroke();
+
+  const ph = P.state === 'attack' ? `${P.atk.id} ${P.phase()}` : P.state;
+  document.getElementById('tag').textContent = `${CLIPS[SC.clip].label}  ·  state: ${ph}  ·  pips: ${P.pips}  ·  speed ×${SC.speed}${SC.paused ? '  ·  paused' : ''}`;
+}
+
+// ---------------------------------------------------------------- loop and controls
+
+let last = performance.now();
+function loop(now) {
+  const rdt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  G.time += rdt;
+  if (!SC.paused || SC.step) {
+    SC.acc += SC.step ? STEP : rdt * SC.speed;
+    SC.step = false;
+    while (SC.acc >= STEP) { simStep(STEP); SC.acc -= STEP; }
+    FX.update(SC.paused ? STEP : rdt * SC.speed);
+    Cam.update(rdt * SC.speed, 0, 0, BASE_ZOOM, null);
+  }
+  render(clamp(SC.acc / STEP, 0, 1));
+  if (!STEP_MODE) requestAnimationFrame(loop);
+}
+// ?step: drive the loop from a timer, for automated checks in a hidden browser pane
+const STEP_MODE = /[?&]step\b/.test(location.search);
+
+function setupUI() {
+  const clips = document.getElementById('clips');
+  for (const k in CLIPS) {
+    const b = document.createElement('button');
+    b.textContent = CLIPS[k].label; b.dataset.k = k;
+    b.onclick = () => selectClip(k);
+    clips.appendChild(b);
+  }
+  const speeds = document.getElementById('speeds');
+  for (const s of [1, 0.5, 0.25, 0.1]) {
+    const b = document.createElement('button');
+    b.textContent = '×' + s; b.dataset.s = s;
+    b.onclick = () => { SC.speed = s; for (const x of speeds.querySelectorAll('button')) x.classList.toggle('on', +x.dataset.s === s); };
+    if (s === 1) b.classList.add('on');
+    speeds.appendChild(b);
+  }
+  const styles = document.getElementById('styles');
+  const markStyle = () => { for (const x of styles.querySelectorAll('button')) x.classList.toggle('on', x.dataset.k === G.settings.style); };
+  for (const k of ['A', 'B']) {
+    const b = document.createElement('button');
+    b.textContent = `${k}. ${STYLES[k].name}`; b.dataset.k = k;
+    b.onclick = () => { G.settings.style = k; writeSettings(); markStyle(); };
+    styles.appendChild(b);
+  }
+  markStyle();
+  const scrub = document.getElementById('scrub');
+  document.getElementById('pause').onclick = e => {
+    SC.paused = !SC.paused;
+    e.target.textContent = SC.paused ? 'Play' : 'Pause';
+    scrub.disabled = !SC.paused;
+    scrub.value = 1000; SC.scrubIdx = SC.hist.length - 1;
+  };
+  document.getElementById('step').onclick = () => { if (!SC.paused) document.getElementById('pause').click(); SC.step = true; SC.scrubIdx = undefined; scrub.value = 1000; };
+  scrub.oninput = () => { SC.scrubIdx = Math.round(scrub.value / 1000 * (SC.hist.length - 1)); };
+  document.getElementById('optSmooth').onchange = e => { OPT.smooth = e.target.checked; P.rig.snap = !OPT.smooth; };
+  document.getElementById('optOutline').onchange = e => { OPT.outline = e.target.checked; };
+  document.getElementById('optFx').onchange = e => { OPT.fx = e.target.checked; };
+  document.getElementById('optOnion').onchange = e => { OPT.onion = e.target.checked; };
+  window.addEventListener('pointerdown', () => Sfx.init());
+}
+
+setupUI();
+selectClip(new URLSearchParams(location.search).get('clip') || 'chain');
+if (STEP_MODE) setInterval(() => loop(performance.now()), 16);
+else requestAnimationFrame(loop);

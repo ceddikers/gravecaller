@@ -1,0 +1,56 @@
+'use strict';
+// Camera: follow, zoom punch (a spring), screen shake. Works in projected screen space.
+
+const BASE_ZOOM = 1.05;
+
+const Cam = {
+  x: 0, y: 0, zoom: BASE_ZOOM, want: BASE_ZOOM,
+  pz: 0, pv: 0,                     // zoom punch spring (fraction of zoom)
+  sa: 0, st: 0, sd: 1, ox: 0, oy: 0, // shake amplitude, time left, duration, current offset
+
+  // Linear decay over `dur`. A weaker shake never cuts a stronger one short.
+  shake(a, dur = 0.3) {
+    const cur = this.st > 0 ? this.sa * this.st / this.sd : 0;
+    if (a >= cur) { this.sa = a; this.st = this.sd = dur; }
+  },
+
+  // Kick the zoom spring. The peak is roughly `a` (0.03 = 3% closer).
+  punch(a) { this.pv += a * 16; },
+
+  snap(x, y, zoom = BASE_ZOOM) {
+    this.x = x; this.y = y; this.zoom = this.want = zoom; this.pz = this.pv = 0;
+  },
+
+  // tx, ty: the screen-space point to follow. room: clamp to its floor and back wall when given.
+  update(rdt, tx, ty, zoom, room) {
+    this.pv += (-110 * this.pz - 14 * this.pv) * rdt;
+    this.pz += this.pv * rdt;
+    this.want = chase(this.want, zoom, 5, rdt);
+    this.zoom = this.want * (1 + this.pz);
+    const k = 1 - Math.exp(-7.5 * rdt);
+    this.x += (tx - this.x) * k;
+    this.y += (ty - this.y) * k;
+    if (room) {
+      const hw = VW / 2 / this.zoom, hh = VH / 2 / this.zoom, fh = room.H * TILT;
+      const minX = hw - 120, maxX = room.W + 120 - hw, minY = hh - 170, maxY = fh + 90 - hh;
+      this.x = minX > maxX ? room.W / 2 : clamp(this.x, minX, maxX);
+      this.y = minY > maxY ? (fh - 80) / 2 : clamp(this.y, minY, maxY);
+    }
+    this.st = Math.max(0, this.st - rdt);
+    const a = this.st > 0 ? this.sa * this.st / this.sd : 0;
+    this.ox = rand(-a, a);
+    this.oy = rand(-a, a);
+  },
+
+  apply(ctx) {
+    ctx.translate(VW / 2 + this.ox, VH / 2 + this.oy);
+    ctx.scale(this.zoom, this.zoom);
+    ctx.translate(-this.x, -this.y);
+  },
+
+  // A point in the logical view (mouse) to the ground point under it.
+  toGround(mx, my) {
+    const sx = (mx - VW / 2) / this.zoom + this.x, sy = (my - VH / 2) / this.zoom + this.y;
+    return { x: sx, y: sy / TILT };
+  },
+};

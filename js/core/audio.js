@@ -66,12 +66,15 @@ const Sfx = (() => {
   }
 
   const sounds = {
-    swing() { noise(0.12, 1900, 500, 0.16, 1.2); },
-    swingHeavy() { noise(0.26, 1300, 200, 0.28, 1); },
+    // v: which light in the chain, so the four swings sound different
+    swing(v = 0) { noise(0.11 + v * 0.015, 2100 - v * 280, 520, 0.15 + v * 0.02, 1.2); },
+    swingHeavy() { noise(0.26, 1300, 200, 0.28, 1); tone(180, 70, 0.22, 'triangle', 0.08); },
     hit() { noise(0.08, 900, 300, 0.32, 0.8, 'lowpass'); tone(170, 60, 0.1, 'triangle', 0.3); },
     crit() { noise(0.1, 1400, 300, 0.4, 0.8, 'lowpass'); tone(170, 50, 0.14, 'triangle', 0.4); tone(1300, 650, 0.12, 'square', 0.07); },
     slam() { tone(120, 30, 0.5, 'sine', 0.8); noise(0.4, 600, 80, 0.5, 0.7, 'lowpass'); },
+    land() { tone(95, 40, 0.16, 'sine', 0.3); noise(0.1, 420, 120, 0.16, 0.8, 'lowpass'); },
     dash() { noise(0.16, 600, 2600, 0.18, 2); },
+    skid() { noise(0.2, 2600, 800, 0.1, 1.6); noise(0.14, 300, 120, 0.12, 0.7, 'lowpass'); },
     perfect() { tone(880, 1760, 0.25, 'sine', 0.25); tone(1320, 2640, 0.3, 'sine', 0.14, 0.05); },
     hurt() { tone(220, 90, 0.2, 'sawtooth', 0.22); noise(0.15, 500, 150, 0.3, 0.8, 'lowpass'); },
     roar() { tone(95, 45, 1.2, 'sawtooth', 0.4); tone(143, 60, 1.1, 'square', 0.13); noise(1.1, 420, 140, 0.3, 0.8); },
@@ -97,6 +100,6 @@ const Sfx = (() => {
   return {
     init,
     intensity,
-    play(name) { if (ac && sounds[name]) sounds[name](); },
+    play(name, arg) { if (ac && sounds[name]) sounds[name](arg); },
   };
 })();

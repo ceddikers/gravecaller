@@ -1,0 +1,594 @@
+'use strict';
+// The player: movement, the longsword chain and finishers, dash, skills, and the rig that animates it.
+//
+// The legs always belong to the player: attacks only slow movement (lights 60%, smash wind-up 35%,
+// smash recovery 50%). Only a smash's strike plants the feet, and leaps are steered in the air.
+
+const RUN_SPEED = 300, ACCEL = 3750, DECEL = 5000;
+const DASH = { dur: 0.18, speed: 944, iframes: 0.22, perfect: 0.14, cd: 0.6 };
+const WIND_TURN = 12.57;   // rad/s the attack can still re-aim during wind-up (720°/s)
+
+class Player {
+  constructor() {
+    this.team = 'ally';
+    this.x = 0; this.y = 0; this.z = 0; this.r = 16;
+    this.vx = 0; this.vy = 0;     // own movement
+    this.fvx = 0; this.fvy = 0;   // forced this step: step-ins, dashes, lunges
+    this.kx = 0; this.ky = 0;     // knockback
+    this.thU = -Math.PI / 2; this.aim = this.thU;
+    this.mv = { x: 0, y: 0 }; this.aimPt = { x: 0, y: -100 };
+    this.state = 'move'; this.t = 0; this.atk = null; this.kind = ''; this.atkAng = 0;
+    this.hitDone = false; this.struck = false; this.stepIn = null; this.leap = null; this.ringT = -1;
+    this.pips = 0; this.chainT = 0; this.decayT = 0; this.savedPips = 0;
+    this.buf = null;
+    this.dashT = 0; this.dashAng = 0; this.dashI = 0; this.dashCd = 0; this.skidT = 0; this.skidMax = 0.16;
+    this.perfectLock = 0; this.counterT = 0; this.ghostT = 0;
+    this.rushSet = null;
+    this.cd = { q: 0, e: 0, f: 0 };
+    this.potions = 3;
+    this.dead = false; this.hurtFlash = 0; this.iframes = 0;
+    this.gait = 0; this.accLean = 0; this.pvx = 0; this.pvy = 0;
+    this.smear = [];
+    this.rig = new Biped(0, 0, this.thU);
+    this.rig.onStep = (ft, sp) => { if (sp > 180) FX.dust(ft.x, ft.y, 1, null, { speed: 50, size: 5, life: 0.35 }); };
+    this.recalc();
+    this.hp = this.maxHp; this.mp = this.maxMp; this.hpLag = this.hp;
+  }
+
+  place(x, y, ang = -Math.PI / 2) {
+    this.x = x; this.y = y; this.z = 0;
+    this.vx = this.vy = this.kx = this.ky = 0;
+    this.thU = this.aim = ang;
+    this.state = 'move'; this.buf = null; this.leap = null;
+    this.rig.reset(x, y, ang);
+    this.smear = [];
+  }
+
+  recalc() {
+    const s = G.save.stats;
+    this.maxHp = 100 + s.vit * 14;
+    this.maxMp = 60 + s.int * 6;
+    this.atkP = 12 + s.str * 2;
+    this.crit = 0.05 + s.agi * 0.005;
+    this.aspd = 1 + Math.min(0.4, s.agi * 0.012);
+    this.skillP = 1 + s.int * 0.03;
+    this.dashCdMax = Math.max(0.4, DASH.cd - s.agi * 0.004);
+  }
+
+  // ctrl: { mx, my, aim:{x,y}, light, lightHeld, smash, dash, q, e, potion } (presses already consumed)
+  readInput(ctrl) {
+    this.mv.x = ctrl.mx; this.mv.y = ctrl.my;
+    this.aimPt = ctrl.aim;
+    if (this.dead || G.lockInput) { this.buf = null; return; }
+    if (ctrl.light) this.buf = { type: 'light', t: 0.25 };
+    else if (ctrl.lightHeld && !this.buf) this.buf = { type: 'light', t: 0.03 }; // hold to keep chaining
+    if (ctrl.smash) this.buf = { type: 'smash', t: 0.25 };
+    if (ctrl.dash) this.buf = { type: 'dash', t: 0.25 };
+    if (ctrl.q) this.buf = { type: 'q', t: 0.25 };
+    if (ctrl.e) this.buf = { type: 'e', t: 0.25 };
+    if (ctrl.potion) this.usePotion();
+  }
+
+  // ------------------------------------------------------------------ update
+
+  update(dt) {
+    for (const k in this.cd) this.cd[k] = Math.max(0, this.cd[k] - dt);
+    this.dashCd -= dt; this.dashI -= dt; this.iframes -= dt;
+    this.perfectLock -= dt; this.counterT -= dt; this.hurtFlash -= dt;
+    this.hpLag = Math.max(this.hp, this.hpLag - 40 * dt);
+    this.mp = Math.min(this.maxMp, this.mp + 2 * dt);
+
+    if (this.dead) {
+      this.rig.t = clonePose(PP.dead);
+      this.rig.vx = this.rig.vy = 0; this.rig.z = 0;
+      this.rig.update(dt);
+      return;
+    }
+    const ox = this.x, oy = this.y;
+
+    // own movement: quick to start (0.08 s to full speed), quicker to stop (0.06 s)
+    let mx = this.mv.x, my = this.mv.y;
+    const ml = Math.hypot(mx, my);
+    if (ml > 0) { mx /= ml; my /= ml; }
+    const lock = G.lockInput;
+    const mult = lock ? 0 : this.moveMult();
+    const tx = mx * RUN_SPEED * mult, ty = my * RUN_SPEED * mult;
+    const dvx = tx - this.vx, dvy = ty - this.vy, dl = Math.hypot(dvx, dvy);
+    const acc = (Math.hypot(tx, ty) > Math.hypot(this.vx, this.vy) ? ACCEL : DECEL) * dt;
+    if (dl <= acc) { this.vx = tx; this.vy = ty; } else { this.vx += dvx / dl * acc; this.vy += dvy / dl * acc; }
+    this.fvx = 0; this.fvy = 0;
+
+    this.aim = Math.atan2(this.aimPt.y - this.y, this.aimPt.x - this.x);
+
+    switch (this.state) {
+      case 'move':
+        if (!lock) this.thU = turnToward(this.thU, this.aim, 12 * dt);
+        this.updateChain(dt);
+        if (this.skidT > 0) {
+          this.skidT -= dt;
+          if (Math.random() < dt * 40) FX.dust(this.x, this.y, 1, this.dashAng + Math.PI, { speed: 90 });
+        }
+        break;
+      case 'attack': this.updateAttack(dt); break;
+      case 'dash': this.updateDash(dt); break;
+      case 'rush': this.updateRush(dt); break;
+    }
+
+    if (this.buf) {
+      this.buf.t -= dt;
+      if (this.tryAct(this.buf.type, mx, my, ml > 0)) this.buf = null;
+      else if (this.buf.t <= 0) this.buf = null;
+    }
+
+    const kd = Math.exp(-9 * dt);
+    this.kx *= kd; this.ky *= kd;
+    if (!(this.leap && this.leap.on && !this.leap.landed)) {
+      this.x += (this.vx + this.fvx + this.kx) * dt;
+      this.y += (this.vy + this.fvy + this.ky) * dt;
+    }
+    keepInRoom(this);
+
+    // The real velocity drives the legs and coat; changes in it lean the body.
+    const rvx = (this.x - ox) / dt, rvy = (this.y - oy) / dt;
+    const along = ((this.vx - this.pvx) * Math.cos(this.thU) + (this.vy - this.pvy) * Math.sin(this.thU)) / dt;
+    this.pvx = this.vx; this.pvy = this.vy;
+    // builds fast, lets go slowly, so a hard stop reads as a lean back that settles
+    const leanGoal = clamp(along * 0.00025, -0.48, 0.22);
+    this.accLean = chase(this.accLean, leanGoal, Math.abs(leanGoal) > Math.abs(this.accLean) ? 30 : 2.6, dt);
+    this.gait += Math.hypot(this.vx, this.vy) * dt * 0.072;
+
+    const R = this.rig;
+    R.x = this.x; R.y = this.y; R.z = this.z; R.vx = rvx; R.vy = rvy; R.thU = this.thU;
+    R.t = this.computePose();
+    R.update(dt);
+    this.sampleSmear();
+
+    const trail = this.state === 'dash' || this.state === 'rush' || (this.leap && this.leap.on && !this.leap.landed);
+    if (trail) { this.ghostT -= dt; if (this.ghostT <= 0) { this.ghostT = 0.045; R.wantGhost = true; } }
+  }
+
+  moveMult() {
+    if (this.state === 'move') return 1;
+    if (this.state !== 'attack') return 0;
+    const a = this.atk;
+    if (a.leap) return 0;
+    if (this.kind === 'light' || this.kind === 'skill') return 0.6;
+    const ph = this.phase();
+    return ph === 'wind' || ph === 'hold' ? 0.35 : ph === 'active' ? 0 : 0.5;
+  }
+
+  phase() {
+    const T = atkTimes(this.atk), t = this.t;
+    if (t < T.w) return 'wind';
+    if (t < T.h) return 'hold';
+    if (t < T.air) return 'air';
+    if (t < T.act) return 'active';
+    return t < T.end ? 'rec' : 'done';
+  }
+
+  // Pips stay for a moment after a chain ends, then fall away one at a time.
+  updateChain(dt) {
+    if (this.pips <= 0) return;
+    if (this.chainT > 0) { this.chainT -= dt; this.decayT = 0.25; return; }
+    this.decayT -= dt;
+    if (this.decayT <= 0) { this.pips--; this.decayT = 0.25; }
+  }
+
+  // What the current state allows next (the cancel table in docs/plan/02-combat-and-skills.md).
+  canAct(type) {
+    if (this.state === 'move') return true;
+    if (this.state !== 'attack') return false;
+    const a = this.atk, ph = this.phase(), T = atkTimes(a);
+    const recK = ph === 'rec' ? (this.t - T.act) / a.rec : 0;
+    if (this.kind === 'light') {
+      if (type === 'smash') return ph === 'active' || ph === 'rec';
+      if (type === 'light') return ph === 'rec' && recK >= 0.45;
+      return ph === 'rec';
+    }
+    if (this.kind === 'skill') return ph === 'rec' && recK >= 0.5;
+    return ph === 'rec' && recK >= 0.6 && type !== 'smash';
+  }
+
+  tryAct(type, mx, my, moving) {
+    if (type === 'dash') {
+      if (this.dashCd > 0 || this.state === 'dash' || this.state === 'rush') return false;
+      if (this.state === 'attack') {
+        const ph = this.phase();
+        if (this.atk.leap && ph !== 'rec') return false;
+        if (this.kind === 'smash' && ph === 'active') return false;
+      }
+      this.startDash(mx, my, moving);
+      return true;
+    }
+    if (!this.canAct(type)) return false;
+    if (type === 'light') {
+      if (this.pips >= LONGSWORD.lights.length) this.pips = 0;
+      this.startAttack(LONGSWORD.lights[this.pips], 'light', moving);
+      this.pips++;
+      return true;
+    }
+    if (type === 'smash') {
+      this.startAttack(LONGSWORD.smashes[this.pips], 'smash', moving);
+      this.pips = 0;
+      return true;
+    }
+    if (type === 'q') {
+      if (this.cd.q > 0 || this.mp < REND.cost) return true; // swallow the press
+      this.mp -= REND.cost; this.cd.q = REND.cd;
+      this.startAttack(REND, 'skill', moving);
+      return true;
+    }
+    if (type === 'e') {
+      if (!G.save.linkSkill || this.cd.e > 0 || this.mp < LUNGE.cost) return true;
+      this.mp -= LUNGE.cost; this.cd.e = LUNGE.cd;
+      this.state = 'rush'; this.t = 0; this.atkAng = this.aim; this.thU = this.aim;
+      this.rushSet = new Set(); this.dashI = LUNGE.dur + 0.08;
+      Sfx.play('skill'); Sfx.play('dash');
+      for (const a of G.allies) if (a.type === 'ashfang' && !a.dead) a.command(a.pickTarget(), 2);
+      return true;
+    }
+    return false;
+  }
+
+  // ------------------------------------------------------------------ attacks
+
+  startAttack(a, kind, moving) {
+    this.state = 'attack'; this.t = 0; this.atk = a; this.kind = kind;
+    this.hitDone = false; this.struck = false; this.atkAng = this.aim; this.ringT = -1;
+    this.chainT = 0; this.stepIn = null; this.leap = null; this.skidT = 0;
+    // With no move key held, step toward the aim; stretch the step to reach an enemy just out of range.
+    if (!moving && !a.leap && !a.spin && !a.proj) {
+      let d = a.step || 40;
+      const reach = a.range || 100;
+      for (const e of G.enemies) {
+        if (e.dead || e.state === 'corpse' || (e.z || 0) > 70) continue;
+        const ed = dist(this, e) - e.r;
+        if (ed > reach * 0.8 && ed < reach + 60 && Math.abs(angDiff(this.aim, angTo(this, e))) < 0.44) {
+          d = Math.max(d, Math.min(140, ed - reach * 0.75));
+        }
+      }
+      const T = atkTimes(a);
+      this.stepIn = { d, dur: T.act };
+    }
+    if (a.leap) this.leap = { on: false, landed: false, fx: this.x, fy: this.y, tx: this.x, ty: this.y };
+  }
+
+  updateAttack(dt) {
+    const a = this.atk;
+    this.t += dt * this.aspd;
+    const ph = this.phase(), T = atkTimes(a);
+    if (ph === 'wind' || ph === 'hold') this.atkAng = turnToward(this.atkAng, this.aim, WIND_TURN * dt);
+    this.thU = this.atkAng;
+
+    if (this.stepIn && this.t < this.stepIn.dur) {
+      const k = this.t / this.stepIn.dur, v = this.stepIn.d / this.stepIn.dur * 2 * (1 - k);
+      this.fvx += Math.cos(this.atkAng) * v; this.fvy += Math.sin(this.atkAng) * v;
+    }
+    if (a.move && ph === 'active') {
+      const v = a.move / a.active;
+      this.fvx += Math.cos(this.atkAng) * v; this.fvy += Math.sin(this.atkAng) * v;
+    }
+    if (a.leap) this.updateLeap(ph, T);
+    if (a.hop) {
+      const k = clamp((this.t - T.air) / (a.active + a.rec * 0.5), 0, 1);
+      this.z = Math.sin(Math.PI * k) * a.hop;
+    }
+    if (!this.struck && this.t >= T.air) {
+      this.struck = true;
+      if (this.kind === 'smash') Sfx.play('swingHeavy');
+      else if (this.kind === 'light') Sfx.play('swing', a.id.charCodeAt(1) - 49);
+      else Sfx.play('skill');
+    }
+    if (!this.hitDone && this.t >= T.air + a.active * (a.hitAt || 0)) { this.hitDone = true; this.doHit(a); }
+    if (this.ringT >= 0) { this.ringT -= dt; if (this.ringT < 0) this.doRing(a); }
+    if (ph === 'done') this.endAttack();
+  }
+
+  // Leaps are committed but steered: the landing point follows the cursor until the apex.
+  updateLeap(ph, T) {
+    const L = this.leap, a = this.atk;
+    const target = () => {
+      const ang = angTo({ x: L.fx, y: L.fy }, this.aimPt);
+      const d = Math.min(a.leap, dist({ x: L.fx, y: L.fy }, this.aimPt));
+      L.tx = clamp(L.fx + Math.cos(ang) * d, 30, G.room.W - 30);
+      L.ty = clamp(L.fy + Math.sin(ang) * d, 40, G.room.H - 30);
+    };
+    if (ph === 'wind' || ph === 'hold') { L.fx = this.x; L.fy = this.y; target(); return; }
+    if (ph === 'air') {
+      if (!L.on) { L.on = true; L.fx = this.x; L.fy = this.y; this.rig.squash(1.1); Sfx.play('dash'); FX.dust(this.x, this.y, 6, null, { speed: 120 }); }
+      const k = (this.t - T.h) / a.air;
+      let u = k;
+      if (a.apex) u = k < 0.38 ? 0.5 * k / 0.38 : k < 0.62 ? 0.5 : 0.5 + 0.5 * (k - 0.62) / 0.38;
+      if (u < 0.5) target();
+      const e = smooth(u);
+      this.x = lerp(L.fx, L.tx, e); this.y = lerp(L.fy, L.ty, e);
+      this.z = Math.sin(Math.PI * u) * a.height;
+      if (dist({ x: L.fx, y: L.fy }, { x: L.tx, y: L.ty }) > 5) this.atkAng = angTo({ x: L.fx, y: L.fy }, { x: L.tx, y: L.ty });
+      return;
+    }
+    if (!L.landed) {
+      L.landed = true;
+      this.x = L.tx; this.y = L.ty; this.z = 0;
+      this.rig.squash(0.85);
+    }
+  }
+
+  endAttack() {
+    const wasLight = this.kind === 'light';
+    this.state = 'move'; this.z = 0; this.leap = null; this.stepIn = null;
+    this.chainT = wasLight ? 0.35 : 0;
+  }
+
+  doHit(a) {
+    if (a.proj) {
+      G.projectiles.push(new Rend(this.x + Math.cos(this.atkAng) * 30, this.y + Math.sin(this.atkAng) * 30, this.atkAng, this.atkP * 2.6 * this.skillP));
+      return;
+    }
+    const dmg = this.atkP * a.mult;
+    const smash = this.kind === 'smash';
+    let first = null;
+    const hit = e => { if (this.strike(e, dmg, a)) { first = first || e; return true; } return false; };
+
+    if (a.aoe) {
+      this.z = 0;
+      FX.ring(this.x, this.y, 30, a.aoe, '#7fa0ff', 0.45, 14);
+      FX.ring(this.x, this.y, 10, a.aoe * 0.7, '#ffffff', 0.3, 6);
+      FX.crack(this.x, this.y, a.aoe * 0.8);
+      FX.burst(this.x, this.y, 30, '#6f8cff', { speed: 560, life: 0.6, size: 11, up: 300, grav: 700 });
+      FX.dust(this.x, this.y, 18, null, { speed: 320, size: 10, up: 120, life: 0.8 });
+      Sfx.play('slam');
+      const shape = Shape.circle(this.x, this.y, a.aoe);
+      for (const e of G.enemies) if (!e.dead && (e.z || 0) <= 70 && Shape.hits(shape, e)) hit(e);
+      if (a.ring) this.ringT = 0.12;
+      feel(a.tier, first);
+      if (!first) { Cam.shake(10, 0.3); Cam.punch(0.03); }
+      return;
+    }
+    const full = a.span >= TAU - 0.01;
+    const shape = full ? Shape.circle(this.x, this.y, a.range) : Shape.cone(this.x, this.y, this.atkAng, a.span, a.range);
+    if (smash) FX.arc(this.x, this.y, this.atkAng, full ? TAU : a.span, a.range, '#a9c4ff', { width: 30, life: 0.24, z: 34 });
+    for (const e of G.enemies) if (!e.dead && (e.z || 0) <= 70 && Shape.hits(shape, e)) hit(e);
+    if (first) feel(a.tier, first);
+  }
+
+  // The true Gravebreaker's outward ring, a beat after the slam.
+  doRing(a) {
+    FX.ring(this.x, this.y, a.aoe, a.ring, '#b9ccff', 0.35, 10);
+    const outer = Shape.circle(this.x, this.y, a.ring), inner = Shape.circle(this.x, this.y, a.aoe);
+    let first = null;
+    for (const e of G.enemies) {
+      if (e.dead || (e.z || 0) > 70 || !Shape.hits(outer, e) || Shape.hits(inner, e)) continue;
+      if (this.strike(e, this.atkP * a.mult * 0.4, { kb: 300, stagger: 6 })) first = first || e;
+    }
+    if (first) feel(3, first);
+  }
+
+  // One hit on one enemy, with crit and counter bonuses.
+  strike(e, dmg, a, isSkill) {
+    let crit = Math.random() < this.crit;
+    if (this.counterT > 0) { crit = true; dmg *= 1.5; }
+    if (crit) dmg *= 1.8;
+    dmg *= rand(0.93, 1.07);
+    const ang = angTo(this, e);
+    const res = e.takeHit(dmg, this, { ang, kb: a.kb || 110, stagger: a.stagger || 1.5, crit });
+    if (!res) return false;
+    if (!isSkill) this.mp = Math.min(this.maxMp, this.mp + (this.kind === 'smash' ? 6 : 3));
+    Sfx.play(crit ? 'crit' : 'hit');
+    const cx = e.x - Math.cos(ang) * e.r * 0.7, cy = e.y - Math.sin(ang) * e.r * 0.7;
+    const power = (a.tier || 1) / 2 + (crit ? 0.5 : 0);
+    FX.star(cx, cy, e.isBoss ? 70 : 28, power, ang);
+    FX.burst(cx, cy, crit ? 12 : 6, crit ? '#ffd76a' : '#9fc0ff', { speed: crit ? 420 : 280, z: e.isBoss ? 70 : 28, ang, spread: 0.9 });
+    FX.text(e.x, e.y, Math.round(dmg), crit ? '#ffd75a' : '#ffffff', crit ? 30 : 20, e.r * 1.8 + 40);
+    if (e.isBoss) e.stutter = 0.06;
+    return true;
+  }
+
+  // ------------------------------------------------------------------ dash and lunge
+
+  startDash(mx, my, moving) {
+    this.dashAng = moving ? Math.atan2(my, mx) : this.aim;
+    this.state = 'dash'; this.dashT = 0; this.z = 0; this.leap = null; this.stepIn = null;
+    this.dashI = DASH.iframes; this.dashCd = this.dashCdMax;
+    this.savedPips = this.pips; this.pips = 0; this.chainT = 0;
+    Sfx.play('dash');
+    FX.dust(this.x, this.y, 5, this.dashAng + Math.PI, { speed: 140 });
+  }
+
+  updateDash(dt) {
+    this.dashT += dt;
+    this.fvx = Math.cos(this.dashAng) * DASH.speed;
+    this.fvy = Math.sin(this.dashAng) * DASH.speed;
+    this.thU = turnToward(this.thU, this.dashAng, 30 * dt);
+    if (this.dashT >= DASH.dur) {
+      this.state = 'move';
+      const carry = 420;
+      this.vx = Math.cos(this.dashAng) * carry; this.vy = Math.sin(this.dashAng) * carry;
+      const ml = Math.hypot(this.mv.x, this.mv.y);
+      const keepRunning = ml > 0 && Math.abs(angDiff(this.dashAng, Math.atan2(this.mv.y, this.mv.x))) < 1;
+      this.skidT = this.skidMax = keepRunning ? 0 : 0.18;
+      if (!keepRunning) { Sfx.play('skid'); FX.dust(this.x, this.y, 6, this.dashAng, { speed: 160 }); }
+    }
+  }
+
+  updateRush(dt) {
+    this.t += dt;
+    this.fvx = Math.cos(this.atkAng) * LUNGE.speed; this.fvy = Math.sin(this.atkAng) * LUNGE.speed;
+    this.thU = this.atkAng;
+    for (const e of G.enemies) {
+      if (e.dead || this.rushSet.has(e) || (e.z || 0) > 70) continue;
+      if (dist(this, e) < e.r + 46) {
+        this.rushSet.add(e);
+        if (this.strike(e, this.atkP * LUNGE.mult * this.skillP, { kb: 260, stagger: 10, tier: 3 }, true)) feel(3, e);
+        FX.arc(e.x, e.y, this.atkAng, 2.4, e.r + 40, '#9a7bff', { width: 26 });
+      }
+    }
+    if (this.t >= LUNGE.dur) { this.state = 'move'; this.chainT = 0.6; this.vx = Math.cos(this.atkAng) * 300; this.vy = Math.sin(this.atkAng) * 300; }
+  }
+
+  usePotion() {
+    if (this.potions <= 0 || this.hp >= this.maxHp) return;
+    this.potions--;
+    this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.4);
+    if (G.boss) G.run.potions++;
+    Sfx.play('potion');
+    FX.burst(this.x, this.y, 16, '#5cff9a', { speed: 160, up: 260, life: 0.8 });
+    FX.text(this.x, this.y, '+' + Math.round(this.maxHp * 0.4), '#5cff9a', 22, 110);
+  }
+
+  // ------------------------------------------------------------------ being hit
+
+  takeHit(dmg, src, opts = {}) {
+    if (this.dead) return null;
+    if (this.state === 'dash' && this.dashT < DASH.perfect && !opts.hazard && this.perfectLock <= 0) {
+      this.perfectDodge(src, opts);
+      return 'dodge';
+    }
+    if (this.dashI > 0) return opts.hazard ? null : 'dodge';
+    if (this.iframes > 0) return null;
+    this.hp -= dmg;
+    this.iframes = 0.5; this.hurtFlash = 0.25;
+    this.rig.flinch = 1;
+    if (G.boss) G.run.hits++;
+    const a = src ? angTo(src, this) : 0;
+    this.kx = Math.cos(a) * 380; this.ky = Math.sin(a) * 380;
+    Sfx.play('hurt'); Cam.shake(10, 0.3);
+    FX.burst(this.x, this.y, 12, '#ff5a4a', { z: 50 });
+    FX.text(this.x, this.y, '-' + Math.round(dmg), '#ff6a5a', 22, 110);
+    if (this.hp <= 0) { this.hp = 0; this.dead = true; this.state = 'dead'; this.z = 0; onPlayerDeath(); }
+    return 'hit';
+  }
+
+  perfectDodge(src, opts) {
+    this.perfectLock = 0.6;
+    this.dashI = Math.max(this.dashI, 0.4);
+    this.counterT = 1.8;
+    this.pips = this.savedPips; this.chainT = 1.4;   // a perfect dodge keeps the chain
+    this.mp = Math.min(this.maxMp, this.mp + 10);
+    G.slowT = 0.75;
+    if (G.boss) G.run.perfects++;
+    Sfx.play('perfect');
+    FX.ring(this.x, this.y, 10, 130, '#7fe0ff', 0.5, 8);
+    FX.text(this.x, this.y, 'PERFECT', '#7fe0ff', 26, 120);
+    if (src && src.onPerfectDodged) src.onPerfectDodged(opts || {});
+  }
+
+  // ------------------------------------------------------------------ animation
+
+  computePose() {
+    if (this.state === 'dash') return clonePose(PP.dash);
+    if (this.state === 'rush') return clonePose(PP.rush);
+    const sp = Math.hypot(this.vx, this.vy);
+    const runK = smooth(clamp(sp / RUN_SPEED, 0, 1));
+    const base = mixPose(PP.guard, PP.run, runK);
+    const gs = Math.sin(this.gait);
+    base.hL.f += gs * 8 * runK; base.hL.u += Math.abs(gs) * 2 * runK;
+    base.hR.f -= gs * 3 * runK;
+    base.leanF += this.accLean;
+    base.headYaw = clamp(angDiff(this.thU, this.aim), -0.8, 0.8);
+    if (this.state === 'attack') return this.attackPose(base);
+    if (this.skidT > 0) return mixPose(base, PP.skid, smooth(clamp(this.skidT / this.skidMax * 1.6, 0, 1)));
+    return base;
+  }
+
+  // guard → G (gather) → hold → A (air) → S (strike) → F (follow-through) → guard
+  attackPose(base) {
+    const a = this.atk, K = AP[a.id], T = atkTimes(a), t = this.t;
+    let p;
+    if (t < T.w) p = mixPose(base, K.G, easeOut(t / a.wind));
+    else if (t < T.h) {
+      p = clonePose(K.G);
+      p.hR.u += rand(-0.8, 0.8); p.hR.s += rand(-0.8, 0.8); p.k = 1.3;   // strain at full coil
+    } else if (t < T.air) p = mixPose(K.G, K.A, easeOut(clamp((t - T.h) / a.air * 2.2, 0, 1)));
+    else if (t < T.act) {
+      const k = (t - T.air) / a.active;
+      p = mixPose(K.A || K.G, K.S, easeOut(k));
+      p.k = 2.5;
+      if (K.S.feet) p.feet = clonePose(K.S).feet;   // feet placed for the whole strike (the spin pivots)
+      if (a.spin) p.spin = -TAU * smooth(k);
+    } else {
+      const k = clamp((t - T.act) / a.rec, 0, 1);
+      if (k < 0.45) { p = mixPose(K.S, K.F, easeOut(k / 0.45)); p.k = 1.4; }
+      else p = mixPose(K.F, base, smooth((k - 0.45) / 0.55));
+    }
+    // the legs keep walking under light attacks
+    if (!K.S.feet && this.kind !== 'smash') p.feet = null;
+    p.headYaw = 0;
+    return p;
+  }
+
+  sampleSmear() {
+    const J = this.rig.J, now = G.simTime;
+    let on = this.state === 'rush';
+    if (this.state === 'attack') {
+      const ph = this.phase(), T = atkTimes(this.atk);
+      on = ph === 'active' || (ph === 'rec' && this.t - T.act < this.atk.rec * 0.4);
+    }
+    if (on) this.smear.push({ tip: { ...J.tip }, inner: { ...J.inner }, t: now });
+    while (this.smear.length && now - this.smear[0].t > 0.11) this.smear.shift();
+  }
+
+  // ------------------------------------------------------------------ drawing
+
+  drawGround(ctx) {
+    // where a leap will land
+    if (this.leap && !this.leap.landed) {
+      const L = this.leap, a = this.atk;
+      onGround(ctx, L.tx, L.ty, () => {
+        ctx.strokeStyle = 'rgba(120,160,255,0.55)'; ctx.lineWidth = 2;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.arc(0, 0, a.aoe, 0, TAU); ctx.stroke();
+      });
+    }
+  }
+
+  draw(ctx, alpha = 1) {
+    const J = this.rig.lerpJ(alpha);
+    if (!J) return;
+    if (this.counterT > 0 && !this.dead) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      glow(ctx, J.chest.x, J.chest.y * TILT - J.chest.u, 50, '#4fb8ff', 0.3);
+      ctx.restore();
+    }
+    const blink = this.iframes > 0 && this.dashI <= 0 && Math.floor(G.time * 30) % 2 === 0;
+    renderBiped(ctx, J, G.settings.style, { scale: view.s * Cam.zoom, alpha: blink ? 0.45 : 1, ghost: this.rig.wantGhost });
+    this.rig.wantGhost = false;
+  }
+
+  drawFront(ctx) {
+    drawSmear(ctx, this.smear, G.settings.style, G.simTime);
+  }
+}
+
+// Umbral Rend: a piercing crescent.
+class Rend {
+  constructor(x, y, ang, dmg) {
+    this.x = x; this.y = y; this.ang = ang; this.dmg = dmg;
+    this.life = 0.55; this.hit = new Set(); this.dead = false;
+  }
+  update(dt) {
+    this.life -= dt;
+    this.x += Math.cos(this.ang) * 950 * dt; this.y += Math.sin(this.ang) * 950 * dt;
+    FX.spark(this.x + rand(-20, 20), this.y + rand(-20, 20), { z: 30, life: 0.3, size: 9, color: '#7a5cff' });
+    for (const e of G.enemies) {
+      if (e.dead || this.hit.has(e) || (e.z || 0) > 70) continue;
+      if (dist(this, e) < 52 + e.r) {
+        this.hit.add(e);
+        if (G.player.strike(e, this.dmg, { stagger: 8, kb: 220, tier: 2 }, true)) feel(2, e);
+      }
+    }
+    if (this.life <= 0 || this.x < -50 || this.y < -50 || this.x > G.room.W + 50 || this.y > G.room.H + 50) this.dead = true;
+  }
+  draw(ctx) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    glow(ctx, this.x, this.y * TILT - 30, 60, '#6a4cff', 0.5);
+    onGround(ctx, this.x, this.y, () => {
+      ctx.lineCap = 'round';
+      for (const [w, c] of [[16, '#7a5cff'], [5, '#ffffff']]) {
+        ctx.strokeStyle = c; ctx.lineWidth = w;
+        ctx.beginPath(); ctx.arc(-Math.cos(this.ang) * 40, -Math.sin(this.ang) * 40, 60, this.ang - 0.85, this.ang + 0.85); ctx.stroke();
+      }
+    }, 30);
+    ctx.restore();
+  }
+}

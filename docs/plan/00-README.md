@@ -1,0 +1,168 @@
+# Gravecaller · development plan
+
+Written 2026-11-28. This is the plan to take the first playable slice to a game with fluid combat, a
+full skill system and ten boss fights. It is a design and a build order; nothing in it is built yet.
+
+It is written so that someone with none of the conversation behind it can build from it.
+
+## The files
+
+| File | What it holds |
+|---|---|
+| `00-README.md` | This file: what the game is, the rules that apply everywhere, where the ideas came from, open decisions |
+| `01-feel-and-animation.md` | Why the slice feels stiff and the full fix: rigs, animation, hit weight, look, camera, sound |
+| `02-combat-and-skills.md` | Controls, moving while attacking, weapons, counters, gauges, skills, shadows, the System layer, the talent tree |
+| `03-bosses.md` | The boss framework and the ten bosses |
+| `04-build-order.md` | Pace rules, technical groundwork, sixteen milestones, the "later" list |
+| `SPOILERS-red-gates.md` | What each boss adds in its harder version. For the builder; the player may prefer not to read it |
+
+Read in that order. Start building at `04-build-order.md`, milestone 1.
+
+---
+
+## 1. What the game is
+
+A single-player action RPG played in the browser. The player is the weakest ranked hunter until a
+System begins granting levels, quests and one power no one else has: raising what they kill as shadows
+that fight for them.
+
+It is an original game in the genre of Solo Leveling and Sword Art Online. It borrows the genre's
+structures (ranks, gates, a System, an army of the defeated, floor bosses) and none of their
+characters, names, story or art.
+
+### Pillars
+
+1. **Combat that feels good in the hands.** Vindictus-style light chains into smash finishers, with
+   skills in support. Fast, readable, never stiff, never stuck.
+2. **A kit that grows one idea at a time**, so it ends up deep without ever arriving all at once.
+3. **Arise.** Every boss becomes a soldier, a skill and a talent socket. How well it was beaten decides
+   how good the soldier is, which is the reason to fight it again.
+4. **Bosses as events.** Each one has its own idea, its own moves, its own place and moments worth
+   talking about afterwards.
+5. **Satisfying to grind.** Short gates, visible growth, and refights that are about playing better,
+   not waiting for a drop.
+
+### Where it stands today
+
+- Live at `https://ceddikers.github.io/gravecaller/` (repository `ceddikers/gravecaller`, branch `main`).
+- Seven plain script files, about 2,500 lines: one gate of three rooms, the boss Ashfang, Arise,
+  deployable shadows with Command points, a stat screen, synthesised sound.
+- The user's verdict on it: "a cool start; lots of animations feel stiff"; sprites could look much
+  cooler; attacking roots the player, which feels stuck.
+
+---
+
+## 2. Rules that apply to everything
+
+Most of these were set by the user on earlier projects (Chalice, Emberfall, The Seven Flames, Hero
+Siege) and are carried over here on the assumption they still hold. See "Open decisions" below.
+
+**Combat and feel**
+- The player can always move. Attacks slow movement; only the strike of a smash plants the feet.
+- Nothing snaps between poses. Every attack is gather, strike, settle.
+- Each attack, each enemy and each boss move has its own silhouette and its own sound.
+- Numbers stay small. A 1,000 crit is a rare, exciting number.
+
+**Bosses**
+- Telegraphs are never hidden, on any difficulty. Red is damage. A blue flash on the body can be
+  countered. Safe spots are never painted.
+- No on-screen words telling the player what a mechanic is or what to do.
+- No logic puzzles; action, reading, positioning and nerve.
+- Fixed choreography that reacts to where the player is. Learnable, not random.
+- In a chain, show the next strike clearly and the one after faintly.
+- Overlapping moves is a highlight, not the default. Leave real time to hit the boss.
+- A stagger check is always something the player wants to stop.
+- Big moments take two to four seconds and are staged. At least one per boss is caused by the player.
+- No two bosses share a signature. The finale of a rank is its hardest fight.
+- Harder versions add moves. They never hide tells or only raise numbers.
+- Skill is tested, not stats: no timer that only gear can beat.
+
+**Skills and talents**
+- A talent gives a new ability or changes how something behaves. Plain percentage nodes are rare.
+- The class gauge has its own shape, built up and spent, always visible.
+- Tooltips are in-game and give exact numbers with the formula.
+- Summons never scale from the owner's stats; they have their own levels and a hard cap on how many.
+
+**Look**
+- Characters have weight and volume, never stick-thin.
+- Get reference art before designing how any effect looks.
+- Flat, hard-edged effect shapes with glow only at the core. Shadow power is black flame, not soft glow.
+- Menus are refined: hairline frames, one accent, no stacked glows.
+
+**Working**
+- Small playable slices. One milestone, one build, then the user plays it.
+- Short playtest checklists. New ideas go on the "later" list.
+- Do not spoil staged moments or Red Gate moves before the user has played them.
+- Never push to the live site without being told to.
+
+---
+
+## 3. Where the ideas came from
+
+### Our own earlier research (read for this plan)
+
+| Source | What was taken |
+|---|---|
+| MMO raid mechanics library (26 archetypes from Lost Ark, FFXIV, WoW, GW2, Destiny) | The mechanic types behind each boss: timed stagger checks, counters, part breaks that expose weak points, tethers, carried hazards, hide-behind, shrinking arenas, replayed echoes, movement-state rules, the inside-the-boss space, kill-order pairs, the stop-attacking window |
+| MMO boss attack pattern catalogue (about 190 moves) | Move grammar: tell, shape, answer, twist. Specific patterns reworked: inside-or-outside read from a weapon (Bell Warden's chain), which-shoulder half-room cleaves (Hale), a planted limb becoming a weak point (Colossus's hand), repeat-on-hit, lean shows sweep direction (Bellows), front grab into follow-up |
+| Emberfall design document, "Finding a fight's idea" | The eleven questions each boss answers, adapted for one player |
+| Emberfall fight research and playthrough review | Acts gated by health with content by time; closing loops instead of hard enrage; warning lengths; "introduce alone, then combine"; what made fights feel bad (two lethal checks close together, clutter, checks that snowball) |
+| Emberfall staging notes | Build-up, one held beat, release; moments caused by the player; a dimmed room keeps telegraphs bright; the warning, impact, aftermath brief for every move |
+| Chalice code (the user's own Vindictus-style game) | The 2.5D projection; the channel-based rig with IK legs and planted feet; chase smoothing constants; polar smoothing of the weapon tip; cape chains and springs; the smear, impact star and outline techniques; hit-stop and shake values; the counter, parry and clash timings; the per-boss hook checklist |
+| Hero Siege guide | Summons must not scale from the owner; cap percent-of-health damage; test stacking passives at three levels; leash and reset rules |
+| Feedback notes across projects | Every rule in section 2 |
+
+Lost Ark specifically shaped: the three boss gauges (health, stagger, parts), blue-flash counters,
+back and head attack bonuses, and grabs that allies break.
+Vindictus shaped: the light-chain-into-smash system itself, part breaks that drop materials, clashes.
+
+### Solo Leveling and its game (researched for this plan)
+
+What the series' system does well, and how this plan uses it:
+
+| From the source | Why it works | Here |
+|---|---|---|
+| One rank ladder for hunters and gates | Any mismatch is readable at once | E to S ranks for both |
+| Red gates seal behind you | Removes retreat | Red Gates are the hard versions |
+| The nemesis becomes your unit, on one word | The best beat in the genre | Arise on every boss, staged every time |
+| Shadows have grades and grow | Old favourites stay useful | Five grades from Dominance, plus levels |
+| Destroyed shadows re-form from mana | The army is a budget, not a consumable | Re-forming on a timer, or at once for mana |
+| Exchange and Domain | Position and burst | Shadow Exchange talent; Monarch's Domain ultimate |
+| One new verb per story arc | Complexity arrives in steps | One new idea per rank |
+| Job-change trial | A skill test that changes the build | The D-rank job trial |
+| Returning to a former terror and trivialising it | Felt growth | Refighting early bosses with a squad |
+
+Where this plan deliberately differs:
+
+- **Extraction is earned, not rolled.** The source gives three attempts with odds. Here the grade comes
+  from how well the fight was played, so refighting is about skill.
+- **Daily quests carry no punishment.** The penalty zone becomes an optional challenge opened by a key.
+- **Shadows are a standing squad**, not the timed one-at-a-time assists of the official game.
+
+What reviewers disliked in the official game, and the answer here:
+
+| Complaint | Answer |
+|---|---|
+| Timers and health thresholds that gate on stats regardless of skill | No stat-gated timers; a slow kill only scores lower |
+| Fights that unfold the same way; early button-mashing | Acts in fixed order but targets react; finishers, counters and position matter from boss one |
+| Camera and targeting trouble; allies missing | Fixed 2.5D camera, mouse aim; shadows have simple, reliable behaviours and roles |
+| Chores, time gates, gacha | None |
+
+Other games' summon budgets were compared; Path of Exile 2's reserved pool is the closest relative of
+Command points.
+
+---
+
+## 4. Open decisions for the user
+
+None of these block milestone 1.
+
+1. **Art direction.** "Ink and ember" (dark cel-shaded bodies, glow as accent) or full cel anime
+   colour. Decided by looking at both on the showcase page in milestone 1.
+2. **Carried-over rules.** Section 2 assumes the preferences from earlier projects still apply to this
+   one, including the removal of floating words like "STAGGERED" and "ENRAGED". Say if any should not.
+3. **Fight length.** Planned at 3–4 minutes for the first bosses, rising to 8–9 for the last. Earlier
+   multiplayer raids ran 8–10; this is shorter because bosses here are meant to be refought.
+4. **Grades are earned by play, not chance.** If some luck in extraction is wanted for drama, it can be
+   added as a visible bonus roll on top.
+5. **Sound.** Synthesised for now. Recorded effects are on the "later" list.

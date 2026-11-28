@@ -2,6 +2,8 @@
 // Game state, save data, and the numbers that define progression.
 
 const SAVE_KEY = 'gravecaller_save_v1';
+const SAVE_VERSION = 2;
+const SETTINGS_KEY = 'gravecaller_settings';
 
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander'];
 const GRADE_MULT = [1, 1.3, 1.7, 2.2];
@@ -31,10 +33,11 @@ const STAT_INFO = [
   { id: 'int', name: 'INTELLECT', desc: '+6 mana, +3% skill damage' },
 ];
 
+// Room sizes are ground units (see space/ground.js); the floor shows at H × TILT on screen.
 const ROOMS = [
-  { W: 1400, H: 820, waves: [[['fangling', 3]], [['fangling', 4]]] },
-  { W: 1400, H: 820, waves: [[['fangling', 3], ['ridgeback', 1]], [['fangling', 4], ['ridgeback', 1]]] },
-  { W: 1600, H: 940, boss: true },
+  { W: 1400, H: 1300, waves: [[['fangling', 3]], [['fangling', 4]]] },
+  { W: 1400, H: 1300, waves: [[['fangling', 3], ['ridgeback', 1]], [['fangling', 4], ['ridgeback', 1]]] },
+  { W: 1600, H: 1500, boss: true },
 ];
 
 function newSave() {
@@ -44,19 +47,38 @@ function newSave() {
     clears: 0, bestTime: null,
     ariseUnlocked: false, linkSkill: false,
     feats: {}, shadows: [], command: 3,
+    version: SAVE_VERSION,
   };
 }
+
+// One step per save version. Version 1 (the first slice) had no version field; its data carries
+// over unchanged.
+const MIGRATIONS = {
+  1: s => { s.version = 2; return s; },
+};
 
 function loadSave() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (raw) return Object.assign(newSave(), JSON.parse(raw));
+    if (raw) {
+      let s = Object.assign(newSave(), { version: 1 }, JSON.parse(raw));
+      while (s.version < SAVE_VERSION && MIGRATIONS[s.version]) s = MIGRATIONS[s.version](s);
+      return s;
+    }
   } catch (e) { /* storage unavailable: play without saving */ }
   return newSave();
 }
 
 function writeSave() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(G.save)); } catch (e) { /* ignore */ }
+}
+
+function loadSettings() {
+  try { return Object.assign({ style: 'A' }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { return { style: 'A' }; }
+}
+
+function writeSettings() {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(G.settings)); } catch (e) { /* ignore */ }
 }
 
 const xpNeed = level => Math.floor(50 * Math.pow(level, 1.6)) + 30;
@@ -109,9 +131,10 @@ const G = {
   time: 0,
   player: null, enemies: [], allies: [], projectiles: [], hazards: [], souls: [],
   boss: null, room: null, run: null, results: null,
-  cam: { x: 0, y: 0, zoom: 1 },
+  settings: { style: 'A' },
+  simTime: 0,
   mouseWorld: { x: 0, y: 0 },
-  hitstop: 0, slowT: 0, tokens: 0,
+  hitstop: 0, slowT: 0, tokens: 0, impact: null,
   lockInput: false, fade: 0, lvlBanner: 0, waveDelay: 0,
   cine: null, hold: 0,
 };

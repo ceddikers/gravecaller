@@ -1,0 +1,563 @@
+# 03 · Bosses
+
+The boss framework and the first ten bosses. Read `00-README.md` first. The tools named here
+(`stage.*`, tags, gauges) are defined in `01-feel-and-animation.md` and `02-combat-and-skills.md`.
+
+**Spoiler note.** This file describes every boss's normal fight in full, because the plan was asked for
+in full. What each boss adds in its Red Gate version is kept out, in `SPOILERS-red-gates.md`.
+
+---
+
+## 1. Rules for every boss
+
+These come from the user's feedback on Chalice, Emberfall and The Seven Flames, adapted for one player.
+
+1. **Its own idea.** Each fight is built around one idea no other fight uses. Swap test: if two bosses
+   could trade names and nothing felt wrong, redo one.
+2. **Its own moves.** No two bosses share a signature shape (see the ledger in section 5). No two moves
+   on one boss share a wind-up pose, sound or speed.
+3. **Telegraphs are never hidden**, on any difficulty. The danger is painted; the safe spot is not.
+4. **No words for mechanics.** No banners, no instructions. Tells are the boss's body, objects that
+   belong to the boss, the room, sound and voice. Gauges and pips without words are fine.
+5. **No logic puzzles.** Mechanics test reading, reacting, positioning and nerve under pressure.
+   Working out a rule over several attempts is welcome; stopping to solve a grid is not.
+6. **A learnable dance.** Overwhelming the first time, fixed choreography underneath. Acts come in the
+   same order every attempt; who and where a move targets reacts to the player. Mastery is rewarded with
+   time on the boss and burst windows, not only survival.
+7. **Chains show the next strike only.** The strike after is a faint outline. Clutter costs more than difficulty.
+8. **Overlapping two moves is seasoning.** A few per act at signature moments, with single moves and
+   real damage windows between.
+9. **Every stagger check is something the player wants to stop**: a heal, a grab, a looming disaster.
+   The boss visibly goes and does it, the bar floats over the boss, and the room reacts when it breaks.
+10. **Big moments take time.** Two to four seconds, staged: build-up, one held beat, release.
+11. **At least two showpieces per boss**, and at least one caused by what the player does.
+12. **The place matters.** The road foreshadows the boss, the entrance comes through the place, the
+    arena has one thing the boss uses naturally, and the phase turn changes the arena.
+13. **Epic from boss one.** Ashfang is the tutorial and must still feel like an event.
+14. **Difficulty climbs to the last boss of each rank and of the game.** Red Gates add moves, never
+    just numbers, and never remove telegraphs.
+15. **Skill, not stats, is tested.** No enrage timer that only gear can beat. A slow kill meets a soft
+    enrage (the closing set repeats, +10% damage each pass) and scores low Dominance; it is not a wall.
+16. **Works with or without shadows.** Every mechanic has a way through for a player fielding none.
+
+---
+
+## 2. Fight structure
+
+### 2.1 Acts
+
+- A fight is two to four **acts**, each with a name used only in the code and this document.
+- An act is a fixed list of **sets** (one to three moves each). When its health gate is reached, the act
+  ends at the next seam between sets (8 seconds at most). Health gates are never drawn on the bar.
+- If the player is slow, the act's closing sets repeat with +10% boss damage per pass; the stack halves
+  at the next act.
+- Each act turn is a staged 3–4 second beat that adds no more than about 5 seconds.
+- Recipe that works: introduce A alone; introduce B alone; A and B together; change the arena; return
+  A and B in a changed form; finale.
+
+### 2.2 Length and timing
+
+| Rank | Target length | Acts |
+|---|---|---|
+| E, D | 3–4 minutes | 2–3 |
+| C | 4–5 minutes | 3 |
+| B | 5–6 minutes | 3 |
+| A | 6–7 minutes | 3–4 |
+| S | 8–9 minutes | 4 |
+
+- Warnings: a melee swing 0.45–0.7 s of readable wind-up; an area mechanic at least 1.2 s; a
+  signature or staged mechanic 2–4 s; chained strikes about 0.8–1.2 s apart.
+- A decision about where to stand every 6–10 seconds; no stretch longer than about 10 seconds with
+  nothing to do and nothing to hit.
+- A real damage window after every set. Two lethal checks are never closer than 3 seconds.
+- Boss health is set from the simulated bot fight at the expected level, scaled for a human's time on
+  target (start at 45% of the bot's), then confirmed by the user's own kill times.
+- A first clear should take a skilled player one to three attempts at Normal.
+
+### 2.3 Shared systems
+
+| System | Rule |
+|---|---|
+| Stagger gauge | Fills from hits with a Stagger value; drains slowly. Full: the boss is down for 4 s and takes +30% damage |
+| Stagger check | A scripted moment: the bar appears over the boss with a draining timer. Break it in time or the thing it was doing completes |
+| Counter | A blue flash on the body in wind-up. A Counter-tagged hit on the front cancels the move and knocks the boss down 2.5 s |
+| Break parts | Two or three per boss, each with its own health. They take Break damage at any time and all damage while the boss is down. Breaking one always changes the fight and drops forge material |
+| Grab | Deeper red with a hooked outline; cannot be countered; mash to escape; shadows hitting the grabber shorten it |
+| Clash | When a player smash and a clash-enabled boss strike land within 0.1 s: a short timing contest. Used sparingly, by bosses whose design calls for it |
+| Attention | A boss faces whoever holds its attention. Vanguard shadows hold it more strongly than the player; every boss has at least one move that punishes shadows left unattended |
+| Dominance | 0–100, shown only afterwards. Perfect dodges (to 25), counters (to 15), staggers (to 15), parts broken (to 15), speed (to 10), no potions (5), few hits taken (to 15), plus up to 10 for the boss's own trick |
+| Mastery feats | Five per boss. Four are standard (no potions; under par time; every part broken; untouched). The fifth is that boss's own trick. Each feat gives a stat point; all five give a talent point and a title |
+
+### 2.4 Checklist for building any boss
+
+Its own rig or proportions and poses; five to eight moves, each briefed as warning, impact and aftermath;
+one signature mechanic; one stagger check; one or two counter windows; two or three break parts with
+their effects; recoil, stagger, knockdown and death poses of its own; an arena with one usable feature;
+a road with two or three enemy types that foreshadow it; an entrance; an act turn that changes the
+arena; two showpieces; the Arise staging; its shadow (role, basic move, signature, level-up traits);
+link skill; socket; one weapon and one armour piece; five feats; its Dominance trick; its own voice
+and music layers; a boss-lab entry; a simulated bot run; its Red Gate additions.
+
+---
+
+## 3. The questions each boss answers
+
+Adapted from the "Finding a fight's idea" questions in Emberfall's design document. They are a guide,
+not a test: an answer may be loose or deliberately broken.
+
+1. What is happening in this room?
+2. What question does the fight keep asking the player?
+3. What is the rule the player learns, which explains moves they have not seen yet?
+4. How does it warn before it tests, and how does the warning belong to the premise?
+5. What does each act add?
+6. How does it end, and how does the ending show the idea most clearly?
+7. What does the Red Gate change? (in the spoiler file)
+8. Where does chance come in, and how can the player read it?
+9. What do the shadows do here, and what does a player without them do instead?
+10. What is this fight's own?
+11. What will the player talk about afterwards?
+
+---
+
+## 4. The run of ten
+
+| # | Rank | Boss | Gate | Rig | The idea in a line | Teaches |
+|---|---|---|---|---|---|---|
+| 1 | E | Ashfang, the Kennel Alpha | Ashen Kennel | quadruped | The pack | Dodge, chain, stagger |
+| 2 | D | The Bell Warden | Drowned Chapel | heavy biped | Sound has a shape | Perfect dodge, counter, back attack |
+| 3 | D | Matron Silk | The Silk Hollow | spider | The floor is hers | Part breaks, tethers, clearing ground |
+| 4 | C | Hale and Hollow, the Twin Executioners | Gallows Yard | two bipeds | Two bodies, one life | Target choice, using the squad |
+| 5 | C | The Forge Colossus | Sunken Forge | colossus parts | You fight a place | Break damage, hiding behind things |
+| 6 | B | Vael, the Oathless Blade | Hall of Broken Oaths | duelist | He reads you | Variety, restraint, the clash |
+| 7 | B | Ixa, the Stormcaller | The Aerie | wyvern | Bring the sky down | Carrying a hazard, grounding a flyer |
+| 8 | A | Ysolde, the Lantern Saint | The Unlit Nave | floater | Light is the enemy of shadows | Controlling the arena's light |
+| 9 | A | Nhal, the Coiled Deep | The Cistern | serpent | The arena is its body | Fighting inside and outside |
+| 10 | S | The Architect | The Index | construct | The System turns on you | Everything |
+
+## 5. Shape ledger
+
+Signature shapes are owned. Do not reuse one on another boss.
+
+| Boss | Owns |
+|---|---|
+| Ashfang | cage doors along the wall; a charge that can be baited into the wall |
+| Bell Warden | expanding rings on water; the swinging pendulum line; inside/outside by chain length |
+| Matron Silk | persistent web lines; the tracked ceiling shadow; the thread tether |
+| Hale and Hollow | hook-into-cleave; the bond line between two bodies; weapon exchange |
+| Forge Colossus | channels of molten metal running in order; hand sweeps with cover behind anvils; the arm climb |
+| Vael | a boss with readable pips; the guard stance; sword rain |
+| Ixa | strafing lanes from off-screen; the carried charge; wind pushing toward an edge |
+| Ysolde | a sweeping light with real cast shadows; lamps going out; stillness in the dark |
+| Nhal | the tightening ring of coils; being swallowed; a draining arena |
+| The Architect | a tile grid; sealed skill slots; a shadow turned against its owner; replayed echoes |
+
+---
+
+## 6. The bosses
+
+### 1 · Ashfang, the Kennel Alpha (E)
+
+- **Premise.** A hunter's kennel was swallowed by a gate; the lead hound grew into something that
+  keeps the rest caged and feeds first.
+- **Question.** "Where is he about to be?"
+- **Rule.** He always commits in a straight line or a single leap; the wind-up shows where it ends.
+- **Road.** Three rooms of collapsed kennels. Enemies: Fanglings (lunge), Ridgebacks (armoured elite),
+  Howlers (stand back and buff the pack; kill first).
+- **Arena.** A round pit with six cage doors in the wall and torches between them.
+- **Entrance.** The last cage on the far wall is already bent open. He drops from the ledge above it
+  onto a carcass and looks up.
+
+| Move | Tell | Shape | Answer | Twist |
+|---|---|---|---|---|
+| Snap Combo | head low, shoulders roll | two cone bites | sidestep, punish after the second | the second bite re-aims a little |
+| Pounce | crouch, tail stiff | circle at the player's spot | dash out late | Act II: three in a row, next one outlined |
+| Kennel Charge | scrapes a paw twice | long lane | sidestep; bait it into the wall | hitting a cage door collapses it on him: longer stun, and that cage is gone for good |
+| Throat Lunge | **blue flash**, low growl | short fast lane | counter it, or perfect dodge | a missed counter is the hardest hit of Act I |
+| Call the Kennel | howls at one cage; the door rattles for 2 s | Fanglings pour from that door | be near it and cut them down as they exit, or collapse it beforehand | Act II: two doors |
+| Ember Wake (Act II) | mane flares | his charges leave burning ground | charge lanes now divide the pit | patches fade after 6 s |
+
+- **Stagger check, the Feeding** (at about 60%). He drags the carcass to the centre and eats; his health
+  climbs visibly. Break the bar to tear him off it. Broken: he is flung down and the carcass is gone.
+- **Parts.** Fang (bites weaker; unlocks Alpha Lunge). Mane (no Ember Wake). Hind leg (the triple
+  pounce becomes a double).
+- **Acts.** I The Alpha (to ~60%). II The Kennel Opens (to ~25%): cages, embers. III Last of the Pack:
+  the torches go out one by one over 3 seconds; he fights lit by his own embers, telegraphs at full
+  brightness. He ends with a run of five charges, next one outlined, and collapses winded if all five miss.
+- **Showpieces.** The cage collapse (player-caused). The torches going out. The winded collapse.
+- **Shadows and alone.** Shadows hold the released Fanglings. Alone: collapse the cages early.
+- **Ending.** He falls against the last intact cage. Arise: black flame climbs the corpse from the
+  floor up and the shadow shakes itself free of it.
+- **Rewards.** Shadow: Striker, cost 5; basic lunge; signature Pack Howl (all shadows attack faster for
+  6 s). Link: Alpha Lunge. Socket: Pack Hunter. Forge: Alpha's Tooth (longsword: finishers bleed);
+  Kennel Hide (armour: the first hit after a dash is weakened). Own feat: collapse three cages on him
+  in one fight.
+
+### 2 · The Bell Warden (D)
+
+- **Premise.** The warden of a drowned chapel still rings the hours for a congregation long under water.
+- **Question.** "Near him or far from him?"
+- **Rule.** The chain tells the truth: the more chain he pays out, the further the danger reaches.
+- **Road.** Flooded cloisters. Enemies: Drowned Thralls (slow, grab ankles), Chain Acolytes (ranged
+  hooks), a Toller (rings a hand bell: a small version of the rings).
+- **Arena.** A nave ankle-deep in water, so every ring travels as a visible ripple. Rafters above.
+- **Entrance.** The bell tolls from the dark before he is seen; ripples arrive first.
+
+| Move | Tell | Shape | Answer | Twist |
+|---|---|---|---|---|
+| Toll | bell lifted, dropped mouth-down | expanding ring | dash through it late | double and triple tolls at different speeds |
+| Long Sweep | lets chain run through his fist | wide swing, outer band | get in close | **Short Sweep**: chain gathered up means close is the danger |
+| Pendulum | hurls the bell into the rafters | a line hazard swinging across the nave on a steady beat while he fights bare-handed | fight him in time with the swing | he steps to keep the player in its path |
+| Gauntlet Three | squares up | two quick punches and a delayed overhead | wait out the third | the third is the trap |
+| Shoulder Rush | drops a shoulder | short lane with knockback | sidestep | knocks the player into the pendulum |
+| Overhead Peal | **blue flash**, bell raised in both hands | circle | counter: the bell drops on his own head | a counter here stuns him twice as long |
+
+- **Stagger check, the Requiem** (at about 50%). He kneels and tolls steadily. With each toll the
+  water climbs, over four seconds, toward waist height, where movement is halved and Thralls rise. Break
+  the bar to stop the tolling; the water drains away around him.
+- **Parts.** Bell (a crack: every ring now has a gap in it). Helm (head hits crit). Chain reel
+  (no Long Sweep).
+- **Acts.** I The Hours (to ~50%). II The Clapper: he tears the clapper out and wields it as a mace with
+  the bell as a shield on the other arm. The bell blocks everything from the front, so he must be hit
+  from behind or countered.
+- **Showpieces.** The bell on his own head (player-caused). The rising water. Tearing out the clapper.
+- **Shadows and alone.** A shadow holding his front gives the player his back in Act II. Alone: bait
+  the Gauntlet Three and step around during the delayed third.
+- **Ending.** He sets the bell down gently before falling. Arise: the shadow lifts the bell and it
+  rings without sound.
+- **Rewards.** Shadow: Vanguard, cost 5; basic mace swing; signature Toll (taunts everything it hits).
+  Link: Toll. Socket: Resonance. Forge: Clapper (greatblade: smashes send a short ring); Warden's
+  Plate (armour: standing in water or shade restores a little health). Own feat: counter the Overhead
+  Peal three times in one fight.
+
+### 3 · Matron Silk (D)
+
+- **Premise.** A brood-mother has spun a whole hollow into a larder. Everything on the floor is hers to feel.
+- **Question.** "Is the ground under me still mine?"
+- **Rule.** Web is her ground and bare stone is the player's. She is strong on one and helpless on the other.
+- **Road.** Silk tunnels with hanging cocoons. Enemies: Spiderlings (swarm, latch and slow), Weavers
+  (lay web lines), Leapers (ceiling drops with a tracked shadow: her move in small).
+- **Arena.** A cavern with stalagmites, egg sacs on the walls and web strands she adds to all fight.
+  The player's smash finishers cut web; skills with Break burn a wide patch.
+- **Entrance.** The room looks empty. A shadow crosses the floor, then she lowers herself on a thread.
+
+| Move | Tell | Shape | Answer | Twist |
+|---|---|---|---|---|
+| Leg Stabs | rears, front legs raised | four to six leg strikes, next one drawn solid | step between them | broken legs shorten the chain |
+| Web Spit | abdomen curls under | a line of web that stays and slows | choose where it lands by where you stand | she prefers to cross lines into a net |
+| Thread Pull | spits a thread onto the player | a tether; she reels the player toward her jaws over 3 s | cut it with any attack, or wrap it round a stalagmite | on web she reels twice as fast |
+| Ceiling Drop | climbs out of view; her shadow tracks the player | circle under the shadow | move late | lands on web: springs straight into another drop. Lands on bare stone: legs splay, long opening |
+| Brood | shakes an egg sac | Spiderlings | break sacs beforehand | sacs glow shortly before she uses them |
+| Cocoon Lunge | **blue flash**, low scuttle | lane, a grab at the end | counter | caught: wrapped and hoisted; mash, or shadows cut the player down |
+
+- **Stagger check, the Larder** (at about 55%). She hauls a cocoon down from the ceiling and begins to
+  feed, healing. If one of the player's shadows was cocooned earlier, it is that shadow. Break the bar
+  and the cocoon falls open.
+- **Parts.** Front legs, left and right (shorter Leg Stabs; with both broken she topples for a long
+  down). Spinneret (no Web Spit; Thread Pull reels slowly).
+- **Acts.** I The Larder (to ~55%). II The Net: she cuts the anchor lines and the floor of web gives way
+  in a staged three seconds; the fight drops to a smaller funnel of silk and stone ringed with sacs.
+  III (below ~20%) she stops spinning and hunts in the open, faster, all legs.
+- **Showpieces.** Making her land on stone the player cleared (player-caused). The floor falling.
+- **Shadows and alone.** Shadows get webbed and cocooned, and can cut the player free. Alone: nothing
+  to rescue and nothing to rescue the player; the stalagmite wrap is the answer to Thread Pull.
+- **Ending.** She curls up as spiders do. Arise: the shadow unfolds leg by leg.
+- **Rewards.** Shadow: Controller, cost 4; basic stab; signature Net (roots small enemies, slows a
+  boss's turning). Link: Web Trap. Socket: Silkstep. Forge: Matron's Needles (Twin Fangs: back
+  attacks slow); Silk Wrap (armour: the first tether, grab or root each fight fails). Own feat:
+  never be reeled in.
+
+### 4 · Hale and Hollow, the Twin Executioners (C)
+
+- **Premise.** Two executioners bound by one oath share one life. One swings; one holds the condemned.
+- **Question.** "Which one am I watching, and which one should I be watching?"
+- **Rule.** Hollow sets up, Hale finishes. Whatever Hollow just did is the warning for Hale.
+- **Road.** A prison yard. Enemies: Wardens (shield, must be flanked), Hookmen (pull the player out of
+  position), Condemned (rush and explode on death).
+- **Arena.** A walled yard with a central block and four gallows posts. Hooks can catch on posts.
+- **Entrance.** Hale is seated, sharpening. Hollow is not there. A hook lands at the player's feet.
+- **One health bar, two staggers, two wound tallies.** Damage dealt to each twin is tallied. At zero,
+  the more wounded twin falls and the other makes a last stand. The last one standing is the one raised.
+
+| Move | Who | Tell | Shape | Answer | Twist |
+|---|---|---|---|---|---|
+| Headsman's Drop | Hale | axe straight up, long hold | narrow lane; the axe sticks in the ground | sidestep, then punish while it is stuck | if Hollow is near, he covers Hale with a chain whirl |
+| Shoulder Cleave | Hale | rests the axe on one shoulder | half the yard on that side | cross to his other side | which shoulder is the whole tell |
+| Hook | Hollow | **blue flash**, underarm wind | lane; pulls the player to him | counter: he is yanked off his feet instead | hook a post and he swings round it into a kick |
+| Chain Whirl | Hollow | spins the chain overhead | ring around him, safe close in | hug him | |
+| The Sentence | both | Hollow hooks and holds (grab) while Hale walks over, raising the axe | a lethal cleave on the held player | the stagger check, below | |
+| The Bond | both | a line of light joins them when close | both hit harder and take less | pull them apart | a shadow can hold one in place |
+| Exchange (Act II) | both | they toss weapons to each other | Hale with chains: vast slow sweeps. Hollow with the axe: fast dragging dashes | relearn both | |
+
+- **Stagger check, the Sentence.** While the player is held, the bar is on Hollow; mashing and shadows
+  fill it. Broken: the chain goes slack and Hale's cleave lands on the block, sticking fast.
+- **Parts.** Hale's hood (head hits crit; he becomes easier to turn). Hollow's reel (no pull; hooks
+  only wound). The axe haft (Headsman's Drop no longer sticks, but hits a smaller lane).
+- **Acts.** I The Yard (to ~55%). II The Exchange (to 0). III The Last Stand: about a seventh of the bar
+  again, alone and wild. Hale left alone takes both weapons and smashes the posts down. Hollow left alone
+  strings chain between the posts and fights from the lines.
+- **Showpieces.** Baiting Headsman's Drop onto Hollow's taut chain cuts it (player-caused). The
+  Exchange. The survivor kneeling over the fallen twin before the last stand.
+- **Shadows and alone.** A Vanguard holding one twin breaks the Bond. Alone: posts break the Bond, since
+  a hook caught on a post pins Hollow to it for a few seconds.
+- **Ending.** Arise is offered only for the last one standing. Owning both needs a second clear with
+  the other left for last.
+- **Rewards.** Hale: Vanguard, cost 4; signature Headsman. Hollow: Controller, cost 4; signature Hook
+  and Hold. With both deployed, their signatures combine into the Sentence. Links: Headsman, Gallows
+  Hook. Sockets: Sentence, Tether. Forge: Headsman's Axe (greatblade: finishers on downed enemies
+  strike twice); Executioner's Hood (armour: killing an enemy during a grab frees the player). Own
+  feat: finish the fight having raised each twin (two clears).
+
+### 5 · The Forge Colossus (C)
+
+- **Premise.** A forge built into a cliff was never shut down. The smith is the building.
+- **Question.** "What is between me and that?"
+- **Rule.** Anything he strikes with comes from the wall, and anything solid on the floor is cover.
+- **Road.** Foundry halls with channels of metal in the floor. Enemies: Slag Imps (leave hot ground),
+  Bellows Golems (pull and push), Ingot Bearers (carry ore; killing one leaves a block that is cover).
+- **Arena.** A wide forge floor. His head, chest and shoulders fill the top wall; his two hands work the
+  floor. Three anvils, a grid of channels, a quench trough along one side.
+- **Entrance.** The player walks in on what looks like machinery. The furnace doors open; they are eyes.
+
+| Move | Tell | Shape | Answer | Twist |
+|---|---|---|---|---|
+| Hand Slam | a hand lifts and its shadow darkens the floor | circle, then a ring | leave, then dash the ring | the hand stays down a moment: hit it |
+| Sweep | a hand turns edge-on at one wall | the whole floor, swept across | stand behind an anvil | each sweep cracks the anvil it hits; three sweeps break one |
+| Bellows | the head inhales; dust streams toward the mouth | a pull toward the mouth, then a flame cone that sweeps | run against the pull, then follow behind the sweep | the lean of the head shows which way it will sweep |
+| Crucible Pour | he tips the crucible | metal runs down the channels in order | step across each channel after it has passed | metal in the quench trough makes steam: brief cover from his sight |
+| Fist Rain | both hands rise out of view | circles in a marching row | walk the row | |
+| Forging | he sets an ingot on the centre anvil | three hammer blows, each a floor-wide shock | the stagger check | |
+
+- **Stagger check, the Forging** (at about 60%). He is making himself a blade. The bar is on the
+  hammer hand. Not broken: Act II has a sword, with longer reach on every hand move. Broken: the ingot
+  splits and half of it skitters across the floor, still glowing, to be picked up: a molten edge on the
+  player's weapon for 20 seconds.
+- **The climb.** A staggered hand lies flat for 6 seconds. Running onto it carries the player up the
+  arm (movement is guided; attacks are free) to strike the head and chest directly.
+- **Parts.** Left hand (Sweep covers less). Hammer hand (shock waves weaker). Chest plate (the core is
+  exposed: the only place the last third of his health can be taken from).
+- **Acts.** I The Smith (to ~60%). II Tempering (to ~30%): the floor cracks into five plates on molten
+  metal; a slammed plate sinks for a while. The camera pulls up to show all five. III The Core: the
+  chest opens, and he pours and sweeps without pause.
+- **Showpieces.** The climb. Stealing the blade (player-caused). The floor breaking into plates.
+- **Shadows and alone.** Shadows hold a hand's attention, splitting the two. Alone: anvils and ore
+  blocks are the only cover, so protecting them matters.
+- **Ending.** The fires go out from the eyes downward. Arise: two enormous hands of shadow push up
+  through the floor.
+- **Rewards.** Shadow: Artillery, cost 6; appears only as two hands; signature Hammer and Anvil. Link:
+  Forge Fist. Socket: Tempered. Forge: Unfinished Blade (longsword: Charged Edge charges faster and
+  burns); Slag Plate (armour: hot ground does not hurt). Own feat: break the Forging and land a
+  finisher with the stolen edge.
+
+### 6 · Vael, the Oathless Blade (B)
+
+- **Premise.** A knight who outlived his oath waits in the hall where he broke it, for someone worth
+  the fight.
+- **Question.** "What have I been doing too often?"
+- **Rule.** He fights with the player's own system. His chain has pips, shown above him, and his
+  finisher follows from his pip count exactly as the player's does.
+- **Road.** A ruined hall of honour. Enemies: Oath-ghosts with sword, spear and shield, each a single
+  lesson (parry-bait, reach, guard) that Vael combines.
+- **Arena.** A round throne hall hung with banners, the floor littered with hundreds of fallen swords.
+- **Entrance.** He stands, bows, and plants his banner. For each shadow the player has deployed, one
+  Oath-ghost rises and takes that shadow aside to duel it. The fight in the middle is one against one.
+
+| Move | Tell | Shape | Answer | Twist |
+|---|---|---|---|---|
+| His chain | pips light above him, one per cut | the player's own light arcs | read the pips: they name the finisher coming | he cancels his chain into a dash, as the player can |
+| His finishers | pip count | Rising cut, spin, leaping slam | the same answers that work on the player's own | at four pips the slam leaves a ring |
+| Guard | blade raised flat, **white edge** | none: any hit on his front is turned and answered | stop. Get behind him, wait, or use Break | lasts longer each time it catches the player |
+| Draw | sheathes; a thin lane appears | three to five line dashes, next one solid | sidestep each | the last one flashes **blue** |
+| Remembered | a rune lights on his blade each time the player repeats a finisher | at three runes he parries that finisher on sight | vary finishers; the runes fade as others are used | readable without a word |
+| Clash | his smash meets the player's | a timing contest | win it for a long opening | |
+
+- **Stagger check, Oathbreaker** (at about 45%). He drives his sword into the floor and every fallen
+  sword in the hall lifts into the air over four seconds. Break the bar and they drop harmlessly; fail
+  and they rain, in marching rows, for the rest of the act.
+- **Parts.** Visor (head hits crit; he stops reading the first repeat). Guard gauntlet (Guard is brief).
+- **Acts.** I The Bow (to ~70%): his chain and Guard. II Remembered (to ~45%): the runes begin, Draw is
+  added. III Two Blades: he pulls a second sword from the floor; six pips, banners burning, the ring of
+  planted swords closing the arena in. At about 8% the fight holds for the **Final Clash**, a longer
+  contest that decides whether he dies standing or kneeling.
+- **Showpieces.** The bow and the rising ghosts. The swords lifting. The Final Clash (player-caused in
+  its outcome).
+- **Shadows and alone.** Shadows fight their own duels at the edge; a shadow that wins its duel joins
+  the middle. Alone: the purest version of the fight.
+- **Ending.** If the Final Clash is won he kneels and offers the hilt. Arise: he rises already kneeling.
+- **Rewards.** Shadow: Striker, cost 5; fights with the player's weapon moves; signature Draw. Link:
+  Oathless Draw. Socket: Mirror. Forge: Oathless (longsword: a perfect dodge refills the pips);
+  Broken Crest (armour: winning a clash heals). Own feat: win the Final Clash without him ever having
+  lit three runes.
+
+### 7 · Ixa, the Stormcaller (B)
+
+- **Premise.** A storm that never leaves one peak has something nesting in it.
+- **Question.** "Where will she come from, and can I make her come down?"
+- **Rule.** While she flies she owns the fight; everything the player does in the air phase is about
+  bringing her to the ground.
+- **Road.** A climb up a storm-lashed peak. Enemies: Stormlings (dive in lanes), Galecallers (push
+  toward ledges), Rod Wardens (plant small lightning rods that the player can use).
+- **Arena.** An open summit with crumbling edges and four tall iron spires.
+- **Entrance.** The summit is empty. Lightning lights a shape inside the cloud, twice, closer each time.
+
+| Move | Tell | Shape | Answer | Twist |
+|---|---|---|---|---|
+| Strafe | she leaves view; wind streaks cross the summit | a lane of lightning breath, then two more, next one solid | step out of each lane | lanes cross near the spires |
+| Dive | a growing shadow | circle | dash late | a **blue flash** on some dives: counter to slam her into the ground |
+| Gale | wings spread, rears back | a push toward the edge | stand behind a spire | going over the edge costs health and returns the player to the centre |
+| Tail Lash | grounded; tail coils | a cone behind her | do not sit directly behind | the answer to careless back attacks |
+| Bite and Rake | grounded; head snakes back | two bites and a wing rake to one side | go to the wing she is not lifting | |
+| Static | a crackle builds on the player | a circle around the player that grows, then bursts | carry it to a spire: the spire takes the charge | a charged spire strikes her the next time she flies past it |
+
+- **Stagger check, the Eye** (at about 50%). She hovers at the centre and the sky darkens over three
+  seconds as rings of lightning close inward. The bar is on her, in the air: ranged skills, Skybreaker,
+  charged spires and flying or leaping shadows fill it. Broken: she falls out of the sky.
+- **Parts.** Left wing, right wing (each shortens her flights; both broken, she cannot fly again and
+  the rest is a ground fight). Tail (no Tail Lash). Horn (forge material only).
+- **Acts.** I The Storm (to ~65%): mostly flying. II The Rods (to ~35%): Static begins and the spires
+  matter. III Grounded or Unbroken: with both wings broken, a savage ground brawl in the rain with the
+  edges crumbling inward; with wings intact, a harder mixed act with faster strafes.
+- **Showpieces.** A charged spire knocking her out of a strafe (player-caused). The Eye. Her fall.
+- **Shadows and alone.** Ground shadows cannot reach her in flight; the Colossus's hands and any flyer
+  can. Alone: the spires do the work.
+- **Ending.** She drags herself to the highest rock. Arise: the shadow takes off, and for the first
+  time the camera follows something of the player's into the sky.
+- **Rewards.** Shadow: Artillery, cost 5; circles off-screen and strafes; signature Stormcall. Link:
+  Stormcall. Socket: Static. Forge: Stormhorn (Greatblade, and the weapon type is first granted here:
+  Titanfall calls a bolt); Wyvern Scale (armour: no knockback from wind or roars). Own feat: ground her
+  with both wings broken before Act III would begin.
+
+### 8 · Ysolde, the Lantern Saint (A)
+
+- **Premise.** A saint who carried a lantern into the dark to save people never stopped, and now burns
+  away every shadow she finds, including the player's.
+- **Question.** "Where is it dark?"
+- **Rule.** Her light is the danger and anything that casts a shadow is safety. The player's shadows
+  cannot stand in her light either.
+- **Road.** A black cathedral. Enemies: Candle Bearers (small light cones), Wax Hands (grab from the
+  floor), Moths (drawn to light; harmless until lit).
+- **Arena.** A long nave with eight braziers and two rows of pillars. Braziers can be put out with any
+  attack and she relights them. Darkness is where the player's squad is strongest.
+- **Entrance.** A far-off point of light grows down the nave until it is clear how large she is.
+
+| Move | Tell | Shape | Answer | Twist |
+|---|---|---|---|---|
+| Lantern Sweep | which hand holds the lantern | a beam sweeping from that side | stand in a pillar's cast shadow; it moves as the beam moves | the cast shadows are drawn exactly; trust them |
+| Flare | she covers her own eyes | the whole nave | be in shadow, or turn the character's back to her | lit braziers shrink the pillar shadows |
+| Kindle | sends out wisps | slow seekers that relight braziers | cut them down, or lead them into a dark brazier on purpose | |
+| Wax Hands | the floor pales in a row | grabbing hands erupt in order | walk the row | a caught shadow is held in the light |
+| Afterlight | a pale copy of her stays where she stood | the copy repeats her last sweep 3 s later | remember which hand | the copy's beam is drawn as an outline |
+| Reach | **blue flash** (Act III only) | a lunging grab | counter | |
+
+- **Stagger check, Noon** (at about 60%). She lifts the lantern overhead and the nave whitens from the
+  top down over four seconds; every cast shadow shrinks toward its pillar. Break the bar before there
+  is nowhere left to stand. Broken: the lantern swings wild and she is exposed.
+- **Parts.** Lantern glass (the beam flickers: gaps in every sweep). Veil (head hits crit). Censer chain
+  (no Kindle).
+- **Acts.** I Vespers (to ~60%): sweep and flare. II Vigil (to ~35%): Afterlight and Wax Hands; the
+  player starts winning the braziers. III The Unlit: the lantern goes out, by her health or by the
+  player breaking it, and the nave is black. She fights on as something pale and fast that hunts by
+  sound: when the bell on her wrist rings, moving draws her strike and standing still does not.
+- **Showpieces.** Putting out the last brazier floods the nave with the player's own shadows
+  (player-caused). Noon. The lantern going out.
+- **Shadows and alone.** Shadows burn in light and are doubled in strength in the dark, so the fight is
+  a struggle over the braziers. Alone: the same struggle, for cover rather than strength.
+- **Ending.** In the dark, she finally lowers her arm. Arise: a lantern lights with black flame.
+- **Rewards.** Shadow: Support, cost 5; casts zones of darkness; signature Black Lantern. Link: Black
+  Lantern. Socket: Umbral Halo. Forge: Saint's Wick (Twin Fangs: skills cast from darkness cost less);
+  Vigil Shroud (armour: standing still briefly hides the player from small enemies). Own feat: have all
+  eight braziers dark at once before Act III.
+- **Also unlocked here:** Monarch's Domain. The first use is staged in this fight's third act.
+
+### 9 · Nhal, the Coiled Deep (A)
+
+- **Premise.** A city's cistern was built around a sleeping thing, because it was easier than moving it.
+- **Question.** "Which part of it is this, and where is the rest?"
+- **Rule.** There is always more of it than is showing. Ripples say where the head is; the coils say
+  where the player may stand.
+- **Road.** Aqueduct tunnels. Enemies: Eels (lane lunges from water), Barnacle Knights (armoured; break
+  the shell), Tide Priests (raise and lower water in a room).
+- **Arena.** A round stone platform in a flooded cistern. Its body circles the platform in the water and
+  drapes across it.
+- **Entrance.** The water is still. The whole ring of it rises a hand's breadth at once.
+
+| Move | Tell | Shape | Answer | Twist |
+|---|---|---|---|---|
+| Head Lunge | ripples gather at one point on the rim | a lane from that point | sidestep, punish the neck | two ripple points: only one is the head |
+| Constrict | the ring of coils slides inward | the platform shrinks | break a scale plate on the nearest coil: it recoils | three plates round the ring |
+| Tail Slam | the tail lifts behind the player | a lane with a ring | dash | |
+| Tide Wall | water draws back on one side | a wave across the platform with one gap | be at the gap, behind a draped coil | a recoiled coil makes a new gap |
+| Maelstrom | the platform's centre darkens | a pull to the centre, then spouts | run outward; dash the spouts | |
+| Swallow | jaws open wide and stay open, hooked red | a grab lane | avoid it, or walk in on purpose | inside: 10 s in its gullet with the heart exposed. Enough damage and it spits the player out, stunned itself. Not enough and the player is spat out hurt |
+
+- **Stagger check, the Deluge** (at about 50%). It rears to its full height and drinks; the water level
+  drops visibly over four seconds. Then it will pour it all back. Break the bar and it chokes and
+  collapses across the platform.
+- **Parts.** Three scale plates (each exposes a soft stretch that shadows and the player can hit at any
+  time; each ends one segment of Constrict). Crest (head hits crit). Jaw (Swallow is slower to close).
+- **Acts.** I Still Water (to ~65%). II The Ring (to ~35%): Constrict and Tide Wall. III Beached: the
+  cistern wall splits, the water drains, and the camera pulls up to show the whole serpent on the dry
+  floor. A land fight among thrashing coils, with lanes between them that open and close.
+- **Showpieces.** Choosing to be swallowed and cutting the way out (player-caused). The Deluge. The
+  cistern draining.
+- **Shadows and alone.** Shadows work on exposed stretches while the player handles the head. Alone:
+  the Swallow is the main damage window, and a deliberate one.
+- **Ending.** It coils around the platform one last time, loosely. Arise: the coils turn to black water.
+- **Rewards.** Shadow: Controller, cost 6; rises from pools of shade; signature Undertow. Link:
+  Undertow. Socket: Undertow (finisher pull). Forge: Deepfang (longsword: hits on exposed parts
+  restore mana); Scale Mail (armour: grabs do half damage). Own feat: be swallowed, and get out by
+  damage, twice in one fight.
+
+### 10 · The Architect (S)
+
+- **Premise.** The System that made the player strong has decided the result is an error.
+- **Question.** "What do I still have?"
+- **Rule.** It can take away anything it gave. What the player earned by their own hands, the chain,
+  the dodge, the counter, it cannot touch.
+- **Road.** The Index: a white, gridded space where earlier rooms hang like files. Enemies are
+  constructs that each use one earlier boss's small move.
+- **Arena.** A square floor of tiles in open white space, with four sigil pylons at the corners.
+- **Entrance.** A System window opens as it always has. This time it is very large, and it steps out.
+- **A note on text.** The Architect speaks through System windows; that is its voice, not instruction.
+  Its windows show icons, counts and timers, never an explanation of what to do.
+
+| Move | Tell | Shape | Answer | Twist |
+|---|---|---|---|---|
+| Rows | tiles light along one edge | rows erupting in a marching sweep | step into a row that has already gone | two directions at once later |
+| Cursor | a thin line pivots on the floor | a rotating beam; an arrow shows which way | walk with it | it can reverse once: the arrow flips first |
+| Revoke | chains appear on one skill icon | that slot is sealed | strike the pylon bearing the same sigil | broken halo segments remove Revokes for good |
+| Quest | a window with an icon, a count and a ring timer | a task inside the fight: constructs to kill, a zone to hold | finish it for a short, strong buff | fail: a Penalty, 15 s of lane hazards under the sand that fills the floor |
+| Seize | lines of light rise toward the Vanguard | the player's strongest deployed shadow turns on them | break the node above it (a stagger check), or beat it down | it fights at its own grade: a better shadow is a worse enemy |
+| Demote | a hand passes through the player | the level number on the HUD ticks down; at five ticks, 10 s with no skills | each perfect dodge or counter restores a tick | |
+| Reload | the floor flickers back to an earlier state | a pale echo of the boss repeats its last three moves from where it stood, while it acts anew | the echoes are drawn as outlines | |
+| Pointer | **blue flash** | a darting lane | counter | |
+
+- **Stagger checks.** The node during Seize. In the last act, **Delete**: tiles turn white from the
+  edges inward, permanently. The bar is on the Architect. This is where Monarch's Domain is meant to be
+  used: every shadow the player owns rises along the edge and holds the white back while the bar is
+  broken, then a Final Clash decides it.
+- **Parts.** Halo, in four segments (each removes one Revoke). Mask (head hits crit; Demote slower).
+  Core (exposed while it is down; the only way to hurry the last act).
+- **Acts.** I Administrator (to ~75%): a calm floating figure of plates; Rows, Cursor, Revoke.
+  II Auditor (to ~50%): Quest and Demote; it recalls one signature move from three earlier bosses, in
+  its own geometry. III Seizure (to ~20%): Seize and Reload. IV Architect: the plates fall away from a
+  figure of cracked blue light the player's size, which fights with chain, dash and counter, the things
+  it could not take. Then Delete.
+- **Showpieces.** The window stepping out. The Vanguard turning. The army holding the edge
+  (player-caused). The last act's duel.
+- **Shadows and alone.** Who to bring is the fight's planning question, since the best shadow is the
+  one that will be turned. Alone: Seize has nothing to take and conjures a copy of the player instead.
+- **Ending.** The windows close one by one. Arise is offered. It always succeeds at the earned grade.
+- **Rewards.** Shadow: cost 8; rearranges its plates into copies of other shadows' signatures. Link:
+  Override. No socket. Forge: Root Key (any weapon: a skill sealed, on cooldown or unaffordable can be
+  used once per fight); Admin Mantle (armour: one debuff per fight is refused). Own feat: finish the
+  fight without the Vanguard ever being seized for more than five seconds.
+
+---
+
+## 7. Between bosses
+
+- Each gate is three or four rooms: two or three fights and, from D-rank on, one rest point where the
+  squad can be changed.
+- Room enemies exist to teach the boss's shapes in small. Each gate's elite is the boss's signature in
+  miniature.
+- Rank exams sit after bosses 1, 3, 5, 7 and 9. The job trial sits between bosses 2 and 3.

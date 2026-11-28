@@ -1,0 +1,81 @@
+'use strict';
+// Attack data, hit resolution and hit weight.
+//
+// Timings are seconds. Every attack runs wind (gather) → hold (heavy moves only) → air (leaps) →
+// active (the strike; damage lands at its start, or at hitAt × active) → rec (follow-through, then
+// settle). Ranges are ground units. Tier sets the hit-stop, shake and zoom (see TIERS).
+
+const LONGSWORD = {
+  lights: [
+    { id: 'L1', wind: 0.07, active: 0.06, rec: 0.13, span: 1.92, range: 108, mult: 1.0, tier: 1, step: 40 },
+    { id: 'L2', wind: 0.07, active: 0.06, rec: 0.13, span: 1.92, range: 108, mult: 1.0, tier: 1, step: 40 },
+    { id: 'L3', wind: 0.09, active: 0.07, rec: 0.15, span: 2.62, range: 118, mult: 1.25, tier: 2, step: 46 },
+    { id: 'L4', wind: 0.11, active: 0.08, rec: 0.19, span: 1.05, range: 140, mult: 1.6, tier: 2, step: 64 },
+  ],
+  // indexed by pips: how many lights came before the smash
+  smashes: [
+    { id: 'HEAVY', name: 'HEAVY CUT', wind: 0.17, hold: 0.04, active: 0.09, rec: 0.36, span: 2.27, range: 122, mult: 2.2, stagger: 6, kb: 300, tier: 3, step: 30 },
+    { id: 'RISING', name: 'RISING FANG', wind: 0.16, hold: 0.03, active: 0.09, rec: 0.38, span: 3.49, range: 130, mult: 3.0, stagger: 10, kb: 420, tier: 3, step: 36, hop: 16 },
+    { id: 'REAP', name: 'CRESCENT REAP', wind: 0.14, active: 0.2, rec: 0.3, span: TAU, range: 128, mult: 3.6, stagger: 12, kb: 360, tier: 3, move: 80, hitAt: 0.5, spin: true },
+    { id: 'GRAVE', name: 'GRAVEBREAKER', wind: 0.14, air: 0.34, active: 0.08, rec: 0.34, aoe: 175, mult: 5.5, stagger: 16, kb: 520, tier: 4, leap: 240, height: 80 },
+    { id: 'GRAVE', name: 'GRAVEBREAKER', wind: 0.16, air: 0.48, active: 0.08, rec: 0.38, aoe: 205, ring: 290, mult: 7.5, stagger: 22, kb: 600, tier: 4, leap: 260, height: 118, apex: true },
+  ],
+};
+
+const REND = { id: 'REND', wind: 0.1, active: 0.06, rec: 0.2, proj: true, cost: 20, cd: 4, tier: 2 };
+const LUNGE = { cost: 25, cd: 6, dur: 0.22, speed: 1500, mult: 3.2 };
+
+// Start of each part of an attack's timeline.
+function atkTimes(a) {
+  const w = a.wind, h = w + (a.hold || 0), air = h + (a.air || 0), act = air + a.active;
+  return { w, h, air, act, end: act + a.rec };
+}
+
+// ---------------------------------------------------------------- hit weight
+
+// 1 lights · 2 late lights, small skills · 3 finishers · 4 leaps, big skills
+// 5 counters, part breaks, stagger breaks · 6 boss kill
+const TIERS = [null,
+  { stop: 0.035, shake: 2, zoom: 0 },
+  { stop: 0.055, shake: 5, zoom: 0 },
+  { stop: 0.08, shake: 9, zoom: 0.03 },
+  { stop: 0.12, shake: 16, zoom: 0.06, frame: true },
+  { stop: 0.18, shake: 22, zoom: 0.09, frame: true },
+  { stop: 0.3, shake: 26, zoom: 0.12, frame: true, slow: 1.6 },
+];
+
+function feel(tier, target) {
+  const T = TIERS[tier];
+  if (!T) return;
+  G.hitstop = Math.max(G.hitstop, T.stop);
+  Cam.shake(T.shake, 0.16 + tier * 0.08);
+  if (T.zoom) Cam.punch(T.zoom);
+  if (T.frame && target) G.impact = { t: 0.05, rim: 0.12, target };
+  if (T.slow) G.slowT = Math.max(G.slowT, T.slow);
+}
+
+// ---------------------------------------------------------------- hit resolution
+
+function hostilesOf(team) {
+  return team === 'foe' ? [G.player, ...G.allies] : G.enemies;
+}
+
+// Damage every hostile inside a shape. Returns true if anything was hit or dodged.
+function hitShape(src, shape, dmg, opts = {}) {
+  let any = false;
+  for (const t of hostilesOf(src.team)) {
+    if (t.dead) continue;
+    if (Shape.hits(shape, t) && t.takeHit(dmg, src, opts)) any = true;
+  }
+  return any;
+}
+
+function hitCircle(src, x, y, radius, dmg, opts) {
+  return hitShape(src, Shape.circle(x, y, radius), dmg, opts);
+}
+
+function keepInRoom(e, margin = 0) {
+  const m = e.r + margin;
+  e.x = clamp(e.x, m, G.room.W - m);
+  e.y = clamp(e.y, m + 10, G.room.H - m);
+}

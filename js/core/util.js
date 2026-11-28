@@ -1,8 +1,9 @@
 'use strict';
-// Shared helpers and input. Loaded first.
+// Shared helpers and keyboard/mouse input. Loaded first.
 
 const TAU = Math.PI * 2;
-const VW = 1280, VH = 720; // logical view size; the canvas is scaled to fit the window
+const VW = 1280, VH = 720;   // logical view size; the canvas is scaled to fit the window
+const STEP = 1 / 120;        // fixed simulation step
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -11,12 +12,26 @@ const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const angTo = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
 const easeOut = t => 1 - (1 - t) * (1 - t);
+const easeIn = t => t * t;
+const smooth = t => t * t * (3 - 2 * t);
 
 function angDiff(a, b) {
   let d = (b - a) % TAU;
   if (d > Math.PI) d -= TAU;
   if (d < -Math.PI) d += TAU;
   return d;
+}
+
+// Exponential approach toward a target. Frame-rate independent.
+const chase = (cur, target, k, dt) => cur + (target - cur) * (1 - Math.exp(-k * dt));
+// Turn an angle toward a target by at most maxStep radians.
+const turnToward = (cur, target, maxStep) => cur + clamp(angDiff(cur, target), -maxStep, maxStep);
+
+// Shortest distance from point p to segment a-b (screen or ground, any 2D points).
+function segDist(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1;
+  const t = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / l2, 0, 1);
+  return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t));
 }
 
 const Input = {
@@ -55,6 +70,7 @@ const Input = {
     this.mouse.y = (e.clientY - this.view.oy) / this.view.scale;
   },
 
+  // Presses are cleared only after a simulation step has run, so a click is never lost between steps.
   endFrame() {
     this.pressed = {};
     this.mouse.lp = false;
