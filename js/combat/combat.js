@@ -15,7 +15,7 @@ const LONGSWORD = {
   // indexed by pips: how many lights came before the smash
   smashes: [
     { id: 'HEAVY', name: 'HEAVY CUT', wind: 0.17, hold: 0.04, active: 0.09, rec: 0.36, span: 2.27, range: 122, mult: 2.2, stagger: 6, kb: 300, tier: 3, step: 30 },
-    { id: 'RISING', name: 'RISING FANG', wind: 0.16, hold: 0.03, active: 0.09, rec: 0.38, span: 3.49, range: 130, mult: 3.0, stagger: 10, kb: 420, tier: 3, step: 36, hop: 16 },
+    { id: 'RISING', name: 'RISING FANG', wind: 0.16, hold: 0.03, active: 0.09, rec: 0.38, span: 3.49, range: 130, mult: 3.0, stagger: 10, kb: 420, tier: 3, step: 36, hop: 16, launch: true },
     { id: 'REAP', name: 'CRESCENT REAP', wind: 0.14, active: 0.2, rec: 0.3, span: TAU, range: 128, mult: 3.6, stagger: 12, kb: 360, tier: 3, move: 80, hitAt: 0.5, spin: true },
     { id: 'GRAVE', name: 'GRAVEBREAKER', wind: 0.14, air: 0.34, active: 0.08, rec: 0.34, aoe: 175, mult: 5.5, stagger: 16, kb: 520, tier: 4, leap: 240, height: 80 },
     { id: 'GRAVE', name: 'GRAVEBREAKER', wind: 0.16, air: 0.48, active: 0.08, rec: 0.38, aoe: 205, ring: 290, mult: 7.5, stagger: 22, kb: 600, tier: 4, leap: 260, height: 118, apex: true },
@@ -75,6 +75,7 @@ function hitCircle(src, x, y, radius, dmg, opts) {
 }
 
 function keepInRoom(e, margin = 0) {
+  if (G.room && G.room.pit) { pitClamp(e, margin); return; }
   const m = e.r + margin;
   e.x = clamp(e.x, m, G.room.W - m);
   e.y = clamp(e.y, m + 10, G.room.H - m);

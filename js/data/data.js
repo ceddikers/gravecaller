@@ -7,8 +7,8 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.2.0';
-const BUILD_NAME = 'Milestone 1: Move and swing';
+const GAME_VERSION = '0.10.0';
+const BUILD_NAME = 'Pixel by pixel';
 
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander'];
 const GRADE_MULT = [1, 1.3, 1.7, 2.2];
@@ -20,14 +20,24 @@ const SHADOW_DEFS = {
   fangling: { name: 'Fangling', cost: 1, max: 4 },
   ridgeback: { name: 'Ridgeback', cost: 2, max: 2 },
   ashfang: { name: 'Ashfang', cost: 5, max: 1 },
+  // met only in the bestiary's trials so far
+  thrall: { name: 'Thrall', cost: 1, max: 3 },
+  acolyte: { name: 'Acolyte', cost: 2, max: 2 },
+  spiderling: { name: 'Spiderling', cost: 1, max: 6 },
+  leaper: { name: 'Leaper', cost: 3, max: 1 },
+  warden: { name: 'Warden', cost: 3, max: 2 },
+  imp: { name: 'Slag Imp', cost: 1, max: 4 },
+  golem: { name: 'Golem', cost: 4, max: 1 },
+  stormling: { name: 'Stormling', cost: 2, max: 3 },
+  eel: { name: 'Eel', cost: 3, max: 2 },
 };
 
 const FEATS = [
   { id: 'nopot', name: 'Dry Fangs', desc: 'Defeat Ashfang without using a potion' },
-  { id: 'fast', name: 'Swift Cull', desc: 'Defeat Ashfang in under 2:00' },
-  { id: 'fang', name: 'Trophy Hunter', desc: "Break Ashfang's fang" },
+  { id: 'fast', name: 'Swift Cull', desc: 'Defeat Ashfang in under 2:30' },
+  { id: 'parts', name: 'Trophy Hunter', desc: 'Break his fang, mane and hind leg in one fight' },
   { id: 'nohit', name: 'Untouched', desc: 'Defeat Ashfang without being hit' },
-  { id: 'dodge', name: 'Shadow Dancer', desc: 'Land 5 perfect dodges in one fight' },
+  { id: 'cages', name: 'Kennel Breaker', desc: 'Bait three of his charges into cage doors in one fight' },
 ];
 const FEAT_REWARD = 2; // stat points per feat
 
@@ -38,10 +48,10 @@ const STAT_INFO = [
   { id: 'int', name: 'INTELLECT', desc: '+6 mana, +3% skill damage' },
 ];
 
-// Room sizes are ground units (see space/ground.js); the floor shows at H × TILT on screen.
+// Room sizes are ground units (see space/ground.js).
 const ROOMS = [
-  { W: 1400, H: 1300, waves: [[['fangling', 3]], [['fangling', 4]]] },
-  { W: 1400, H: 1300, waves: [[['fangling', 3], ['ridgeback', 1]], [['fangling', 4], ['ridgeback', 1]]] },
+  { W: 1400, H: 1300, waves: [[['fangling', 3]], [['fangling', 3], ['howler', 1]]] },
+  { W: 1400, H: 1300, waves: [[['fangling', 3], ['ridgeback', 1]], [['fangling', 3], ['ridgeback', 1], ['howler', 1]]] },
   { W: 1600, H: 1500, boss: true },
 ];
 
@@ -75,11 +85,12 @@ function loadSave() {
 }
 
 function writeSave() {
+  if (G.trial || G.state === 'bestiary') return;   // nothing done in the bestiary or its trials counts
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(G.save)); } catch (e) { /* ignore */ }
 }
 
 function loadSettings() {
-  try { return Object.assign({ style: 'A' }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { return { style: 'A' }; }
+  try { return Object.assign({ style: 'A', blur: true }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { return { style: 'A' }; }
 }
 
 function writeSettings() {
@@ -113,13 +124,17 @@ function vanguardOf(shadows) {
 
 // Dominance decides the grade of a raised boss. It rewards a clean, aggressive kill.
 function calcDominance(run) {
+  // docs/plan/03-bosses.md 2.3: dodges 25, counters 15, staggers 15, parts 15, speed 10, no potions 5,
+  // few hits 15, and up to 10 for the boss's own trick (Ashfang: cages collapsed on him)
   const parts = [
-    ['Perfect dodges', Math.min(run.perfects * 6, 30)],
-    ['Staggers', Math.min(run.staggers * 10, 20)],
-    ['Fang broken', run.fang ? 20 : 0],
-    ['Kill speed', run.time < 120 ? 15 : run.time < 180 ? 8 : 0],
-    ['No potions', run.potions === 0 ? 10 : 0],
-    ['Clean fight', Math.max(0, 20 - run.hits * 4)],
+    ['Perfect dodges', Math.min(run.perfects * 5, 25)],
+    ['Counters', Math.min((run.counters || 0) * 7.5, 15)],
+    ['Staggers', Math.min(run.staggers * 7.5, 15)],
+    ['Parts broken', Math.min((run.parts || 0) * 5, 15)],
+    ['Kill speed', run.time < 150 ? 10 : run.time < 210 ? 5 : 0],
+    ['No potions', run.potions === 0 ? 5 : 0],
+    ['Clean fight', Math.max(0, 15 - run.hits * 3)],
+    ['Kennel breaker', Math.min(Math.round((run.cages || 0) * 3.4), 10)],
   ];
   const total = Math.min(100, parts.reduce((a, p) => a + p[1], 0));
   let grade = 0;

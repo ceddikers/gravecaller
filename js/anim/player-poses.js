@@ -7,7 +7,13 @@
 // way it should. twist turns the chest away from (+, right) or across (−) the attack direction.
 //
 // Every attack has three key poses: G (gather), S (strike), F (follow-through). Leaps add A (air).
-// The controller blends guard → G → S → F → guard on the timings in combat/combat.js.
+// The controller plays G → S → F on the timings in combat/combat.js: it snaps into the gather and
+// holds it, swings so the blade is cutting through as the damage lands, overshoots into the
+// follow-through, holds that, then settles.
+//
+// stn() is the sprite's stance in that pose: hip height, hips forward, shoulders tipped forward, the
+// head further still, then each foot as [forward, right, up] (see ST_READY in rig/biped.js).
+const stn = (h, f, t, d, L, R) => ({ h, f, t, d, L: { f: L[0], s: L[1], u: L[2] || 0 }, R: { f: R[0], s: R[1], u: R[2] || 0 } });
 
 function pz(o) {
   const b = basePose();
@@ -22,21 +28,34 @@ function pz(o) {
 const PP = {
   // sword held low and forward on the right side, tip near the floor
   guard: pz({ crouch: 3, leanF: 0.06, twist: 0.18, hR: { f: 13, s: 11, u: 55 }, hL: { f: 6, s: -12, u: 57 }, bYaw: 0.55, bPitch: -0.45 }),
-  // running: leaning in, blade trailing behind
-  run: pz({ crouch: 6, leanF: 0.28, twist: -0.08, hR: { f: -5, s: 13, u: 52 }, hL: { f: 3, s: -11, u: 56 }, bYaw: 2.45, bPitch: -0.28 }),
-  dash: pz({
+  // running: leaning in, sword hand low at the hip, blade trailing behind and down toward the floor
+  run: pz({ crouch: 7, leanF: 0.42, twist: -0.06, hR: { f: -4, s: 12, u: 46 }, hL: { f: 4, s: -10, u: 54 }, bYaw: 2.9, bPitch: -0.62 }),
+  dash: pz({ st: stn(8, 2, 9, 3, [-13, -3, 4], [10, 3, 4]),
     crouch: 10, leanF: 0.55, twist: -0.15, hR: { f: -14, s: 14, u: 50 }, hL: { f: -10, s: -13, u: 54 }, bYaw: 2.75, bPitch: -0.12, k: 1.6,
     feet: { L: { f: -18, s: -6, u: 7 }, R: { f: 7, s: 6, u: 13 } },
   }),
   // braking after a dash: weight back, lead foot braced, sliding
-  skid: pz({
+  skid: pz({ st: stn(8, -3, -4, -1, [9, -6], [-7, 6]),
     crouch: 15, leanF: -0.32, twist: 0.25, hR: { f: 4, s: 17, u: 46 }, hL: { f: 14, s: -15, u: 50 }, bYaw: 1.9, bPitch: -0.65,
     feet: { L: { f: 15, s: -8, u: 0 }, R: { f: -13, s: 7, u: 0 } },
   }),
-  rush: pz({
+  rush: pz({ st: stn(8, 4, 8, 3, [-11, -3, 4], [11, 3, 3]),
     crouch: 12, leanF: 0.6, twist: -0.2, hR: { f: 32, s: 4, u: 58 }, hL: { f: -14, s: -14, u: 54 }, bYaw: 0.02, bPitch: -0.04, k: 1.6,
     feet: { L: { f: -18, s: -6, u: 6 }, R: { f: 9, s: 6, u: 11 } },
   }),
+  // stopping out of a full run: heels dug in, weight thrown back
+  brake: pz({ crouch: 6, leanF: -0.24, twist: 0.2, hR: { f: -6, s: 18, u: 52 }, hL: { f: 14, s: -16, u: 62 }, bYaw: 2.5, bPitch: -0.5, k: 1.5, st: stn(12.5, -1.5, -3, 0, [7.5, -4], [-6.5, 4]) }),
+  // struck from the front, and from behind
+  hurt: pz({ crouch: 6, leanF: -0.5, twist: 0.4, hR: { f: 10, s: 24, u: 60 }, hL: { f: 14, s: -24, u: 72 }, bYaw: 1.5, bPitch: 0.2, k: 3, st: stn(11, -4, -7, -3, [5, -5], [-9, 5]) }),
+  hurtB: pz({ crouch: 6, leanF: 0.4, twist: -0.3, hR: { f: -8, s: 24, u: 66 }, hL: { f: -10, s: -24, u: 70 }, bYaw: 2.2, bPitch: 0.2, k: 3, st: stn(10.5, 4, 7, -4, [9, -5], [-6, 5]) }),
+  // beaten: down on one knee, holding himself up on the planted sword; then he lets go
+  kneel: pz({ crouch: 22, leanF: 0.4, twist: 0, hR: { f: 24, s: 5, u: 46 }, hL: { f: 20, s: -5, u: 50 }, bYaw: 0.05, bPitch: -1.45, k: 1.3, st: stn(6.5, 0, 5, 4, [8, -5], [-7, 4]) }),
+  topple: pz({ crouch: 26, leanF: 0.8, twist: 0.2, hR: { f: 18, s: 14, u: 24 }, hL: { f: 10, s: -14, u: 26 }, bYaw: 0.9, bPitch: -0.3, k: 1.2, st: stn(5, 1, 10, 6, [6, -5], [-7, 4]) }),
+  // the dark hand held out over a fallen foe, then thrown up as the dead rise
+  call: pz({ crouch: 5, leanF: 0.1, twist: 0.25, hR: { f: 2, s: 18, u: 50 }, hL: { f: 30, s: -4, u: 62 }, bYaw: 2.2, bPitch: -0.6, k: 1.2, st: stn(11.5, -1, 1, 1, [6, -5], [-6, 5]) }),
+  raise: pz({ crouch: -2, leanF: -0.15, twist: 0.3, hR: { f: 0, s: 20, u: 48 }, hL: { f: 14, s: -10, u: 112 }, bYaw: 2.3, bPitch: -0.6, k: 2.6, st: stn(15, -1, -4, -2, [6, -5], [-6, 5]) }),
+  // the sword levelled at a target: go
+  point: pz({ crouch: 4, leanF: 0.2, twist: -0.25, hR: { f: 32, s: 2, u: 74 }, hL: { f: -12, s: -18, u: 56 }, bYaw: 0, bPitch: 0.12, k: 2.2, st: stn(11, 2, 3, 0, [10, -4], [-7, 4]) }),
   dead: pz({
     crouch: 30, leanF: -1.2, twist: 0.3, hR: { f: -8, s: 22, u: 18 }, hL: { f: -4, s: -22, u: 20 }, bYaw: 1.4, bPitch: -1.3,
     feet: { L: { f: 20, s: -9, u: 0 }, R: { f: 24, s: 9, u: 0 } },
@@ -46,66 +65,81 @@ const PP = {
 const AP = {
   // L1: horizontal cut, right to left. The shoulder leads.
   L1: {
-    G: pz({ crouch: 4, leanF: 0.02, twist: 0.55, hR: { f: 4, s: 19, u: 66 }, hL: { f: 10, s: -13, u: 62 }, bYaw: 1.9, bPitch: 0.1 }),
-    S: pz({ crouch: 8, leanF: 0.24, twist: -0.45, hR: { f: 26, s: -6, u: 62 }, hL: { f: -6, s: -16, u: 56 }, bYaw: -1.05, bPitch: 0 }),
-    F: pz({ crouch: 7, leanF: 0.2, twist: -0.7, hR: { f: 16, s: -17, u: 60 }, hL: { f: -8, s: -14, u: 56 }, bYaw: -2.0, bPitch: -0.15 }),
+    G: pz({ st: stn(12, -3, -2, 0, [5, -4], [-7, 4]), crouch: 4, leanF: 0.02, twist: 0.55, hR: { f: 4, s: 19, u: 66 }, hL: { f: 10, s: -13, u: 62 }, bYaw: 1.9, bPitch: 0.1 }),
+    S: pz({ st: stn(9, 4, 5, 1, [11, -4], [-8, 4]), crouch: 8, leanF: 0.24, twist: -0.45, hR: { f: 26, s: -6, u: 62 }, hL: { f: -6, s: -16, u: 56 }, bYaw: -1.05, bPitch: 0 }),
+    F: pz({ st: stn(9, 4, 4, 1, [11, -4], [-8, 4]), crouch: 7, leanF: 0.2, twist: -0.7, hR: { f: 16, s: -17, u: 60 }, hL: { f: -8, s: -14, u: 56 }, bYaw: -2.0, bPitch: -0.15 }),
   },
   // L2: backhand return, left to right. The hips counter-rotate.
   L2: {
-    G: pz({ crouch: 5, leanF: 0.1, twist: -0.6, hR: { f: 14, s: -17, u: 68 }, hL: { f: -6, s: -14, u: 58 }, bYaw: -1.9, bPitch: 0.2 }),
-    S: pz({ crouch: 8, leanF: 0.24, twist: 0.5, hR: { f: 25, s: 13, u: 63 }, hL: { f: 4, s: -15, u: 58 }, bYaw: 1.15, bPitch: 0 }),
-    F: pz({ crouch: 7, leanF: 0.18, twist: 0.7, hR: { f: 14, s: 19, u: 60 }, hL: { f: 6, s: -14, u: 58 }, bYaw: 2.1, bPitch: -0.1 }),
+    G: pz({ st: stn(10, 2, 2, 0, [10, -4], [-6, 4]), crouch: 5, leanF: 0.1, twist: -0.6, hR: { f: 14, s: -17, u: 68 }, hL: { f: -6, s: -14, u: 58 }, bYaw: -1.9, bPitch: 0.2 }),
+    S: pz({ st: stn(9, 5, 5, 1, [-7, -4, 1], [12, 4]), crouch: 8, leanF: 0.24, twist: 0.5, hR: { f: 25, s: 13, u: 63 }, hL: { f: 4, s: -15, u: 58 }, bYaw: 1.15, bPitch: 0 }),
+    F: pz({ st: stn(9.5, 5, 4, 0, [-7, -4], [12, 4]), crouch: 7, leanF: 0.18, twist: 0.7, hR: { f: 14, s: 19, u: 60 }, hL: { f: 6, s: -14, u: 58 }, bYaw: 2.1, bPitch: -0.1 }),
   },
   // L3: rising diagonal with a step through.
   L3: {
-    G: pz({ crouch: 11, leanF: 0.15, twist: 0.55, hR: { f: 4, s: 18, u: 42 }, hL: { f: 12, s: -12, u: 54 }, bYaw: 1.7, bPitch: -0.7 }),
-    S: pz({ crouch: 2, leanF: 0.18, twist: -0.5, hR: { f: 22, s: -9, u: 84 }, hL: { f: -10, s: -15, u: 58 }, bYaw: -0.9, bPitch: 0.85 }),
-    F: pz({ crouch: 2, leanF: 0.12, twist: -0.6, hR: { f: 12, s: -13, u: 90 }, hL: { f: -10, s: -15, u: 58 }, bYaw: -1.5, bPitch: 1.15 }),
+    G: pz({ st: stn(7.5, 1, 5, 2, [-7, -4], [8, 4]), crouch: 11, leanF: 0.15, twist: 0.55, hR: { f: 4, s: 18, u: 42 }, hL: { f: 12, s: -12, u: 54 }, bYaw: 1.7, bPitch: -0.7 }),
+    S: pz({ st: stn(15, 4, -4, -2, [9, -3], [-5, 3, 2]), crouch: 2, leanF: 0.18, twist: -0.5, hR: { f: 22, s: -9, u: 84 }, hL: { f: -10, s: -15, u: 58 }, bYaw: -0.9, bPitch: 0.85 }),
+    F: pz({ st: stn(15, 4, -5, -2, [9, -3], [-5, 3, 2]), crouch: 2, leanF: 0.12, twist: -0.6, hR: { f: 12, s: -13, u: 90 }, hL: { f: -10, s: -15, u: 58 }, bYaw: -1.5, bPitch: 1.15 }),
   },
   // L4: full-body lunging thrust, off hand thrown back.
   L4: {
-    G: pz({ crouch: 9, leanF: -0.05, twist: 0.75, hR: { f: -8, s: 14, u: 62 }, hL: { f: 20, s: -6, u: 66 }, bYaw: 0.05, bPitch: 0.02 }),
-    S: pz({ crouch: 11, leanF: 0.38, twist: -0.3, hR: { f: 38, s: 2, u: 63 }, hL: { f: -16, s: -15, u: 60 }, bYaw: 0, bPitch: -0.02 }),
-    F: pz({ crouch: 10, leanF: 0.34, twist: -0.3, hR: { f: 34, s: 2, u: 62 }, hL: { f: -16, s: -15, u: 60 }, bYaw: 0, bPitch: -0.06 }),
+    G: pz({ st: stn(10, -5, -4, 0, [6, -4], [-9, 4]), crouch: 9, leanF: -0.05, twist: 0.75, hR: { f: -8, s: 14, u: 62 }, hL: { f: 20, s: -6, u: 66 }, bYaw: 0.05, bPitch: 0.02 }),
+    S: pz({ st: stn(7.5, 6, 6, 2, [15, -3], [-7, 4, 1]), crouch: 11, leanF: 0.38, twist: -0.3, hR: { f: 38, s: 2, u: 63 }, hL: { f: -16, s: -15, u: 60 }, bYaw: 0, bPitch: -0.02 }),
+    F: pz({ st: stn(8, 6, 5, 2, [15, -3], [-7, 4, 1]), crouch: 10, leanF: 0.34, twist: -0.3, hR: { f: 34, s: 2, u: 62 }, hL: { f: -16, s: -15, u: 60 }, bYaw: 0, bPitch: -0.06 }),
   },
   // Heavy Cut: two-handed overhead diagonal.
   HEAVY: {
-    G: pz({ crouch: 6, leanF: -0.12, twist: 0.5, hR: { f: 0, s: 8, u: 100 }, hL: { f: 2, s: 1, u: 98 }, bYaw: 2.7, bPitch: 0.85 }),
-    S: pz({ crouch: 14, leanF: 0.4, twist: -0.35, hR: { f: 28, s: -4, u: 50 }, hL: { f: 24, s: -8, u: 52 }, bYaw: -0.35, bPitch: -0.95 }),
-    F: pz({ crouch: 12, leanF: 0.35, twist: -0.5, hR: { f: 22, s: -10, u: 40 }, hL: { f: 20, s: -12, u: 42 }, bYaw: -0.7, bPitch: -1.15 }),
+    G: pz({ st: stn(14, -4, -5, -2, [7, -4, 3], [-6, 4]), crouch: 6, leanF: -0.12, twist: 0.5, hR: { f: 0, s: 8, u: 100 }, hL: { f: 2, s: 1, u: 98 }, bYaw: 2.7, bPitch: 0.85 }),
+    S: pz({ st: stn(7.5, 6, 7, 3, [13, -4], [-6, 4]), crouch: 14, leanF: 0.4, twist: -0.35, hR: { f: 28, s: -4, u: 50 }, hL: { f: 24, s: -8, u: 52 }, bYaw: -0.35, bPitch: -0.95 }),
+    F: pz({ st: stn(7, 6, 7, 3, [13, -4], [-6, 4]), crouch: 12, leanF: 0.35, twist: -0.5, hR: { f: 22, s: -10, u: 40 }, hL: { f: 20, s: -12, u: 42 }, bYaw: -0.7, bPitch: -1.15 }),
   },
   // Rising Fang: drops low, rips upward, rises onto the toes.
   RISING: {
-    G: pz({ crouch: 18, leanF: 0.25, twist: 0.6, hR: { f: 2, s: 17, u: 30 }, hL: { f: 10, s: -14, u: 44 }, bYaw: 2.2, bPitch: -0.85 }),
-    S: pz({ crouch: -6, leanF: -0.1, twist: -0.4, hR: { f: 16, s: -2, u: 104 }, hL: { f: -8, s: -16, u: 60 }, bYaw: -0.25, bPitch: 1.3 }),
-    F: pz({ crouch: -2, leanF: -0.12, twist: -0.55, hR: { f: 10, s: -6, u: 108 }, hL: { f: -8, s: -16, u: 60 }, bYaw: -0.4, bPitch: 1.5 }),
+    G: pz({ st: stn(7, 0, 6, 3, [7, -5], [-7, 5]), crouch: 18, leanF: 0.25, twist: 0.6, hR: { f: 2, s: 17, u: 30 }, hL: { f: 10, s: -14, u: 44 }, bYaw: 2.2, bPitch: -0.85 }),
+    S: pz({ st: stn(16, 2, -5, -3, [4, -2, 1], [-4, 3, 3]), crouch: -6, leanF: -0.1, twist: -0.4, hR: { f: 16, s: -2, u: 104 }, hL: { f: -8, s: -16, u: 60 }, bYaw: -0.25, bPitch: 1.3 }),
+    F: pz({ st: stn(16, 2, -5, -3, [6, -2, 4], [-5, 3, 5]), crouch: -2, leanF: -0.12, twist: -0.55, hR: { f: 10, s: -6, u: 108 }, hL: { f: -8, s: -16, u: 60 }, bYaw: -0.4, bPitch: 1.5 }),
   },
   // Crescent Reap: a full spin on the lead foot, blade held out at arm's length.
   REAP: {
-    G: pz({ crouch: 10, leanF: 0.15, twist: 0.85, hR: { f: 2, s: 22, u: 60 }, hL: { f: 12, s: -12, u: 62 }, bYaw: 1.8, bPitch: 0 }),
-    S: pz({
+    G: pz({ st: stn(9, -2, 3, 1, [7, -5], [-8, 5]), crouch: 10, leanF: 0.15, twist: 0.85, hR: { f: 2, s: 22, u: 60 }, hL: { f: 12, s: -12, u: 62 }, bYaw: 1.8, bPitch: 0 }),
+    S: pz({ st: stn(9, 1, 3, 1, [7, -6], [-9, 6]),
       crouch: 12, leanS: 0.15, twist: 0, hR: { f: 6, s: 30, u: 62 }, hL: { f: -4, s: -18, u: 60 }, bYaw: 1.45, bPitch: 0.05,
       feet: { L: { f: 4, s: -7, u: 0 }, R: { f: -8, s: 8, u: 5 } },
     }),
-    F: pz({ crouch: 9, leanF: 0.2, twist: -0.3, hR: { f: 18, s: -8, u: 58 }, hL: { f: -6, s: -16, u: 58 }, bYaw: -0.6, bPitch: -0.1 }),
+    F: pz({ st: stn(7.5, 3, 5, 2, [11, -5], [-9, 5]), crouch: 9, leanF: 0.2, twist: -0.3, hR: { f: 18, s: -8, u: 58 }, hL: { f: -6, s: -16, u: 58 }, bYaw: -0.6, bPitch: -0.1 }),
   },
   // Gravebreaker: crouch, leap with the blade overhead, drive it into the floor.
   GRAVE: {
-    G: pz({ crouch: 16, leanF: 0.3, twist: 0.4, hR: { f: -6, s: 14, u: 40 }, hL: { f: 6, s: -14, u: 44 }, bYaw: 2.4, bPitch: -0.4 }),
-    A: pz({
+    G: pz({ st: stn(7, -1, 6, 3, [6, -5], [-6, 5]), crouch: 16, leanF: 0.3, twist: 0.4, hR: { f: -6, s: 14, u: 40 }, hL: { f: 6, s: -14, u: 44 }, bYaw: 2.4, bPitch: -0.4 }),
+    A: pz({ st: stn(13, 0, -5, -2, [6, -3, 8], [-4, 3, 6]),
       crouch: 4, leanF: -0.15, twist: 0.3, hR: { f: 0, s: 5, u: 104 }, hL: { f: 2, s: -1, u: 102 }, bYaw: 3.0, bPitch: 1.0,
       feet: { L: { f: 8, s: -7, u: 22 }, R: { f: -8, s: 7, u: 30 } },
     }),
-    S: pz({
+    S: pz({ st: stn(6.5, 3, 8, 4, [10, -5], [-7, 4]),
       crouch: 22, leanF: 0.55, twist: -0.2, hR: { f: 30, s: -2, u: 26 }, hL: { f: 26, s: -6, u: 28 }, bYaw: 0, bPitch: -1.2,
       feet: { L: { f: 10, s: -8, u: 0 }, R: { f: -14, s: 8, u: 0 } },
     }),
-    F: pz({ crouch: 16, leanF: 0.45, twist: -0.2, hR: { f: 28, s: -2, u: 30 }, hL: { f: 24, s: -6, u: 32 }, bYaw: 0, bPitch: -1.1 }),
+    F: pz({ st: stn(6.5, 3, 7, 4, [10, -5], [-7, 4]), crouch: 16, leanF: 0.45, twist: -0.2, hR: { f: 28, s: -2, u: 30 }, hL: { f: 24, s: -6, u: 32 }, bYaw: 0, bPitch: -1.1 }),
   },
   // Umbral Rend: a fast flat cut that throws a crescent.
   REND: {
-    G: pz({ crouch: 5, leanF: 0, twist: 0.6, hR: { f: 0, s: 18, u: 72 }, hL: { f: 12, s: -12, u: 64 }, bYaw: 2.0, bPitch: 0.3 }),
-    S: pz({ crouch: 9, leanF: 0.25, twist: -0.5, hR: { f: 26, s: -8, u: 66 }, hL: { f: -8, s: -16, u: 56 }, bYaw: -1.2, bPitch: -0.1 }),
-    F: pz({ crouch: 7, leanF: 0.2, twist: -0.7, hR: { f: 16, s: -17, u: 60 }, hL: { f: -8, s: -14, u: 56 }, bYaw: -2.0, bPitch: -0.15 }),
+    G: pz({ st: stn(10, -4, -3, 0, [5, -5], [-8, 5]), crouch: 5, leanF: 0, twist: 0.6, hR: { f: 0, s: 18, u: 72 }, hL: { f: 12, s: -12, u: 64 }, bYaw: 2.0, bPitch: 0.3 }),
+    S: pz({ st: stn(8, 5, 6, 2, [13, -4], [-8, 4]), crouch: 9, leanF: 0.25, twist: -0.5, hR: { f: 26, s: -8, u: 66 }, hL: { f: -8, s: -16, u: 56 }, bYaw: -1.2, bPitch: -0.1 }),
+    F: pz({ st: stn(8.5, 5, 5, 1, [13, -4], [-8, 4]), crouch: 7, leanF: 0.2, twist: -0.7, hR: { f: 16, s: -17, u: 60 }, hL: { f: -8, s: -14, u: 56 }, bYaw: -2.0, bPitch: -0.15 }),
   },
+};
+
+// The shape each attack cuts through the air, drawn by FX.slash: from angle a0 to a1 around him
+// (0 straight ahead, + to his right) in a plane rolled by tilt (+ lifts his right side; π/2 stands the
+// plane upright, so + angles are overhead). k: reach against the attack's range, w: thickness.
+const SLASHES = {
+  L1: { a0: 1.45, a1: -1.35, tilt: 0.2, w: 30 },
+  L2: { a0: -1.45, a1: 1.35, tilt: 0.16, w: 30 },
+  L3: { a0: 1.35, a1: -1.7, tilt: -0.75, w: 36 },
+  L4: { thrust: true, w: 17, len: 168 },
+  HEAVY: { a0: 2.2, a1: -0.45, tilt: 1.2, w: 50, big: true },
+  RISING: { a0: -0.6, a1: 2.3, tilt: 1.32, w: 50, big: true },
+  REAP: { a0: 1.4, a1: 1.4 - TAU, tilt: 0.06, w: 46, big: true, life: 0.24 },
+  GRAVE: { a0: 2.5, a1: -0.4, tilt: 1.5, w: 56, r: 128, big: true, life: 0.3 },
+  REND: { a0: 1.7, a1: -1.6, tilt: 0.1, w: 44, r: 112, big: true },
 };

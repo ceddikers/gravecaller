@@ -12,14 +12,15 @@ const STYLES = {
   A: {
     name: 'Ink and ember',
     outline: '#020309', ol: 2.0,
-    skin: '#141a2b', hair: '#090c16', hairLit: '#1f2a4a',
-    coat: '#111523', coatLit: '#1d2338', coatIn: '#2a1f4a', trim: '#2b3d75', belt: '#07080e',
-    pants: '#0d0f19', pantsLit: '#181c2c', boot: '#06070c', glove: '#0a0c15',
+    // dark, but each part a step apart in value so the parts read
+    skin: '#202a42', hair: '#080a14', hairLit: '#222e52',
+    coat: '#161b2d', coatLit: '#262f4c', coatIn: '#2f2352', trim: '#34488c', belt: '#07080e',
+    pants: '#0f121e', pantsLit: '#1c2135', boot: '#06070b', glove: '#0b0d16',
     scarf: '#171e38', scarfLit: '#2a3566',
     grip: '#0a0b12', guard: '#2c3550', steel: '#252d42', steelLit: '#3a4562',
     edge: '#cfe2ff', edgeGlow: '#5f8dff', eye: '#7fd8ff', eyeGlow: true, eyeWhite: null,
     shade: 'rgba(0,0,0,0.45)', rim: 'rgba(118,160,255,0.95)',
-    smear: '#5f6dff', smearEdge: '#e8f0ff', smearBlend: 'lighter', smearA: 0.38,
+    smear: '#2c6cff', smearCore: '#4fd8ff', smearEdge: '#f0fcff', smearBlend: 'lighter', smearA: 0.2,
     ghost: '#3f63ff',
   },
   // B. Full cel anime: coloured characters, flat colour and bold lines, glow only on magic.
@@ -33,7 +34,7 @@ const STYLES = {
     grip: '#2a1d18', guard: '#8b93a8', steel: '#9aa6bd', steelLit: '#e3ebfb',
     edge: '#ffffff', edgeGlow: null, eye: '#2d5fd6', eyeGlow: false, eyeWhite: '#ffffff',
     shade: 'rgba(36,18,64,0.34)', rim: 'rgba(255,246,232,0.9)',
-    smear: '#bfe6ff', smearEdge: '#ffffff', smearBlend: 'source-over', smearA: 0.42,
+    smear: '#8fd2ff', smearCore: '#d8f6ff', smearEdge: '#ffffff', smearBlend: 'source-over', smearA: 0.2,
     ghost: '#8fd2ff',
   },
 };
@@ -52,24 +53,41 @@ function hull(pts) {
   return lo.concat(up);
 }
 
+// Part ink: each body part (a whole arm, a whole leg, the torso, the head) gets one thin ink line
+// around it, so an arm in front of the chest or a leg over the other reads as its own part instead
+// of melting into the silhouette. inkPart(fn) runs a part's drawing twice: first every shape grown
+// by the ink width in ink, then the fills. Lines appear between parts, never inside one.
+let PART_INK = null;   // { color, w, mode: 'ink' | 'fill' }
+const inking = () => PART_INK && PART_INK.mode === 'ink';
+
+function inkPart(fn) {
+  if (!PART_INK) { fn(); return; }
+  PART_INK.mode = 'ink'; fn();
+  PART_INK.mode = 'fill'; fn();
+}
+
 function polyFill(g, pts, color) {
   if (pts.length < 3) return;
-  g.fillStyle = color;
   g.beginPath();
   g.moveTo(pts[0].x, pts[0].y);
   for (let i = 1; i < pts.length; i++) g.lineTo(pts[i].x, pts[i].y);
   g.closePath();
+  g.lineJoin = 'round';
+  if (inking()) { g.strokeStyle = PART_INK.color; g.lineWidth = 1.2 + PART_INK.w * 2; g.stroke(); return; }
+  g.fillStyle = color;
   g.fill();
-  g.strokeStyle = color; g.lineWidth = 1.2; g.lineJoin = 'round';
+  g.strokeStyle = color; g.lineWidth = 1.2;
   g.stroke();
 }
 
 function circ(g, p, r, color) {
+  if (inking()) { g.fillStyle = PART_INK.color; g.beginPath(); g.arc(p.x, p.y, r + PART_INK.w, 0, TAU); g.fill(); return; }
   g.fillStyle = color;
   g.beginPath(); g.arc(p.x, p.y, r, 0, TAU); g.fill();
 }
 
 function strokePath(g, pts, w, color) {
+  if (inking()) return;
   g.strokeStyle = color; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round';
   g.beginPath(); g.moveTo(pts[0].x, pts[0].y);
   for (let i = 1; i < pts.length; i++) g.lineTo(pts[i].x, pts[i].y);
@@ -78,6 +96,12 @@ function strokePath(g, pts, w, color) {
 
 // Tapered capsule from a to b. `lit`: a thin lighter strip on the side facing the light.
 function limb(g, a, b, w0, w1, color, lit) {
+  if (inking()) {
+    const ink = PART_INK; PART_INK = null;
+    limb(g, a, b, w0 + ink.w * 2, w1 + ink.w * 2, ink.color);
+    PART_INK = ink;
+    return;
+  }
   const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 0.001, nx = -dy / L, ny = dx / L;
   g.fillStyle = color;
   g.beginPath();
@@ -100,8 +124,10 @@ function limb(g, a, b, w0, w1, color, lit) {
 }
 
 function tri(g, a, b, c, color) {
+  g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(c.x, c.y); g.closePath();
+  if (inking()) { g.strokeStyle = PART_INK.color; g.lineWidth = PART_INK.w * 2; g.lineJoin = 'round'; g.stroke(); return; }
   g.fillStyle = color;
-  g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(c.x, c.y); g.closePath(); g.fill();
+  g.fill();
 }
 
 // ---------------------------------------------------------------- the body
@@ -118,20 +144,20 @@ function paintBiped(g, J, pal) {
 
   const leg = s => () => {
     const hip = P(J['hip' + s]), kn = P(J['kn' + s]), an = P(J['an' + s]), toe = P(J['toe' + s]);
-    limb(g, hip, kn, 11.5, 9.5, pal.pants, pal.pantsLit);
-    limb(g, kn, an, 9.5, 7.5, pal.pants, pal.pantsLit);
-    const mid = { x: lerp(kn.x, an.x, 0.42), y: lerp(kn.y, an.y, 0.42) };
-    limb(g, mid, an, 10, 8.8, pal.boot);
-    limb(g, an, toe, 8.4, 6, pal.boot);
+    limb(g, hip, kn, 9, 6.8, pal.pants, pal.pantsLit);
+    limb(g, kn, an, 6.8, 4.8, pal.pants, pal.pantsLit);
+    const mid = { x: lerp(kn.x, an.x, 0.45), y: lerp(kn.y, an.y, 0.45) };
+    limb(g, mid, an, 7, 6, pal.boot);
+    limb(g, an, toe, 6, 3.6, pal.boot);
   };
 
   const arm = s => () => {
     const sh = P(J['sh' + s]), el = P(J['el' + s]), ha = P(J['ha' + s]);
-    limb(g, sh, el, 11, 8.8, pal.coat, pal.coatLit);
-    limb(g, el, ha, 8.8, 7.6, pal.coat, pal.coatLit);
-    const cuff = { x: lerp(el.x, ha.x, 0.74), y: lerp(el.y, ha.y, 0.74) };
-    limb(g, cuff, ha, 9, 8.4, pal.trim);
-    circ(g, ha, 4.4, pal.glove);
+    limb(g, sh, el, 7.6, 5.8, pal.coat, pal.coatLit);
+    limb(g, el, ha, 5.8, 4.6, pal.coat, pal.coatLit);
+    const cuff = { x: lerp(el.x, ha.x, 0.72), y: lerp(el.y, ha.y, 0.72) };
+    limb(g, cuff, ha, 6.4, 5.4, pal.trim);
+    circ(g, ha, 3.1, pal.glove);
   };
 
   const skirt = () => {
@@ -152,11 +178,13 @@ function paintBiped(g, J, pal) {
   };
 
   const headF = () => {
-    const aH = J.aH, r = BODY.headR;
-    const H = (f, s, u) => P(V.at(J.head, aH, f, s, u));
+    const aH = J.aH, r = BODY.headR, hk = r / 9.5;   // hair shapes were drawn for a 9.5 head
+    const H = (f, s, u) => P(V.at(J.head, aH, f * hk, s * hk, u * hk));
     const h = P(J.head);
-    limb(g, P(J.neck), h, 6.5, 6.5, pal.skin);
+    limb(g, P(J.neck), h, 4.6, 4.6, pal.skin);
+    // a slightly long head with a pointed chin, not a ball
     circ(g, h, r, pal.skin);
+    tri(g, H(4, -6, -3), H(4, 6, -3), H(5.5, 0, -12), pal.skin);
     // hair: a mass over the back and top of the head, then spikes swept back
     const tipT = P(J.hair[J.hair.length - 1]), tipM = P(J.hair[1]);
     circ(g, H(-3.5, 0, 3.5), r + 0.6, pal.hair);
@@ -180,7 +208,7 @@ function paintBiped(g, J, pal) {
         } else {
           g.fillStyle = '#04060c'; g.fillRect(e.x - 1.6, e.y - 0.8, 3.2, 1.6);
         }
-        acc.eyes.push(e);
+        if (!inking()) acc.eyes.push(e);
       }
       tri(g, H(4, -6.5, 7), H(6, 0, 8.5), H(10, -5, -1.5), pal.hair);
       tri(g, H(5, -1, 8.5), H(6, 6, 7), H(10, 3.5, -2.5), pal.hair);
@@ -201,11 +229,11 @@ function paintBiped(g, J, pal) {
 
   const weapon = () => {
     const gd = P(J.guard), tp = P(J.tip), pm = P(J.pommel);
-    limb(g, pm, gd, 3.4, 3.4, pal.grip);
-    circ(g, pm, 2.5, pal.guard);
-    limb(g, P(J.gL), P(J.gR), 3.2, 3.2, pal.guard);
+    limb(g, pm, gd, 2.8, 2.8, pal.grip);
+    circ(g, pm, 2, pal.guard);
+    limb(g, P(J.gL), P(J.gR), 2.6, 2.6, pal.guard);
     const dx = tp.x - gd.x, dy = tp.y - gd.y, L = Math.hypot(dx, dy) || 0.001;
-    const nx = -dy / L, ny = dx / L, w = 2.8;
+    const nx = -dy / L, ny = dx / L, w = 2.3;
     const m = { x: gd.x + dx * 0.86, y: gd.y + dy * 0.86 };
     polyFill(g, [
       { x: gd.x + nx * w, y: gd.y + ny * w }, { x: m.x + nx * w * 0.85, y: m.y + ny * w * 0.85 }, tp,
@@ -237,7 +265,7 @@ function paintBiped(g, J, pal) {
     items.splice(wi, 0, h);
   }
   acc.bladeFront = items.findIndex(i => i.weapon) > items.findIndex(i => i.torso);
-  for (const it of items) it.f();
+  for (const it of items) inkPart(it.f);
   return acc;
 }
 
@@ -282,7 +310,16 @@ function tintInto(dst, src, color, W, H) {
 // opts: scale (device pixels per world unit), outline (default true), alpha, ghost (capture an
 // afterimage; ghostColor, ghostLife and ghostTag override the defaults)
 function renderBiped(ctx, J, styleKey, opts = {}) {
+  if (typeof pixBiped !== 'undefined' && !opts.flat) return pixBiped(ctx, J, styleKey, opts);   // the pixel sprite (pixel/hunter.js)
   const pal = STYLES[styleKey] || STYLES.A;
+  renderLayered(ctx, J.root, g => paintBiped(g, J, pal), (g, acc) => paintAccents(g, acc, pal), pal, opts);
+}
+
+// The shared pipeline for every character: paint(g) draws the parts relative to the ground point
+// under the body and returns accents data; accents(g, acc) draws eyes and edges after the outline.
+// pal needs outline, ol, shade, rim. opts.tint = { color, a } washes the whole silhouette (hit flash).
+function renderLayered(ctx, root, paint, accents, pal, opts = {}) {
+  const J = { root };
   const s = clamp(opts.scale || 1, 0.6, 3.2);
   const W = Math.ceil(BOX.w * s), H = Math.ceil(BOX.h * s);
   if (!CharLayer.body) { CharLayer.body = mkLayer(); CharLayer.tmp = mkLayer(); CharLayer.out = mkLayer(); }
@@ -292,7 +329,9 @@ function renderBiped(ctx, J, styleKey, opts = {}) {
   const g = body.g;
   resetG(g); g.clearRect(0, 0, W, H);
   g.setTransform(s, 0, 0, s, BOX.ox * s, BOX.oy * s);
-  const acc = paintBiped(g, J, pal);
+  PART_INK = opts.partInk === false ? null : { color: pal.ink || pal.outline, w: 0.55 };
+  let acc;
+  try { acc = paint(g); } finally { PART_INK = null; }
 
   let src = body;
   if (opts.outline !== false) {
@@ -314,11 +353,15 @@ function renderBiped(ctx, J, styleKey, opts = {}) {
     o.drawImage(body.c, 0, 0);
     src = out;
   }
+  if (opts.tint && opts.tint.a > 0) {
+    tintInto(tmp, src, opts.tint.color, W, H);
+    resetG(src.g); src.g.globalAlpha = clamp(opts.tint.a, 0, 1); src.g.drawImage(tmp.c, 0, 0); src.g.globalAlpha = 1;
+  }
   src.g.setTransform(s, 0, 0, s, BOX.ox * s, BOX.oy * s);
-  paintAccents(src.g, acc, pal);
+  if (accents) accents(src.g, acc);
   resetG(src.g);
 
-  const dx = J.root.x - BOX.ox, dy = J.root.y * TILT - BOX.oy;
+  const dx = J.root.x - BOX.ox, dy = J.root.y * TILT - (J.root.u || 0) - BOX.oy;
   const prevA = ctx.globalAlpha;
   const a = opts.alpha === undefined ? 1 : opts.alpha;
   if (a > 0) {
@@ -351,29 +394,41 @@ function captureGhost(src, color, W, H, dx, dy, tag, life) {
 function drawSmear(ctx, samples, styleKey, now) {
   if (samples.length < 3) return;
   const pal = STYLES[styleKey] || STYLES.A;
-  const pts = samples.map(s => ({
-    tx: s.tip.x, ty: s.tip.y * TILT - s.tip.u, ix: s.inner.x, iy: s.inner.y * TILT - s.inner.u,
+  const raw = samples.map(s => ({
+    tx: scrX(s.tip.x, s.tip.y), ty: scrY(s.tip.x, s.tip.y, s.tip.u), ix: scrX(s.inner.x, s.inner.y), iy: scrY(s.inner.x, s.inner.y, s.inner.u),
     k: 1 - clamp((now - s.t) / 0.11, 0, 1),
   }));
   let travel = 0;
-  for (let i = 1; i < pts.length; i++) travel += Math.hypot(pts[i].tx - pts[i - 1].tx, pts[i].ty - pts[i - 1].ty);
-  if (travel < 46) return;
-  ctx.save();
-  ctx.globalCompositeOperation = pal.smearBlend;
-  ctx.fillStyle = pal.smear;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const a = pts[i], b = pts[i + 1];
-    ctx.globalAlpha = Math.min(a.k, b.k) * pal.smearA;
-    ctx.beginPath();
-    ctx.moveTo(a.tx, a.ty); ctx.lineTo(b.tx, b.ty); ctx.lineTo(b.ix, b.iy); ctx.lineTo(a.ix, a.iy);
-    ctx.closePath(); ctx.fill();
+  for (let i = 1; i < raw.length; i++) travel += Math.hypot(raw[i].tx - raw[i - 1].tx, raw[i].ty - raw[i - 1].ty);
+  if (travel < 34) return;
+  // a smooth curve through the samples (Catmull-Rom), so a fast swing is an arc, not a few straight cuts
+  const pts = [], N = 4;
+  for (let i = 0; i < raw.length - 1; i++) {
+    const p = [raw[Math.max(0, i - 1)], raw[i], raw[i + 1], raw[Math.min(raw.length - 1, i + 2)]];
+    for (let j = 0; j < N; j++) {
+      const t = j / N, q = { k: lerp(p[1].k, p[2].k, t) };
+      for (const c of ['tx', 'ty', 'ix', 'iy']) {
+        const [a, b, d, e] = p.map(v => v[c]);
+        q[c] = 0.5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t * t * t);
+      }
+      pts.push(q);
+    }
   }
-  ctx.strokeStyle = pal.smearEdge; ctx.lineCap = 'round';
-  for (let i = 0; i < pts.length - 1; i++) {
-    const a = pts[i], b = pts[i + 1];
-    ctx.globalAlpha = Math.min(1, b.k * 1.2);
-    ctx.lineWidth = 0.5 + 2.2 * b.k;
-    ctx.beginPath(); ctx.moveTo(a.tx, a.ty); ctx.lineTo(b.tx, b.ty); ctx.stroke();
+  pts.push(raw[raw.length - 1]);
+  // out along the blade by f: 0 at its inner point, 1 at its tip. Its tail steps out; it doesn't fade.
+  const L = PixLayer.begin(ctx), S = ART_S, tone = (c, a) => { const q = cssRGB(c); return packRGB(q[0], q[1], q[2], a * 255); };
+  const along = (p, f) => [(p.ix + (p.tx - p.ix) * f) * S, (p.iy + (p.ty - p.iy) * f) * S];
+  const tongue = i => { const v = Math.sin(i * 91.7 + Math.floor(now * 30) * 3.1) * 43758.5; return v - Math.floor(v); };
+  for (const pass of [0, 1, 2, 3]) for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1], k = Math.min(a.k, b.k), q = Math.ceil(k * 3) / 3;
+    if (k <= 0) continue;
+    if (pass === 0) L.poly([along(a, 1), along(b, 1), along(b, 0), along(a, 0)], tone(pal.smear, pal.smearA * q));
+    else if (pass === 1) L.poly([along(a, 1), along(b, 1), along(b, 1 - 0.34 * b.k), along(a, 1 - 0.34 * a.k)], tone(pal.smearCore, 0.55 * q));
+    else if (pass === 2) L.poly([along(a, 1 + (1 - a.k) * 0.5 * tongue(i)), along(b, 1 + (1 - b.k) * 0.5 * tongue(i + 1)), along(b, 1), along(a, 1)], tone(pal.smear, 0.7 * q));
+    else {
+      const p = along(a, 1), e = along(b, 1), m = Math.max(1, Math.ceil(Math.hypot(e[0] - p[0], e[1] - p[1]))), c = tone(b.k > 0.35 ? pal.smearEdge : pal.smearCore, b.k > 0.35 ? 1 : 0.75);
+      for (let j = 0; j < m; j++) L.row(Math.round(p[0] + (e[0] - p[0]) * j / m), Math.round(p[1] + (e[1] - p[1]) * j / m), b.k > 0.7 ? 2 : 1, c);
+    }
   }
-  ctx.restore();
+  L.end(pal.smearBlend);
 }

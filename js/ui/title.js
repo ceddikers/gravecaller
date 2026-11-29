@@ -2,12 +2,14 @@
 // Title screen and main menu. The hero stands before an open gate and turns to follow the cursor;
 // shadow soldiers rise out of the floor behind him one by one.
 
-const HERO = { x: 880, y: 600, s: 2.6 };          // screen position of the hero's feet, and his scale
-const SOLDIERS = [                                // dx from the hero, depth row y, scale, rise delay
-  [-150, 548, 0.95, 0.7], [150, 548, 0.95, 0.85],
-  [-270, 530, 0.8, 1.05], [270, 530, 0.8, 1.2],
-  [-375, 514, 0.66, 1.4], [375, 514, 0.66, 1.55],
+// The scene is drawn with a closer lens than the game: TK scene pixels per art pixel. Positions are
+// art pixels from the top left of the view.
+const TK = 3, TW = Math.ceil(VW / TK), TH = Math.ceil(VH / TK);
+const HERO = { x: 294, y: 199 };                  // the hero's feet
+const SOLDIERS = [                                // dx from the hero, y, rise delay
+  [-50, 180, 0.7], [50, 180, 0.85], [-88, 187, 1.05], [88, 187, 1.2], [-124, 196, 1.4], [122, 196, 1.55],
 ];
+const TITLE_FIRES = [[HERO.x - 76, 138], [HERO.x + 76, 138]];
 
 const Title = {
   hero: null, acc: 0, t: 0, sel: 0, panel: null, confirmNew: 0, fade: 1,
@@ -26,7 +28,7 @@ const Title = {
     const list = [];
     if (this.hasProgress()) list.push(['continue', 'CONTINUE']);
     list.push(['new', this.confirmNew > G.time ? 'CLICK AGAIN TO ERASE SAVE' : 'NEW GAME']);
-    list.push(['controls', 'CONTROLS'], ['options', 'OPTIONS'], ['showcase', 'ANIMATION SHOWCASE']);
+    list.push(['controls', 'CONTROLS'], ['options', 'OPTIONS'], ['bestiary', 'BESTIARY'], ['showcase', 'ANIMATION SHOWCASE']);
     return list;
   },
 
@@ -38,6 +40,7 @@ const Title = {
         this.toHub('controls');
       } else this.confirmNew = G.time + 3;
     } else if (id === 'controls' || id === 'options') this.panel = this.panel === id ? null : id;
+    else if (id === 'bestiary') Bestiary.enter();
     else if (id === 'showcase') window.location.href = 'showcase.html';
   },
 
@@ -64,9 +67,8 @@ const Title = {
     const h = this.hero, m = Input.mouse;
     const seen = m.x || m.y;
     // he turns left and right after the cursor but always keeps his face toward the viewer
-    const aim = seen
-      ? { x: h.x + (m.x - HERO.x) / HERO.s, y: h.y + Math.max(90, (m.y - (HERO.y - 110)) / HERO.s / TILT) }
-      : { x: h.x - 120, y: h.y + 160 };
+    const o = seen ? fromScr(m.x / TK - HERO.x, Math.max(26, m.y / TK - HERO.y + 60)) : fromScr(-60, 110);
+    const aim = { x: h.x + o.x, y: h.y + o.y };
     this.acc = Math.min(this.acc + rdt, 0.1);
     while (this.acc >= STEP) {
       this.acc -= STEP;
@@ -77,52 +79,91 @@ const Title = {
   },
 
   draw() {
-    const t = G.time;
-    const bg = ctx.createLinearGradient(0, 0, 0, VH);
-    bg.addColorStop(0, '#02030a'); bg.addColorStop(0.6, '#080a1c'); bg.addColorStop(1, '#0c0a1a');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, VW, VH);
+    const main = ctx;
+    ctx = Lens.beginFlat();
+    try { this.drawScene(); } finally { ctx = main; }
+    Lens.focus = HERO.y * TK - 60;
+    Lens.end(ctx, { tilt: 0.9 });
+    // darker behind the menu
+    uiStart();
+    sideFade(0, 620);
+    this.drawMenu();
+  },
 
-    // rising motes
+  // art pixels (TK scene pixels each)
+  artView() { ctx.setTransform(TK, 0, 0, TK, LPAD, LPAD); },
+
+  drawScene() {
+    const t = G.time, A = ROOM_ART.kennel;
+    this.set = this.set || bakeTitle();
+    this.artView();
+    ctx.drawImage(this.set, -6, -6);
+
+    const fl = i => 0.86 + Math.sin(t * 9 + i * 2) * 0.07 + Math.sin(t * 23 + i) * 0.05;
+    const gate = 0.82 + Math.sin(t * 1.7) * 0.08;
+    Light.amb = [0.16, 0.17, 0.36];
+    Light.list = [
+      { sx: HERO.x, sy: 108, z: 0, r: 150, col: [80, 150, 255], a: gate },
+      { sx: HERO.x, sy: 190, z: 0, r: 120, col: [90, 150, 255], a: 0.6 },
+      ...TITLE_FIRES.map(([x, y], i) => ({ sx: x, sy: y, z: 0, r: 88, col: A.light, a: fl(i) })),
+    ];
+    // the hero's shadow, thrown forward by the gate
+    const h = this.hero, J = h && h.rig.lerpJ(clamp(this.acc / STEP, 0, 1));
+    const heroView = () => {
+      const k = BASE_ZOOM * TK / APX, rx = scrX(J.root.x, J.root.y), ry = scrY(J.root.x, J.root.y);
+      ctx.setTransform(k, 0, 0, k, LPAD + HERO.x * TK - rx * k, LPAD + HERO.y * TK - ry * k);
+      return [rx, ry];
+    };
+    if (J) {
+      const [rx, ry] = heroView();
+      sprShadow(ctx, h.rig.spr, rx, ry, 0.05, 0.8, 0.5);
+      this.artView();
+    }
+    Light.apply(ctx);
+
+    // the gate, its glow, and its light lying on the steps
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 60; i++) {
-      const x = (i * 137.5 + t * (5 + i % 5 * 3)) % VW, y = VH - ((i * 71.3 + t * (12 + i % 7 * 5)) % VH);
-      glow(ctx, x, y, 2 + i % 4, i % 3 ? '#3f6cff' : '#8a6cff', 0.45);
-    }
+    glow(ctx, HERO.x, 104, 78, '#2f6cff', 0.3 * gate);
     ctx.restore();
+    drawPortal(ctx, HERO.x, 106, 46, '#3f8cff', t * 0.6, 1);
+    TITLE_FIRES.forEach(([x, y], i) => {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      glow(ctx, x, y - 4, 34 * fl(i), A.flame[0], 0.2);
+      glow(ctx, x, y - 4, 12 * fl(i), A.flame[1], 0.4);
+      ctx.restore();
+      const k = BASE_ZOOM * TK / APX;
+      ctx.save(); ctx.setTransform(k, 0, 0, k, LPAD + x * TK, LPAD + y * TK);
+      pixFlame(ctx, 0, 0, 0, 1, A.flame, i * 3, true);
+      ctx.restore();
+    });
 
-    // the gate behind the hero, and the floor it lights
-    drawPortal(ctx, HERO.x, HERO.y - 215, 235, '#3f8cff', t * 0.6);
-    const fl = ctx.createRadialGradient(HERO.x, HERO.y, 0, HERO.x, HERO.y, 520);
-    fl.addColorStop(0, 'rgba(70,120,255,0.22)'); fl.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.save(); ctx.translate(HERO.x, HERO.y); ctx.scale(1, 0.22);
-    ctx.fillStyle = fl; ctx.beginPath(); ctx.arc(0, 0, 520, 0, TAU); ctx.fill();
-    ctx.restore();
+    SOLDIERS.forEach(([dx, y, delay], i) => drawRisingShadow(HERO.x + dx, y, t, clamp((this.t - delay) / 0.9, 0, 1), i));
 
-    for (let i = 0; i < SOLDIERS.length; i++) {
-      const [dx, y, s, delay] = SOLDIERS[i];
-      drawRisingShadow(HERO.x + dx, y, s, t, clamp((this.t - delay) / 0.9, 0, 1), i);
+    if (J) {
+      heroView();
+      renderBiped(ctx, J, G.settings.style, { rig: h.rig, rest: 1, rim: '#8cc4ff', light: { shade: 0.06, L: 0.35, R: 0.35 } });
+      this.artView();
     }
 
-    // hero
-    const h = this.hero;
-    if (h) {
-      const J = h.rig.lerpJ(clamp(this.acc / STEP, 0, 1));
-      if (J) {
-        ctx.save();
-        ctx.translate(HERO.x, HERO.y); ctx.scale(HERO.s, HERO.s); ctx.translate(-J.root.x, -J.root.y * TILT);
-        ctx.fillStyle = 'rgba(0,0,0,0.55)';
-        ctx.beginPath(); ctx.ellipse(J.root.x, J.root.y * TILT, 22, 8, 0, 0, TAU); ctx.fill();
-        renderBiped(ctx, J, G.settings.style, { scale: view.s * HERO.s });
-        ctx.restore();
-      }
+    // slanting light, and motes rising through it
+    for (let i = 0; i < 4; i++) drawShaft(ctx, HERO.x - 104 + i * 78, 200, shaftArt(220, 77, 13, 30, '#96beff', 0.16), clamp(0.75 + Math.sin(t * 0.5 + i * 2) * 0.25, 0, 1), 1);
+    const motes = [];
+    for (let i = 0; i < 70; i++) {
+      const x = (i * 45.8 + t * (2 + i % 5)) % (TW + 20) - 10, y = TH - ((i * 23.7 + t * (4 + i % 7 * 1.6)) % TH);
+      motes.push([Math.round(x), Math.round(y), i % 4 ? '#6f9cff' : '#ffc070', 0.5 + Math.sin(t * 2 + i) * 0.3, i % 4 === 3]);
     }
-    ctx.drawImage(vignette, 0, 0);
+    drawMotePixels(ctx, motes, 1);
+  },
+
+  drawMenu() {
 
     // logo
     const lk = easeOut(clamp(this.t / 1.2, 0, 1));
     ctx.globalAlpha = lk;
     txt('GRAVECALLER', 84 - (1 - lk) * 30, 176, 66, '#ffffff', 'left', 800, 12);
-    ctx.fillStyle = 'rgba(63,156,255,0.75)'; ctx.fillRect(86, 196, 560 * lk, 2);
+    const lw = txtWidth('GRAVECALLER', 66, 12) - 2;
+    box(86, 196, lw * lk, 2, '#5fa8f8'); box(86, 198, lw * lk, 2, '#1c3c88');
+    if (lk > 0.98) diamond(86 + lw, 197, 3, '#7cc0ff');
     txt('ARISE', 88, 230, 15, '#b49cff', 'left', 700, 14);
     ctx.globalAlpha = 1;
 
@@ -141,56 +182,145 @@ const Title = {
       if (btn(x - (1 - k) * 40, y, w, hgt, label, { size: warn ? 12 : 15, active: this.sel === i || this.panel === id })) this.act(id);
       ctx.globalAlpha = 1;
     });
-    txt('W / S OR ARROWS TO CHOOSE   ·   ENTER TO SELECT', 86, 640, 11, 'rgba(180,205,255,0.5)', 'left', 600, 2);
+    txt('W / S OR ARROWS TO CHOOSE   ·   ENTER TO SELECT', 86, 656, 11, 'rgba(180,205,255,0.7)', 'left', 600, 2);
 
     if (this.panel === 'controls') drawControlsPanel(520, 70, 710, 580);
     else if (this.panel === 'options') drawOptionsPanel(520, 70, 710, 580);
 
-    if (this.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${this.fade})`; ctx.fillRect(0, 0, VW, VH); }
+    if (this.fade > 0) box(0, 0, VW, VH, `rgba(0,0,0,${this.fade})`);
   },
 };
 
-// A shadow soldier rising out of the floor: a dark armoured silhouette with violet eyes and smoke.
-// k is how far it has risen (0 hidden, 1 standing).
-function drawRisingShadow(x, y, s, t, k, seed) {
-  if (k <= 0) return;
-  const rise = (1 - easeOut(k)) * 110;
-  const sway = Math.sin(t * 1.3 + seed * 1.7) * 1.5;
-  ctx.save();
-  ctx.translate(x, y); ctx.scale(s, s);
-
-  // smoke pooling at the feet
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  glow(ctx, 0, -6, 70, '#4a2cff', 0.22 * k);
-  for (let i = 0; i < 4; i++) {
-    const a = t * 0.8 + i * 1.6 + seed;
-    glow(ctx, Math.cos(a) * 26, -10 - ((t * 22 + i * 19 + seed * 7) % 70), 14, '#6a4cff', 0.18 * k);
+// The title's stage: a great gate in a ruined wall, steps down to the flagstones, broken columns.
+function bakeTitle() {
+  const A = ROOM_ART.kennel, FR = packRamp(A.floor), WR = packRamp(A.wall), w = TW + 12, h = TH + 12, mid = HERO.x;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'), img = g.createImageData(w, h), px = new Uint32Array(img.data.buffer);
+  const foot = 152;                                        // where the wall meets the top step
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < w; i++) {
+      const x = i - 6, y = j - 6, d = Math.abs(x - mid), z = foot - 1 - y;
+      let col;
+      if (z >= 0) {
+        const aw = 50, spring = 52, e = d / aw;
+        const top = spring + Math.sqrt(Math.max(0, 1 - e * e)) * 48;
+        const rim = Math.hypot(d / (aw + 9), Math.max(0, z - spring) / 57);
+        const pd = Math.min(...[-128, -78, 78, 128, -206, -262].map(o => Math.abs(x - mid - o)));
+        const broken = 118 + Math.round(Math.sin(x * 0.07) * 9 + hash2(x >> 3, 4) * 10 + (x > mid ? -(x - mid) * 0.12 : 0));
+        if (d < aw && z < top) col = toneAt(WR, 0.03 + 0.14 * clamp(1 - Math.min(aw - d, top - z) / 8, 0, 1), i, j);
+        else if (d < aw + 9 && rim < 1.03 && (z >= spring || d >= aw)) {
+          const a = z > spring ? Math.atan2(z - spring, x - mid) * 8 : z / 9;
+          col = toneAt(WR, modp(a, 1) < 0.1 ? 0.08 : rim > 0.98 ? 0.35 : d < aw + 2 || rim < 0.9 ? 1 : 0.78, i, j, 0.3);
+        } else if (pd < 13) {
+          const wide = z < 9 ? 13 : 10;
+          if (pd < wide) col = toneAt(WR, 0.76 - (pd / wide) ** 2 * 0.5 + (z === 8 ? 0.25 : z % 22 === 0 ? -0.4 : pd % 6 === 4 ? -0.12 : 0), i, j, 0.4);
+          else col = toneAt(WR, coursed(x + 300, z, 12) * 0.6, i, j);
+        } else if (z > broken) col = toneAt(WR, 0.02 + (hash2(i >> 2, j >> 2, 3) > 0.985 ? 0.5 : 0), i, j, 0.2);
+        else col = toneAt(WR, (z > broken - 2 ? 0.9 : coursed(x + 300, z, 12)) * (z < 14 ? 0.55 + z / 32 : 1), i, j);
+      } else {
+        const sy = y - foot, half = 92 + sy * 0.9;
+        if (sy < 27 && d < half) {
+          // four broad steps
+          const st = sy % 7;
+          col = toneAt(FR, (st === 0 ? 0.95 : st < 4 ? 0.66 : st === 4 ? 0.5 : 0.22) + (modp(x + Math.floor(sy / 7) * 13, 30) === 0 ? -0.35 : 0) + (d > half - 3 ? -0.2 : 0) + (hash2(i >> 1, j >> 1, 6) > 0.95 ? -0.15 : 0), i, j, 0.4);
+        } else {
+          const f = flagstone(x + 60, y + 30, 21);
+          col = toneAt(FR, f.v * (sy < 8 && d >= half ? 0.6 : 1) * (d >= half && d < half + 6 && sy < 30 ? 0.6 : 1), i, j);
+        }
+      }
+      px[j * w + i] = col;
+    }
   }
+  g.putImageData(img, 0, 0);
+  const rng = seeded(5), K = { g, at: (x, y) => ({ x: Math.round(x) + 6, y: Math.round(y) + 6 }) };
+  const pick = () => {
+    for (let t = 0; t < 30; t++) { const x = rng() * TW, y = foot + 8 + rng() * (TH - foot - 8); if (Math.abs(x - mid) > 100 + (y - foot) * 0.6 || y > 222) return { x, y }; }
+    return null;
+  };
+  scatter(K, A, rng, { pick, kinds: [['moss', 12], ['crack', 8], ['puddle', 2], ['rubble', 8], ['bone', 4], ['skull', 2], ['tuft', 24]] });
+  // banners either side of the gate
+  for (const s of [-1, 1]) {
+    const x0 = mid + s * 103 - 8 + 6, top = 46;
+    for (let i = 0; i < 17; i++) {
+      const len = 44 + Math.round(Math.sin(i * 1.9 + s) * 3 + (i > 4 && i < 12 ? 7 : 0));
+      for (let j = 0; j < len; j++) {
+        const fold = Math.sin(i * 0.9 + j * 0.04);
+        g.fillStyle = i === 0 || i === 16 ? A.cloth[0] : A.cloth[fold > 0.45 ? 2 : fold < -0.4 ? 0 : 1];
+        if (Math.abs(Math.hypot(i - 8, (j - 20) * 0.8) - 5) < 0.8 || (i === 8 && j > 15 && j < 30)) g.fillStyle = '#e0b860';
+        g.fillRect(x0 + i, top + j, 1, 1);
+      }
+    }
+    g.fillStyle = '#c89c48'; g.fillRect(x0 - 2, top - 2, 21, 2);
+  }
+  // the fire bowls' stands
+  for (const [x, y] of TITLE_FIRES) {
+    g.fillStyle = '#1c1620'; g.fillRect(x + 5, y + 8, 3, 18); g.fillRect(x + 1, y + 26, 11, 2);
+    g.fillStyle = '#4c4250'; g.fillRect(x, y + 4, 13, 4); g.fillRect(x + 2, y + 8, 9, 2);
+    g.fillStyle = '#a08a70'; g.fillRect(x - 1, y + 3, 15, 1);
+  }
+  return c;
+}
+
+// A shadow knight: V violet edge, A/a armour, k the dark inside, e eyes, w/W blade
+const SHADE_KNIGHT = [
+  '........V...........',
+  '.......VAV..........',
+  '......VAAa..........',
+  '.....VAAAAa.........',
+  '....VAAAAAAa........',
+  '....VAkkkkAa........',
+  '....VAekkeAa........',
+  '....VAkkkkAa........',
+  '.....VAkkAa.........',
+  '.VVV..VAAa..VVa.....',
+  'VAAAV.VAAa.VAAAa....',
+  'VAAAAVAVVAaAAAAa....',
+  'VAAAaAAAAAAaAAAa....',
+  '.VAa.VAAAAa.aAa..V..',
+  '.VAa.VAVVAa.aAa.VVV.',
+  '.VAa..AAAA..aAa..w..',
+  '.VAa.VAAAAa.VAAaawW.',
+  '.VAa.VAVVAa..VAAaw..',
+  '..Va.VAAAAa......w..',
+  '..Aa.VAAAAa......wW.',
+  '....VAAaaAAa.....w..',
+  '....VAa..AAa.....wW.',
+  '....VAa..VAa.....w..',
+  '....VAa..VAa.....wW.',
+  '....VAa..VAa.....w..',
+  '....VAa..VAa.....w..',
+  '...VAAa..VAAa....w..',
+  '...VAAa..VAAa.......',
+];
+let shadeKnight = null;
+
+// One knight rising out of the floor. k is how far it has risen (0 hidden, 1 standing).
+function drawRisingShadow(x, y, t, k, seed) {
+  if (k <= 0) return;
+  if (!shadeKnight) {
+    shadeKnight = {};
+    prBegin(-12, -32, 12, 2); prPart();
+    prArt(SHADE_KNIGHT, { V: PK('#6a4ce0'), A: PK('#1d1740'), a: PK('#0f0b26'), k: PK('#05030e'), e: PK('#e4d8ff'), w: PK('#8a78e8'), W: PK('#d8d0ff') }, -8, -28);
+    sprKeep(shadeKnight, true, null);
+  }
+  const h = shadeKnight.h, rise = Math.round((1 - easeOut(k)) * 32), sway = Math.sin(t * 1.3 + seed * 1.7) > 0.6 ? 1 : 0;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  glow(ctx, x, y - 4, 24, '#4a2cff', 0.35 * k);
   ctx.restore();
-
-  ctx.beginPath(); ctx.rect(-80, -220, 160, 220); ctx.clip();   // below the floor stays hidden
-  ctx.translate(sway, rise);
-  ctx.fillStyle = '#05040c';
-  ctx.strokeStyle = 'rgba(120,90,255,0.55)'; ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  // pauldrons, chest tapering into a ragged cloak
-  ctx.moveTo(-30, -112); ctx.lineTo(-18, -122); ctx.lineTo(18, -122); ctx.lineTo(30, -112);
-  ctx.lineTo(24, -70); ctx.lineTo(28, -20); ctx.lineTo(20, 0); ctx.lineTo(10, -8); ctx.lineTo(0, 0);
-  ctx.lineTo(-10, -8); ctx.lineTo(-20, 0); ctx.lineTo(-28, -20); ctx.lineTo(-24, -70);
-  ctx.closePath(); ctx.fill(); ctx.stroke();
-  // helmet with a crest
-  ctx.beginPath();
-  ctx.moveTo(-11, -126); ctx.lineTo(-12, -142); ctx.lineTo(-4, -152); ctx.lineTo(0, -164);
-  ctx.lineTo(4, -152); ctx.lineTo(12, -142); ctx.lineTo(11, -126); ctx.closePath();
-  ctx.fill(); ctx.stroke();
-  // a blade held point-down
-  ctx.fillStyle = '#0b0918';
-  ctx.fillRect(30, -96, 4, 80); ctx.fillRect(24, -100, 16, 4);
-
+  const motes = [];
+  for (let i = 0; i < 5; i++) {
+    const a = t * 0.8 + i * 1.6 + seed, up = (t * 8 + i * 6 + seed * 3) % 28;
+    motes.push([Math.round(x + Math.cos(a) * 10), Math.round(y - 3 - up), '#8a6cff', k * (1 - up / 28), up < 12]);
+  }
+  drawMotePixels(ctx, motes, 1);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x - 30, y - 40, 60, 41); ctx.clip();      // below the floor stays hidden
+  const flip = seed % 2 ? 1 : -1;
+  ctx.translate(Math.round(x), Math.round(y) + rise - (rise ? 0 : sway)); ctx.scale(flip, 1);
+  ctx.drawImage(shadeKnight.c, 0, 0, shadeKnight.w, h, shadeKnight.ox, shadeKnight.oy, shadeKnight.w, h);
   ctx.globalCompositeOperation = 'lighter';
-  const eye = (0.75 + Math.sin(t * 2.2 + seed) * 0.25) * k;
-  glow(ctx, -4.5, -138, 7, '#b090ff', eye); glow(ctx, 4.5, -138, 7, '#b090ff', eye);
-  glow(ctx, -4.5, -138, 2.5, '#ffffff', eye); glow(ctx, 4.5, -138, 2.5, '#ffffff', eye);
+  const eye = (0.6 + Math.sin(t * 2.2 + seed) * 0.25) * k;
+  for (const ex of [-1.5, 1.5]) glow(ctx, ex, -21.5, 3.4, '#a080ff', eye);
   ctx.restore();
 }
 
@@ -203,9 +333,11 @@ function drawOptionsPanel(x, y, w, h) {
       G.settings.style = k; writeSettings();
     }
   });
-  txt('Changes the look of every character. Close this panel to see the hero in it,', x + 60, y + 214, 13, 'rgba(215,232,255,0.85)', 'left', 600, 0.5);
-  txt('or compare both styles side by side, in slow motion, on the showcase page.', x + 60, y + 234, 13, 'rgba(215,232,255,0.85)', 'left', 600, 0.5);
-  if (btn(x + 60, y + 256, 280, 40, 'OPEN THE SHOWCASE', { size: 12 })) window.location.href = 'showcase.html';
+  txtWrap('Changes the look of every character. Close this panel to see the hero in it, or compare both styles side by side, in slow motion, on the showcase page.', x + 60, y + 208, w - 120, 13, '#d7e8ff', 'left', 0, 20);
+  if (btn(x + 60, y + 262, 280, 40, 'OPEN THE SHOWCASE', { size: 12 })) window.location.href = 'showcase.html';
+
+  const bl = G.settings.blur !== false;
+  if (btn(x + 360, y + 262, 280, 40, `DEPTH BLUR: ${bl ? 'ON' : 'OFF'}`, { size: 12, active: bl })) { G.settings.blur = !bl; writeSettings(); }
 
   txt('BUILD', x + 60, y + 350, 14, '#7fe0ff', 'left', 800, 3);
   txt(`Version ${GAME_VERSION}  ·  ${BUILD_NAME}`, x + 60, y + 378, 13, 'rgba(215,232,255,0.85)', 'left', 600, 0.5);
@@ -216,6 +348,6 @@ function drawOptionsPanel(x, y, w, h) {
 
 // Bottom-right corner on every screen. Dimmer during a run so it never competes with the fight.
 function drawVersion() {
-  const a = G.state === 'run' ? 0.3 : 0.6;
+  const a = G.state === 'run' ? 0.45 : 0.75;
   txt(`v${GAME_VERSION}  ·  ${BUILD_NAME.toUpperCase()}`, VW - 16, VH - 14, 11, `rgba(180,205,255,${a})`, 'right', 600, 2);
 }

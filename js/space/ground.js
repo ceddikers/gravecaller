@@ -1,15 +1,23 @@
 'use strict';
 // Ground space. Every gameplay position is a point on the floor (x, y) plus a height z, in ground
-// units. The screen shows the floor tilted: screen y = y × TILT − z. Distances and angles are
-// measured on the ground, so a circle on the ground is exactly the ellipse drawn for it.
+// units. The camera faces the back wall and looks down at the floor: x runs across the screen, y
+// runs toward the viewer and is foreshortened by TILT, height goes straight up the screen.
+// Distances and angles are measured on the ground, so a circle on the ground is exactly the ellipse
+// (r, r × TILT) drawn for it.
+//   screen x = x,  screen y = y × TILT − z
 
 const TILT = 0.62;
-const projY = (y, z = 0) => y * TILT - z;
+const scrX = (x, y) => x;
+const scrY = (x, y, z = 0) => y * TILT - z;
+const depthOf = e => e.y;                   // larger is nearer the viewer
+
+// The ground point under screen point (sx, sy) (at height z).
+const fromScr = (sx, sy, z = 0) => ({ x: sx, y: (sy + z) / TILT });
 
 // Draw in ground coordinates around (x, y): the callback draws as if looking straight down.
 function onGround(ctx, x, y, fn, z = 0) {
   ctx.save();
-  ctx.translate(x, y * TILT - z);
+  ctx.translate(scrX(x, y), scrY(x, y, z));
   ctx.scale(1, TILT);
   fn();
   ctx.restore();
@@ -42,25 +50,7 @@ const Shape = {
   // k: wind-up progress 0..1. style 'solid' for the strike that lands next, 'next' for a faint
   // outline of the one after it.
   draw(ctx, s, k, color = '255,50,40', style = 'solid') {
-    onGround(ctx, s.x, s.y, () => {
-      const path = r => {
-        ctx.beginPath();
-        if (s.k === 'circle') ctx.arc(0, 0, r, 0, TAU);
-        else if (s.k === 'cone') { ctx.moveTo(0, 0); ctx.arc(0, 0, r, s.ang - s.span / 2, s.ang + s.span / 2); ctx.closePath(); }
-        else ctx.rect(0, -s.w / 2, r, s.w);
-      };
-      const size = s.k === 'lane' ? s.len : s.r;
-      if (s.k === 'lane') ctx.rotate(s.ang);
-      if (style === 'next') {
-        ctx.setLineDash([10, 8]);
-        ctx.strokeStyle = `rgba(${color},0.35)`; ctx.lineWidth = 2;
-        path(size); ctx.stroke();
-        return;
-      }
-      ctx.fillStyle = `rgba(${color},0.13)`; path(size); ctx.fill();
-      ctx.fillStyle = `rgba(${color},0.22)`; path(size * clamp(k, 0, 1)); ctx.fill();
-      ctx.strokeStyle = `rgba(${color},0.8)`; ctx.lineWidth = 2.5; path(size); ctx.stroke();
-    });
+    drawWarning(ctx, s, k, color, style);   // fx/marks.js
   },
 };
 

@@ -31,10 +31,11 @@ const Cam = {
     this.x += (tx - this.x) * k;
     this.y += (ty - this.y) * k;
     if (room) {
-      const hw = VW / 2 / this.zoom, hh = VH / 2 / this.zoom, fh = room.H * TILT;
-      const minX = hw - 120, maxX = room.W + 120 - hw, minY = hh - 170, maxY = fh + 90 - hh;
+      // the floor and its back wall, with a little of what lies around them
+      const hw = VW / 2 / this.zoom, hh = VH / 2 / this.zoom, y1 = room.H * TILT;
+      const minX = hw - 130, maxX = room.W + 130 - hw, minY = hh - 290, maxY = y1 + 110 - hh;
       this.x = minX > maxX ? room.W / 2 : clamp(this.x, minX, maxX);
-      this.y = minY > maxY ? (fh - 80) / 2 : clamp(this.y, minY, maxY);
+      this.y = minY > maxY ? (y1 - 140) / 2 : clamp(this.y, minY, maxY);
     }
     this.st = Math.max(0, this.st - rdt);
     const a = this.st > 0 ? this.sa * this.st / this.sd : 0;
@@ -51,6 +52,6 @@ const Cam = {
   // A point in the logical view (mouse) to the ground point under it.
   toGround(mx, my) {
     const sx = (mx - VW / 2) / this.zoom + this.x, sy = (my - VH / 2) / this.zoom + this.y;
-    return { x: sx, y: sy / TILT };
+    return fromScr(sx, sy);
   },
 };

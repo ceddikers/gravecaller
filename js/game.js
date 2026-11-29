@@ -5,7 +5,7 @@
 // positions interpolated between the last two steps, so motion is smooth at any refresh rate.
 // Effects, the camera and menus run in real time; hit-stop freezes only the world.
 
-let canvas, ctx, vignette;
+let canvas, ctx;
 const view = { s: 1, ox: 0, oy: 0 };
 let simAcc = 0;
 
@@ -18,18 +18,13 @@ function boot() {
   G.save = loadSave();
   G.settings = loadSettings();
   Title.enter();
-  vignette = document.createElement('canvas');
-  vignette.width = VW; vignette.height = VH;
-  const g = vignette.getContext('2d');
-  const gr = g.createRadialGradient(VW / 2, VH / 2, VH * 0.5, VW / 2, VH / 2, VH * 1.05);
-  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.6)');
-  g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
   if (/[?&]run\b/.test(location.search)) startRun();
+  if (/[?&]lab\b/.test(location.search)) { G.lab = { god: true }; startRun(); enterRoom(ROOMS.length - 1); }
   // ?step: drive the loop from a timer, for automated checks in a hidden browser pane
   const stepMode = /[?&]step\b/.test(location.search);
   let last = performance.now();
   const loop = now => {
-    const rdt = Math.min(0.05, (now - last) / 1000);
+    const rdt = clamp((now - last) / 1000, 0, 0.05);
     last = now;
     frame(rdt);
   };
@@ -45,7 +40,8 @@ function resize() {
   Input.view.scale = s;
   Input.view.ox = (innerWidth - VW * s) / 2;
   Input.view.oy = (innerHeight - VH * s) / 2;
-  view.s = s * dpr; view.ox = Input.view.ox * dpr; view.oy = Input.view.oy * dpr;
+  setCursor(canvas);
+  view.s = s * dpr; view.ox = Math.round(Input.view.ox * dpr); view.oy = Math.round(Input.view.oy * dpr);   // whole pixels, or every row of pixel art would be off by a fraction
 }
 
 // ------------------------------------------------------------------ frame and step
@@ -64,7 +60,7 @@ function frame(rdt) {
     if (steps >= 8) simAcc = 0;
   } else simAcc = 0;
   const alpha = clamp(simAcc / STEP, 0, 1);
-  FX.update(rdt);
+  FX.update(G.state === 'bestiary' && Bestiary.slow ? rdt * 0.25 : rdt);
   if (G.state === 'run' && G.sub !== 'cine') updateCamera(rdt, alpha);
   render(alpha);
   if (steps > 0 || !simRunning()) Input.endFrame();
@@ -74,8 +70,10 @@ function frame(rdt) {
 function frameUpdate(rdt) {
   if (G.toast) { G.toast.t -= rdt; if (G.toast.t <= 0) G.toast = null; }
   if (G.state === 'title') { Title.update(rdt); return; }
+  if (G.state === 'bestiary') { Bestiary.update(rdt); return; }
   if (G.state === 'hub' && Input.pressed.Escape) { Title.enter(); return; }
   if (G.state !== 'run') return;
+  Stage.update(rdt);
   G.fade = Math.max(0, G.fade - rdt * 2.5);
   G.lvlBanner -= rdt;
   if (G.impact) { G.impact.t -= rdt; G.impact.rim -= rdt; if (G.impact.rim <= 0) G.impact = null; }
@@ -89,7 +87,7 @@ function frameUpdate(rdt) {
 }
 
 function simStep(dt) {
-  for (const e of [G.player, ...G.enemies, ...G.allies, ...G.projectiles]) { e.px = e.x; e.py = e.y; e.pz = e.z || 0; }
+  for (const e of [G.player, ...G.enemies, ...G.allies, ...G.projectiles, ...G.corpses]) { e.px = e.x; e.py = e.y; e.pz = e.z || 0; }
   stepWorld(dt);
   if (G.sub === 'play') roomLogic(dt);
 }
@@ -121,6 +119,13 @@ function stepWorld(dt) {
   for (const e of G.enemies) e.update(edt);
   for (const a of G.allies) a.update(edt);
   for (const pr of G.projectiles) pr.update(dt);
+  for (const c of G.corpses) c.update(edt);
+  G.corpses = G.corpses.filter(c => !c.gone);
+  if (G.room.pit) {
+    for (const c of G.room.cages) c.update(edt);
+    if (G.room.carcass) G.room.carcass.update(edt);
+    for (const t of G.room.torches) t.lit = chase(t.lit, t.out ? 0 : 1, 5, dt);
+  }
 
   for (const h of G.hazards) {
     h.life -= edt; h.tick -= edt;
@@ -150,9 +155,10 @@ function stepWorld(dt) {
       if (tg) {
         p.cd.f = 8;
         for (const a of G.allies) a.command(tg, 2);
+        p.gesture('point', 0.45, angTo(p, tg));
         Sfx.play('command');
         FX.ring(tg.x, tg.y, 140, 20, '#9a7bff', 0.4, 6);
-        FX.text(p.x, p.y, 'STRIKE', '#b49cff', 24, 120);
+        FX.ring(p.x, p.y, 10, 90, '#9a7bff', 0.3, 4);
       }
     }
   }
@@ -179,12 +185,15 @@ function updateCamera(rdt, alpha) {
   const p = G.player, b = G.boss;
   const px = lerp(p.px === undefined ? p.x : p.px, p.x, alpha), py = lerp(p.py === undefined ? p.y : p.py, p.y, alpha);
   let tx, ty, z = BASE_ZOOM;
-  if (b && b.state === 'intro') { tx = lerp(px, b.x, 0.75); ty = lerp(py, b.y, 0.75) * TILT - 70; z = BASE_ZOOM * 1.15; }
-  else if (G.sub === 'arisePrompt') { tx = lerp(px, b.x, 0.6); ty = lerp(py, b.y, 0.6) * TILT - 70; z = BASE_ZOOM * 1.15; }
+  const at = (x, y, up) => { tx = scrX(x, y); ty = scrY(x, y, up); };
+  if (b && b.state === 'intro') { at(lerp(px, b.x, 0.75), lerp(py, b.y, 0.75), 70); z = BASE_ZOOM * 1.15; }
+  else if (G.sub === 'arisePrompt') { at(lerp(px, b.x, 0.6), lerp(py, b.y, 0.6), 70); z = BASE_ZOOM * 1.15; }
   else {
+    // lead the camera a little toward the cursor
     const m = G.mouseWorld;
-    tx = px + clamp((m.x - px) * 0.14, -42, 42);
-    ty = py * TILT - 45 + clamp((m.y - py) * TILT * 0.14, -28, 28);
+    at(px, py, 45);
+    tx += clamp((scrX(m.x, m.y) - scrX(px, py)) * 0.14, -42, 42);
+    ty += clamp((scrY(m.x, m.y) - scrY(px, py)) * 0.14, -28, 28);
   }
   Cam.update(rdt, tx, ty, z, G.room);
 }
@@ -196,29 +205,35 @@ function startRun() {
   G.player = new Player();
   G.state = 'run'; G.sub = 'play';
   G.results = null; G.toast = null; G.trans = null; G.cine = null; G.lvlBanner = 0;
-  enterRoom(0);
+  enterRoom(G.trial ? 1 : 0);
 }
 
 function enterRoom(i) {
-  const def = ROOMS[i];
-  G.room = { i, W: def.W, H: def.H, def, wave: -1, cleared: false, portal: null, arena: buildArena(def.W, def.H, !!def.boss) };
-  G.enemies = []; G.allies = []; G.projectiles = []; G.hazards = []; G.souls = [];
+  const def = G.trial ? G.trial.def : ROOMS[i];
+  G.room = { i, W: def.W, H: def.H, def, wave: -1, cleared: false, portal: null, arena: def.boss ? buildPit(def.W, def.H) : buildArena(def.W, def.H, false) };
+  G.enemies = []; G.allies = []; G.projectiles = []; G.hazards = []; G.souls = []; G.corpses = [];
   G.tokens = 0; G.boss = null; G.hitstop = 0; G.slowT = 0; G.lockInput = false; G.impact = null;
-  FX.clear();
+  FX.clear(); Stage.reset();
   const p = G.player;
-  p.place(def.W / 2, def.H - 140);
+  if (def.boss) { G.room.pit = true; setupPit(G.room); }
+  // the hunter comes in at the near side of the room, the bottom of the screen
+  if (def.boss) { const s = pitPoint(Math.PI / 2, 170); p.place(s.x, s.y, -Math.PI / 2); }
+  else p.place(def.W / 2, def.H - 150, -Math.PI / 2);
   p.px = p.x; p.py = p.y;
-  Cam.snap(p.x, p.y * TILT - 45);
+  Cam.snap(scrX(p.x, p.y), scrY(p.x, p.y, 45));
   G.fade = 1;
   G.save.shadows.filter(s => s.deployed).forEach((s, k) => {
     const side = k % 2 ? 1 : -1;
     spawnWolf(s.type, p.x + side * (80 + Math.floor(k / 2) * 70), p.y + 30, 'ally', s.grade);
   });
   if (def.boss) {
-    G.boss = new Ashfang(def.W / 2, 380);
+    // he broke out of the far middle cage; the carcass lies below it
+    const bent = G.room.cages[2], below = pitPoint(bent.ang, 210);
+    G.room.carcass = new Carcass(below.x + 50, below.y + 20, 0.4);
+    G.boss = new Ashfang(below.x - 20, below.y - 30);
     G.enemies.push(G.boss);
     G.lockInput = true;
-    Object.assign(G.run, { time: 0, hits: 0, potions: 0, perfects: 0, staggers: 0, fang: false });
+    Object.assign(G.run, { time: 0, hits: 0, potions: 0, perfects: 0, staggers: 0, fang: false, counters: 0, parts: 0, cages: 0 });
     Sfx.intensity(true);
   } else {
     G.waveDelay = 0.9;
@@ -242,7 +257,7 @@ function nextWave() {
 }
 
 function spawnWolf(type, x, y, team, grade) {
-  const w = new Wolf(type, x, y, team, grade || 0);
+  const w = makeMob(type, x, y, team, grade || 0);
   (team === 'ally' ? G.allies : G.enemies).push(w);
   FX.ring(x, y, 10, 60 + w.r, team === 'ally' ? '#7a5cff' : '#ff4a3a', 0.5, 5);
   return w;
@@ -250,14 +265,15 @@ function spawnWolf(type, x, y, team, grade) {
 
 function dropSoul(type, x, y) {
   const def = SHADOW_DEFS[type];
-  if (!G.save.ariseUnlocked || !def || type === 'ashfang') return;
+  if (!G.save.ariseUnlocked || !def || type === 'ashfang' || G.state === 'bestiary') return;
   const owned = G.save.shadows.filter(s => s.type === type).length;
   const pending = G.souls.filter(s => s.type === type).length;
-  if (owned + pending >= def.max || Math.random() > WOLF[type].soul) return;
+  if (owned + pending >= def.max || (!G.trial && Math.random() > mobDef(type).soul)) return;
   G.souls.push({ x, y, type, life: 14, hold: 0 });
 }
 
 function raiseSoul(soul) {
+  G.player.gesture('raise', 0.6);
   soul.life = 0;
   const sh = { type: soul.type, grade: 0, deployed: false };
   G.save.shadows.push(sh);
@@ -275,7 +291,7 @@ function raiseSoul(soul) {
 }
 
 function gainXp(n) {
-  if (!n) return;
+  if (!n || G.trial || G.state === 'bestiary') return;
   const s = G.save;
   s.xp += n; G.run.xp += n;
   let up = false;
@@ -300,7 +316,7 @@ function onPlayerDeath() {
 function onBossDead() {
   const run = G.run, s = G.save;
   const dom = calcDominance(run);
-  const earned = { nopot: run.potions === 0, fast: run.time < 120, fang: run.fang, nohit: run.hits === 0, dodge: run.perfects >= 5 };
+  const earned = { nopot: run.potions === 0, fast: run.time < 150, parts: (run.parts || 0) >= 3, nohit: run.hits === 0, cages: (run.cages || 0) >= 3 };
   const newFeats = [];
   for (const f of FEATS) {
     if (earned[f.id] && !s.feats[f.id]) { s.feats[f.id] = true; s.points += FEAT_REWARD; newFeats.push(f); }
@@ -326,11 +342,9 @@ function startCine() {
 function updateCine(rdt) {
   const c = G.cine, b = G.boss, s = G.save;
   c.t += rdt;
-  Cam.update(rdt, b.x, b.y * TILT - 70, BASE_ZOOM * 1.25, G.room);
-  if (c.t > 0.3 && c.t < 3) {
-    for (let i = 0; i < 3; i++) FX.smoke(b.x, b.y, pick(['#7a5cff', '#4a6cff', '#b08cff']), { spread: 150, up: 420, life: 1.3, size: 16 });
-  }
-  if (c.t > 2.4 && !c.did.howl) {
+  Cam.update(rdt, scrX(b.x, b.y), scrY(b.x, b.y, 70), BASE_ZOOM * 1.25, G.room);
+  b.ariseStep(c.t, rdt);
+  if (c.t > 3.7 && !c.did.howl) {
     c.did.howl = true;
     Sfx.play('roar'); Sfx.play('howl'); Cam.shake(20, 0.6);
     FX.ring(b.x, b.y, 40, 700, '#8a6cff', 1, 14);
@@ -346,7 +360,25 @@ function updateCine(rdt) {
     }
     writeSave();
   }
-  if (c.t > 4.6) G.sub = 'results';
+  if (c.t > 5.2) G.sub = 'results';
+}
+
+// Boss lab (?lab): the boss room with the hunter unhurt, a move picker, acts and the move log.
+function drawLab() {
+  const b = G.boss;
+  if (!b) return;
+  const x = VW - 210, y = 120;
+  slab(x - 10, y - 30, 210, 430);
+  txt(`BOSS LAB   ACT ${b.act}   ${b.state}`, x, y - 10, 11, '#cfeaff', 'left', 700, 1);
+  ['snap', 'pounce', 'pounce3', 'charge', 'charge5', 'lunge', 'call', 'call2'].forEach((m, i) => {
+    if (btn(x + (i % 2) * 96, y + Math.floor(i / 2) * 32, 90, 26, m.toUpperCase(), { size: 10 }) && ['idle', 'recover'].includes(b.state)) { b.queue = []; b.startMove(m); }
+  });
+  [1, 2, 3].forEach((a, i) => { if (btn(x + i * 64, y + 136, 58, 26, 'ACT ' + a, { size: 10, active: b.act === a })) { b.act = a; b.setIdx = 0; b.queue = []; if (a === 3) { G.room.torches.forEach(t => { t.out = true; }); Stage.darken(0.82); } } });
+  if (btn(x, y + 168, 186, 26, 'FEEDING CHECK', { size: 10 }) && b.act === 1) { b.queue = []; b.go('feedGo'); }
+  if (btn(x, y + 200, 186, 26, G.lab.god ? 'UNHURT: ON' : 'UNHURT: OFF', { size: 10 })) G.lab.god = !G.lab.god;
+  b.log.slice(-6).forEach((l, i) => txt(`${l.t.toFixed(1)}s  ${l.m}`, x, y + 252 + i * 18, 11, 'rgba(200,225,255,0.8)', 'left', 600, 1));
+  txt(`HP ${Math.round(b.hp)} / ${b.maxHp}`, x, y + 366, 11, '#ffd75a');
+  txt(`ENRAGE ${b.enrage}`, x, y + 386, 11, '#ffd75a');
 }
 
 function roomLogic(dt) {
@@ -357,7 +389,7 @@ function roomLogic(dt) {
       if (G.waveDelay <= 0) { nextWave(); G.waveDelay = 1; }
     } else {
       r.cleared = true;
-      r.portal = { x: r.W / 2, y: 110 };
+      r.portal = { x: r.W / 2, y: 95 };   // before the gate in the back wall
       Sfx.play('soul');
     }
   }
@@ -365,21 +397,24 @@ function roomLogic(dt) {
   if (G.trans) {
     G.trans.t += dt;
     G.fade = Math.min(1, G.trans.t / 0.35);
-    if (G.trans.t >= 0.4) { const to = G.trans.to; G.trans = null; enterRoom(to); }
+    if (G.trans.t >= 0.4) { const to = G.trans.to; G.trans = null; if (G.trial) endTrial(); else enterRoom(to); }
   }
 }
 
 // ------------------------------------------------------------------ render
 
 function render(alpha) {
+  sprFrame();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(view.s, 0, 0, view.s, view.ox, view.oy);
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, VW, VH); ctx.clip();
   if (G.state === 'title') Title.draw();
+  else if (G.state === 'bestiary') Bestiary.draw();
   else if (G.state === 'hub') drawHub();
   else drawRun(alpha);
+  uiStart();   // (most screens have already)
   if (G.toast) {
     ctx.globalAlpha = Math.min(1, G.toast.t);
     panel(VW / 2 - 330, 150, 660, 46);
@@ -387,6 +422,7 @@ function render(alpha) {
     ctx.globalAlpha = 1;
   }
   drawVersion();
+  uiEnd();
   ctx.restore();
 }
 
@@ -414,80 +450,112 @@ function interpOff(list) {
   }
 }
 
+// Draws fn into the scene at the world view (ctx is the scene meanwhile), then puts the scene on
+// the screen through the lens.
+function inScene(fn, o) {
+  const main = ctx;
+  ctx = Lens.beginWorld();
+  try { fn(); } finally { ctx = main; }
+  Lens.end(ctx, o);
+}
+
 function drawWorld(alpha) {
   const r = G.room, p = G.player, b = G.boss;
-  drawArena(ctx, r, !!r.def.boss);
-
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  for (const h of G.hazards) {
-    const a = Math.min(1, h.life) * (0.5 + Math.sin(G.time * 12 + h.x) * 0.1);
-    onGround(ctx, h.x, h.y, () => glow(ctx, 0, 0, h.r * 1.5, '#ff5a1a', a));
-  }
-  ctx.restore();
-
-  if (r.portal) {
-    drawPortal(ctx, r.portal.x, r.portal.y * TILT - 50, 62, '#4a9cff', G.time);
-    txt('ENTER', r.portal.x, r.portal.y * TILT + 40, 13, 'rgba(180,220,255,0.8)', 'center', 700, 4);
-  }
-
   const hideBoss = G.cine && G.cine.t > 1.6;
-  const list = [p, ...G.enemies, ...G.allies].filter(e => !(hideBoss && e === b));
-  for (const e of list) e.drawGround(ctx);
-  FX.drawGround(ctx);
+  const list = [p, ...G.enemies, ...G.allies].filter(e => !(hideBoss && e === b) && !e.absent && !e.hidden);
+  const all = list.concat(G.corpses);
+  if (r.carcass && !r.carcass.gone) all.push(r.carcass);
+  const { props } = roomArt(r);
+  Light.build(r);
+  for (const e of [...all, ...G.enemies, ...G.allies]) if (e.hidden || all.includes(e)) e.lit = { light: Light.at(e.x, e.y), rim: r.art.rim };
 
-  // pools of light so silhouettes read against the floor
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  for (const e of list) {
-    const col = e === p ? '#3f6cff' : e.team === 'ally' ? '#5a3cff' : e.isBoss ? '#ff5a2a' : '#ff3a2a';
-    onGround(ctx, e.x, e.y, () => glow(ctx, 0, 0, e.r * (e.isBoss ? 4.2 : e === p ? 5 : 4.6), col, e === p ? 0.32 : 0.22));
-  }
-  ctx.restore();
+  // the sharp band of the tilt-shift follows the hunter
+  const eye = G.state === 'bestiary' ? Bestiary.mon : p, fy = VH / 2 + Cam.zoom * (scrY(eye.x, eye.y, 30) - Cam.y);
+  Lens.focus = lerp(Lens.focus, clamp(fy, VH * 0.36, VH * 0.68), 0.12);
 
-  // contact shadows
-  ctx.fillStyle = 'rgba(0,0,0,0.45)';
-  for (const e of list) {
-    const k = 1 - Math.min(0.6, (e.z || 0) / 400);
-    const rx = (e.isBoss ? e.r * 1.9 : e.r * 1.3) * k;
-    ctx.beginPath(); ctx.ellipse(e.x, e.y * TILT, rx, rx * 0.4, 0, 0, TAU); ctx.fill();
-  }
+  inScene(() => {
+    drawRoomPix(ctx, r);
 
-  for (const s of G.souls) {
-    const bob = Math.sin(G.time * 4 + s.x) * 5, sy = s.y * TILT - 30 + bob;
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    glow(ctx, s.x, sy, 34, '#7a5cff', Math.min(1, s.life / 2));
-    glow(ctx, s.x, sy, 12, '#ffffff', 0.8);
-    ctx.restore();
-    if (Math.random() < 0.3) FX.smoke(s.x, s.y, '#6a4cff', { z: 30, size: 7, spread: 8 });
-    if (dist(p, s) < 90) {
-      txt('HOLD [F]  ARISE', s.x, sy - 48, 13, '#cdbfff', 'center', 700, 2);
-      if (s.hold > 0) {
-        ctx.strokeStyle = '#b49cff'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.arc(s.x, sy, 26, -Math.PI / 2, -Math.PI / 2 + TAU * s.hold / 0.6); ctx.stroke();
-      }
+    // shadows: one thrown by the strongest light, and one underfoot
+    for (const e of all) {
+      const li = e.lit.light, st = e.rig && e.rig.spr, a = e.dead && e.fade !== undefined ? e.fade : 1;
+      sprShadow(ctx, st, scrX(e.x, e.y), scrY(e.x, e.y), li.sx, li.sy, li.sh * a * (1 - Math.min(0.8, (e.z || 0) / 250)));
     }
-  }
+    const under = [];
+    for (const e of [...all, ...G.enemies, ...G.allies].filter((q, i, l) => l.indexOf(q) === i && !(q.def && q.def.rooted) && (!q.hidden || q.def))) {
+      const k = 1 - Math.min(0.6, (e.z || 0) / 400), rx = (e.isBoss ? e.r * 1.35 : e.r * 1.05) * k;
+      under.push([e.x, e.y, rx, e.dead && e.fade !== undefined ? e.fade : 1]);
+    }
+    drawUnderfoot(ctx, under);
 
-  FX.drawGhosts(ctx);
-  list.sort((a, c) => a.y - c.y);
-  for (const e of list) { if (e === p) p.draw(ctx, alpha); else e.draw(ctx); }
-  p.drawFront(ctx);
-  for (const pr of G.projectiles) pr.draw(ctx);
-  FX.draw(ctx);
+    Light.apply(ctx);
+    drawRoomFires(ctx, r);
+    if (r.pit) for (const c of r.cages) c.drawEyes(ctx);
+
+    FX.drawGround(ctx);   // solid pixels, so it goes under everything that can hurt: burning floor, then warnings
+
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const h of G.hazards) {
+      const a = Math.min(1, h.life) * (0.28 + Math.sin(G.time * 12 + h.x) * 0.06);
+      onGround(ctx, h.x, h.y, () => glow(ctx, 0, 0, h.r * 1.7, '#ff5a1a', a));
+    }
+    ctx.restore();
+    drawBurning(ctx, G.hazards);
+    drawFoePools(ctx, list.filter(e => e !== p && e.team !== 'ally').map(e => [e.x, e.y, e.r * (e.isBoss ? 1.9 : 2.1), e.isBoss ? '#ff5a2a' : '#ff3a2a']));
+
+    if (r.portal) drawPortal(ctx, scrX(r.portal.x, r.portal.y), scrY(r.portal.x, r.portal.y, 58), 62, '#4a9cff', G.time);
+
+    for (const e of G.corpses) if (e.kit && e.kit.ground) e.kit.ground(e, ctx);
+    for (const e of [...list, ...G.enemies.filter(q => q.hidden), ...G.allies.filter(q => q.hidden)]) e.drawGround(ctx);
+    for (const pr of G.projectiles) if (pr.drawMark) pr.drawMark(ctx);
+
+    for (const s of G.souls) {
+      if (Math.random() < 0.3) FX.smoke(s.x, s.y, '#6a4cff', { z: 30, size: 7, spread: 8 });
+      drawSoul(ctx, s, dist(p, s) < 90 && s.hold > 0 ? s.hold / 0.6 : 0);
+    }
+
+    FX.drawGhosts(ctx);
+    const items = all.concat(props), fires = torchList(r);
+    items.sort((a, c) => depthOf(a) - depthOf(c));
+    for (const e of items) {
+      if (!e.st) { e.draw(ctx, alpha); continue; }
+      const li = Light.at(e.x, e.y + 20);
+      sprDraw(ctx, e.st, scrX(e.x, e.y), scrY(e.x, e.y, e.z), { shade: li.shade, rimL: li.L, rimR: li.R });
+      if (e.fire !== undefined) { const t = fires[e.fire]; pixFlame(ctx, t.x, t.y, t.z, t.lit, r.art.flame, e.fire * 3.7, true); }
+    }
+    Lens.chunky(g => { FX.drawFlames(g); if (!p.absent) p.drawFront(g); FX.drawSlashes(g, G.settings.style); });
+    for (const pr of G.projectiles) pr.draw(ctx);
+    drawAir(ctx, r);
+    FX.draw(ctx);
+    drawMotes(ctx, r);
+  });
+
+}
+
+// Words that belong to things in the world. Call it after uiStart.
+function drawWorldText() {
+  const r = G.room, p = G.player;
+  withCam(() => {
+    if (r.portal) txt(G.trial ? 'LEAVE' : 'ENTER', scrX(r.portal.x, r.portal.y), scrY(r.portal.x, r.portal.y) + 34, 13, '#d4ecff', 'center', 700, 4, 'line');
+    for (const s of G.souls) {
+      if (dist(p, s) < 90) txt('HOLD [F]  ARISE', scrX(s.x, s.y), scrY(s.x, s.y, 78), 13, '#d8ccff', 'center', 700, 2, 'line');
+    }
+    FX.drawTexts(ctx);
+  });
 }
 
 function drawRun(alpha) {
-  const ents = [G.player, ...G.enemies, ...G.allies, ...G.projectiles];
+  const ents = [G.player, ...G.enemies, ...G.allies, ...G.projectiles, ...G.corpses];
   interpOn(ents, alpha);
-  withCam(() => drawWorld(alpha));
+  drawWorld(alpha);
   // impact frame: the struck body alone, pure white, on a darkened screen
   const imp = G.impact;
   if (imp && imp.t > 0 && imp.target && !imp.target.dead) {
     ctx.fillStyle = 'rgba(0,0,6,0.6)'; ctx.fillRect(0, 0, VW, VH);
-    withCam(() => { const f = imp.target.flash; imp.target.flash = 1; imp.target.draw(ctx, alpha); imp.target.flash = f; });
+    withCam(() => { const t = imp.target, f = t.flash; t.flash = 1; t.draw(ctx, alpha); t.flash = f; });
   }
   interpOff(ents);
 
-  ctx.drawImage(vignette, 0, 0);
   const p = G.player;
   if (G.slowT > 0 && G.sub === 'play') { ctx.fillStyle = 'rgba(40,120,255,0.10)'; ctx.fillRect(0, 0, VW, VH); }
   if (p.hurtFlash > 0) { ctx.fillStyle = `rgba(255,30,20,${p.hurtFlash * 0.7})`; ctx.fillRect(0, 0, VW, VH); }
@@ -496,82 +564,83 @@ function drawRun(alpha) {
     ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#ff5040'; ctx.fillRect(0, 0, VW, VH);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   }
-  if (imp && imp.rim > 0) {
-    const k = clamp(imp.rim / 0.12, 0, 1);
-    const g = ctx.createRadialGradient(VW / 2, VH / 2, VH * 0.45, VW / 2, VH / 2, VH * 0.95);
-    g.addColorStop(0, 'rgba(160,190,255,0)'); g.addColorStop(1, `rgba(190,215,255,${0.55 * k})`);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
-  }
+  if (G.sub === 'arisePrompt') withCam(() => {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    glow(ctx, scrX(G.boss.x, G.boss.y), scrY(G.boss.x, G.boss.y, 40), 150 + G.hold * 160, '#6a4cff', 0.25 + G.hold * 0.5);
+    ctx.restore();
+  });
 
+  if (G.sub === 'cine') drawCineScene();
+  uiStart();
+  if (G.sub !== 'cine') drawWorldText();
+  if (imp && imp.rim > 0) edgeFade('#b8d2ff', 0.45, 0.95, 0.55 * Math.ceil(clamp(imp.rim / 0.12, 0, 1) * 4) / 4);
+  if (Stage.lb > 0.01) letterbox(74 * Stage.lb);
   if (G.sub === 'cine') drawCine();
   else if (G.sub !== 'results' && G.sub !== 'dead') drawHud();
+  if (G.lab) drawLab();
 
   const b = G.boss;
   if (b && b.state === 'intro') drawBossIntro(b);
 
   if (G.sub === 'status') {
-    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, VW, VH);
+    box(0, 0, VW, VH, 'rgba(0,0,0,0.6)');
     drawStatusPanel(270, 80, 740, 540);
-    txt('C / ESC  -  RESUME', VW / 2, 660, 14, 'rgba(200,225,255,0.7)', 'center', 700, 3);
+    if (G.trial && btn(VW / 2 - 120, 678, 240, 32, 'LEAVE TRIAL', { size: 12 })) { endTrial(); return; }
+    txt('C / ESC  -  RESUME', VW / 2, 638, 14, '#dcecff', 'center', 700, 3, 'line');
   }
   if (G.sub === 'arisePrompt') drawArisePrompt();
   if (G.sub === 'results') drawResults();
   if (G.sub === 'dead') drawDead();
 
-  if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${G.fade})`; ctx.fillRect(0, 0, VW, VH); }
+  if (G.fade > 0) box(0, 0, VW, VH, `rgba(0,0,0,${G.fade})`);
 }
 
 function drawArisePrompt() {
-  const res = G.results, b = G.boss;
+  const res = G.results;
   panel(VW / 2 - 300, 470, 600, 150);
   txt('THE SHADOW OF ASHFANG CAN BE EXTRACTED', VW / 2, 510, 16, '#cfeaff', 'center', 700, 3);
   txt(`DOMINANCE ${res.dom.total}  -  ${GRADES[res.dom.grade].toUpperCase()} GRADE`, VW / 2, 540, 15, GRADE_COL[res.dom.grade], 'center', 800, 3);
   txt('HOLD  [F]', VW / 2, 586, 24, '#ffffff', 'center', 800, 8);
   bar(VW / 2 - 120, 598, 240, 6, G.hold, '#b49cff');
-  withCam(() => {
+}
+
+function drawCineScene() {
+  const b = G.boss, p = G.player, t = G.cine.t;
+  for (const e of [b, p]) e.lit = {};
+  inScene(() => {
+    // the room falls away into the dark around them
+    drawRoomPix(ctx, G.room);
+    Light.amb = [0.3, 0.24, 0.6].map(v => v * (1 - Math.min(0.75, t * 1.5)));
+    Light.list = [];
+    Light.apply(ctx);
+    // the corpse, the black flame climbing it, then the shadow standing up out of it
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    glow(ctx, b.x, b.y * TILT - 40, 150 + G.hold * 160, '#6a4cff', 0.25 + G.hold * 0.5);
+    onGround(ctx, b.x, b.y, () => glow(ctx, 0, 0, 260, '#6a4cff', clamp(t / 0.6, 0, 1) * 0.6));
     ctx.restore();
+    b.draw(ctx, 1);
+    b.drawArise(ctx, t);
+    Lens.chunky(g => FX.drawFlames(g));
+    p.draw(ctx, 1);
+    FX.draw(ctx);
   });
 }
 
 function drawCine() {
-  const c = G.cine, b = G.boss, p = G.player, t = c.t;
-  ctx.fillStyle = `rgba(0,0,6,${Math.min(0.8, t * 1.6)})`; ctx.fillRect(0, 0, VW, VH);
-  withCam(() => {
-    const rise = easeOut(clamp((t - 0.7) / 1.5, 0, 1));
-    const by = b.y * TILT;
-    // pillar of shadow light
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    const a = clamp(t / 0.6, 0, 1) * clamp((4.4 - t) / 1.2, 0, 1);
-    const w = 150 + Math.sin(t * 20) * 10;
-    const pg = ctx.createLinearGradient(b.x - w, 0, b.x + w, 0);
-    pg.addColorStop(0, 'rgba(60,40,255,0)'); pg.addColorStop(0.5, `rgba(130,110,255,${0.5 * a})`); pg.addColorStop(1, 'rgba(60,40,255,0)');
-    ctx.fillStyle = pg; ctx.fillRect(b.x - w, by - 900, w * 2, 930);
-    onGround(ctx, b.x, b.y, () => glow(ctx, 0, 0, 260, '#6a4cff', a));
-    ctx.restore();
-    drawWolf(ctx, {
-      x: b.x, y: b.y, z: -(1 - rise) * 40, fx: b.fx, s: 3, phase: 0,
-      jaw: t > 2.4 && t < 3.5 ? 1 : 0, crouch: (1 - rise) * 1.2, spikes: true, fang: true,
-      style: 'shadow', alpha: rise,
-    });
-    p.draw(ctx, 1);
-    FX.draw(ctx);
-  });
+  const t = G.cine.t;
+  withCam(() => FX.drawTexts(ctx));
   // letterbox and the word itself
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VW, 70); ctx.fillRect(0, VH - 70, VW, 70);
-  if (t > 0.35 && t < 2.6) {
-    const k = easeOut(clamp((t - 0.35) / 0.5, 0, 1)), out = clamp((2.6 - t) / 0.5, 0, 1);
+  letterbox(70);
+  if (t > 3.6 && t < 5.2) {
+    const k = easeOut(clamp((t - 3.6) / 0.4, 0, 1)), out = clamp((5.2 - t) / 0.5, 0, 1);
     ctx.save();
     ctx.globalAlpha = k * out;
     ctx.translate(VW / 2, 190); ctx.scale(2.2 - k * 1.2, 2.2 - k * 1.2);
-    ctx.shadowColor = '#7a5cff'; ctx.shadowBlur = 40;
-    txt('ARISE', 14, 30, 96, '#ffffff', 'center', 800, 28);
+    txt('ARISE', 0, 30, 96, '#ffffff', 'center', 800, 28, '#7a5cff');
     ctx.restore();
   }
-  if (t > 2.8) {
+  if (t > 4.2) {
     const g = G.results.dom.grade;
-    ctx.globalAlpha = clamp((t - 2.8) / 0.4, 0, 1);
+    ctx.globalAlpha = clamp((t - 4.2) / 0.4, 0, 1);
     panel(VW / 2 - 290, 520, 580, 96);
     txt('ASHFANG HAS BECOME YOUR SHADOW', VW / 2, 558, 17, '#cfeaff', 'center', 700, 4);
     txt(`${GRADES[g].toUpperCase()} GRADE   -   COST 5   -   VANGUARD`, VW / 2, 590, 14, GRADE_COL[g], 'center', 800, 3);
