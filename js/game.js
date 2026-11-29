@@ -404,6 +404,7 @@ function roomLogic(dt) {
 // ------------------------------------------------------------------ render
 
 function render(alpha) {
+  if (view.s * Math.min(VW, VH) < 1) return;   // opened in a hidden pane: no size yet, and drawing at size 0 is an error that would stop the loop for good
   sprFrame();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
