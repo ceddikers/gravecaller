@@ -12,6 +12,8 @@ const BEASTS = [
   { id: 'spiderling', line: 'If you can see one, look up.', waves: [[['spiderling', 3]], [['spiderling', 5]], [['spiderling', 3], ['leaper', 1]]] },
   { id: 'leaper', line: 'It builds no web. It waits above you until you stop checking.', waves: [[['leaper', 1]], [['leaper', 1], ['spiderling', 3]], [['leaper', 2]]] },
   { id: 'warden', line: 'Every cell in the yard is empty. He still has the keys.', waves: [[['warden', 1]], [['warden', 2]]] },
+  { id: 'oathblade', line: 'He swore to stand here until he was relieved. The one who could relieve him is the one he is guarding.', waves: [[['oathblade', 1]], [['oathblade', 2]], [['oathblade', 2], ['oathlance', 1]]] },
+  { id: 'oathlance', line: 'Too proud to kneel. It is the only reason there is still anything inside.', waves: [[['oathlance', 1]], [['oathlance', 2]], [['oathlance', 2], ['oathblade', 1]]] },
   { id: 'imp', line: 'It hatched in the slag heap and thinks everything is funny.', waves: [[['imp', 2]], [['imp', 4]], [['imp', 2], ['golem', 1]]] },
   { id: 'golem', line: 'The forge drowned. Its lungs kept working.', waves: [[['golem', 1]], [['golem', 1], ['imp', 3]]] },
   { id: 'stormling', line: 'Raised on thunder. It has never been afraid of a loud noise.', waves: [[['stormling', 1]], [['stormling', 3]], [['stormling', 4]]] },
@@ -24,6 +26,7 @@ const Bestiary = {
 
   enter() {
     G.state = 'bestiary'; this.fade = 1;
+    Hub.leave();
     G.run = { xp: 0, time: 0, hits: 0, potions: 0, perfects: 0, staggers: 0 };
     const W = 1400, H = 1300;
     G.room = { i: 1, W, H, def: { waves: [] }, wave: 0, cleared: true, portal: null, arena: buildArena(W, H, false) };
@@ -34,7 +37,7 @@ const Bestiary = {
     Cam.snap(scrX(W / 2, H * 0.56), scrY(W / 2, H * 0.56, 50), BASE_ZOOM * 2);
   },
 
-  leave() { G.room = null; G.enemies = []; G.allies = []; G.corpses = []; G.projectiles = []; G.hazards = []; G.souls = []; G.lab = null; FX.clear(); Title.enter(); },
+  leave() { G.room = null; G.enemies = []; G.allies = []; G.corpses = []; G.projectiles = []; G.hazards = []; G.souls = []; G.decoys = []; G.pools = []; G.lab = null; FX.clear(); Title.enter(); },
 
   get id() { return BEASTS[this.sel].id; },
 
@@ -49,7 +52,7 @@ const Bestiary = {
   play(act) {
     const k = KITS[this.id], W = G.room.W, H = G.room.H, x = W / 2, y = H * 0.56, mv = k.moves[act], ang = this.dir * Math.PI / 4;
     this.act = act; this.t = 0; this.did = false; this.rest = 0;
-    Object.assign(G, { enemies: [], allies: [], projectiles: [], hazards: [], souls: [], corpses: [], tokens: 0, hitstop: 0, slowT: 0 });
+    Object.assign(G, { enemies: [], allies: [], projectiles: [], hazards: [], souls: [], corpses: [], decoys: [], pools: [], wheel: null, fKey: null, tokens: 0, hitstop: 0, slowT: 0 });
     FX.clear();
     const m = (this.mon = makeMob(this.id, x, y, this.shadow ? 'ally' : 'foe'));
     m.ang = m.rig.ang = m.lastAng = m.lungeAng = ang; m.rig.reset(x, y, ang);
@@ -140,11 +143,12 @@ const Bestiary = {
     drawWorldText();
     txt('BESTIARY', 40, 62, 28, '#ffffff', 'left', 800, 8);
     box(42, 76, 230, 2, '#5fa8f8'); box(42, 78, 230, 2, '#1c3c88');
+    const gap = Math.min(52, Math.floor(488 / BEASTS.length / 2) * 2), tall = gap - 6, mid = tall / 2;
     BEASTS.forEach((q, i) => {
-      const y = 96 + i * 52;
-      if (btn(40, y, 236, 44, '', { active: i === this.sel }) && i !== this.sel) this.pickBeast(i);
-      txt(KITS[q.id].name.toUpperCase(), 54, y + 20, 14, '#ffffff', 'left', 700, 2);
-      txt(KITS[q.id].gate.toUpperCase(), 54, y + 36, 10, i === this.sel ? '#e4f2ff' : '#86a8e0', 'left', 600, 2);
+      const y = 96 + i * gap;
+      if (btn(40, y, 236, tall, '', { active: i === this.sel }) && i !== this.sel) this.pickBeast(i);
+      txt(KITS[q.id].name.toUpperCase(), 54, y + mid - 2, 14, '#ffffff', 'left', 700, 2);
+      txt(KITS[q.id].gate.toUpperCase(), 54, y + mid + 13, 10, i === this.sel ? '#e4f2ff' : '#86a8e0', 'left', 600, 2);
     });
     if (btn(40, 590, 236, 48, 'FIGHT', { size: 19, active: true })) { startTrial(b.id); return; }
     if (btn(40, 650, 236, 34, 'BACK', { size: 12 })) { this.leave(); return; }
@@ -172,8 +176,8 @@ function startTrial(id) {
   const b = BEASTS.find(q => q.id === id), real = G.trial ? G.trial.save : G.save;
   G.lab = null;
   G.trial = { id, save: real, def: { W: 1400, H: 1300, waves: b.waves } };
-  // able to raise and command a small army of what he fights
-  G.save = { ...newSave(), level: 8, stats: { str: 7, agi: 5, vit: 8, int: 4 }, linkSkill: true, ariseUnlocked: true, command: 10 };
+  // able to raise and command a small army of what he fights, with everything he can learn so far
+  G.save = { ...newSave(), level: 9, stats: { str: 7, agi: 5, vit: 8, int: 4 }, clears: 1, linkSkill: true, ariseUnlocked: true, command: 10, loadout: ['rend', 'shade', 'vital', 'cyclone'] };
   startRun();
 }
 

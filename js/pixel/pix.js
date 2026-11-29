@@ -387,6 +387,15 @@ function dir8(ang, prev) {
   return d < 0.64 ? prev : n;
 }
 const DIR_ANG = Math.PI / 4;
+// Bodies that are sculpted in depth (wolves, monsters) can be drawn from any side, so they turn in
+// steps too fine to see.
+const FINE = 32, FINE_ANG = TAU / FINE;
+function dirFine(ang, prev) {
+  const t = ((ang / FINE_ANG) % FINE + FINE) % FINE, n = Math.round(t) % FINE;
+  if (prev === undefined || prev === n) return n;
+  let d = Math.abs(t - prev); d = Math.min(d, FINE - d);
+  return d < 0.7 ? prev : n;
+}
 // Five drawn views (right, down-right, down, up-right, up) cover all eight facings; the left three
 // are mirrored.
 const VIEW8 = [['E', false], ['SE', false], ['S', false], ['SE', true], ['E', true], ['NE', true], ['N', false], ['NE', false]];

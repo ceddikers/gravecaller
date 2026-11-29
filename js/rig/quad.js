@@ -6,6 +6,10 @@
 // gallop; the head is carried by the body and turns toward its target from there, and the shoulders
 // go with it when it thrusts, draws back or shakes; ears flatten when the animal commits.
 //
+// It turns the way an animal does. The shoulders go first and the spine bends after them, then the
+// hips swing round and straighten it out; it leans into a turn on the run, and lifts its front feet
+// round when it turns on the spot. `ang` is where the fight says it faces; `yaw` is the body.
+//
 // Gaits are chosen by speed (walk, trot, gallop), each with its real footfall order. Each foot
 // spends `duty` of the cycle planted and the rest swinging to where it will land, so feet never
 // slide. Leg order everywhere: 0 left front, 1 right front, 2 left hind, 3 right hind.
@@ -35,6 +39,9 @@ const QLEGS = {
   // a leap, in order: springing off the hind legs, stretched out, reaching for the ground
   spring: [{ f: 5, s: 0, u: -9 }, { f: -12, s: 0, u: -15 }],
   reach: [{ f: 14, s: 0.5, u: -13 }, { f: -13, s: 0, u: -5 }],
+  // up on the hind legs; and a kick, with the weight on the front ones
+  rear: [{ f: 8, s: 0, u: -9 }, { f: -3, s: 1.5, u: -21 }],
+  buck: [{ f: 1, s: 1, u: -22 }, { f: -20, s: 0.5, u: -4 }],
   // thrown through the air, legs clawing (they kick, see _feetCore)
   flail: [{ f: 6, s: 1.5, u: -13 }, { f: -4, s: 1.5, u: -14 }],
   fold: [{ f: 6, s: 2.5, u: -7 }, { f: 4, s: 2.5, u: -6 }],
@@ -83,7 +90,8 @@ class Quad {
   }
 
   reset(x, y, ang) {
-    this.x = x; this.y = y; this.z = 0; this.vx = 0; this.vy = 0; this.ang = this.pang = ang; this.look = 0;
+    this.x = x; this.y = y; this.z = 0; this.vx = 0; this.vy = 0; this.ang = this.yaw = ang; this.look = 0;
+    this.w = this.bend = this.lean = this.rear = 0;
     this.phase = 0; this.gait = null; this.bob = 0; this.flex = 0; this.rock = 0; this.time = rand(10);
     this.stretchV = 1; this.gArch = 0; this.pz = 0; Object.assign(this.fur, { x: 0, y: 0, u: 0, vx: 0, vy: 0, vu: 0 });
     this.c = { ...this.t };
@@ -114,17 +122,29 @@ class Quad {
     const goal = { x: clamp(-this.vx * q, -1.6, 1.6), y: clamp(-this.vy * q, -1.6, 1.6), u: clamp(-vz * q, -1.4, 1.4) };
     for (const a of ['x', 'y', 'u']) { W['v' + a] += (170 * (goal[a] - W[a]) - 11 * W['v' + a]) * dt; W[a] += W['v' + a] * dt; }
     this.stretchV = chase(this.stretchV, 1, 14, dt);
-    // Where it looks is an angle from the body. Its eyes stay on its prey while the body turns under
-    // them, so it can always keep up with the turn, and the head never swings past what it is looking
-    // at. Prey behind it is not followed: the head would whip from one shoulder to the other.
-    const to = this.lookAt === null ? 0 : angDiff(this.ang, this.lookAt), swing = Math.abs(angDiff(this.pang, this.ang));
-    this.pang = this.ang;
-    this.look += clamp(clamp(to, -0.95, 0.95) * clamp((2.8 - Math.abs(to)) / 0.8, 0, 1) - this.look, -5 * dt - swing, 5 * dt + swing);
+    this._turn(dt);
+    // Where it looks is an angle from the body. The body carries the head, so it goes wherever the
+    // body goes, a little ahead of it in a turn, and eases toward its prey from there. Prey behind it
+    // is not followed: the head would whip from one shoulder to the other.
+    const to = this.lookAt === null ? 0 : angDiff(this.yaw, this.lookAt);
+    const want = clamp(clamp(to, -0.7, 0.7) * clamp((2.6 - Math.abs(to)) / 1.1, 0, 1) + clamp(this.w * 0.05, -0.28, 0.28), -0.8, 0.8);
+    this.look += clamp((want - this.look) * (1 - Math.exp(-8 * dt)), -4.5 * dt, 4.5 * dt);
     this._feet(dt);
     this._solve();
     const J = this.J;
     J.tail = stepChain(this.tail, J.tailBase, J.tailDir, 10, 0.45, dt, 0.8);
     this.P = prev || this.J;
+  }
+
+  _turn(dt) {
+    const d = angDiff(this.yaw, this.ang), go = this.snap ? d : d * (1 - Math.exp(-24 * dt));
+    this.yaw += go;
+    this.w += (clamp(dt > 0 ? go / dt : 0, -9, 9) - this.w) * (1 - Math.exp(-16 * dt));
+    const walk = this.c.legs === 'walk', sp = Math.hypot(this.vx, this.vy), run = clamp(sp / (140 * this.sc), 0, 1);
+    this.bend += (clamp(this.w * (walk ? 0.13 : 0.05), -0.75, 0.75) - this.bend) * (1 - Math.exp(-11 * dt));
+    // on the run it banks; standing, it rises a little to bring its front feet round
+    this.lean = chase(this.lean, walk ? -clamp(this.w * run * 0.075, -0.26, 0.26) : 0, 9, dt);
+    this.rear = chase(this.rear, walk ? clamp((Math.abs(this.w) - 1.5) * 0.035, 0, 0.15) * (1 - run) : 0, 12, dt);
   }
 
   lerpJ(a) {
@@ -143,25 +163,28 @@ class Quad {
   _rootGround(i) {
     const s = this.sc, f = (QLEGS_FRONT[i] ? 1 : -1) * QB.len / 2 * s;
     const w = QLEGS_SIDE[i] * (QLEGS_FRONT[i] ? QB.shW : QB.hipW) * s * 1.1;
-    const c = Math.cos(this.ang), n = Math.sin(this.ang);
-    return { x: this.x + f * c - w * n, y: this.y + f * n + w * c };
+    // along the bent spine, then out to the side of that end of it
+    const end = this.yaw + (f > 0 ? 1 : -1) * this.bend / 4, side = this.yaw + (f > 0 ? 1 : -1) * this.bend / 2;
+    return { x: this.x + f * Math.cos(end) - w * Math.sin(side), y: this.y + f * Math.sin(end) + w * Math.cos(side) };
   }
 
   _body() {
     const C = this.c, s = this.sc;
-    const fr = qframe(this.ang, C.pitch + this.rock, C.roll);
+    const pitch = C.pitch + this.rock + this.rear, roll = C.roll + this.lean, at = k => qframe(this.yaw + this.bend * k, pitch, roll);
+    const fr = at(0), frS = at(0.5), frH = at(-0.5);
     const h = ((QB.hipH + QB.shH) / 2 - C.crouch + this.bob) * s * this.stretchV;
     const O = { x: this.x + this.fl.x, y: this.y + this.fl.y, u: this.z + h };
     // the spine bends a little in a gallop or a leap but never grows: proportions stay true
     const hl = QB.len / 2 * s * clamp(C.stretch, 0.95, 1.04) * (1 + this.flex);
     // the shoulders follow the head: forward and back with the neck, and across as it turns
     const yaw = Math.sin(this.look + C.headYaw);
-    return { fr, O, s, hip: fr.at(O, -hl, 0, -0.8 * s), sho: fr.at(O, hl + C.neck * 1.1 * s, yaw * 1.7 * s, 0.8 * s) };
+    return { fr, frS, frH, O, s, out: -Math.sin(this.bend / 4) * hl,
+      hip: at(-0.25).at(O, -hl, 0, -0.8 * s), sho: at(0.25).at(O, hl + C.neck * 1.1 * s, yaw * 1.7 * s, 0.8 * s) };
   }
 
   _legRoot(B, i) {
     const s = B.s, sd = QLEGS_SIDE[i];
-    return QLEGS_FRONT[i] ? B.fr.at(B.sho, 0, sd * QB.shW * s, -2 * s) : B.fr.at(B.hip, 0, sd * QB.hipW * s, -1 * s);
+    return QLEGS_FRONT[i] ? B.frS.at(B.sho, 0, sd * QB.shW * s, -2 * s) : B.frH.at(B.hip, 0, sd * QB.hipW * s, -1 * s);
   }
 
   _fade(dt) {
@@ -190,7 +213,7 @@ class Quad {
     }
     if (this.paw) {
       const ft = this.feet[this.paw.i], g = this._rootGround(ft.i);
-      const c = Math.cos(this.ang), n = Math.sin(this.ang);
+      const c = Math.cos(this.yaw), n = Math.sin(this.yaw);
       ft.x = g.x - c * this.paw.back * this.sc; ft.y = g.y - n * this.paw.back * this.sc; ft.u = this.paw.lift * this.sc;
       ft.stance = true; ft.step = null;
     }
@@ -207,7 +230,7 @@ class Quad {
         const o = set[QLEGS_FRONT[ft.i] ? 0 : 1], sd = QLEGS_SIDE[ft.i];
         // legs in the air never hang still: thrown, they thrash
         const kick = C.legs === 'flail' ? Math.sin(this.time * 24 + ft.i * 1.9) * 5 : C.legs === 'lie' && C.k > 1.2 ? Math.sin(this.time * 19 + ft.i * 2.3) * 3 : 0;
-        const t = B.fr.at(this._legRoot(B, ft.i), (o.f + kick) * s, o.s * sd * s, (o.u + Math.abs(kick) * 0.4) * s);
+        const t = (QLEGS_FRONT[ft.i] ? B.frS : B.frH).at(this._legRoot(B, ft.i), (o.f + kick) * s, o.s * sd * s, (o.u + Math.abs(kick) * 0.4) * s);
         ft.x += (t.x - ft.x) * kk; ft.y += (t.y - ft.y) * kk; ft.u += (Math.max(0, t.u) - ft.u) * kk;
         ft.free = true; ft.stance = true; ft.step = null;
       }
@@ -255,9 +278,10 @@ class Quad {
       if (e > be) { be = e; best = ft; }
     }
     if (!best || be <= 4.5 * s) return;
-    const dur = be > 10 * s ? 0.07 : 0.12;
-    for (const ft of [best, this.feet[3 - best.i]]) {
-      if (ft === best || dist(ft, this._rootGround(ft.i)) > 3 * s) ft.step = { t: 0, dur, lift: 3 * s, fx: ft.x, fy: ft.y, fu: 0 };
+    const quick = Math.abs(this.w) > 2.5, dur = be > 10 * s || quick ? 0.075 : 0.12;
+    // turning on the spot, the front pair goes round together, then the hind pair
+    for (const ft of quick ? this.feet.filter(q => QLEGS_FRONT[q.i] === QLEGS_FRONT[best.i]) : [best, this.feet[3 - best.i]]) {
+      if (ft === best || dist(ft, this._rootGround(ft.i)) > 3 * s) ft.step = { t: 0, dur, lift: (quick ? 4.5 : 3) * s, fx: ft.x, fy: ft.y, fu: 0 };
     }
   }
 
@@ -281,7 +305,9 @@ class Quad {
         const k = (p - duty) / (1 - duty);
         const left = (1 - k) * (1 - duty) / freq;
         // lands a little short of half the stance ahead, so the planted foot never ends far behind
-        const tx = g.x + this.vx * left + dx * stance * 0.45, ty = g.y + this.vy * left + dy * stance * 0.45;
+        // (and round the turn it is making)
+        const q = clamp(this.w * left * 0.8, -0.6, 0.6), gx = g.x - this.x, gy = g.y - this.y, cq = Math.cos(q), sq = Math.sin(q);
+        const tx = this.x + gx * cq - gy * sq + this.vx * left + dx * stance * 0.45, ty = this.y + gx * sq + gy * cq + this.vy * left + dy * stance * 0.45;
         const e = smooth(k);
         ft.x = lerp(ft.sx, tx, e); ft.y = lerp(ft.sy, ty, e);
         ft.u = G_.lift * s * Math.sin(Math.PI * Math.min(1, k * 1.1));
@@ -307,10 +333,12 @@ class Quad {
     const J = {
       root: { x: this.x, y: this.y, u: this.z }, O: B.O, hip: B.hip, sho: B.sho,
       mid: fr.at(B.O, 0, 0, 1.4 * s), chest: fr.at(B.sho, 1.5 * s, 0, -3.6 * s), belly: fr.at(B.O, 0, 0, -3 * s),
-      up: { ...fr.U }, fwd: { ...fr.F }, look: this.look + C.headYaw, coat: { x: this.fur.x, y: this.fur.y, u: this.fur.u }, bend: { x: C.arch + this.gArch, y: C.bristle, u: 0 },
+      up: { ...fr.U }, fwd: { ...fr.F }, look: this.look + C.headYaw, yaw: this.yaw,
+      // the shoulders' and the hips' own directions, and how far the middle of the spine bows out
+      upS: { ...B.frS.U }, fwdS: { ...B.frS.F }, upH: { ...B.frH.U }, fwdH: { ...B.frH.F }, curve: { x: fr.S.x * B.out, y: fr.S.y * B.out, u: fr.S.u * B.out }, coat: { x: this.fur.x, y: this.fur.y, u: this.fur.u }, bend: { x: C.arch + this.gArch, y: C.bristle, u: 0 },
     };
     for (let i = 0; i < 4; i++) {
-      const ft = this.feet[i], root = this._legRoot(B, i), lowUp = ft.free ? fr.U : up;
+      const ft = this.feet[i], root = this._legRoot(B, i), fr = QLEGS_FRONT[i] ? B.frS : B.frH, lowUp = ft.free ? fr.U : up;
       const paw = { x: ft.x, y: ft.y, u: ft.u };
       if (QLEGS_FRONT[i]) {
         const wrist = { x: paw.x + lowUp.x * QB.past * s, y: paw.y + lowUp.y * QB.past * s, u: paw.u + lowUp.u * QB.past * s };
@@ -330,17 +358,17 @@ class Quad {
     }
 
     // neck and head: the head turns toward lookAt on its own, up to about 55° from the body
-    const look = this.look + C.headYaw;
-    const hy = this.ang + look;
-    const neckBase = fr.at(B.sho, 2.5 * s, Math.sin(look) * 0.8 * s, (3 + C.headPitch * 0.7) * s);
+    const look = this.look + C.headYaw, roll = C.roll + this.lean * 0.5;
+    const hy = this.yaw + this.bend / 2 + look;
+    const neckBase = B.frS.at(B.sho, 2.5 * s, Math.sin(look) * 0.8 * s, (3 + C.headPitch * 0.7) * s);
     const np = 0.62 + C.headPitch * 0.5 + C.pitch - this.rock * 0.6 + this.nod.x;
-    const head = qframe(hy, np, C.roll).at(neckBase, QB.neck * s * (1 + C.neck * 0.45), 0, 0);
+    const head = qframe(this.yaw + this.bend / 2 + look * 0.6, np, roll).at(neckBase, QB.neck * s * (1 + C.neck * 0.45), 0, 0);
     const sp = -0.2 + C.headPitch * 1.1 + C.pitch * 0.5 + this.nod.x * 2;
-    const sf = qframe(hy, sp, C.roll);
+    const sf = qframe(hy, sp, roll);
     const hinge = sf.at(head, 1.5 * s, 0, -2.6 * s);
-    const jf = qframe(hy, sp - C.jaw * 0.75, C.roll);
+    const jf = qframe(hy, sp - C.jaw * 0.75, roll);
     Object.assign(J, {
-      neckBase, head, hinge,
+      neckBase, head, hinge, faceF: { ...sf.F }, faceU: { ...sf.U },
       nose: sf.at(head, QB.snout * s, 0, -0.5 * s),
       jawTip: jf.at(hinge, QB.snout * 0.82 * s, 0, 0),
       eyeL: sf.at(head, 3.2 * s, -2.6 * s, 1.3 * s), eyeR: sf.at(head, 3.2 * s, 2.6 * s, 1.3 * s),
@@ -353,11 +381,12 @@ class Quad {
 
     // tail hangs back and down from the rump (a wolf's tail droops), raised by the pose, swaying
     const tu = C.tail - 1.05, sway = Math.sin(this.time * 6.5) * 0.25;
-    J.tailBase = fr.at(B.hip, -3 * s, 0, 1.6 * s);
+    const fh = B.frH;
+    J.tailBase = fh.at(B.hip, -3 * s, 0, 1.6 * s);
     J.tailDir = {
-      x: -fr.F.x * Math.cos(tu) + fr.U.x * Math.sin(tu) + fr.S.x * sway,
-      y: -fr.F.y * Math.cos(tu) + fr.U.y * Math.sin(tu) + fr.S.y * sway,
-      u: -fr.F.u * Math.cos(tu) + fr.U.u * Math.sin(tu) + fr.S.u * sway,
+      x: -fh.F.x * Math.cos(tu) + fh.U.x * Math.sin(tu) + fh.S.x * sway,
+      y: -fh.F.y * Math.cos(tu) + fh.U.y * Math.sin(tu) + fh.S.y * sway,
+      u: -fh.F.u * Math.cos(tu) + fh.U.u * Math.sin(tu) + fh.S.u * sway,
     };
     this.J = J;
   }

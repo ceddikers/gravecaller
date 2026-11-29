@@ -241,13 +241,58 @@ function drawSoul(ctx, s, hold) {
   for (const [c, f] of [[edge, 1], [hot, 0.72], [tip, 0.42]]) for (const [ox, y, w] of rows) if (y > -n * 3 * f) { const q = Math.round(w * f); L.row(X + ox - q, Y + Math.round(y * (y > 0 ? f : 1)), q * 2 + 1, c); }
   L.oval(X + 0.5, Y + 0.5, n * 0.42, n * 0.42, white);
   for (let i = 0; i < 3; i++) { const a = t * 0.22 + i * TAU / 3; L.dot(X + Math.round(Math.cos(a) * (n + 5)), Y + Math.round(Math.sin(a) * (n + 5) * 0.45), i ? hot : tip); }
-  if (hold > 0) {
-    const R = 14;
-    for (let y = -R - 2; y <= R + 2; y++) for (let x = -R - 2; x <= R + 2; x++) {
-      const d = Math.sqrt(x * x + y * y);
-      if (d < R - 2.5 || d > R + 1.5) continue;
-      const a = (Math.atan2(y, x) / TAU + 1.25) % 1, rim = d < R - 1.5 || d > R + 0.5;
-      L.dot(X + x, Y + y, rim ? line : a < hold ? (d > R - 0.5 ? tip : hot) : edge);
+  if (hold > 0) holdRing(L, X, Y, hold);
+  L.end();
+}
+
+// The ring that fills while F is held.
+function holdRing(L, X, Y, hold) {
+  const R = 14, [line, , edge, hot, tip] = FLAME.shade.map(h => packRGB(...hexRGB(h)));
+  for (let y = -R - 2; y <= R + 2; y++) for (let x = -R - 2; x <= R + 2; x++) {
+    const d = Math.sqrt(x * x + y * y);
+    if (d < R - 2.5 || d > R + 1.5) continue;
+    const a = (Math.atan2(y, x) / TAU + 1.25) % 1, rim = d < R - 1.5 || d > R + 0.5;
+    L.dot(X + x, Y + y, rim ? line : a < hold ? (d > R - 0.5 ? tip : hot) : edge);
+  }
+}
+
+// A fallen shadow: a pool of shade on the floor. Its rim lights up all the way round as it gathers
+// itself (k, 0 to 1), and the flames on it grow.
+function drawShadePool(ctx, q, k, hold) {
+  const L = PixLayer.begin(ctx), X = Math.round(scrX(q.x, q.y) * ART_S), Y = Math.round(scrY(q.x, q.y) * ART_S), t = Math.floor(G.time * 10);
+  const [line, dark, edge, hot, tip] = FLAME.shade.map(h => packRGB(...hexRGB(h))), black = packRGB(5, 3, 14), deep = packRGB(16, 9, 44);
+  const R = Math.max(3, (9 + q.r * 0.28) * Math.min(1, q.t / 0.5)), H = Math.ceil(R * TILT) + 1, W = Math.ceil(R) + 1;
+  for (let y = -H; y <= H; y++) for (let x = -W; x <= W; x++) {
+    const v = y / TILT, a = Math.atan2(v, x), d = Math.sqrt(x * x + v * v) / (R * (1 + Math.sin(a * 3 + q.seed) * 0.09 + Math.sin(a * 5 - t * 0.35) * 0.035));
+    if (d > 1) continue;
+    const lit = (a / TAU + 1.25) % 1 < k;
+    if (d > 0.86) L.dot(X + x, Y + y, lit ? (d > 0.93 ? hot : tip) : edge);
+    else L.dot(X + x, Y + y, d > 0.72 ? dark : Math.sin(d * 14 - t * 0.5 + Math.sin(a * 2 + q.seed)) > 0.72 ? deep : black);
+  }
+  for (let i = 0; i < 5; i++) {
+    const a = i * 2.4 + q.seed, px = X + Math.round(Math.cos(a) * R * 0.55), py = Y + Math.round(Math.sin(a) * R * 0.55 * TILT);
+    const h = Math.round((4 + 12 * k) * (0.6 + hash2(t, i, 5) * 0.6) * Math.min(1, q.t / 0.5));
+    for (let j = 0; j < h; j++) {
+      const u = j / h, sway = Math.round(Math.sin(t * 0.8 + u * 3 + i * 2) * 1.8 * u), w = Math.round(2.4 * (1 - u));
+      L.row(px + sway - w - 1, py - j, w * 2 + 3, line);
+      L.row(px + sway - w, py - j, w * 2 + 1, u > 0.6 ? hot : edge);
+      if (w > 1) L.row(px + sway - w + 1, py - j, w * 2 - 1, black);
+    }
+  }
+  if (hold > 0) holdRing(L, X, Y - 16, hold);
+  L.end();
+}
+
+// Who a signature is aimed at: four corners closing on it.
+function drawSigMark(ctx, e) {
+  const L = PixLayer.begin(ctx), t = Math.floor(G.time * 10) % 4, r = e.r * 1.6 + 24 + (t === 3 ? 1 : t) * 3, X = scrX(e.x, e.y) * ART_S, Y = scrY(e.x, e.y) * ART_S;
+  const [line, , , hot, tip] = FLAME.shade.map(h => packRGB(...hexRGB(h))), W = Math.round(r * ART_S), H = Math.round(W * TILT);
+  for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const x = Math.round(X) + sx * W, y = Math.round(Y) + sy * H;
+    for (const [o, c] of [[1, line], [0, 0]]) for (let i = 0; i < 9; i++) {
+      const col = c || (i < 5 ? tip : hot);
+      L.row(x - sx * i - o, y - o, 1 + o * 2, col); if (o) L.row(x - sx * i - o, y + o, 1 + o * 2, col);
+      if (i < 6) { L.row(x - o, y - sy * i, 1 + o * 2, col); }
     }
   }
   L.end();

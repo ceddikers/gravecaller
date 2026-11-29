@@ -16,6 +16,7 @@ const Title = {
 
   enter() {
     G.state = 'title';
+    Hub.leave();
     this.panel = null; this.confirmNew = 0; this.fade = 1; this.t = 0; this.sel = 0;
   },
 
@@ -44,7 +45,7 @@ const Title = {
     else if (id === 'showcase') window.location.href = 'showcase.html';
   },
 
-  toHub(tab) { G.state = 'hub'; G.hubTab = tab; },
+  toHub(tab) { Hub.enter(tab); },
 
   update(rdt) {
     this.t += rdt;

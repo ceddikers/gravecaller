@@ -33,7 +33,7 @@ function dummyArt() {
 
 // A training post to hit, so hit-stop, stars and smears show.
 class Dummy {
-  constructor(x, y) { this.x = x; this.y = y; this.z = 0; this.r = 22; this.team = 'foe'; this.flash = 0; this.wob = 0; this.wang = 0; this.dead = false; }
+  constructor(x, y) { this.x = x; this.y = y; this.z = 0; this.r = 22; this.team = 'foe'; this.flash = 0; this.wob = 0; this.wang = 0; this.dead = false; this.ang = Math.PI; }
   takeHit(dmg, src, o) { this.flash = 0.1; this.wob = 1; this.wang = o.ang || 0; return 'hit'; }
   update(dt) { this.flash -= dt; this.wob *= Math.exp(-5 * dt); }
   draw(ctx) {
@@ -47,7 +47,7 @@ class Dummy {
   }
 }
 
-G.save = newSave();
+G.save = { ...newSave(), level: 9, clears: 1, loadout: ['rend', 'shade', 'vital', 'cyclone'] };
 G.settings = loadSettings();
 G.room = { W: 4000, H: 4000 };
 G.enemies = []; G.allies = []; G.projectiles = []; G.hazards = []; G.souls = [];
@@ -90,11 +90,16 @@ const CLIPS = {
     events: [[0.2, 'dash'], [1.4, 'dash']],
     release: [[0.24, 1.5]],
   },
+  rend: { label: 'Umbral Rend', cycle: 2, place: true, events: [[0.2, 'q']] },
+  shade: { label: 'Shade Step', cycle: 3, place: true, hold: (t, c) => ({ aim: { x: CENTER.x + 220, y: CENTER.y + 150 } }), events: [[0.3, 'e']] },
+  vital: { label: 'Vital Thrust', cycle: 2, place: true, events: [[0.2, 'r']] },
+  cyclone: { label: 'Cyclone Cut', cycle: 3, place: true, hold: () => ({ mx: 0.6, my: 0 }), events: [[0.3, 't']] },
+  riposte: { label: 'Riposte', cycle: 2, place: true, arm: 0.3, events: [[0.36, 'light']] },
 };
 
 function selectClip(k) {
   SC.clip = k; SC.t = 0; SC.hist = []; G.hitstop = 0;
-  FX.clear();
+  FX.clear(); G.decoys = [];
   P.place(CENTER.x - 40, CENTER.y + 30, 0);
   P.buf = null; P.pips = 0;
   for (const b of document.querySelectorAll('#clips button')) b.classList.toggle('on', b.dataset.k === k);
@@ -115,13 +120,17 @@ function simStep(dt) {
     const fired = ct >= pt ? (at > pt && at <= ct) : (at > pt || at <= ct);
     if (fired) ctrl[key] = true;
   }
+  if (c.arm && pt < c.arm && ct >= c.arm) { P.stepTo = dummy; P.stepT = RIPOSTE.window; }
+  P.mp = P.maxMp; for (const id in P.cd) P.cd[id] = 0;
   P.readInput(ctrl);
   if (G.hitstop > 0) { G.hitstop -= dt; return; }
   G.simTime += dt;
   P.update(dt);
   dummy.update(dt);
   for (const pr of G.projectiles) pr.update(dt);
+  for (const q of G.decoys) q.update(dt);
   G.projectiles = G.projectiles.filter(x => !x.dead);
+  G.decoys = G.decoys.filter(q => !q.dead);
   if (dist(P, CENTER) > 700) P.place(CENTER.x, CENTER.y, 0);
   SC.hist.push({ J: P.rig.J, smear: P.smear.slice(), t: G.simTime });
   if (SC.hist.length > 360) SC.hist.shift();
@@ -181,6 +190,7 @@ function render(alpha) {
     drawUnderfoot(ctx, [[J.root.x, J.root.y, 19, 1]]);
     if (OPT.onion) FX.drawGhosts(ctx, 'onion' + style);
     if (OPT.fx) FX.drawGhosts(ctx, style);
+    for (const q of G.decoys) q.draw(ctx);
     const playerFirst = dummy.y > J.root.y;
     if (!playerFirst) dummy.draw(ctx);
     const pix = { rig: frame ? null : P.rig, act: P.state !== 'move', fresh: true, mem: (SC.mem = SC.mem || {})[style] = (SC.mem || {})[style] || {} };

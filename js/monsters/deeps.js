@@ -205,13 +205,55 @@ KITS.eel = {
 
 const BOLTS = ['#ffffff', '#8ae8ff', '#1c5cc0'];
 
+// A ball of lightning that drifts after the nearest thing it could hurt. Nothing happens until it
+// stops; then what it will hit fills in, and it goes off. Its owner's death puts it out.
+class StormOrb extends Loose {
+  constructor(m, x, y, z) { super(m, x, y, 1.15, { z, vx: 0, vy: 0, r: 84, drift: 2.3, fuse: 0, light: m.team === 'ally' ? [130, 100, 255] : [90, 200, 255] }); }
+  update(dt) {
+    this.t += dt;
+    if (this.owner.dead) { this.dead = true; FX.bitBurst(this.x, this.y, this.z, 10, { speed: 160, up: 120, cols: this.cols }); return; }
+    this.z = chase(this.z, 34 + Math.sin(this.t * 5) * 4, 4, dt);
+    if (!this.fuse) {
+      let tg = null, bd = 1e9;
+      for (const t of hostilesOf(this.team)) { const d = dist(this, t); if (!t.dead && t.state !== 'corpse' && d < bd) { bd = d; tg = t; } }
+      const a = tg ? angTo(this, tg) : 0, v = tg ? 128 : 0;
+      this.vx = chase(this.vx, Math.cos(a) * v, 2.4, dt); this.vy = chase(this.vy, Math.sin(a) * v, 2.4, dt);
+      this.x += this.vx * dt; this.y += this.vy * dt;
+      keepInRoom(this, -this.r + 20);
+      if (this.t > this.drift || (this.t > 0.5 && bd < (tg ? tg.r : 0) + 14)) { this.fuse = 0.001; Sfx.play('hum'); }
+    } else if ((this.fuse += dt) >= 0.8) {
+      const al = this.al, c = al ? { c: '#a88cff', dark: '#140a3c' } : { c: '#58d8ff', dark: '#06103a' };
+      this.dead = true;
+      this.hit(Shape.circle(this.x, this.y, this.r), this, { kb: 300, stagger: 2.5 });
+      Sfx.play('zap'); Sfx.play('thunder'); Cam.shake(7, 0.25);
+      FX.ring(this.x, this.y, 10, this.r * 1.1, al ? '#8a6cff' : '#58d8ff', 0.4, 9);
+      for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + rand(0.5), d = this.r * 0.5; FX.cut(this.x + Math.cos(a) * d, this.y + Math.sin(a) * d, 14, cutAng(a), rand(80, 130), 4, { ...c, life: rand(0.16, 0.28) }); }
+      FX.bitBurst(this.x, this.y, 20, 22, { speed: 320, up: 260, cols: this.cols });
+    }
+    if (Math.random() < dt * (16 + this.fuse * 50)) FX.bit(this.x + rand(-10, 10), this.y + rand(-10, 10), { z: this.z + rand(-8, 10), vx: rand(-90, 90), vy: rand(-90, 90), vz: rand(-60, 60), grav: 100, life: 0.25, cols: this.cols });
+  }
+  // while it is drifting, only how far it will reach
+  drawMark(ctx) { if (!this.al && !this.dead) Shape.draw(ctx, Shape.circle(this.x, this.y, this.r), this.fuse ? Math.min(1, this.fuse / 0.8) : 0); }
+  draw(ctx) {
+    const C = this.al ? ['#1a0a4a', '#5a34d8', '#a88cff', '#f4ecff'] : ['#06103a', '#2468d8', '#8ae8ff', '#ffffff'], big = 1 + this.fuse * 0.5, f = Math.floor(this.t * 15);
+    paintBlob(ctx, this.x, this.y, this.z, [[6.4 * big, C[0]], [5.4 * big, C[1]], [4 * big, C[2]], [(f % 2 ? 2 : 2.6) * big, C[3]]]);
+    // sparks crawling over it, new ones every frame
+    const L = PixLayer.begin(ctx), X = scrX(this.x, this.y) * ART_S, Y = scrY(this.x, this.y, this.z) * ART_S, hot = PK(C[3]), mid = PK(C[2]);
+    for (let i = 0; i < 4; i++) {
+      let a = hash2(i, f, 1) * TAU, x = X + Math.cos(a) * 4 * big, y = Y + Math.sin(a) * 4 * big;
+      for (let j = 0; j < 3; j++) { a += (hash2(i, f, 4 + j) - 0.5) * 1.8; const l = 2 + hash2(i, f, 8 + j) * 2.4 * big, nx = x + Math.cos(a) * l, ny = y + Math.sin(a) * l; L.line(Math.round(x), Math.round(y), Math.round(nx), Math.round(ny), j ? mid : hot); x = nx; y = ny; }
+    }
+    L.end();
+  }
+}
+
 // Circles overhead, banking. It climbs, folds its wings and comes down a straight line; if it misses,
 // it has to take off again, and that is when to hit it.
 Object.assign(KITS.stormling, {
   body: 'drake',
   def: { hp: 135, r: 23, s: 1.5, speed: 205, dmg: 14, xp: 30, soul: 0.45 },
   roam: { near: 190, far: 300, circle: 0.85, back: 0.9 }, turn: 4.4, turnAim: 8, acc: 4, spawnT: 0.8, flairT: 1.3,
-  hover: 46, hoverAt: m => (m.state === 'recover' && m.mv === 'dive' ? (m.t < m.move.rec * 0.62 ? 0 : 46) : m.state === 'windup' && m.mv === 'dive' ? 64 : 46),
+  hover: 46, hoverAt: m => (m.state === 'recover' && m.mv === 'dive' ? (m.t < m.move.rec * 0.62 ? 0 : 46) : m.state === 'windup' && m.mv === 'dive' ? 64 : m.state === 'windup' && m.mv === 'cell' ? 84 : 46),
   gore: BOLTS,
   voice: { tell: 'drake', attack: 'drake', yelp: 'screech', die: 'drake', dive: 'flap' },
   init(m) { m.z = 340; m.bank = 0; m.lastAng = m.ang; m.rig.onBeat = () => { if (G.sub === 'play') Sfx.play('flap'); if (m.z < 70 && Math.random() < 0.5) FX.dust(m.x, m.y, 2, null, { speed: 150, size: 5 }); }; },
@@ -259,10 +301,68 @@ Object.assign(KITS.stormling, {
         for (let i = -4; i <= 4; i++) { const a = m.lungeAng + i * 0.2; FX.dust(m.x + Math.cos(a) * 30, m.y + Math.sin(a) * 30, 2, a, { speed: 420, size: 8 }); FX.cut(m.x + Math.cos(a) * 80, m.y + Math.sin(a) * 80, 18, Math.atan2(Math.sin(a) * TILT, Math.cos(a)), 70, 1.6, { c: '#a8f0ff', dark: '#0a1440', life: 0.22, drift: 40 }); }
       },
     },
+    // Coughs up a ball of lightning. It drifts after you, slowly, and does nothing until it has caught
+    // up or run out of time; then it stops where it is, and goes off.
+    orb: {
+      range: [120, 480], wind: 0.8, lock: 0.8, dur: 0.36, rec: 0.7, weight: 2, cry: 'hum',
+      aim(m, k, dt) { const h = m.rig.J.head; if (Math.random() < dt * 40 * k) { const a = rand(TAU); FX.bit(h.x + Math.cos(a) * 26, h.y + Math.sin(a) * 26, { z: h.u + rand(-14, 22), vx: -Math.cos(a) * 110, vy: -Math.sin(a) * 110, grav: 0, life: 0.22, cols: m.gore }); } },
+      run(m, k) {
+        if (k < 0.2 || m.did) return;
+        m.did = true;
+        const h = m.rig.J.head, p = m.ahead(44);
+        Sfx.play('zap');
+        FX.bitBurst(h.x, h.y, h.u, 10, { ang: m.lungeAng, spread: 0.8, speed: 260, up: 80, cols: m.gore });
+        G.projectiles.push(new StormOrb(m, p.x, p.y, h.u));
+      },
+      pose(m, st, t, x) {
+        const n = x.now, sh = x.lock ? Math.sin(n * 80) * 0.05 : 0;
+        // its neck draws back into an S and its wings cup forward round the light in its beak
+        if (st === 'windup') return x.k < 0.25 ? { tip: 0.2, wing: 0.4, amp: 0.6, beat: 4, neck: 0.5, head: -0.2, jaw: 0.2, a: 0.3, k: 1.3 }
+          : { tip: 0.42, fwd: -5, wing: 0.5, amp: 0.1, beat: 3, sweep: -0.75, neck: 1.05 + sh, reach: -0.5, head: -0.35, jaw: 0.35 + x.k * 0.4, tail: 0.5, legs: 'grab', a: 0.6 + x.k * 0.6, k: 1.3 };
+        if (st === 'strike') return x.k < 0.6 ? { tip: -0.05, fwd: 7, wing: 0.15, amp: 0, beat: 1, sweep: 0.5, neck: -0.25, reach: 1, head: 0.1, jaw: 1, tail: -0.4, a: 0.9, k: 4 } : { tip: 0.1, wing: 0.5, amp: 0.4, beat: 4, neck: 0.1, jaw: 0.5, k: 1.6 };
+        return { tip: 0.16, wing: 0.15, amp: 0.8, beat: 4, neck: 0.1, head: -0.1, turn: shakeOff(t, 0.15, 0.4, 30) * 0.5, jaw: 0.3, k: 1.4 };
+      },
+    },
+    // Climbs, throws its head back and calls the storm down: first in a ring all round where you stood,
+    // then, as the ring goes out, on the middle of it. Stay put, then get out.
+    cell: {
+      range: [0, 440], wind: 0.8, lock: 0.95, dur: 0.75, rec: 0.75, weight: 2, cry: 'drake',
+      run(m, k, dt, tg) {
+        if (k < 0.08 || m.did) return;
+        m.did = true;
+        const al = m.team === 'ally', at = tg || m.aimAt, f = new Fuse(m, {
+          light: al ? [110, 80, 255] : [70, 190, 255], blow: { kb: 160, stagger: 2 },
+          wait(q, s, dt2) { if (Math.random() < dt2 * 12 * s.t / s.dur) { const a = rand(TAU), r = rand(s.r); FX.bit(s.x + Math.cos(a) * r, s.y + Math.sin(a) * r, { z: 2, vx: rand(-40, 40), vy: rand(-40, 40), vz: rand(60, 220), life: 0.22, cols: q.cols }); } },
+          pop(q, s, i) {
+            const mid = s.r > 50, c = al ? { c: '#a88cff', dark: '#140a3c' } : { c: '#58d8ff', dark: '#06103a' };
+            if (i === 0 || mid) { Sfx.play('thunder'); Cam.shake(mid ? 10 : 7, 0.3); }
+            // one long bolt down out of the dark, bent halfway, and a short branch
+            const b = rand(-0.14, 0.14);
+            FX.cut(s.x + Math.sin(b) * 60, s.y, 190, Math.PI / 2 + b * 1.4, 270, mid ? 7 : 4.5, { ...c, life: 0.2 });
+            FX.cut(s.x, s.y, 54, Math.PI / 2 - b * 2, 150, mid ? 9 : 5.5, { ...c, life: 0.26 });
+            FX.cut(s.x + pick([-1, 1]) * 14, s.y, 96, Math.PI / 2 + pick([-0.7, 0.7]), 70, 2.4, { ...c, life: 0.18 });
+            FX.ring(s.x, s.y, 8, s.r * 1.1, al ? '#8a6cff' : '#58d8ff', 0.35, mid ? 8 : 5);
+            FX.bitBurst(s.x, s.y, 4, mid ? 20 : 8, { speed: 220, up: 300, cols: q.cols });
+            if (mid) FX.crack(s.x, s.y, 60);
+          },
+        });
+        for (let i = 0; i < 6; i++) { const a = m.lungeAng + (i + 0.5) * TAU / 6; f.add(at.x + Math.cos(a) * 116, at.y + Math.sin(a) * 116, 48, 0.85, 0.8); }
+        G.projectiles.push(f.add(at.x, at.y, 66, 1.45, 1.1));
+      },
+      pose(m, st, t, x) {
+        const n = x.now;
+        if (st === 'windup') return x.k < 0.3 ? { tip: 0.1, wing: -0.2, amp: 0.3, beat: 5, neck: -0.2, head: -0.3, jaw: 0.1, tail: 0.4, crouch: 2, k: 1.3 }
+          : { tip: 0.85, wing: 0.3, amp: 0.95, beat: 5.5, neck: 0.35, reach: 0.2, head: 0.35, jaw: 0.2, tail: -0.8, legs: 'tuck', a: x.k * 1.3, k: 1.2 };
+        // bolt upright, wings straight up, screaming at the sky
+        if (st === 'strike') return { tip: 1.02, fwd: -2, wing: 1.25 + Math.sin(n * 60) * 0.03, amp: 0.04, beat: 1, sweep: -0.1, neck: 0.5, reach: 0.4, head: 0.75, turn: Math.sin(n * 34) * 0.1, jaw: 1, tail: -0.9, legs: 'grab', a: 1.4, k: 2.6 };
+        return { tip: 0.3, wing: 0.1, amp: 0.9, beat: 4, neck: 0.2, jaw: 0.4, tail: -0.2, a: 0.2, k: 1.1 };
+      },
+    },
   },
 
   pose(m, st, t, x) {
-    const n = x.now, sh = x.lock ? Math.sin(n * 80) * 0.04 : 0, bank = -m.bank;
+    const n = x.now, sh = x.lock ? Math.sin(n * 80) * 0.04 : 0, bank = -m.bank, own = ownPose(m, st, t, x);
+    if (own) return own;
     if (st === 'spawn') return { wing: 0.75, amp: 0.2, beat: 2, tip: 0.35, neck: 0.2, jaw: 0.6, tail: -0.4, legs: 'grab', a: 0.6, k: 2 };
     if (st === 'windup') return m.mv === 'dive'
       ? (x.k < 0.7
@@ -332,6 +432,10 @@ Object.assign(KITS.eel, {
     if (m.dead) { m.pool.x = m.x; m.pool.y = m.y; }
     const f = m.dead ? (m.fade === undefined ? 1 : m.fade) : 1;
     for (const p of m.pools) darkPool(ctx, { ...p, k: p.k * f }, m.team === 'ally');
+    // the rest of where its ball will come down, while it gets ready
+    if (m.dead || m.team !== 'foe' || m.mv !== 'skip' || !m.move) return;
+    const k = m.state === 'windup' ? clamp(m.t / m.windDur(), 0, 1) : m.state === 'strike' && !m.did ? 1 : -1, main = m.move.shape(m);
+    if (k >= 0) for (const p of m.move.spots(m)) if (m.state === 'strike' || Math.hypot(p.x - main.x, p.y - main.y) > 4) Shape.draw(ctx, Shape.circle(p.x, p.y, 48), k * m.move.share);
   },
 
   moves: {
@@ -387,11 +491,95 @@ Object.assign(KITS.eel, {
         splashUp(m, m.x, m.y, 50, 560); Cam.shake(9, 0.3); FX.crack(m.x, m.y, 80); m.cry('attack');
       },
     },
+    // Lays itself out flat on the floor, pointing away from you, and sweeps the whole room round it like
+    // the hand of a clock. Get out of its reach, or through it as it passes.
+    wheel: {
+      range: [0, 175], wind: 0.9, lock: 0.5, dur: 1.15, rec: 0.95, weight: 4, cry: 'reap', free: true, far: 158,
+      shape(m) { return Shape.circle(m.x, m.y, this.far); },
+      mark(m, k) { return k < 0.93 ? [this.shape(m), 1] : null; },
+      start(m) { m.side = Math.random() < 0.5 ? -1 : 1; m.m.lay = m.ang; },
+      // how far round from where it lay down
+      turned: k => (TAU + 0.5) * (k < 0.25 ? k * k / 0.4375 : (k - 0.125) / 0.875),
+      aim(m, k, dt, tg) {
+        if (!m.glint) m.m.lay = (tg ? angTo(m, tg) : m.lungeAng) + m.side * 2.3;
+        m.lungeAng = m.m.lay;
+        if (k > 0.5 && k - dt / m.windDur() <= 0.5) { const p = m.ahead(80); Sfx.play('thud', 1.6); Sfx.play('splash', 1.2); FX.dust(p.x, p.y, 8, null, { speed: 130, size: 7 }); }
+      },
+      go(m) { m.m.went = 0; },
+      run(m, k, dt) {
+        const now = this.turned(k), was = m.m.went, al = m.team === 'ally', a0 = m.m.lay - m.side * was, a1 = m.m.lay - m.side * now;
+        m.m.went = now; m.turnV = 0;
+        m.ang = m.lungeAng = a1;
+        if (now > was && k < 0.93) m.strike(Shape.cone(m.x, m.y, (a0 + a1) / 2, now - was + 0.16, this.far), 1.1, { kb: 320, stagger: 2.5, ang: a1 - m.side * 1.2 });
+        for (const d of [70, 105, 138]) if (Math.random() < dt * 34) {
+          const p = m.ahead(d, a1), v = a1 - m.side * Math.PI / 2;
+          FX.bit(p.x, p.y, { z: 4, vx: Math.cos(v) * rand(100, 300), vy: Math.sin(v) * rand(100, 300), vz: rand(60, 220), life: 0.45, n: 2, cols: al ? m.gore : ['#f0fffa', '#6cd8cc', '#14505c'] });
+          if (d > 100) FX.dust(p.x, p.y, 1, v, { speed: 160, size: 7 });
+        }
+      },
+      end(m) { m.turnV = -m.side * 2; },
+      pose(m, st, t, x) {
+        if (st === 'windup') return x.k < 0.34 ? { rise: 62, fwd: 14, bend: -3, head: 0.3, jaw: 0.6, fin: 1, a: x.k, k: 0.7 }
+          : { lie: 1, rise: 40, fwd: 20, head: x.k > 0.6 ? 0.16 : 0, turn: -m.side * (x.k > 0.6 ? 0.5 : 0), jaw: 0.3 + x.k * 0.5, fin: 0.9, a: 1, k: 0.9 };
+        if (st === 'strike') return { lie: 1, rise: 40, fwd: 20, head: 0, turn: -m.side * 0.3, jaw: 1, fin: 1, a: 1, k: 1.6 };
+        return keyPose(t / m.move.rec, [
+          [0, { lie: 1, rise: 40, fwd: 20, head: -0.05, jaw: 0.3 + Math.abs(Math.sin(t * 8)) * 0.3, fin: 0.1, k: 0.8 }],
+          [0.5, { lie: 0, rise: 34, fwd: 12, bend: 10, head: -0.2, jaw: 0.5, fin: 0.3, k: 0.4 }]]);
+      },
+    },
+    // Throws its head back, gulps, and spits a ball of water that skips along the floor like a stone,
+    // bursting at every bounce. One of them is where you were; there is dry floor between them.
+    skip: {
+      range: [150, 520], wind: 0.95, lock: 0.7, dur: 0.4, rec: 0.75, weight: 3, cry: 'plop', gap: 134, share: 0.45,
+      // where it comes down, nearest first
+      spots(m) {
+        const D = clamp(m.aimD || 260, 130, 540), list = [], end = Math.max(D + 1, rayToEdge(m.x, m.y, m.lungeAng));
+        for (let d = D - Math.floor((D - 100) / this.gap) * this.gap; d < Math.min(end, D + this.gap * 1.5); d += this.gap) list.push(m.ahead(d));
+        return list;
+      },
+      shape: m => { const p = m.ahead(clamp(m.aimD || 260, 130, 540)); return Shape.circle(p.x, p.y, 48); },
+      start() { Sfx.play('gulp'); },
+      run(m, k) {
+        if (k < 0.25 || m.did) return;
+        m.did = true;
+        const al = m.team === 'ally', h = m.rig.J.head, C = al ? ['#1a0a4a', '#5a34d8', '#a88cff', '#f4ecff'] : ['#06222c', '#1c6c74', '#5cc8bc', '#f0fffa'], wet = al ? m.gore : ['#f0fffa', '#6cd8cc', '#14505c'];
+        FX.bitBurst(h.x, h.y, h.u, 12, { ang: m.lungeAng, spread: 0.6, speed: 260, up: 120, cols: wet });
+        const f = new Fuse(m, {
+          from: { x: h.x + Math.cos(m.lungeAng) * 34, y: h.y + Math.sin(m.lungeAng) * 34, z: h.u - 4 }, light: al ? [100, 76, 220] : [50, 130, 130], blow: { kb: 200, stagger: 2 },
+          // the ball, on its way to the next one
+          paint(q, ctx) {
+            const s = q.spots[0];
+            if (!s) return;
+            const A = q.from, w = s.dur - (q.gone ? q.last : 0), p = clamp(1 - (s.dur - s.t) / w, 0, 1), x = lerp(A.x, s.x, p), y = lerp(A.y, s.y, p), z = lerp(A.z, 4, p) + Math.sin(Math.PI * p) * (q.gone ? 54 : 30);
+            q.bx = x; q.by = y; q.bz = z;
+            paintBlob(ctx, x, y, z, [[6.2, C[0]], [5.2, C[1]], [3.8, C[2]], [1.6, C[3]]]);
+          },
+          wait(q, s, dt2) { if (s === q.spots[0] && q.bx !== undefined && Math.random() < dt2 * 40) FX.bit(q.bx, q.by, { z: q.bz, vx: rand(-40, 40), vy: rand(-40, 40), vz: rand(-30, 60), life: 0.35, cols: wet }); },
+          pop(q, s, i) {
+            q.from = { x: s.x, y: s.y, z: 4 }; q.last = s.dur;
+            Sfx.play('plop', 1 + i * 0.15); Cam.shake(2.5, 0.12);
+            FX.ring(s.x, s.y, 8, s.r * 1.1, al ? '#8a6cff' : '#58e0d0', 0.4, 6);
+            FX.bitBurst(s.x, s.y, 4, 16, { speed: 190, up: 330, life: 0.6, cols: wet });
+          },
+        });
+        this.spots(m).forEach((p, i) => f.add(p.x, p.y, 48, 0.5 + i * 0.34, 0.9, this.share));
+        G.projectiles.push(f);
+      },
+      pose(m, st, t, x) {
+        const sh = x.lock ? Math.sin(x.now * 70) * 1 : 0;
+        // straight up, throat bulging, beak of a head at the ceiling; then it folds forward and spits
+        if (st === 'windup') return x.k < 0.35 ? { rise: 30, fwd: 2, bend: 13, head: -0.5, jaw: 0.9, fin: 0.2, k: 0.7 }
+          : { rise: 60, fwd: -6 + sh, bend: 3 + Math.sin(x.now * 13) * 4, sway: Math.sin(x.now * 13) * 1.5, head: 1.15, jaw: x.k < 0.6 ? 0.9 : 0.05, fin: 0.7, a: x.k, k: 0.7 };
+        if (st === 'strike') return { rise: 40, fwd: 30, bend: 2, head: 0.05, jaw: x.k < 0.7 ? 1 : 0.5, fin: 1, a: 0.6, k: 1.9 };
+        return keyPose(t / m.move.rec, [[0, { rise: 38, fwd: 22, bend: 5, head: -0.25, jaw: 0.6, fin: 0.3, k: 0.6 }], [0.5, { rise: 44, fwd: 8, turn: shakeOff(t, 0.35, 0.3, 34) * 0.4, jaw: 0.3, k: 0.4 }]]);
+      },
+    },
   },
   stop(m) { if (m.rig.arc) { m.rig.arc = null; m.x = m.pool.x; m.y = m.pool.y; } m.hidden = false; m.to = null; },
 
   pose(m, st, t, x) {
-    const n = x.now, sh = x.lock ? Math.sin(n * 70) * 1.2 : 0;
+    const n = x.now, sh = x.lock ? Math.sin(n * 70) * 1.2 : 0, own = ownPose(m, st, t, x);
+    if (own) return own;
     if (st === 'spawn') return t < 0.35 ? { rise: 0, k: 3 } : keyPose(t, [[0, { rise: 64, fwd: -2, bend: 2, head: 0.8, jaw: 1, fin: 1, a: 1, k: 1.1 }], [0.66, { rise: 48, fwd: 8, bend: 9, head: -0.1, jaw: 0.9, turn: Math.sin(n * 22) * 0.15, fin: 1, a: 0.6, k: 0.6 }]]);
     if (st === 'windup') {
       if (m.mv === 'bite') return { rise: 58, fwd: -16 + sh, bend: 13, sway: sh, head: 0.25, jaw: 0.4 + x.k * 0.6, fin: 1, a: x.k, k: 0.6 };

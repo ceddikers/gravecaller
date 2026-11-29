@@ -41,6 +41,9 @@ class Wolf {
     this.lungeDur = 0.3; this.boost = 1; this.forced = null; this.forcedT = 0;
     this.buffT = 0; this.howlCd = rand(2.5, 4); this.react = 0; this.downT = 0; this.rollSide = 1; this.tumble = 0;
     this.dead = false; this.gone = false; this.death = null;
+    this.sh = null; this.sig = null; this.sigNext = null; this.gnashed = false; this.landed = false;   // a shadow's: see shadows/squad.js
+    this.turnV = 0; this.pace = 0;
+    this.move = null; this.mv = this.lastMv = ''; this.hits = new Set(); this.n = 0; this.side = 1; this.face = null; this.lastTg = null; this.followed = false;   // see wolf-moves.js
     this.hitF = 0; this.hitS = 0; this.hopT = 9; this.hopH = 0; this.snarl = rand(1, 4); this.glint = false;
     this.rig = this.newRig(d, x, y);
     this.rig.onStep = (ft, sp) => { if (sp > 200 && Math.random() < 0.35) FX.dust(ft.x, ft.y, 1, null, { speed: 40, size: 4 * d.s, life: 0.3 }); };
@@ -58,35 +61,85 @@ class Wolf {
     if (this.forced && !this.forced.dead && this.forcedT > 0) return this.forced;
     let best = null, bd = 1e9;
     for (const t of hostilesOf(this.team)) {
-      if (t.dead || t.state === 'corpse') continue;
+      if (t.dead || t.state === 'corpse' || (t.isBoss && t.state === 'intro')) continue;
       let d = dist(this, t);
       if (t === G.player) d *= 0.75; // enemies prefer the player a little
+      if (t.decoy) d *= 0.12;        // and can't look away from a shade of him
       if (d < bd) { bd = d; best = t; }
     }
     return best;
   }
 
-  releaseToken() { if (this.hasToken) { this.hasToken = false; G.tokens--; } }
+  releaseToken() { this.rig.paw = null; if (this.hasToken) { this.hasToken = false; G.tokens--; } }
 
   // Ordered to attack now, at extra damage.
   command(target, boost) {
     if (!target || this.dead || this.state === 'spawn') return;
     this.forced = target; this.forcedT = 4;
-    if (this.state === 'chase') { this.boost = boost; this.glint = false; this.startWindup(target); this.t = 0.2; }
+    if (this.state === 'chase') { this.boost = boost; this.glint = false; this.startWindup(target, 'lunge'); this.t = 0.2; }
   }
 
-  startWindup(tg) {
-    this.state = 'windup'; this.t = 0; this.glint = false;
-    this.lungeAng = angTo(this, tg);
-    if (this.team === 'foe') { this.hasToken = true; G.tokens++; }
-    Sfx.play('growl', this.def.s);
+  // Turns with some weight: it takes a moment to get going, and slows as it comes round. most: how fast
+  // it can turn; snap: how sharply
+  steer(to, dt, most = 6.2, snap = 1) {
+    const d = angDiff(this.ang, to);
+    this.turnV += clamp(clamp(d * 8.5 * snap, -most, most) - this.turnV, -62 * snap * dt, 62 * snap * dt);
+    this.ang += this.turnV * dt;
+  }
+  // Runs where it is pointed, curving round toward `dir`, and slower until it has come round.
+  run(dir, speed, dt) {
+    this.pace = chase(this.pace, speed * clamp(0.3 + 0.7 * Math.cos(angDiff(this.ang, dir)), 0.22, 1), 7, dt);
+    this.x += Math.cos(this.ang) * this.pace * dt; this.y += Math.sin(this.ang) * this.pace * dt;
+    return dir;
+  }
+  // The way round its prey that it is already heading.
+  wayRound(goal) { return angDiff(angTo(this, goal), this.ang) >= 0 ? 1 : -1; }
+
+  // name: which move ('lunge' is the pounce); picked by distance if left out
+  startWindup(tg, name) {
+    this.mv = this.lastMv = name || this.pickMove(tg);
+    this.move = WOLF_MOVES[this.mv] || null; this.lastTg = tg;
+    this.state = 'windup'; this.t = 0; this.glint = false; this.snapped = false;
+    this.lungeAng = this.move && this.move.behind ? this.ang : angTo(this, tg);
+    if (this.team === 'foe' && !this.hasToken) { this.hasToken = true; G.tokens++; }
+    Sfx.play(this.mv === 'shriek' ? 'inhale' : this.mv === 'kick' ? 'snarl' : 'growl', this.def.s * (this.mv === 'rake' ? 0.7 : this.mv === 'skim' ? 1.2 : 1));
   }
 
-  windDur() { return this.team === 'ally' ? 0.38 : this.buffed ? 0.4 : 0.5; }
+  // ---- for moves
+
+  // Hits everything in a shape that this attack hasn't hit yet. o.on(target): for those it hurt
+  strike(shape, mult = 1, o = {}) {
+    let n = 0;
+    const ally = this.team === 'ally';
+    // a signature staggers the first thing it hits harder
+    const extra = () => { const q = (this.sig && this.sig.stagger) || 0; if (q) this.sig.stagger = 0; return q; };
+    for (const t of hostilesOf(this.team)) {
+      if (t.dead || t === this || this.hits.has(t) || !Shape.hits(shape, t)) continue;
+      const r = t.takeHit(this.dmg * mult * this.boost * (this.buffed ? 1.3 : 1) * this.traitK(t), this, { ang: o.ang === undefined ? angTo(this, t) : o.ang, kb: o.kb || 160, stagger: ally ? (o.stagger || 1.5) * this.boost + extra() : 0, tier: ally ? o.tier || 2 : 1 });
+      if (!r) continue;
+      this.hits.add(t); n++;
+      if (r === 'hit' && o.on) o.on(t);
+    }
+    if (ally && n) G.player.shadowHit();
+    return n;
+  }
+  // Shoves or drags something. Bosses, and anything heavy, stay where they are.
+  shove(t, ang, v) {
+    if (t.isBoss || t.decoy || (t.def && (t.def.rooted || t.def.heavy))) return;
+    t.kx = (t.kx || 0) + Math.cos(ang) * v; t.ky = (t.ky || 0) + Math.sin(ang) * v;
+  }
+  ahead(d, a = this.lungeAng) { return { x: this.x + Math.cos(a) * d, y: this.y + Math.sin(a) * d }; }
+
+  windDur() {
+    if (this.move) return this.move.wind * (this.team === 'ally' ? (this.buffed ? 0.53 : 0.75) : this.buffed ? 0.8 : 1);
+    return this.pounceDur();
+  }
+  pounceDur() { return this.team === 'ally' ? (this.buffed ? 0.27 : 0.38) : this.buffed ? 0.4 : 0.5; }
 
   update(dt) {
     if (this.dead) { this.updateDeath(dt); return; }
     this.flash -= dt; this.t += dt; this.forcedT -= dt; this.buffT -= dt; this.howlCd -= dt; this.hopT += dt;
+    if (this.sigNext) trySignature(this);
     const d = this.def, ally = this.team === 'ally';
     const spd = d.speed * (this.buffed ? 1.3 : 1);
     const tg = this.pickTarget();
@@ -99,11 +152,13 @@ class Wolf {
     this.kx *= kd; this.ky *= kd;
 
     if (ally && this.z < 30 && Math.random() < dt * 2.5) FX.flame(this.x + pick([-1, 1]) * this.r * rand(0.9, 1.25), this.y + rand(-6, 2), { z: 0, h: 10 + 4 * d.s, w: 4 + d.s, life: 0.5 });
-    if (this.buffed && Math.random() < dt * 9) FX.flame(this.x + rand(-1, 1) * this.r * 0.6, this.y + rand(-4, 4), { z: d.s * 16, h: 18 * d.s, w: 5.5 * d.s, life: 0.5, ember: true });
+    if (this.buffed && Math.random() < dt * 9) FX.flame(this.x + rand(-1, 1) * this.r * (ally ? 1.3 : 0.6), this.y + rand(-4, 4), { z: ally ? 0 : d.s * 16, h: 18 * d.s, w: 5.5 * d.s, life: 0.5, ember: !ally });
 
     switch (this.state) {
       case 'spawn':
-        if (this.t > 0.5) { this.state = 'chase'; this.t = 0; }
+        // it comes up out of the dark already facing its prey
+        if (this.t <= dt * 1.5 && tg) { this.ang = angTo(this, tg); this.rig.reset(this.x, this.y, this.ang); }
+        if (this.t > 0.5) { this.state = 'chase'; this.t = 0; if (tg) this.strafe = this.wayRound(tg); }
         break;
 
       case 'chase': {
@@ -112,39 +167,43 @@ class Wolf {
         const dd = dist(this, goal), a = angTo(this, goal);
         if (d.howler && !ally) { face = this.howlerMove(dt, goal, dd, a, spd); break; }
         const ring = tg ? 190 + goal.r : 120;
-        if (dd > ring + 40) {
-          this.x += Math.cos(a) * spd * dt; this.y += Math.sin(a) * spd * dt;
-          face = a;
-        } else if (tg) {
-          // circle the target while waiting for a turn to attack
-          const sa = a + Math.PI / 2 * this.strafe;
-          const push = dd < ring - 40 ? -0.6 : 0;
-          const mx = Math.cos(sa) * 0.55 + Math.cos(a) * push, my = Math.sin(sa) * 0.55 + Math.sin(a) * push;
-          this.x += mx * spd * dt; this.y += my * spd * dt;
-          face = Math.atan2(my, mx);
-          this.wait -= dt;
-          if (this.wait <= 0 && (ally || G.tokens < 2)) { this.boost = 1; this.startWindup(tg); }
-        }
+        if (tg) {
+          // straight in from far off, then it curves into a circle round its prey, waiting for a turn to attack
+          if (ally) this.flank(tg);
+          const out = dd - ring, far = clamp(out / 130, -0.45, 1);
+          face = this.run(a + this.strafe * Math.PI / 2 * (1 - far), spd * lerp(0.55, 1, clamp((out - 20) / 60, 0, 1)), dt);
+          if (dd <= ring + 40) {
+            this.wait -= dt;
+            if (this.wait <= 0 && (ally || G.tokens < 2)) { this.boost = 1; this.startWindup(tg); }
+          }
+        } else if (dd > ring + 40) face = this.run(a, spd, dt);
+        else this.pace = chase(this.pace, 0, 9, dt);
         break;
       }
 
       case 'windup': {
-        // aim and lunge length track the target for 0.3 s, then lock; the telegraph shows the locked lunge
-        if (tg && this.t < 0.3) {
+        // aim and lunge length track the target for a moment, then lock; the telegraph shows where they locked
+        const mv = this.move, W = this.windDur(), lock = mv ? mv.lock * W / mv.wind : 0.3;
+        if (tg && this.t < lock) {
           this.lungeAng = angTo(this, tg);
           this.lungeDur = clamp((dist(this, tg) - tg.r) / d.lunge + 0.08, 0.26, 0.6);
         }
         face = this.lungeAng;
-        if (this.t >= 0.3 && !this.glint) {
+        if (mv && mv.aim) mv.aim(this, dt);
+        if (this.t >= lock && !this.glint && !(mv && !mv.shape)) {
           this.glint = true;   // the aim is locked: its eyes flash, its claws bite the floor
           const J = this.rig.J, c = ally ? { c: '#9a8cff', life: 0.22 } : { c: '#ffb04a', dark: '#3a0a06', life: 0.22 };
           if (J) { FX.cut(J.head.x, J.head.y, J.head.u + 2, 0, 34 + d.s * 10, 2.2, c); FX.cut(J.head.x, J.head.y, J.head.u + 2, Math.PI / 2, 20 + d.s * 6, 1.8, c); }
           FX.dust(this.x - Math.cos(this.lungeAng) * 14 * d.s, this.y - Math.sin(this.lungeAng) * 14 * d.s, 3, this.lungeAng + Math.PI, { speed: 90, size: 4 * d.s });
         }
         // the weight rocks back onto the hind legs before the spring
-        const k = clamp(this.t / this.windDur(), 0, 1);
+        const k = clamp(this.t / W, 0, 1);
+        if (mv) {
+          if (k >= 1) { this.state = 'act'; this.t = 0; this.hits.clear(); this.n = 0; this.snapped = false; this.face = null; if (mv.go) mv.go(this); }
+          break;
+        }
         this.x -= Math.cos(this.lungeAng) * 22 * (1 - k) * dt; this.y -= Math.sin(this.lungeAng) * 22 * (1 - k) * dt;
-        if (this.t >= this.windDur()) { this.state = 'lunge'; this.t = 0; this.hitDone = false; this.rig.squash(1.08); this.snapped = false; Sfx.play('pounce', d.s); FX.dust(this.x, this.y, 5, this.lungeAng + Math.PI, { speed: 190, size: 5 * d.s }); }
+        if (this.t >= W) { this.state = 'lunge'; this.t = 0; this.hitDone = false; this.rig.squash(1.08); this.snapped = false; Sfx.play('pounce', d.s); FX.dust(this.x, this.y, 5, this.lungeAng + Math.PI, { speed: 190, size: 5 * d.s }); }
         break;
       }
 
@@ -155,15 +214,29 @@ class Wolf {
         face = this.lungeAng;
         if (!this.hitDone) {
           const hx = this.x + Math.cos(this.lungeAng) * this.r * 0.6, hy = this.y + Math.sin(this.lungeAng) * this.r * 0.6;
-          const dmg = this.dmg * this.boost * (this.buffed ? 1.3 : 1);
+          const dmg = this.dmg * this.boost * (this.buffed ? 1.3 : 1) * this.traitK(tg);
           if (hitCircle(this, hx, hy, this.r * 0.7 + 6, dmg, { ang: this.lungeAng, kb: 160, stagger: ally ? 1.5 * this.boost : 0, tier: ally ? 2 : 1 })) {
             this.hitDone = true;
+            if (ally) G.player.shadowHit();
             this.snap(hx, hy);
           }
         }
         if (this.t >= this.lungeDur) {
           if (!this.snapped) this.snap(this.x + Math.cos(this.lungeAng) * this.r, this.y + Math.sin(this.lungeAng) * this.r);
-          this.state = 'recover'; this.t = 0; this.z = 0; this.releaseToken(); this.hopT = 9;
+          this.z = 0; this.hopT = 9;
+          const again = this.sig && this.sig.left > 1 && (this.sig.tg.dead ? enemyNear(this) : this.sig.tg);
+          if (again) {
+            // Rending Rush: straight round and back through it
+            this.sig.left--; this.sig.tg = this.forced = again; this.forcedT = 3;
+            this.state = 'windup'; this.glint = true; this.snapped = false;
+            this.t = this.windDur() - 0.13;
+            this.lungeAng = angTo(this, again);
+            this.lungeDur = clamp((dist(this, again) - again.r) / d.lunge + 0.08, 0.2, 0.6);
+            this.rig.squash(0.9);
+            shadeBurst(this.x, this.y, 5, 34, this.r);
+            break;
+          }
+          this.state = 'recover'; this.t = 0; this.releaseToken();
           this.rig.squash(0.9);
           FX.dust(this.x, this.y, 3, this.lungeAng, { speed: 110, size: 5 * d.s });
           // momentum carries into a short skid
@@ -172,21 +245,44 @@ class Wolf {
         break;
       }
 
-      case 'recover':
-        face = this.lungeAng;
-        if (this.t >= (ally ? 0.3 : 0.5)) this.toChase();
+      case 'act': {
+        const mv = this.move, k = clamp(this.t / mv.dur, 0, 1);
+        this.face = null;
+        mv.run(this, k, dt);
+        if (this.state !== 'act') break;          // it ran into something
+        face = mv.behind ? null : this.face === null ? this.lungeAng : this.face;
+        if (this.t >= mv.dur) {
+          if (mv.end) mv.end(this);
+          if (this.state === 'act') { this.state = 'recover'; this.t = 0; this.releaseToken(); this.boost = 1; }
+        }
         break;
+      }
+
+      case 'recover':
+        face = this.move && this.move.behind ? null : this.lungeAng;
+        if (this.move) {
+          if (this.t >= this.move.rec * (ally ? 0.6 : 1)) this.toChase();
+        } else if (this.t >= 0.16 && !this.canGnash(tg) && this.followUp(tg)) break;
+        else if (this.t >= 0.12 && this.canGnash(tg)) { this.state = 'gnash'; this.t = 0; this.hitDone = false; this.snapped = false; this.gnashed = true; this.kx = this.ky = 0; } else if (this.t >= (ally ? (this.buffed ? 0.2 : 0.3) : 0.5)) this.toChase();
+        break;
+
+      case 'gnash': face = this.updateGnash(tg); break;
+      case 'quake': face = this.updateQuake(dt); break;
 
       case 'howl':
         face = tg ? angTo(this, tg) : this.ang;
         if (this.t > 0.85 && !this.howled) {
+          // a Howler's reaches the pack near it; Pack Howl reaches every shadow, its own throat included
+          const tone = ally ? '#8a6cff' : '#ff7a3a', lasts = ally ? SIGS.ashfang.t[+!!(this.sig && this.sig.hi)] : 6;
           this.howled = true;
           Sfx.play('packHowl');
-          FX.ring(this.x, this.y, 20, 520, '#ff7a3a', 0.9, 8);
-          for (const o of G.enemies) {
-            if (o === this || o.dead || o.isBoss || dist(this, o) > 560) continue;
-            o.buffT = 6;
-            FX.ring(o.x, o.y, 10, 50 + o.r, '#ff7a3a', 0.4, 4);
+          if (ally) { Sfx.play('ashHowl'); Cam.shake(10, 0.5); }
+          FX.ring(this.x, this.y, 20, ally ? 700 : 520, tone, 0.9, ally ? 12 : 8);
+          for (const o of ally ? G.allies : G.enemies) {
+            if (o.dead || o.isBoss || (!ally && (o === this || dist(this, o) > 560))) continue;
+            o.buffT = lasts;
+            FX.ring(o.x, o.y, 10, 50 + o.r, tone, 0.4, 4);
+            if (ally) shadeBurst(o.x, o.y, 8, 52, o.r);
           }
         }
         if (this.t > 1.5) { this.howlCd = rand(6, 8); this.toChase(); }
@@ -196,9 +292,10 @@ class Wolf {
     }
 
     if (face !== null) {
-      const rate = this.state === 'windup' || this.state === 'lunge' ? 16 : 8;
-      this.ang = turnToward(this.ang, face, rate * dt);
-    }
+      const aim = this.state === 'windup' || this.state === 'lunge' || this.state === 'act' || this.state === 'quake' || this.state === 'gnash';
+      this.steer(face, dt, aim ? 14 : 6.2, aim ? 2.6 : 1);
+    } else this.turnV = chase(this.turnV, 0, 12, dt);
+    if (this.state !== 'chase') this.pace = chase(this.pace, 0, 6, dt);
 
     // keep wolves from stacking on each other
     if (this.state !== 'air') {
@@ -218,6 +315,7 @@ class Wolf {
     switch (this.state) {
       case 'stagger':
       case 'stumble':
+        if (!this.kit && this.z > 0) this.z = Math.max(0, this.z - 260 * dt);   // knocked out of a leap
         if (this.t >= this.react) this.toChase();
         break;
 
@@ -247,14 +345,13 @@ class Wolf {
       return a;
     }
     if (!packAlive && dd < 260) { this.startWindup(goal); return a; }
-    let mx = 0, my = 0;
-    if (dd < 300) { mx = -Math.cos(a); my = -Math.sin(a); }                  // too close: run
-    else if (dd > 440) { mx = Math.cos(a) * 0.7; my = Math.sin(a) * 0.7; }   // too far: come back
-    else { const sa = a + Math.PI / 2 * this.strafe; mx = Math.cos(sa) * 0.35; my = Math.sin(sa) * 0.35; }
-    this.x += mx * spd * dt; this.y += my * spd * dt;
+    if (packAlive && dd < 230 && G.tokens < 2 && this.wait <= 0) { this.startWindup(goal, 'shriek'); return a; }
+    this.wait -= dt;
     // cornered against a wall: turn and fight
-    if (dd < 120) this.startWindup(goal);
-    return mx || my ? Math.atan2(my, mx) : a;
+    if (dd < 120) { this.startWindup(goal); return a; }
+    if (dd < 300) return this.run(a + Math.PI, spd, dt);             // too close: away
+    if (dd > 440) return this.run(a, spd * 0.7, dt);                 // too far: back in
+    return this.run(a + Math.PI / 2 * this.strafe, spd * 0.35, dt);
   }
 
   // the jaws clap shut
@@ -271,9 +368,11 @@ class Wolf {
   }
 
   toChase() {
-    this.state = 'chase'; this.t = 0;
-    this.wait = this.team === 'ally' ? rand(0.3, 0.9) : rand(0.9, 2.2);
-    this.strafe = pick([-1, 1]);
+    this.state = 'chase'; this.t = 0; this.sig = null; this.gnashed = this.followed = false;
+    this.move = null; this.rig.paw = null;
+    this.wait = this.team === 'ally' ? rand(0.3, 0.9) * (this.buffed ? 0.5 : 1) : rand(0.9, 2.2);
+    const tg = this.pickTarget();
+    if (tg) this.strafe = this.wayRound(tg);
   }
 
   land() {
@@ -301,16 +400,19 @@ class Wolf {
 
   takeHit(dmg, src, opts = {}) {
     if (this.dead || this.state === 'spawn') return null;
+    if (this.sh && this.type === 'ridgeback' && this.sh.level >= 5) dmg *= TRAITS.ridgeback.k;
     this.hp -= dmg; this.flash = 0.11;
     const ang = opts.ang || 0, armor = !!this.def.armor;
     // which way the blow goes through the body: forward (+) or back, to its right (+) or left
     this.hitF = Math.cos(angDiff(this.ang, ang)); this.hitS = Math.sin(angDiff(this.ang, ang)); this.hitT = this.rig.time;
     const gore = this.gore;
     FX.bitBurst(this.x, this.y, 18 * this.def.s, 3 + (opts.tier || 1) * 2, { ang, spread: 0.7, speed: 170 + (opts.tier || 1) * 60, up: 160, cols: gore });
-    const tier = Math.max(1, (opts.tier || 1) - (armor ? 1 : 0));
+    const firm = this.state === 'act' && this.move.firm;
+    const tier = Math.max(1, (opts.tier || 1) - (armor ? 1 : 0) - (firm ? 1 : 0));
     if (this.hp <= 0) { this.die(opts); return 'hit'; }
     this.rig.flinch(ang, 60 + tier * 30);
     if (this.team === 'ally') FX.flame(this.x, this.y, { z: this.r, h: 20, w: 7, life: 0.5 });
+    if (this.sig) return 'hit';   // nothing stops a signature
 
     // already off its feet: hits keep it in the air (a juggle) or just land on it
     if (this.state === 'air') { this.vz = Math.max(this.vz, 250); this.kx += Math.cos(ang) * 60; this.ky += Math.sin(ang) * 60; return 'hit'; }
@@ -318,7 +420,7 @@ class Wolf {
 
     const kb = (opts.kb || 100) * (armor ? 0.35 : 1);
     if (this.state === 'howl' && tier >= 1) this.howlCd = 3;   // any hit breaks the howl
-    if (opts.launch && !armor) { this.launch(ang, 430); this.cry('yelp'); return 'hit'; }
+    if (opts.launch && !armor && !firm) { this.launch(ang, 430); this.cry('yelp'); return 'hit'; }
     if (tier >= 4 || (tier >= 3 && (opts.kb || 0) >= 500)) { this.knockdown(ang, 300 + kb * 0.5); this.cry('yelp'); return 'hit'; }
     this.kx = Math.cos(ang) * kb; this.ky = Math.sin(ang) * kb;
     if (tier >= 2 || this.state === 'howl') {
@@ -336,9 +438,11 @@ class Wolf {
     if (this.dead) return;
     const tier = opts.tier || 1, ang = opts.ang === undefined ? this.ang + Math.PI : opts.ang;
     let kind = 'crumple';
-    if (this.state === 'lunge') kind = 'cut';
+    if (this.state === 'lunge' || (this.state === 'act' && this.z > 4)) kind = 'cut';
     else if (opts.launch || tier >= 3 || this.state === 'air') kind = 'thrown';
     this.dead = true; this.releaseToken(); this.hp = 0; this.flash = 0.12;
+    if (this.team === 'ally') shadowFell(this);
+    this.sig = this.sigNext = null;
     this.death = { kind, t: 0, landed: kind === 'crumple' };
     // the killing cut goes right through
     this.hitF = Math.cos(angDiff(this.ang, ang)); this.hitS = Math.sin(angDiff(this.ang, ang)); this.hopT = 9;
@@ -426,6 +530,8 @@ class Wolf {
         const q = D.t - (D.landT || 0.42), twitch = q > 0.1 && q < 0.5;
         p = qpose({ legs: 'lie', crouch: 13, roll: side, headPitch: twitch ? -0.1 : -0.5, jaw: twitch ? 0.6 : 0.35, ears: 1, tail: -0.6, arch: twitch ? -2.5 : 0, k: twitch ? 1.5 : 1 });
       }
+    } else if (this.move && (st === 'windup' || st === 'act' || st === 'recover')) {
+      p = this.move.pose(this, st, clamp(k / (st === 'windup' ? this.windDur() : st === 'act' ? this.move.dur : this.move.rec || 0.3), 0, 1), now);
     } else if (st === 'windup') {
       // sinks with its chest to the floor and its haunches high, hackles up, shivering; once the aim
       // is locked it coils right back
@@ -459,6 +565,8 @@ class Wolf {
       // rolls onto its belly, shoves up on its front legs, drags the hind end up, shakes itself
       const g = clamp(k / 0.42, 0, 1), up = smooth(clamp((g - 0.2) / 0.5, 0, 1));
       p = qpose({ legs: g < 0.25 ? 'fold' : 'walk', crouch: 9 * (1 - up), pitch: 0.36 * Math.sin(Math.PI * clamp((g - 0.1) / 0.7, 0, 1)), roll: this.rollSide * 1.45 * (1 - smooth(Math.min(1, g * 2.6))) + shake(g - 0.62, 0.4), arch: -2 * (1 - up), headPitch: -0.3 * (1 - g), bristle: g, jaw: 0.3, ears: 0.7, tail: -0.2, k: 2 });
+    } else if (st === 'gnash' || st === 'quake') {
+      p = this.sigPose(st, k, now);
     } else if (st === 'howl') {
       // drops its head and fills its lungs, then throws its whole front up into the howl
       const dip = Math.sin(Math.PI * clamp(k / 0.5, 0, 1)), h = ease(0.42, 0.78), out = k > 0.8 && k < 1.38, v = out ? Math.sin(now * 34) * 0.04 : 0;
@@ -493,7 +601,8 @@ class Wolf {
   drawGround(ctx) {
     if (this.dead) return;
     if (this.team === 'foe' && this.state === 'windup') {
-      Shape.draw(ctx, this.lungeShape(), clamp(this.t / this.windDur(), 0, 1));
+      const s = this.move ? this.move.shape && this.move.shape(this) : this.lungeShape();
+      if (s) Shape.draw(ctx, s, clamp(this.t / this.windDur(), 0, 1));
     }
   }
 
@@ -509,8 +618,8 @@ class Wolf {
         : this.shade ? { color: '#05030c', a: this.shade * 0.92 } : null,
       eyeBright: this.state === 'windup' && !this.dead ? 1 + clamp(this.t / this.windDur(), 0, 1) * 1.4 : this.state === 'spawn' ? 2.4 : this.buffed ? 1.6 : this.dead ? 0.3 : 1,
       // the moment it is in, so its sprite changes the instant it does
-      cue: (this.dead ? 'dead' + (this.death.landed ? 1 : 0) : this.state) + (this.state === 'lunge' ? Math.floor(this.t / this.lungeDur * 5) + (this.snapped ? 's' : '') : ''),
-      fast: ['lunge', 'stagger', 'stumble', 'air'].includes(this.state) || (this.dead && this.death.t < 0.6),
+      cue: (this.dead ? 'dead' + (this.death.landed ? 1 : 0) : this.state + this.mv) + (this.state === 'act' ? Math.floor(this.t / this.move.dur * 6) + (this.snapped ? 's' : '') : this.state === 'lunge' ? Math.floor(this.t / this.lungeDur * 5) + (this.snapped ? 's' : '') : this.state === 'quake' ? Math.floor(this.t / 0.1) + (this.landed ? 'l' : '') : this.state === 'gnash' ? (this.hitDone ? 1 : 0) : ''),
+      fast: ['lunge', 'act', 'stagger', 'stumble', 'air', 'gnash', 'quake'].includes(this.state) || (this.dead && this.death.t < 0.6),
       jolt: G.hitstop > 0 && this.flash > 0 ? 1.5 : 0,
     });
   }

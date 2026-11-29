@@ -18,7 +18,7 @@ const Light = {
     for (const s of shaftList(room)) add(s.x, s.y, 0, 300, hexRGB(A.shaft), 0.42 * s.a * k);
     if (room.portal) add(room.portal.x, room.portal.y, 60, 320, [90, 160, 255], 0.85, true);
     if (p && !p.dead) add(p.x, p.y, (p.z || 0) + 30, 230, [190, 200, 255], 0.34 + dim * 0.4);
-    if (b && b.state !== 'corpse') add(b.x, b.y, 60, 250, [255, 130, 50], (b.parts && !b.parts.mane.broken ? 0.6 : 0.3) * (0.9 + Math.sin(G.time * 11) * 0.1));
+    if (b && b.state !== 'corpse') { const q = b.light(); add(b.x, b.y, 60, q.r, q.col, q.a); }
     for (const a of G.allies) add(a.x, a.y, 20, 110, [120, 90, 255], 0.4);
     for (const h of G.hazards) add(h.x, h.y, 8, h.r * 2.6, [255, 120, 40], Math.min(1, h.life) * (0.75 + Math.sin(G.time * 13 + h.x) * 0.12));
     for (const s of G.souls) add(s.x, s.y, 30, 130, [140, 100, 255], Math.min(1, s.life / 2) * 0.8);

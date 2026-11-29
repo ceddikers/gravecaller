@@ -30,6 +30,7 @@ function glow(ctx, x, y, r, color, alpha = 1) {
 const FLAME = {
   shade: ['#05030f', '#0b0626', '#2a1478', '#6a48e0', '#b49cff'],
   ember: ['#1a0405', '#4a0e08', '#a42a0c', '#ff8a2e', '#ffe08a'],
+  dusk: ['#020104', '#07050c', '#2c2018', '#d8a050', '#fff0c4'],
 };
 
 // Impact stars: outline, deep, light, white (the tones of the hunter's slashes).
@@ -182,13 +183,13 @@ const FX = {
 
   // Shade flame: a single black tongue of fire with a violet edge that licks upward, flickers and
   // shrinks away. The game's signature effect (shadows, dissolving bodies, Arise). ember: the
-  // orange version used for the Howler's frenzy.
+  // orange version used for the Howler's frenzy. kind: any of FLAME (dusk is Vael's).
   flame(x, y, o = {}) {
     if (this.flames.length > 260) return;
     const life = o.life || 0.6;
     this.flames.push({
       x, y, z: o.z || 0, h: o.h || 20, w: o.w || 6, life, max: life, seed: rand(TAU),
-      lean: rand(-0.35, 0.35), rise: o.rise === undefined ? 30 : o.rise, ember: !!o.ember,
+      lean: rand(-0.35, 0.35), rise: o.rise === undefined ? 30 : o.rise, kind: o.kind || (o.ember ? 'ember' : 'shade'),
     });
   },
 
@@ -352,10 +353,10 @@ const FX = {
     if (!this.flames.length) return;
     const M = ctx.getTransform(), CW = ctx.canvas.width, CH = ctx.canvas.height, L = PixLayer.start(ctx, CW, CH, 1, 0, 0);
     const row = (x, y, n, col) => L.row(x, y, n, col);
-    for (const ember of [false, true]) {
+    for (const kind in FLAME) {
       const lines = [];
       for (const f of this.flames) {
-        if (f.ember !== ember) continue;
+        if (f.kind !== kind) continue;
         const k = f.life / f.max, grow = Math.min(1, (1 - k) * 5);   // shoots up fast, then dies down
         const H = Math.round(f.h * M.d * grow * (0.55 + k * 0.45)), W = Math.max(1.2, f.w * M.a * (0.5 + k * 0.5));
         if (H < 2) continue;
@@ -375,7 +376,7 @@ const FX = {
           }
         }
       }
-      const [line, dark, mid, hot, tip] = (ember ? FLAME.ember : FLAME.shade).map(h => packRGB(...hexRGB(h)));
+      const [line, dark, mid, hot, tip] = FLAME[kind].map(h => packRGB(...hexRGB(h)));
       for (const [x, y, n, , end, first] of lines) {
         row(x - 1, y, n + 2, line);
         if (end) row(x, y - 1, n, line);

@@ -1,0 +1,125 @@
+'use strict';
+// The hunter's skills and the shadows' growth: numbers, unlocks and what their tooltips say.
+// Design: docs/plan/02-combat-and-skills.md sections 4, 5, 7 and 8.
+//
+// Tooltips are built from the same numbers the fight uses, so they can't drift apart.
+
+// moveK: how fast he can move while doing it (1 = running)
+const VITAL = { id: 'VITAL', wind: 0.16, hold: 0.05, active: 0.07, rec: 0.26, span: 0.72, range: 158, mult: 3, stagger: 14, kb: 240, tier: 3, step: 50, counter: true, vital: true, moveK: 0.4, cost: 20, cd: 6 };
+const CYCLONE = { id: 'CYCLONE', hits: 6, every: 0.2, mult: 0.6, range: 128, stagger: 2, kb: 60, tier: 2, moveK: 0.8, upkeep: 12, out: 0.22, cost: 25, cd: 8 };
+const BLINK = { range: 300, sink: 0.06, rise: 0.24, life: 2, safe: 0.3, cost: 15, cd: 7 };
+// the answer to a perfect dodge: he steps through the dark to the attacker's back
+const RIPOSTE = { id: 'RIPOSTE', wind: 0.1, hold: 0.04, active: 0.09, rec: 0.3, span: 2.2, range: 160, mult: 3, stagger: 18, kb: 260, tier: 4, plant: true, back: true, window: 1.2, reach: 420 };
+
+const BACK = { arc: 2.094, dmg: 1.15, crit: 0.1 };     // more than 120° round from where it faces
+const HEAD = { arc: 1.047, stagger: 1.25 };            // within 60° of where it faces
+const CRIT = 1.8, DODGE_BONUS = 1.5;
+
+const SLOT_KEYS = ['Q', 'E', 'R', 'T'];
+const hit1 = (p, m) => Math.round(p.atkP * m * p.skillP);
+const sum1 = (p, m) => `${p.atkP} attack × ${m} × ${p.skillP.toFixed(2)} skill = ${hit1(p, m)}`;
+
+// lvl: the level it is learned at; or owned(save)
+// say(p): [heading, text] pairs for its card, worked out for the hunter p
+const SKILLS = {
+  rend: {
+    name: 'Umbral Rend', label: 'REND', lvl: 1, cost: REND.cost, cd: REND.cd,
+    line: 'Throw a crescent that cuts through everything in its path.',
+    say: p => [['DAMAGE', sum1(p, REND.mult)], ['REACH', `${Math.round(REND.speed * REND.life)} units, through every enemy`], ['STAGGER', `${REND.stagger}`], ['MOVING', '60% speed']],
+  },
+  shade: {
+    name: 'Shade Step', label: 'SHADE', lvl: 3, cost: BLINK.cost, cd: BLINK.cd,
+    line: 'Step through the dark toward the cursor. The shade you leave behind draws attacks.',
+    say: p => [['REACH', `up to ${BLINK.range} units`], ['UNTOUCHABLE', `${BLINK.safe} s`], ['SHADE', `lasts ${BLINK.life} s, and nothing can end it early`], ['DAMAGE', 'none']],
+  },
+  vital: {
+    name: 'Vital Thrust', label: 'VITAL', lvl: 6, cost: VITAL.cost, cd: VITAL.cd, counter: true,
+    line: 'One deep thrust. From behind it always crits.',
+    say: p => [['DAMAGE', sum1(p, VITAL.mult)], ['FROM BEHIND', `× ${BACK.dmg} and × ${CRIT} crit = ${Math.round(p.atkP * VITAL.mult * p.skillP * BACK.dmg * CRIT)}`], ['STAGGER', `${VITAL.stagger}, or ${VITAL.stagger * 2} from behind`], ['MOVING', '40% speed']],
+  },
+  cyclone: {
+    name: 'Cyclone Cut', label: 'CYCLONE', lvl: 9, cost: CYCLONE.cost, cd: CYCLONE.cd,
+    line: 'Spin with the blade out. Keep the key held to keep spinning.',
+    say: p => [['EACH HIT', sum1(p, CYCLONE.mult)], ['HITS', `${CYCLONE.hits} in ${(CYCLONE.hits * CYCLONE.every).toFixed(1)} s, then one every ${CYCLONE.every} s while held`], ['HOLDING', `${CYCLONE.upkeep} mana a second`], ['STAGGER', `${CYCLONE.stagger} a hit`], ['MOVING', '80% speed']],
+  },
+  lunge: {
+    name: 'Alpha Lunge', label: 'LUNGE', owned: s => s.linkSkill, how: "Break Ashfang's fang", cost: LUNGE.cost, cd: LUNGE.cd,
+    line: "Ashfang's own lunge. If his shadow is out, he attacks with you.",
+    say: p => [['DAMAGE', sum1(p, LUNGE.mult)], ['REACH', `${Math.round(LUNGE.speed * LUNGE.dur)} units, through every enemy`], ['STAGGER', `${LUNGE.stagger}`], ['UNTOUCHABLE', `${(LUNGE.dur + LUNGE.after).toFixed(1)} s`], ['ASHFANG', 'lunges too, at twice his damage']],
+  },
+};
+
+const ownsSkill = (s, id) => !!SKILLS[id] && (SKILLS[id].owned ? !!SKILLS[id].owned(s) : s.level >= SKILLS[id].lvl);
+const slotOf = (s, id) => s.loadout.indexOf(id);
+
+// A new skill goes into the first empty slot. Returns its key, or '' if they are all full.
+function equipNew(s, id) {
+  if (slotOf(s, id) >= 0) return SLOT_KEYS[slotOf(s, id)];
+  const i = s.loadout.indexOf(null);
+  if (i < 0) return '';
+  s.loadout[i] = id;
+  return SLOT_KEYS[i];
+}
+// Puts a skill in a slot. If it was already in another one, the two change places.
+function equipSkill(s, id, slot) {
+  const from = slotOf(s, id);
+  if (from >= 0) s.loadout[from] = s.loadout[slot];
+  s.loadout[slot] = id;
+}
+// Four slots, each holding one skill he really has, or nothing.
+function fixLoadout(s) {
+  const seen = new Set(), list = Array.isArray(s.loadout) ? s.loadout : [];
+  s.loadout = SLOT_KEYS.map((k, i) => { const id = list[i]; if (typeof id !== 'string' || !ownsSkill(s, id) || seen.has(id)) return null; seen.add(id); return id; });
+}
+
+// There is no D rank yet, so the first Ashfang kill stands in for it.
+const hasStep = s => s.clears > 0;
+const hasCrown = s => s.ariseUnlocked;
+
+// ---------------------------------------------------------------- Authority
+
+const AUTH = {
+  seg: 100, max: 300,
+  smash: [6, 9, 12, 15, 18],   // by pips spent, when the finisher connects
+  dodge: 15, counter: 30, stagger: 25, part: 40,
+  shadow: 1.5, shadowCap: 20, shadowTime: 10,
+};
+
+// ---------------------------------------------------------------- shadows
+
+const REFORM = { time: 20, cost: 15, hold: 0.6 };
+const SHADOW_HP = 1.6;                                  // a shadow's health against the living enemy's
+const shadowLvlMult = lv => 1 + 0.08 * (lv - 1);
+const shadowXpNeed = lv => Math.round(xpNeed(lv) * 0.6);
+const STORED_XP = 0.25;
+
+// Passive traits, earned at level 5. k: the number the fight uses.
+const TRAITS = {
+  fangling: { name: 'Pack Sense', k: 0.15, most: 3, say: T => `+${T.k * 100}% damage for each other Fangling fighting beside it, up to +${Math.round(T.k * T.most * 100)}%` },
+  ridgeback: { name: 'Stoneback', k: 0.7, say: T => `takes ${Math.round((1 - T.k) * 100)}% less damage` },
+  ashfang: { name: 'From the Dark', k: 1.3, say: T => `+${Math.round((T.k - 1) * 100)}% damage from behind` },
+};
+const GNASH = { mult: 0.9, span: 1.9, reach: 78, wind: 0.2, dur: 0.56, stagger: 1.5 };
+
+// One signature each, for one segment of Authority. up: what changes at level 15.
+// The nine monsters met in trials use one of their own moves (move), at sigMult times its damage.
+const SIG_MULT = 3, SIG_STAGGER = 10;
+const SIGS = {
+  fangling: { name: 'Rending Rush', n: [3, 5], mult: 2, say: (S, hi) => `${S.n[+hi]} lunges in a row, each at ${S.mult} times its damage` },
+  ridgeback: { name: 'Quake', r: [150, 200], mult: 3, stagger: 14, say: (S, hi) => `leaps and lands on its mark: ${S.mult} times its damage and ${S.stagger} Stagger to everything within ${S.r[+hi]} units` },
+  ashfang: { name: 'Pack Howl', t: [6, 9], say: (S, hi) => `for ${S.t[+hi]} s every shadow attacks and runs faster and hits 30% harder` },
+  vael: { name: 'Oathless Draw', move: 'draw', say: () => `cuts straight through everything in his way: ${SIG_MULT} times his draw, adding ${SIG_STAGGER} Stagger to the first enemy he hits` },
+  oathblade: { name: 'Kept Word', move: 'fell' },
+  oathlance: { name: 'Long Watch', move: 'charge' },
+  thrall: { name: 'Last Rites', move: 'slam' },
+  acolyte: { name: 'The Long Hook', move: 'hook' },
+  warden: { name: 'Lights Out', move: 'mace' },
+  spiderling: { name: 'Dropped Thread', move: 'pounce' },
+  leaper: { name: 'Look Up', move: 'leap' },
+  imp: { name: 'Big Joke', move: 'lob' },
+  golem: { name: 'Pressure Drop', move: 'slam' },
+  stormling: { name: 'Thunderhead', move: 'dive' },
+  eel: { name: 'Old Hunger', move: 'bite' },
+};
+const sigSay = (type, hi = false) => { const S = SIGS[type]; return S.say ? S.say(S, hi) : `rises beside its mark and uses its ${S.move} at ${SIG_MULT} times its damage, adding ${SIG_STAGGER} Stagger to the first enemy it hits`; };
+const ROLES = { fangling: 'Striker', ridgeback: 'Vanguard', ashfang: 'Striker', vael: 'Striker' };

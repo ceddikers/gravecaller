@@ -15,15 +15,15 @@ const LONGSWORD = {
   // indexed by pips: how many lights came before the smash
   smashes: [
     { id: 'HEAVY', name: 'HEAVY CUT', wind: 0.17, hold: 0.04, active: 0.09, rec: 0.36, span: 2.27, range: 122, mult: 2.2, stagger: 6, kb: 300, tier: 3, step: 30 },
-    { id: 'RISING', name: 'RISING FANG', wind: 0.16, hold: 0.03, active: 0.09, rec: 0.38, span: 3.49, range: 130, mult: 3.0, stagger: 10, kb: 420, tier: 3, step: 36, hop: 16, launch: true },
+    { id: 'RISING', name: 'RISING FANG', wind: 0.16, hold: 0.03, active: 0.09, rec: 0.38, span: 3.49, range: 130, mult: 3.0, stagger: 10, kb: 420, tier: 3, step: 36, hop: 16, launch: true, counter: true },
     { id: 'REAP', name: 'CRESCENT REAP', wind: 0.14, active: 0.2, rec: 0.3, span: TAU, range: 128, mult: 3.6, stagger: 12, kb: 360, tier: 3, move: 80, hitAt: 0.5, spin: true },
     { id: 'GRAVE', name: 'GRAVEBREAKER', wind: 0.14, air: 0.34, active: 0.08, rec: 0.34, aoe: 175, mult: 5.5, stagger: 16, kb: 520, tier: 4, leap: 240, height: 80 },
     { id: 'GRAVE', name: 'GRAVEBREAKER', wind: 0.16, air: 0.48, active: 0.08, rec: 0.38, aoe: 205, ring: 290, mult: 7.5, stagger: 22, kb: 600, tier: 4, leap: 260, height: 118, apex: true },
   ],
 };
 
-const REND = { id: 'REND', wind: 0.1, active: 0.06, rec: 0.2, proj: true, cost: 20, cd: 4, tier: 2 };
-const LUNGE = { cost: 25, cd: 6, dur: 0.22, speed: 1500, mult: 3.2 };
+const REND = { id: 'REND', wind: 0.1, active: 0.06, rec: 0.2, proj: true, mult: 2.6, stagger: 8, speed: 950, life: 0.55, cost: 20, cd: 4, tier: 2 };
+const LUNGE = { cost: 25, cd: 6, dur: 0.22, speed: 1500, mult: 3.2, stagger: 10, after: 0.08 };
 
 // Start of each part of an attack's timeline.
 function atkTimes(a) {
@@ -57,7 +57,7 @@ function feel(tier, target) {
 // ---------------------------------------------------------------- hit resolution
 
 function hostilesOf(team) {
-  return team === 'foe' ? [G.player, ...G.allies] : G.enemies;
+  return team === 'foe' ? [G.player, ...G.allies, ...G.decoys] : G.enemies;
 }
 
 // Damage every hostile inside a shape. Returns true if anything was hit or dodged.

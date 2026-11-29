@@ -152,6 +152,21 @@ function silkThread(m, ctx, J) {
   ctx.fillRect(Math.round(x / P) * P, y - 700, P, 700);
 }
 
+// A cloud of barbed hairs that hangs over one spot, and stings whatever is in it every so often. It
+// thins out as its warning shrinks.
+class Haze extends Loose {
+  constructor(m, x, y, r) { super(m, x, y, 0.5, { r, life: 3, tick: 0, light: [34, 26, 34] }); }
+  update(dt) {
+    const a = rand(TAU), d = Math.sqrt(Math.random()) * this.r * 0.9, left = 1 - this.t / this.life;
+    this.t += dt; this.tick -= dt;
+    if (Math.random() < dt * (14 + 26 * left)) FX.dust(this.x + Math.cos(a) * d, this.y + Math.sin(a) * d, 1, null, { speed: 34, size: 11, up: 120, life: 0.8, color: this.al ? 'rgba(84,60,170,0.4)' : 'rgba(150,104,100,0.4)' });
+    if (Math.random() < dt * 60 * left) FX.bit(this.x + Math.cos(a) * d, this.y + Math.sin(a) * d, { z: rand(6, 56), vx: rand(-40, 40), vy: rand(-40, 40), vz: rand(-10, 40), grav: 60, life: 0.5, cols: this.al ? ['#f4ecff', '#8a6cff', '#3a2488'] : ['#fff4e0', '#d09a90', '#5c4050'] });
+    if (this.tick <= 0 && left > 0.06) { this.tick = 0.6; this.mult = this.t < 0.1 ? 0.7 : 0.4; this.hits.clear(); this.hit(Shape.circle(this.x, this.y, this.r), this, { kb: 120, stagger: 1, tier: this.t < 0.1 ? 2 : 1 }); }
+    if (this.t >= this.life) this.dead = true;
+  }
+  drawMark(ctx) { if (!this.al) Shape.draw(ctx, Shape.circle(this.x, this.y, this.r), Math.max(0.03, 1 - this.t / this.life)); }
+}
+
 // Runs in bursts, stops dead, runs again. One is nothing; they are never one.
 Object.assign(KITS.spiderling, {
   body: 'arach',
@@ -179,11 +194,104 @@ Object.assign(KITS.spiderling, {
       },
       end(m) { m.z = 0; m.rig.squash(0.7); FX.dust(m.x, m.y, 3, null, { speed: 90, size: 4 }); },
     },
+    // in, one bite, and straight back out again before you can swing
+    nip: {
+      range: [0, 100], wind: 0.45, lock: 0.62, dur: 0.46, rec: 0.34, weight: 3, cry: 'skitter',
+      shape: m => Shape.lane(m.x, m.y, m.lungeAng, 108, 46),
+      go(m) { m.m.bit = false; },
+      run(m, k, dt) {
+        if (k < 0.3) { m.go(430, dt); if (m.strike(Shape.lane(m.sx, m.sy, m.lungeAng, 108 * Math.min(1, 0.5 + k * 1.7), 46), 0.8, { kb: 90 })) { const p = m.ahead(22); FX.bite(p.x, p.y, 14, 12, m.team === 'ally' ? '#b0a0ff' : '#ffc09a'); } return; }
+        if (!m.m.bit) { m.m.bit = true; Sfx.play('bite'); FX.dust(m.x, m.y, 4, m.lungeAng, { speed: 150, size: 5 }); }
+        const q = (k - 0.3) / 0.7;
+        m.go(-560 * (1 - q * 0.6), dt); m.z = Math.sin(Math.PI * q) * 24;
+      },
+      end(m) { m.z = 0; m.rig.squash(0.8); FX.dust(m.x, m.y, 3, m.lungeAng + Math.PI, { speed: 110, size: 4 }); },
+      pose(m, st, t, x) {
+        const n = x.now;
+        // nose down, tail up, rocking from side to side like a sprinter
+        if (st === 'windup') return { crouch: 3.4, fwd: -2 - x.k * 3, tip: -0.3, roll: Math.sin(n * 22) * 0.12, abd: 0.75, abs: Math.sin(n * 22) * 0.25, jaw: 0.3 + x.k * 0.7, palp: 0.1, a: 0.5, k: 1.8 };
+        if (st === 'strike') return x.k < 0.3 ? { crouch: 1.5, fwd: 6, tip: -0.12, jaw: x.k < 0.16 ? 1 : 0, palp: 0.8, abd: 0.1, hold: { 0: [17, 6, -4], 4: [17, -6, -4] }, k: 3.6 } : { legs: 'reach', tip: 0.42, fwd: -2, jaw: 0.4, palp: 1, abd: -0.2, a: 0.5, k: 3 };
+        return t < 0.12 ? { crouch: 4, fwd: -2, tip: 0.15, abd: -0.1, jaw: 0.3, k: 2.6 } : { crouch: 1, jaw: 0.3, palp: 0.6, k: 1.4 };
+      },
+    },
+    // Like the shuttle of a loom: low and fast right through you, stops dead, turns on the spot, and
+    // comes back down the same line. The line stays marked.
+    shuttle: {
+      range: [70, 250], wind: 0.6, lock: 0.62, dur: 1.1, rec: 0.5, weight: 2, cry: 'thread', turn: [0.28, 0.62, 0.9],
+      start(m) { m.len = 240; m.m.back = false; },
+      aim(m) { if (!m.glint) { const p = { ...m.ahead(clamp(m.aimD + 100, 190, 330)), r: m.r }; keepInRoom(p); m.len = Math.max(120, dist(m, p)); } },
+      shape: m => Shape.lane(m.x, m.y, m.lungeAng, m.len, 42),
+      mark(m, k) { const [a, b, c] = this.turn; return k > c ? null : [Shape.lane(m.sx, m.sy, m.lungeAng, m.len, 42), k < a ? 1 : Math.min(1, (k - a) / (b - a))]; },
+      go(m) { m.m.back = false; m.m.trail = 0; FX.dust(m.x, m.y, 4, m.lungeAng + Math.PI, { speed: 140, size: 4 }); },
+      run(m, k, dt) {
+        const [a, b, c] = this.turn, al = m.team === 'ally';
+        if (k >= a && !m.m.back) {   // the far end: the line now runs the other way
+          m.m.back = true; m.hits.clear(); m.rig.squash(0.7);
+          m.sx = m.x; m.sy = m.y; m.lungeAng += Math.PI;
+          Sfx.play('skid'); FX.dust(m.x, m.y, 6, m.lungeAng + Math.PI, { speed: 170, size: 5 });
+        }
+        if (k < a || (k >= b && k < c)) {
+          const q = k < a ? k / a : (k - b) / (c - b), v = (m.len - 20) / ((k < a ? a : c - b) * this.dur);
+          if (k >= b && m.m.trail < 1) { m.m.trail = 1; Sfx.play('skim', 0.7); }
+          m.go(v, dt);
+          if (m.strike(Shape.lane(m.sx, m.sy, m.lungeAng, m.len * Math.min(1, q * 1.1), 42), 0.7, { ang: m.lungeAng, kb: 110 })) { const p = m.ahead(10); FX.bite(p.x, p.y, 14, 12, al ? '#b0a0ff' : '#ffc09a'); }
+          const b2 = m.ahead(-64);
+          if (q > 0.2 && Math.random() < dt * 60) FX.cut(b2.x, b2.y, 3, cutAng(m.lungeAng), rand(50, 100), 1.2, { c: al ? '#8a6cff' : '#fff0d8', dark: '#2a2032', life: 0.4 });
+        }
+      },
+      end(m) { m.rig.squash(0.8); m.kx = Math.cos(m.lungeAng) * 120; m.ky = Math.sin(m.lungeAng) * 120; FX.dust(m.x, m.y, 4, m.lungeAng, { speed: 130, size: 4 }); },
+      pose(m, st, t, x) {
+        const n = x.now, d = Math.sin(n * 34);
+        // flat to the floor with its legs spread, drumming with the front pair
+        if (st === 'windup') return { crouch: 5, fwd: -3, tip: -0.04, abd: 0.15, abs: Math.sin(n * 12) * 0.16, jaw: 0.5, palp: 0.5 + d * 0.4, a: 1, hold: { 0: [20, 13, -4 + Math.max(0, d) * 8], 4: [20, -13, -4 + Math.max(0, -d) * 8] }, k: 1.8 };
+        if (st === 'strike') {
+          const [a, b, c] = m.move.turn, run = x.k < a || (x.k >= b && x.k < c);
+          if (run) return { crouch: 3.6, fwd: 4, tip: -0.12, abd: 0.28, jaw: 1, palp: 0, k: 3 };
+          return x.k < a + 0.1 ? { crouch: 5, fwd: -4, tip: 0.24, abd: -0.15, jaw: 0.4, k: 2.6 } : { crouch: 5, fwd: -2, tip: -0.06, abd: 0.2, jaw: 0.6 + d * 0.3, palp: 0.6, a: 1, k: 2 };
+        }
+        return t < 0.16 ? { crouch: 4.4, fwd: -2, tip: 0.15, abd: 0.1, jaw: 0.2, k: 2.4 } : { crouch: 1, jaw: 0.3 + Math.sin(n * 30) * 0.15, k: 1.3 };
+      },
+    },
+    // Tips onto its head, brings its tail up over its back, and shoots a strand of silk down the line it
+    // was aiming along. If it sticks, it yanks you closer.
+    strand: {
+      range: [100, 290], wind: 0.75, lock: 0.72, dur: 0.32, rec: 0.6, weight: 2, cry: 'twang',
+      shape: m => Shape.lane(m.x, m.y, m.lungeAng, 360, 28),
+      mark(m, k) { return k < 0.12 ? [this.shape(m), 1] : null; },
+      run(m, k) {
+        if (k < 0.12 || m.did) return;
+        m.did = true;
+        const al = m.team === 'ally', J = m.rig.J, from = { x: J.abd.x, y: J.abd.y, u: J.abd.u + 8 };
+        G.projectiles.push(new Runner(m, 0.7, {
+          ang: m.lungeAng, len: 360, w: 28, deep: 34, d: 26, speed: 820, light: [40, 40, 48],
+          blow: { kb: 60, stagger: 1, on: t => { m.shove(t, angTo(t, m), 520); Sfx.play('twang'); for (let i = 0; i < 3; i++) FX.cut(t.x, t.y, 26 + i * 6, rand(TAU), 70, 2, { c: al ? '#b49cff' : '#fff6e4', dark: '#2a2032', life: 0.3 }); } },
+          paint(q, ctx) {
+            // the knot, and the thread behind it
+            const L = PixLayer.begin(ctx), T = q.al ? ['#f4ecff', '#a88cff', '#24107a'] : ['#ffffff', '#e6dcd0', '#54445e'], f = clamp(q.d / 120, 0, 1), z = lerp(from.u, 16, f), b = Math.max(0, q.d - 130), zb = lerp(from.u, 16, clamp(b / 120, 0, 1));
+            const X = Math.round(scrX(q.x, q.y) * ART_S), Y = Math.round(scrY(q.x, q.y, z) * ART_S), bx = q.sx + Math.cos(q.ang) * b, by = q.sy + Math.sin(q.ang) * b, X0 = Math.round(scrX(bx, by) * ART_S), Y0 = Math.round(scrY(bx, by, zb) * ART_S);
+            L.line(X0, Y0 + 1, X, Y + 1, PK(T[2])); L.line(X0, Y0, X, Y, PK(T[1]));
+            L.oval(X + 0.5, Y + 0.5, 3.2, 2.8, PK(T[2])); L.oval(X + 0.5, Y, 2.4, 2, PK(T[1])); L.row(X - 1, Y - 1, 2, PK(T[0]));
+            L.end();
+          },
+          stop(q) { FX.bitBurst(q.x, q.y, 10, 6, { ang: q.ang, speed: 130, up: 90, cols: al ? q.cols : ['#ffffff', '#e6dcd0', '#8a7888'] }); },
+        }));
+        FX.bitBurst(from.x, from.y, from.u, 5, { ang: m.lungeAng, speed: 160, up: 60, cols: al ? m.gore : ['#ffffff', '#e6dcd0', '#8a7888'] });
+      },
+      pose(m, st, t, x) {
+        const q = x.lock ? Math.sin(x.now * 70) * 0.05 : 0;
+        if (st === 'windup') return keyPose(x.k, [
+          [0, { crouch: -1, fwd: -1, tip: -0.2, abd: 0.5, jaw: 0.2, palp: 0.2, k: 1.2 }],
+          [0.28, { crouch: -2, fwd: -3, tip: -0.5 + q, abd: 1.75 + q, jaw: 0.5, palp: 0, a: 1, k: 1.1 }]]);
+        if (st === 'strike') return x.k < 0.5 ? { crouch: 1.5, fwd: 3, tip: -0.62, abd: 2.15, jaw: 0.9, palp: 0, a: 1, k: 4 } : { crouch: 0, fwd: -3, tip: -0.4, abd: 1.5, jaw: 0.5, k: 2 };
+        return t < 0.22 ? { crouch: 0, tip: -0.3, abd: 1.1, jaw: 0.3, k: 1.4 } : { crouch: 1, abd: -0.1, jaw: 0.3, palp: 0.6, k: 1.2 };
+      },
+    },
   },
-  stop() {},
+  stop(m) { if (!m.dead && m.state !== 'air') m.z = 0; },
 
   pose(m, st, t, x) {
-    const n = x.now, lock = x.lock ? Math.sin(n * 80) * 0.06 : 0;
+    const n = x.now, lock = x.lock ? Math.sin(n * 80) * 0.06 : 0, own = ownPose(m, st, t, x);
+    if (own) return own;
     if (st === 'spawn') return t < 0.48 ? { legs: 'drop', tip: -0.5 + Math.sin(t * 9) * 0.12, yaw: Math.sin(t * 7) * 0.5, abd: 0.5, palp: 0.6, k: 3 } : { crouch: 4, abd: -0.1, jaw: 0.6, k: 3 };
     if (st === 'windup') return x.k < 0.35
       ? { crouch: 1, fwd: -2, tip: 0.2, jaw: 0.6, palp: 1, abd: 0.2, hold: { 0: [12, 9, 6], 4: [12, -9, 6] }, a: 0.6, k: 1.4 }
@@ -248,11 +356,88 @@ Object.assign(KITS.leaper, {
         FX.bitBurst(p.x, p.y, 26, 8, { speed: 180, up: 140, cols: m.team === 'ally' ? m.gore : ['#f4ffb0', '#9ce040', '#3c5c18'] });
       },
     },
+    // Walks its front legs into the floor like spears: the right one, the left one, then both at once.
+    // It steps in and aims again before each.
+    impale: {
+      range: [0, 225], wind: 0.75, lock: 0.6, dur: 1.85, rec: 0.95, weight: 3, cry: 'hiss', hits: [0.09, 0.42, 0.8], aimFor: 0.17,
+      // which spot it is going for: each leg comes down a little to its own side
+      spot(m, n) { const d = clamp(m.aimD || 100, 84, 120), s = [20, -20, 0][n], p = m.ahead(d); return Shape.circle(p.x - Math.sin(m.lungeAng) * s, p.y + Math.cos(m.lungeAng) * s, [44, 44, 70][n]); },
+      start(m) { m.n = 0; m.m.at = null; },
+      shape(m) { return this.spot(m, 0); },
+      mark(m, k) { const n = m.n, h = this.hits; return n > 2 ? null : n === 0 ? [this.spot(m, 0), 1] : k < h[n - 1] + 0.06 ? null : [this.spot(m, n), (k - h[n - 1] - 0.06) / (h[n] - h[n - 1] - 0.06)]; },
+      go(m) { m.n = 0; },
+      run(m, k, dt, tg) {
+        const n = m.n, h = this.hits;
+        if (n > 2) return;
+        if (n && k > h[n - 1] + 0.06 && k < h[n - 1] + 0.06 + this.aimFor) {
+          if (tg) { m.lungeAng = turnToward(m.lungeAng, angTo(m, tg), 4 * dt); m.aimD = dist(m, tg); }
+          if (!tg || dist(m, tg) - tg.r > 78) m.go(230, dt);
+        }
+        if (k < h[n]) return;
+        const s = this.spot(m, n), al = m.team === 'ally', big = n === 2;
+        m.hits.clear(); m.n++;
+        m.strike(s, big ? 1.1 : 0.6, { kb: big ? 320 : 120, stagger: big ? 3 : 1.5 });
+        Sfx.play('spear', big ? 1.6 : 1.1 - n * 0.15); Cam.shake(big ? 7 : 3, 0.18);
+        for (const q of big ? [-20, 20] : [0]) {
+          const x = s.x - Math.sin(m.lungeAng) * q, y = s.y + Math.cos(m.lungeAng) * q;
+          FX.crack(x, y, big ? 46 : 38, 1.1); FX.dust(x, y, 5, null, { speed: 150, size: 7 });
+          FX.bitBurst(x, y, 3, 8, { speed: 210, up: 280, cols: al ? m.gore : ['#d8c8b0', '#8a7a6c', '#4a4048'] });
+        }
+        if (big) FX.ring(s.x, s.y, 12, 84, m.hue[0], 0.3, 5);
+      },
+      pose(m, st, t, x) {
+        const n = x.now, d = clamp(m.aimD || 100, 84, 120) * ART_S, q = x.lock ? Math.sin(n * 60) : 0;
+        // up: where a cocked leg is held, folded high beside its head; hit: where it goes in
+        const up = s => [25, s * 17, 40 + q], hit = (s, fwd, side) => [d - fwd, s * side, -15], rest = s => [26, s * 21, -13];
+        if (st === 'windup') return x.k < 0.3 ? { tip: 0.14, fwd: -4, crouch: 2, jaw: 0.4, palp: 0.6, a: 0.6, hold: { 0: [24, 18, 12] }, k: 1.2 }
+          : { tip: 0.32, roll: 0.22, yaw: -0.1, fwd: -8, crouch: 0, jaw: 0.8, palp: 1, a: 1, abd: -0.2, abs: 0.15, hold: { 0: up(1), 4: rest(-1) }, k: 1.2 };
+        if (st === 'strike') {
+          const h = m.move.hits, T = [h[0] - 0.05, h[0] + 0.07, h[1] - 0.05, h[1] + 0.07, h[2] - 0.05];
+          return keyPose(x.k, [
+            [0, { tip: 0.32, roll: 0.22, fwd: -8, crouch: 0, jaw: 1, palp: 1, a: 1, hold: { 0: up(1), 4: rest(-1) }, k: 1.4 }],
+            [T[0], { tip: -0.16, roll: -0.14, yaw: 0.1, fwd: 18, crouch: 4, jaw: 0.5, palp: 0.3, a: 1, abd: 0.3, abs: -0.15, hold: { 0: hit(1, 18, 10) }, k: 4.4 }],
+            [T[1], { tip: 0.28, roll: -0.22, yaw: 0.12, fwd: -2, crouch: 0, jaw: 0.8, palp: 1, a: 1, abd: -0.15, abs: -0.15, hold: { 4: up(-1), 0: rest(1) }, k: 1.6 }],
+            [T[2], { tip: -0.16, roll: 0.14, yaw: -0.1, fwd: 18, crouch: 4, jaw: 0.5, palp: 0.3, a: 1, abd: 0.3, abs: 0.15, hold: { 4: hit(-1, 18, 10) }, k: 4.4 }],
+            [T[3], { tip: 0.5, fwd: -6, crouch: -2, jaw: 1, palp: 1, a: 1, abd: -0.3, hold: { 0: [14, 20, 33 + Math.sin(n * 50)], 4: [14, -20, 33 - Math.sin(n * 50)] }, k: 1.5 }],
+            [T[4], { tip: -0.28, fwd: 19, crouch: 7, jaw: 0.6, palp: 0.2, a: 1, abd: 0.5, hold: { 0: hit(1, 19, 9), 4: hit(-1, 19, 9) }, k: 4.8 }]]);
+        }
+        return keyPose(t / m.move.rec, [   // both legs are in deep: it has to lean back and pull
+          [0, { tip: -0.24, fwd: 18, crouch: 7, jaw: 0.5, abd: 0.4, hold: { 0: hit(1, 18, 9), 4: hit(-1, 18, 9) }, k: 1.4 }],
+          [0.35, { tip: -0.04 + Math.sin(t * 34) * 0.03, fwd: 12, crouch: 3, jaw: 0.8, abd: 0.1, hold: { 0: hit(1, 12, 9), 4: hit(-1, 12, 9) }, k: 1.4 }],
+          [0.65, { tip: 0.3, fwd: -5, crouch: 0, jaw: 0.6, palp: 0.8, hold: { 0: [26, 18, 8], 4: [26, -18, 8] }, k: 2 }],
+          [0.85, { crouch: 1, k: 1 }]]);
+      },
+    },
+    // Rakes its back with its hind legs until the barbed hairs stand out, then throws itself backward
+    // and leaves them hanging in the air where it was.
+    bristle: {
+      range: [0, 160], wind: 0.85, lock: 0.5, dur: 0.5, rec: 0.6, weight: 3, cry: 'rustle',
+      shape: m => { const p = m.ahead(34); return Shape.circle(p.x, p.y, 98); },
+      start() { Sfx.play('skitter'); },
+      aim(m, k, dt) { if (k > 0.35 && Math.random() < dt * 26) { const a = m.rig.J.abd; FX.bit(a.x, a.y, { z: a.u + 18, vx: rand(-70, 70), vy: rand(-70, 70), vz: rand(40, 130), grav: 160, life: 0.5, cols: m.team === 'ally' ? m.gore : ['#fff4e0', '#a07c80', '#5c4050'] }); } },
+      go(m) {
+        const p = m.ahead(34);
+        G.projectiles.push(new Haze(m, p.x, p.y, 98));
+        Sfx.play('pounce', 1.6);
+        FX.dust(m.x, m.y, 10, m.lungeAng, { speed: 240, size: 9 });
+      },
+      run(m, k, dt) { m.go(-470 * (1 - k * 0.5), dt); m.z = Math.sin(Math.PI * k) * 58; },
+      end(m) { m.z = 0; m.rig.squash(0.5); Sfx.play('thud', 1.6); Cam.shake(4, 0.18); FX.dust(m.x, m.y, 9, m.lungeAng + Math.PI, { speed: 180, size: 8 }); },
+      pose(m, st, t, x) {
+        const r = Math.sin(x.now * 40) * 5;
+        // bows down in front with its whole tail end in the air, the hind legs scraping over it
+        if (st === 'windup') return x.k < 0.25 ? { crouch: 3, tip: -0.12, abd: 0.4, a: 0.6, k: 1.1 }
+          : { crouch: 6, fwd: -2, tip: -0.34, abd: 0.95, abs: Math.sin(x.now * 20) * 0.12, jaw: 0.7, palp: 0.2, a: 1.6, hold: { 3: [-25 + r, 13, 25], 7: [-25 - r, -13, 25] }, k: 1.3 };
+        if (st === 'strike') return x.k < 0.35 ? { legs: 'reach', tip: 0.3, fwd: -4, abd: 0.5, jaw: 1, palp: 1, a: 1.2, k: 4 } : { legs: 'drop', tip: 0.12, abd: 0.2, jaw: 0.8, a: 0.8, k: 2.6 };
+        return keyPose(t / m.move.rec, [[0, { crouch: 10, abd: -0.25, jaw: 0.6, a: 0.6, k: 2 }], [0.5, { crouch: 3, tip: 0.12, abd: 0.1, jaw: 0.5, palp: 0.8, k: 1 }]]);
+      },
+    },
   },
   stop(m) { if (m.hidden || m.z > 200) { m.hidden = false; m.z = Math.min(m.z, 200); } },
 
   pose(m, st, t, x) {
-    const n = x.now, lock = x.lock ? Math.sin(n * 70) * 0.03 : 0, fe = m.rig.feet;
+    const n = x.now, lock = x.lock ? Math.sin(n * 70) * 0.03 : 0, fe = m.rig.feet, own = ownPose(m, st, t, x);
+    if (own) return own;
     if (st === 'spawn') return t < 0.58 ? { legs: 'drop', tip: -0.35 + Math.sin(t * 7) * 0.08, yaw: Math.sin(t * 5) * 0.35, abd: 0.4, palp: 0.5, k: 3 }
       : keyPose(t, [[0, { crouch: 9, abd: -0.15, jaw: 0.5, a: 1, k: 3 }], [0.78, { tip: 0.4, fwd: -4, crouch: -2, jaw: 1, palp: 1, a: 1, hold: { 0: [22, 20, 20], 4: [22, -20, 20] }, k: 1.5 }]]);
     if (st === 'windup') return m.mv === 'leap'

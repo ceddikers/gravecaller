@@ -1,8 +1,8 @@
 'use strict';
 // How the monsters are drawn. Like the wolves (pixel/beasts.js) they are sculpted from rounded
 // masses with real depth, but here flat things (robes, wings, shields, plates, blades) go into the
-// same depth buffer, so everything passes in front of and behind everything else correctly in all
-// eight facings. Details (cracks, stitches, hair, teeth, eyes) are put on afterwards and hide behind
+// same depth buffer, so everything passes in front of and behind everything else correctly
+// however it is turned. Details (cracks, stitches, hair, teeth, eyes) are put on afterwards and hide behind
 // whatever is nearer.
 //
 // A kit's paint(M, J, K, f) builds one frame. Points are art pixels from the sprite's anchor:
@@ -186,6 +186,8 @@ const M = {
     }
     return a;
   },
+  // whether nothing nearer covers a point
+  seen(p, eps = 1.6) { const q = M.Q(p), x = Math.floor(q.x - PR.ox), y = Math.floor(q.y - PR.oy); return x < 1 || y < 1 || x >= PR.w - 1 || y >= PR.h - 1 || !SC.m[y * PR.SW + x] || SC.z[y * PR.SW + x] <= q.z + eps; },
   glow(p, r, a, c) { const q = M.Q(p); MO.st.glow.push({ x: q.x, y: q.y, r, a, c }); },
   // a single pixel of light over the sprite
   ember(p, c, a = 1) { const q = M.Q(p); MO.st.fx.push({ x: Math.round(q.x), y: Math.round(q.y), c, a }); },
@@ -206,18 +208,18 @@ const M = {
 function pixMon(g, J, styleKey, kit, opts = {}) {
   const rig = opts.rig, mem = (rig.spr = rig.spr || {});
   // one facing for the whole body
-  mem.dB = dir8(opts.yaw === undefined ? rig.ang : opts.yaw, mem.dB);
+  mem.dB = dirFine(opts.yaw === undefined ? rig.ang : opts.yaw, mem.dB);
   const gait = rig.feet && rig.feet.on ? Math.floor(rig.feet.phase * 8) % 8 : rig.flap !== undefined ? Math.floor(rig.flap * 8) : -1;
   if (mem.beat === undefined) mem.beat = Math.random();
   const tick = opts.still ? 0 : Math.floor(G.time * (opts.fast ? 30 : 15) + mem.beat);
   const tk = opts.tint && opts.tint.a > 0 ? Math.ceil(opts.tint.a * 6) / 6 : 0;
-  if (sprDue(mem, [mem.dB, tk, tk ? opts.tint.color : '', styleKey, opts.shadow ? 1 : 0, opts.rim, opts.cue].join(), tick + gait * 1e6)) {
-    const turn = mem.dB * DIR_ANG - (opts.yaw === undefined ? rig.ang : opts.yaw), K = kitColors(kit, styleKey, opts.shadow), B = kit.box;
+  if (sprDue(mem, [tk, tk ? opts.tint.color : '', styleKey, opts.shadow ? 1 : 0, opts.rim, opts.cue].join(), tick + gait * 1e6 + mem.dB * 1e9)) {
+    const turn = mem.dB * FINE_ANG - (opts.yaw === undefined ? rig.ang : opts.yaw), K = kitColors(kit, styleKey, opts.shadow), B = kit.box;
     Object.assign(MO, { rc: Math.cos(turn), rn: Math.sin(turn), o: J.root, T: kit.tilt || 0.5, st: mem, K, tick: Math.floor(G.time * 12), floor: -J.root.u * ART_S });
     prBegin(-B[0], -B[1], B[0], B[2]);
     mem.glow = []; mem.fx = [];
     scBegin(K.mats);
-    kit.paint(M, J, K, { dB: mem.dB, c: Math.cos(mem.dB * DIR_ANG), n: Math.sin(mem.dB * DIR_ANG), tick: MO.tick, m: opts.m || {} });
+    kit.paint(M, J, K, { dB: mem.dB, c: Math.cos(mem.dB * FINE_ANG), n: Math.sin(mem.dB * FINE_ANG), tick: MO.tick, m: opts.m || {} });
     if (opts.shadow) burnShadow(Math.floor(G.time * 12), kit.burn || 1);
     const h = M.L(J.head || J.O), c = M.Q(J.chest ? M.L(J.chest) : J.O ? M.L(J.O) : h), q = M.Q(h);
     mem.at = { hx: q.x, hy: q.y, cx: c.x, cy: c.y, b: mem.dB, h: mem.dB };   // for tools/sync.html

@@ -16,6 +16,18 @@ const Stage = {
   },
 };
 
+// The bar of a stagger check, over his head: what is left of it, and its draining timer.
+function drawCheckBar(ctx, C, head, up) {
+  const x = scrX(head.x, head.y), y = scrY(head.x, head.y, head.u + up);
+  const L = PixLayer.begin(ctx), X = Math.round((x - 80) * ART_S), Y = Math.round(y * ART_S), W = Math.round(160 * ART_S), f = Math.round(W * clamp(C.v / C.max, 0, 1));
+  const row = (dy, dx, n, c) => L.row(X + dx, Y + dy, n, packRGB(...hexRGB(c)));
+  for (let j = -2; j < 7; j++) row(j, j === -2 || j === 6 ? -1 : -2, W + (j === -2 || j === 6 ? 2 : 4), '#04050f');
+  row(-1, -1, W + 2, '#8a6630'); row(5, -1, W + 2, '#4a3418');
+  ['#fff0b0', '#ffd75a', '#b8862c'].forEach((c, j) => row(j, 0, f, c));
+  row(4, 0, Math.round(W * clamp(C.left / C.time, 0, 1)), '#dfe6f4');
+  L.end();
+}
+
 // ---------------------------------------------------------------- the pit
 
 // A round pit: everything is kept inside the circle; the far half of the wall is drawn as a face

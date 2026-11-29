@@ -53,23 +53,28 @@ class Ashfang {
   }
 
   get fang() { return !this.parts.fang.broken; }
+  light() { return { col: [255, 130, 50], a: (this.parts.mane.broken ? 0.3 : 0.6) * (0.9 + Math.sin(G.time * 11) * 0.1), r: 250 }; }
   get down() { return ['down', 'dying', 'corpse'].includes(this.state); }
   get head() { const J = this.rig.J; return J ? { x: J.head.x, y: J.head.y } : { x: this.x, y: this.y }; }
   get dmgMult() { return 1 + this.enrage * 0.1; }
   go(s) { this.state = s; this.t = 0; this.did = {}; }
   once(k) { if (this.did[k]) return false; this.did[k] = true; return true; }
-  target() { return this.tgt && !this.tgt.dead ? this.tgt : G.player; }
+  // a shade from Shade Step keeps the attack it drew, even after it has burned away
+  target() { return this.tgt && (!this.tgt.dead || this.tgt.decoy) ? this.tgt : G.player; }
+  lookAgain() { if (this.tgt && this.tgt.decoy && this.tgt.dead) this.tgt = null; }
 
   // ------------------------------------------------------------ choreography
 
-  // Who he goes for: usually the hunter; a vanguard shadow pulls his attention harder than others.
+  // Who he goes for: usually the hunter. A shade fools him every time; the Vanguard holds his
+  // attention harder than any other shadow.
   choose() {
     const live = G.allies.filter(a => !a.dead);
     let t = G.player;
-    if (G.player.dead && live.length) t = pick(live);
+    if (G.decoys.length) t = G.decoys[G.decoys.length - 1];
+    else if (G.player.dead && live.length) t = pick(live);
     else if (live.length) {
-      const van = live.find(a => a.type === 'ashfang');
-      if (van && Math.random() < 0.35) t = van;
+      const lead = vanguardOf(G.save.shadows), van = lead && live.find(a => a.sh === lead);
+      if (van && Math.random() < 0.45) t = van;
       else if (Math.random() < 0.18) t = pick(live);
     }
     this.tgt = t;
@@ -142,8 +147,9 @@ class Ashfang {
 
       case 'idle': {
         // close in, then the next set; the pause between sets is the damage window
-        face = angTo(this, p);
-        const d = dist(this, p);
+        this.lookAgain();
+        const q = this.target(), d = dist(this, q);
+        face = angTo(this, q);
         if (d > 230) { this.x += Math.cos(face) * ASH.speed * fast * dt; this.y += Math.sin(face) * ASH.speed * fast * dt; }
         this.gapT -= dt;
         if (this.gapT <= 0) {
@@ -186,7 +192,7 @@ class Ashfang {
           this.landAt = this.rig.time;
           FX.bitBurst(this.x, this.y, 6, 34, { speed: 520, up: 420, life: 0.8, cols: EMBER_BITS });
           this.pounces--;
-          if (this.pounces > 0) { this.pwind = M.pounce.next; this.go('pounce'); }
+          if (this.pounces > 0) { this.lookAgain(); this.pwind = M.pounce.next; this.go('pounce'); }
           else { this.go('recover'); this.recoverT = 0.7; }
         }
         break;
@@ -358,7 +364,7 @@ class Ashfang {
       return;
     }
     if (!this.hitAny) this.chargeMissed++;
-    if (this.charges > 0) { this.cwind = ASH.moves.charge.next; this.go('charge'); return; }
+    if (this.charges > 0) { this.lookAgain(); this.cwind = ASH.moves.charge.next; this.go('charge'); return; }
     if (this.chargeMissed >= 5) {   // the finale: five charges, all missed, and he collapses winded
       this.knockDown(4, 'winded');
       return;
@@ -415,7 +421,7 @@ class Ashfang {
     if (C.v <= 0) {
       // torn off it: flung down, the carcass gone
       this.check = null; car.gone = true;
-      G.run.staggers++;
+      G.run.staggers++; G.player.gainAuth(AUTH.stagger);
       Sfx.play('stagger'); feel(5, this);
       FX.burst(car.x, car.y, 30, '#6a1010', { z: 30, speed: 360, up: 240, grav: 800, life: 0.9 });
       this.dragging = false;
@@ -504,7 +510,7 @@ class Ashfang {
     this.stagger += v;
     if (this.stagger >= 100) {
       this.stagger = 100;
-      G.run.staggers++;
+      G.run.staggers++; G.player.gainAuth(AUTH.stagger);
       Sfx.play('stagger'); feel(5, this);
       FX.ring(this.x, this.y, 30, 240, '#ffe07a', 0.5, 8);
       this.knockDown(4, 'stagger');
@@ -522,12 +528,13 @@ class Ashfang {
     if (['dying', 'corpse', 'intro', 'turn2', 'turn3'].includes(this.state) || this.z > 70) return null;
     const P = G.player;
 
-    // Counter: a finisher on his front during the blue flash cancels the lunge and drops him.
-    if (this.state === 'lunge' && src === P && P.kind === 'smash' && Math.abs(angDiff(this.ang, angTo(this, P))) < 1.2) {
+    // Counter: a hit that can counter, on his front during the blue flash, cancels the lunge and drops him.
+    if (this.state === 'lunge' && src === P && opts.counter && Math.abs(angDiff(this.ang, angTo(this, P))) < 1.2) {
       G.run.counters = (G.run.counters || 0) + 1;
       Sfx.play('counter'); feel(5, this);
       FX.ring(this.x, this.y, 20, 260, '#6ab8ff', 0.5, 10);
       FX.burst(this.head.x, this.head.y, 26, '#9fd0ff', { z: 80, speed: 480, life: 0.6 });
+      P.gainAuth(AUTH.counter);
       this.hp -= dmg * 1.5;
       this.knockDown(2.5, 'countered');
       return 'hit';
@@ -554,6 +561,7 @@ class Ashfang {
     const part = this.parts[name];
     part.broken = true; part.hp = 0;
     G.run.parts = (G.run.parts || 0) + 1;
+    G.player.gainAuth(AUTH.part);
     Sfx.play('break'); feel(5, this);
     const J = this.rig.J;
     const at = name === 'fang' ? J.nose : name === 'mane' ? J.neckBase : J.lg2[1];
@@ -562,8 +570,9 @@ class Ashfang {
     if (name === 'fang') {
       G.run.fang = true;
       if (!G.save.linkSkill) {
-        G.save.linkSkill = true; writeSave();
-        G.toast = { text: 'LINK SKILL ACQUIRED: ALPHA LUNGE  [E]', t: 4 };
+        G.save.linkSkill = true;
+        learned('lunge', 'LINK SKILL ACQUIRED');
+        writeSave();
       }
     }
   }
@@ -757,14 +766,14 @@ class Ashfang {
     }
     if (s === 'pounce' && this.to) {
       Shape.draw(ctx, Shape.circle(this.to.x, this.to.y, M.pounce.r), k(this.pwind));
-      if (this.pounces > 1) Shape.draw(ctx, Shape.circle(G.player.x, G.player.y, M.pounce.r), 0, undefined, 'next');
+      if (this.pounces > 1) Shape.draw(ctx, Shape.circle(this.target().x, this.target().y, M.pounce.r), 0, undefined, 'next');
     }
     if (s === 'leap' && this.to) Shape.draw(ctx, Shape.circle(this.to.x, this.to.y, M.pounce.r), 1);
     if (s === 'charge' && this.chargeAng !== undefined) {
       Shape.draw(ctx, this.chargeShape(null, this.chargeAng), k(this.cwind));
       if (this.charges > 1) {
         const end = { x: this.x + Math.cos(this.chargeAng) * pitRay(this.x, this.y, this.chargeAng, this.r + 4), y: this.y + Math.sin(this.chargeAng) * pitRay(this.x, this.y, this.chargeAng, this.r + 4) };
-        Shape.draw(ctx, this.chargeShape(end, angTo(end, G.player)), 0, undefined, 'next');
+        Shape.draw(ctx, this.chargeShape(end, angTo(end, this.target())), 0, undefined, 'next');
       }
     }
     if (s === 'lunge' && this.lungeAng !== undefined) Shape.draw(ctx, this.lungeShape(), k(M.lunge.tell), '90,170,255');
@@ -787,15 +796,6 @@ class Ashfang {
       jolt: G.hitstop > 0 && this.flash > 0 ? 1.5 : 0,
     });
     // the Feeding's bar floats over him with its draining timer
-    if (this.check) {
-      const C = this.check, x = scrX(J.head.x, J.head.y), y = scrY(J.head.x, J.head.y, J.head.u + 60);
-      const L = PixLayer.begin(ctx), X = Math.round((x - 80) * ART_S), Y = Math.round(y * ART_S), W = Math.round(160 * ART_S), f = Math.round(W * clamp(C.v / C.max, 0, 1));
-      const row = (dy, dx, n, c) => L.row(X + dx, Y + dy, n, packRGB(...hexRGB(c)));
-      for (let j = -2; j < 7; j++) row(j, j === -2 || j === 6 ? -1 : -2, W + (j === -2 || j === 6 ? 2 : 4), '#04050f');
-      row(-1, -1, W + 2, '#8a6630'); row(5, -1, W + 2, '#4a3418');
-      ['#fff0b0', '#ffd75a', '#b8862c'].forEach((c, j) => row(j, 0, f, c));
-      row(4, 0, Math.round(W * clamp(C.left / C.time, 0, 1)), '#dfe6f4');
-      L.end();
-    }
+    if (this.check) drawCheckBar(ctx, this.check, J.head, 60);
   }
 }

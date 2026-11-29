@@ -56,7 +56,7 @@ const Input = {
       if (['Space', 'Tab', 'KeyQ', 'KeyE', 'KeyF'].includes(e.code)) e.preventDefault();
     });
     window.addEventListener('keyup', e => { this.keys[e.code] = false; });
-    window.addEventListener('blur', () => { this.keys = {}; this.mouse.l = this.mouse.r = false; });
+    window.addEventListener('blur', () => { this.lost = true; this.keys = {}; this.mouse.l = this.mouse.r = false; });
     canvas.addEventListener('mousemove', e => this.track(e));
     canvas.addEventListener('mousedown', e => {
       wake();

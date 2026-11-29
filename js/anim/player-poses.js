@@ -43,6 +43,9 @@ const PP = {
     crouch: 12, leanF: 0.6, twist: -0.2, hR: { f: 32, s: 4, u: 58 }, hL: { f: -14, s: -14, u: 54 }, bYaw: 0.02, bPitch: -0.04, k: 1.6,
     feet: { L: { f: -18, s: -6, u: 6 }, R: { f: 9, s: 6, u: 11 } },
   }),
+  // Shade Step: folding down into the floor, then up out of it with the coat thrown wide
+  sink: pz({ crouch: 24, leanF: 0.55, twist: -0.2, hR: { f: 4, s: 13, u: 26 }, hL: { f: 10, s: -8, u: 30 }, bYaw: 2.6, bPitch: -0.3, k: 2.8, st: stn(5.5, 0, 7, 4, [5, -4], [-6, 4]) }),
+  arise: pz({ crouch: 12, leanF: 0.1, twist: 0.35, hR: { f: 2, s: 25, u: 58 }, hL: { f: 12, s: -24, u: 66 }, bYaw: 1.7, bPitch: -0.35, k: 2.6, st: stn(9, 0, 1, 0, [9, -6], [-8, 6]) }),
   // stopping out of a full run: heels dug in, weight thrown back
   brake: pz({ crouch: 6, leanF: -0.24, twist: 0.2, hR: { f: -6, s: 18, u: 52 }, hL: { f: 14, s: -16, u: 62 }, bYaw: 2.5, bPitch: -0.5, k: 1.5, st: stn(12.5, -1.5, -3, 0, [7.5, -4], [-6.5, 4]) }),
   // struck from the front, and from behind
@@ -121,6 +124,20 @@ const AP = {
     }),
     F: pz({ st: stn(6.5, 3, 7, 4, [10, -5], [-7, 4]), crouch: 16, leanF: 0.45, twist: -0.2, hR: { f: 28, s: -2, u: 30 }, hL: { f: 24, s: -6, u: 32 }, bYaw: 0, bPitch: -1.1 }),
   },
+  // Vital Thrust: coiled low with the point drawn right back and the free hand sighting along it,
+  // then everything he has behind one long thrust, rising as it goes in.
+  VITAL: {
+    G: pz({ st: stn(7.5, -6, 1, 1, [8, -5], [-10, 5]), crouch: 14, leanF: 0.04, twist: 0.95, hR: { f: -15, s: 16, u: 72 }, hL: { f: 27, s: -3, u: 64 }, bYaw: 0.05, bPitch: 0.3 }),
+    S: pz({ st: stn(7, 8, 8, 2, [17, -3], [-8, 4, 1]), crouch: 13, leanF: 0.5, twist: -0.5, hR: { f: 42, s: 0, u: 60 }, hL: { f: -18, s: -17, u: 66 }, bYaw: 0, bPitch: 0 }),
+    F: pz({ st: stn(7.5, 8, 7, 1, [17, -3], [-8, 4, 1]), crouch: 12, leanF: 0.46, twist: -0.55, hR: { f: 40, s: 1, u: 59 }, hL: { f: -19, s: -18, u: 72 }, bYaw: 0, bPitch: -0.05 }),
+  },
+  // Riposte: out of the dark already wound up across his body, then one rising backhand right
+  // through, finishing open and tall with the blade out behind him.
+  RIPOSTE: {
+    G: pz({ st: stn(6.5, 0, 6, 3, [9, -4], [-7, 5]), crouch: 19, leanF: 0.3, twist: -0.9, hR: { f: 9, s: -20, u: 38 }, hL: { f: 4, s: -14, u: 44 }, bYaw: -2.5, bPitch: -0.5 }),
+    S: pz({ st: stn(11, 6, 3, -1, [-8, -4, 1], [14, 4]), crouch: 5, leanF: 0.2, twist: 0.6, hR: { f: 24, s: 16, u: 80 }, hL: { f: -8, s: -20, u: 60 }, bYaw: 1.2, bPitch: 0.5 }),
+    F: pz({ st: stn(13.5, 5, -2, -2, [-8, -4], [13, 4]), crouch: 2, leanF: 0.02, twist: 0.95, hR: { f: 4, s: 26, u: 88 }, hL: { f: -6, s: -22, u: 58 }, bYaw: 2.6, bPitch: 0.45 }),
+  },
   // Umbral Rend: a fast flat cut that throws a crescent.
   REND: {
     G: pz({ st: stn(10, -4, -3, 0, [5, -5], [-8, 5]), crouch: 5, leanF: 0, twist: 0.6, hR: { f: 0, s: 18, u: 72 }, hL: { f: 12, s: -12, u: 64 }, bYaw: 2.0, bPitch: 0.3 }),
@@ -141,5 +158,7 @@ const SLASHES = {
   RISING: { a0: -0.6, a1: 2.3, tilt: 1.32, w: 50, big: true },
   REAP: { a0: 1.4, a1: 1.4 - TAU, tilt: 0.06, w: 46, big: true, life: 0.24 },
   GRAVE: { a0: 2.5, a1: -0.4, tilt: 1.5, w: 56, r: 128, big: true, life: 0.3 },
+  VITAL: { thrust: true, w: 13, len: 205, life: 0.2 },
+  RIPOSTE: { a0: -2.3, a1: 2.1, tilt: 0.08, w: 46, r: 122, big: true, life: 0.26, cols: ['#05030f', '#3a1ea0', '#9a6cff', '#f0e6ff'] },
   REND: { a0: 1.7, a1: -1.6, tilt: 0.1, w: 44, r: 112, big: true },
 };

@@ -27,6 +27,21 @@ const ROOM_ART = {
     amb: [0.5, 0.38, 0.46], light: [255, 152, 80], rim: '#ff9a50',
     flame: ['#ff4a12', '#ffa038', '#fff0b4'], shaft: '#ff9a70', mist: '#a04a30', moss: ['#4a2420', '#6a3026', '#8c4430'], cloth: ['#4a1014', '#7c1c1c', '#b03428'],
   },
+  // the long vigil: the road to Vael's hall. Cold slate, candles, nobody left in the cells
+  vigil: {
+    floor: ['#14161f', '#252a38', '#3a4152', '#545d70', '#737d90', '#98a2b2'],
+    wall: ['#10121b', '#1f2330', '#333a4c', '#4b5468', '#687286', '#8c97a8'],
+    amb: [0.4, 0.43, 0.6], light: [255, 214, 150], rim: '#ffd68a', empty: true,
+    flame: ['#d8902c', '#ffd884', '#fffbe8'], shaft: '#d8e4ff', mist: '#4a5478', moss: ['#22283a', '#343c54', '#505a74'], cloth: ['#0c0a14', '#1e1a2c', '#383050'],
+  },
+  // the hall of broken oaths: black marble, pale gold
+  hall: {
+    floor: ['#0c0d15', '#171a26', '#252a3a', '#383f52', '#525b70', '#8490a4'],
+    wall: ['#0d0e17', '#1a1d2b', '#2a3042', '#40485c', '#5c667c', '#8a95a8'],
+    amb: [0.52, 0.54, 0.74], light: [255, 214, 150], rim: '#ffd68a',
+    flame: ['#d8902c', '#ffd884', '#fffbe8'], shaft: '#dfe8ff', mist: '#3c4468', moss: ['#22283a', '#343c54', '#505a74'], cloth: ['#0c0a14', '#1e1a2c', '#383050'],
+    gold: ['#2c2014', '#5a4224', '#96733a', '#d2ab60', '#f4dfa4'],
+  },
 };
 
 function seeded(n) { let s = (n * 2654435761) >>> 0 || 1; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -334,10 +349,87 @@ function brazierSprite(A) {
 
 // ---------------------------------------------------------------- the pit
 
-function bakePit(room, A) {
+// What is different from one round arena to the next. wall(u, z, top, s1) and floor(q) give a
+// brightness 0..1, or a finished colour as [colour]. q: gx, gy (from the middle), d (how far), sx, sy
+// (on screen), px, py, A. kinds: what lies about.
+const ROUND_LOOK = {
+  pit: {
+    wall: (u, z, top, s1) => coursed(u, z, 41, 15, 34),
+    floor({ gx, gy, d, sx, sy, px, py }) {
+      // packed earth, raked by claws and feet
+      let v = 0.4 + (hash2(Math.floor(sx * ART_S / 5), Math.floor(sy * ART_S / 3), 3) - 0.5) * 0.12 + Math.sin(gx * 0.021 + gy * 0.013) * 0.05 + Math.sin(gx * 0.007 - gy * 0.019) * 0.05;
+      const n = hash2(px, py, 8); if (n > 0.965) v += 0.24; else if (n < 0.04) v -= 0.2;
+      // the burnt circle in the middle
+      const b = Math.abs(d - 250 - Math.sin(Math.atan2(gy, gx) * 9) * 8);
+      return b < 10 ? v - 0.2 * (1 - b / 10) : v;
+    },
+    kinds: [['blood', 15], ['crack', 24], ['claw', 12], ['rubble', 16], ['bone', 26], ['skull', 9], ['tuft', 10]],
+  },
+
+  hall: {
+    // pilasters, with a tall blind arch between each pair
+    wall(u, z, top) {
+      const m = modp(u, 56) - 28, am = Math.abs(m);
+      if (am > 21) { const e = am - 21; return z < 10 || z > top - 20 ? 0.62 + (z === 9 || z === top - 19 ? 0.3 : 0) - e * 0.02 : 0.5 + (m > 0 ? 0.2 - e * 0.03 : -0.1 + e * 0.03) + (hash2(u, z >> 2, 4) > 0.93 ? -0.2 : 0); }
+      const arch = 44 + Math.sqrt(Math.max(0, 1 - (m / 18) ** 2)) * 14;
+      if (am < 18 && z > 5 && z < arch) return z > arch - 2 || am > 16 ? 0.7 : 0.06 + (coursed(u, z, 12, 9, 18) - 0.3) * 0.22;
+      return coursed(u, z, 41, 15, 34) * 0.85;
+    },
+    // polished tiles, and in the middle a dead sun with seven swords for rays, let into the floor in gold
+    floor({ gx, gy, d, px, py, A }) {
+      const an = Math.atan2(gy, gx), gold = k => [toneAt(A.goldR, k + (hash2(px >> 1, py, 6) - 0.5) * 0.24, px, py, 0.5)], worn = hash2(px >> 2, py >> 1, 14) > 0.9;
+      if (d < 128) return d > 120 ? (worn ? 0.3 : gold(0.7)) : 0.02 + (hash2(px, py, 5) > 0.985 ? 0.25 : 0) + (gy < -d * 0.75 && d > 60 ? 0.07 : 0);
+      if (Math.abs(d - 142) < 2 || Math.abs(d - 432) < 3 || Math.abs(d - 446) < 1.6) return worn ? 0.35 : gold(0.55);
+      // the swords: hilts by the sun, points outward, the middle one upward
+      const step = TAU / 7, k = Math.round((an - PIT_BACK) / step), off = angDiff(PIT_BACK + k * step, an), along = Math.cos(off) * d, side = Math.sin(off) * d, as = Math.abs(side);
+      if (along > 152 && along < 412) {
+        const jag = 372 + hash2(k + 9, 4) * 34 + (side > 0 ? 8 : -6);
+        if (along < 190 && as < 5) return gold(0.4);
+        if (Math.abs(along - 196) < 6 && as < 30) return worn ? 0.4 : gold(0.75);
+        if (along > 202 && along < jag && as < 13) return as > 10 ? (worn ? 0.4 : gold(0.5)) : as < 2 ? 0.2 : side < 0 ? 0.72 : 0.5;
+      }
+      // square tiles laid in a ring, so the joints run toward the middle
+      const ring = Math.floor((d - 140) / 58), n = Math.max(8, Math.round(TAU * (170 + ring * 58) / 92)), fa = modp(an / TAU + (ring & 1) * 0.5 / n, 1) * n, seg = Math.floor(fa), fr = modp(d - 140, 58), aw = TAU * d / n, ea = (fa - seg) * aw;
+      if (fr < 2.2 || ea < 2.2) return 0.06;
+      let v = 0.36 + (hash2(seg, ring, 7) - 0.5) * 0.22;
+      if (fr < 5 || ea < 5) v += 0.16; else if (fr > 54 || ea > aw - 4) v -= 0.1;
+      // veins in the marble, and a long soft shine
+      const vein = Math.sin(gx * 0.031 + gy * 0.023 + Math.sin(gx * 0.011 - gy * 0.04 + seg * 2) * 2.4);
+      if (Math.abs(vein) < 0.035) v += 0.2;
+      v += Math.max(0, Math.sin(gx * 0.008 + 1.2)) * 0.07;
+      return v;
+    },
+    kinds: [['crack', 34], ['rubble', 20], ['bone', 5]],
+    props(room, A) {
+      const p = pitPoint(PIT_BACK, 26);
+      return [{ st: throneSprite(A), x: p.x, y: p.y, z: 0 }];
+    },
+  },
+};
+
+// An empty throne: black stone, its tall back a broken sun.
+function throneSprite(A) {
+  const st = {}, stone = ramp('#4a5266', 0.3, 0.7), dark = ramp('#272c3c', 0.3, 0.6), gold = ramp('#c89c50', 0.4, 0.8);
+  prBegin(-46, -104, 46, 8);
+  for (const [w, y0, y1] of [[42, 4, -2], [35, -2, -8], [28, -8, -14]]) { prPart(); prPoly([{ x: -w, y: y0 }, { x: w, y: y0 }, { x: w - 2, y: y1 }, { x: 2 - w, y: y1 }], stone, 0.9); }
+  // the rays, some of them snapped
+  for (let i = 0; i < 9; i++) {
+    const a = -Math.PI / 2 + (i - 4) * 0.36, l = [20, 32, 14, 36, 42, 24, 34, 12, 26][i], at = (r, o) => ({ x: Math.cos(a + o) * r, y: -58 + Math.sin(a + o) * r });
+    prPart(); prPoly([at(22, -0.14), at(22 + l, -0.02), at(22 + l - (i % 2) * 3, 0.03), at(22, 0.14)], i % 2 ? dark : gold, 0.8);
+  }
+  prPart(); prEll({ x: 0, y: -58 }, 27, 27, gold); prPart(); prEll({ x: 0, y: -58 }, 24, 24, dark); prEll({ x: 0, y: -58 }, 20, 20, solid('#05060c'), 0);
+  prPart(); prPoly([{ x: -16, y: -14 }, { x: 16, y: -14 }, { x: 13, y: -62 }, { x: 0, y: -70 }, { x: -13, y: -62 }], stone, 0.8);
+  prPart(); prPoly([{ x: -10, y: -24 }, { x: 10, y: -24 }, { x: 8, y: -58 }, { x: 0, y: -63 }, { x: -8, y: -58 }], solid(A.cloth[1]), 0.4);
+  for (const s of [-1, 1]) { prPart(); prPoly([{ x: s * 14, y: -14 }, { x: s * 22, y: -14 }, { x: s * 21, y: -33 }, { x: s * 14, y: -33 }], dark, 0.9); prPart(); prEll({ x: s * 18, y: -34 }, 5.5, 3.2, gold); }
+  prPart(); prPoly([{ x: -15, y: -14 }, { x: 15, y: -14 }, { x: 14, y: -25 }, { x: -14, y: -25 }], stone, 1);
+  return sprKeep(st, true, null, A.rim);
+}
+
+function bakeRound(room, A, look) {
   const R = PIT.R, WH = PIT.wallH, S = ART_S, cxs = PIT.cx, cys = PIT.cy * TILT, RING = 60, T2 = 120;
   const K = bakeCanvas(cxs - R - RING - 160, cys - R * TILT - WH - RING * TILT - T2 - 30, cxs + R + RING + 160, cys + (R + RING) * TILT + 90);
   const FR = packRamp(A.floor), WR = packRamp(A.wall), dark = packRGB(10, 6, 12), rng = seeded(97);
+  if (A.gold) A.goldR = packRamp(A.gold);
   for (let py = 0; py < K.h; py++) {
     for (let px = 0; px < K.w; px++) {
       const sx = (px + K.ox + 0.5) / S, sy = (py + K.oy + 0.5) / S;
@@ -348,7 +440,7 @@ function bakePit(room, A) {
       if (on && zFar > 0 && zFar <= WH) {
         // the far wall, curving away at the sides
         const u = Math.round(R * Math.acos(c) * S), z = Math.floor(zFar * S), top = Math.floor(WH * S);
-        let v = coursed(u, z, 41, 15, 34) * (0.62 + 0.38 * s1);
+        let v = look.wall(u, z, top, s1) * (0.62 + 0.38 * s1);
         if (z < 14) v *= 0.5 + z / 28;
         if (z > top - 8) v = z === top - 8 ? 0.06 : z >= top - 2 ? 0.95 : 0.6 + (modp(u, 14) < 1 ? -0.4 : 0);
         col = toneAt(WR, v, px, py);
@@ -361,12 +453,8 @@ function bakePit(room, A) {
           v = 0.46 + (hash2(seg, ring, 7) - 0.5) * 0.24;
           if (fr < 2.4 || fa * aw < 2.4) v = 0.06; else if (fr < 5) v += 0.15; else if (fr > 57) v -= 0.14;
         } else {
-          // packed earth, raked by claws and feet
-          v = 0.4 + (hash2(Math.floor(sx * S / 5), Math.floor(sy * S / 3), 3) - 0.5) * 0.12 + Math.sin(gx * 0.021 + gy * 0.013) * 0.05 + Math.sin(gx * 0.007 - gy * 0.019) * 0.05;
-          const n = hash2(px, py, 8); if (n > 0.965) v += 0.24; else if (n < 0.04) v -= 0.2;
-          // the burnt circle in the middle
-          const b = Math.abs(d - 250 - Math.sin(Math.atan2(gy, gx) * 9) * 8);
-          if (b < 10) v -= 0.2 * (1 - b / 10);
+          v = look.floor({ gx, gy, d, sx, sy, px, py, A });
+          if (Array.isArray(v)) { K.px[py * K.w + px] = v[0]; continue; }
         }
         if (n2near(px, py) && rim > 120) v -= 0.06;
         if (gy < 0 && rim < 46) v *= 0.5 + rim / 92;
@@ -400,11 +488,11 @@ function bakePit(room, A) {
     const edge = kind === 'rubble' || kind === 'skull' || kind === 'bone' || kind === 'tuft', an = rng() * TAU, r = edge ? R * (0.62 + rng() * 0.33) : R * Math.sqrt(rng()) * 0.9;
     return { x: PIT.cx + Math.cos(an) * r, y: PIT.cy + Math.sin(an) * r };
   };
-  scatter(K, A, rng, { pick, kinds: [['blood', 15], ['crack', 24], ['claw', 12], ['rubble', 16], ['bone', 26], ['skull', 9], ['tuft', 10]] });
+  scatter(K, A, rng, { pick, kinds: look.kinds });
   // wall brackets under the torches
   for (const t of room.torches) if (!t.stand) bracket(K, t.gx, t.gy, t.z);
 
-  const props = [];
+  const props = look.props ? look.props(room, A) : [];
   room.torches.forEach((t, i) => { if (t.stand) props.push({ st: brazierSprite(A), x: t.gx, y: t.gy, z: 0, fire: i }); });
   return { K, props };
 }
@@ -421,8 +509,9 @@ function bracket(K, x, y, z) {
 
 function roomArt(room) {
   if (!room.set) {
-    room.art = room.pit ? ROOM_ART.pit : room.i ? ROOM_ART.deep : ROOM_ART.kennel;
-    room.set = room.pit ? bakePit(room, room.art) : bakeKennel(room, room.art);
+    const own = room.def && ROOM_ART[room.def.art];
+    room.art = own || (room.pit ? ROOM_ART.pit : room.i ? ROOM_ART.deep : ROOM_ART.kennel);
+    room.set = room.pit ? bakeRound(room, room.art, ROUND_LOOK[room.def && room.def.art] || ROUND_LOOK.pit) : bakeKennel(room, room.art);
     if (!room.pit) for (const t of room.arena.torches) if (!t.stand) bracket(room.set.K, t.x, t.y, t.z);
   }
   return room.set;
@@ -466,7 +555,7 @@ function drawRoomPix(g, room) {
   else {
     // eyes in the cells, opening and closing
     const W = room.W;
-    for (let k = 1; k < 4; k++) for (const s of [-1, 1]) {
+    if (!room.art.empty) for (let k = 1; k < 4; k++) for (const s of [-1, 1]) {
       const bx = W / 2 + s * KB.bay * k;
       if (bx < 0 || bx > W) continue;
       room.cellEyes = room.cellEyes || [];

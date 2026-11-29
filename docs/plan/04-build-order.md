@@ -124,6 +124,14 @@ Sizes are relative: S is a short session, M a full one, L more than one.
 - **Playtest:** land a Riposte; fire a signature from the wheel; get a back attack while Ashfang
   faces a shadow; read one tooltip and say whether it is clear; say which skill is dull.
 
+- **As built (v0.12.0).** Everything above, waiting for the user's feedback. Crits stay at 1.8 times (not
+  1.6). Only Rising Fang and Vital Thrust can counter. Skills are learned at levels 1, 3, 6 and 9, and
+  Riposte with the first Ashfang kill. Fallen shadows return after 20 s, or at once for 15 mana. Level
+  traits and second bites exist only for the three kennel shadows. Formations, Presence and the Domain
+  are still to come.
+- **Also in v0.12.0**, at the user's request: smooth turning for the wolves, 26 new moves (7 for the
+  wolves and 19 for the nine Bestiary monsters), and Vael with his hall (see `03-bosses.md`).
+
 **M5 · The Throne, part one** (M)
 - Talent tree screen with all 70 nodes laid out and locked ones shown.
 - Blade and Phantom branches working, with their mutation sockets and both keystones.
@@ -146,7 +154,7 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
 | M9 | M | (Red Gates for bosses 1–3) | | Red Gate rules; C-rank exam; forging the first gear |
 | M10 | L | Hale and Hollow, Gallows Yard | lean and heavy biped builds | Two-body bosses; formations; Umbra branch |
 | M11 | L | Forge Colossus, Sunken Forge | colossus parts | Cover; guided climb; Vessel branch; Charged Edge |
-| M12 | L | Vael, Hall of Broken Oaths | duelist (player rig) | Clash; weapon swap attacks; B-rank exam |
+| M12 | L | Vael, Hall of Broken Oaths (**fight built early, in v0.12.0**; the rest is in `03-bosses.md`) | his own rig | Clash; weapon swap attacks; B-rank exam |
 | M13 | L | Ixa, the Aerie | wyvern | Greatblade; daily quest, keys and the Penalty Zone |
 | M14 | L | Ysolde, the Unlit Nave | floater | Light and cast shadows; Monarch's Domain; A-rank exam |
 | M15 | L | Nhal, the Cistern | serpent | Inside-the-boss space; remaining hunter skills; titles |

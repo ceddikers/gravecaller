@@ -13,6 +13,7 @@
 //           weight, firm (can't be interrupted once it starts), free (doesn't hold its facing),
 //           shape(m) (the telegraph, and what it hits), mark(m, k) (the telegraph during the move),
 //           share (how much of the telegraph fills in the wind-up), start, aim(m, k, dt, tg), go, run(m, k, dt, tg), end }
+//                (a move can have a pose of its own, the same way: see ownPose in chapel.js)
 //   pose(m, st, t, x)   the pose for spawn, chase, windup, strike, recover and flair
 //   dead(m, D, x)       its own death, or nothing for the usual one; deadStep for what happens during it
 //   tick, step, guard, stop, onDie, onFlair, ground (drawn under it), over (drawn on it), voice, gore
@@ -36,7 +37,7 @@ class Monster extends Wolf {
   get gore() { return this.team === 'ally' ? ['#e8dcff', '#8a6cff', '#3a2488'] : this.kit.gore || ['#ffd0a0', '#c02a20', '#4c0c14']; }
   cry(what) { const c = this.kit.voice && this.kit.voice[what]; if (c) Sfx.play(c, this.def.s); else Sfx.play(what === 'die' ? 'wolfDie' : what, this.def.s); }
 
-  windDur() { return this.move.wind * (this.team === 'ally' ? 0.75 : this.buffed ? 0.8 : 1); }
+  windDur() { return this.move.wind * (this.team === 'ally' ? (this.buffed ? 0.53 : 0.75) : this.buffed ? 0.8 : 1); }
   lockAt() { return this.windDur() * (this.move.lock || 0.65); }
 
   startWindup(tg) {
@@ -64,24 +65,6 @@ class Monster extends Wolf {
 
   // ---- for moves
 
-  // Hits everything in a shape that this attack hasn't hit yet. o.on(target): for those it hurt
-  strike(shape, mult = 1, o = {}) {
-    let n = 0;
-    const ally = this.team === 'ally';
-    for (const t of hostilesOf(this.team)) {
-      if (t.dead || t === this || this.hits.has(t) || !Shape.hits(shape, t)) continue;
-      const r = t.takeHit(this.dmg * mult * this.boost * (this.buffed ? 1.3 : 1), this, { ang: o.ang === undefined ? angTo(this, t) : o.ang, kb: o.kb || 160, stagger: ally ? (o.stagger || 1.5) * this.boost : 0, tier: ally ? o.tier || 2 : 1 });
-      if (!r) continue;
-      this.hits.add(t); n++;
-      if (r === 'hit' && o.on) o.on(t);
-    }
-    return n;
-  }
-  // Shoves or drags something. Bosses, and anything heavy, stay where they are.
-  shove(t, ang, v) {
-    if (t.isBoss || (t.def && (t.def.rooted || t.def.heavy))) return;
-    t.kx = (t.kx || 0) + Math.cos(ang) * v; t.ky = (t.ky || 0) + Math.sin(ang) * v;
-  }
   // Drags something toward it, to stop about `gap` away.
   pull(t, gap) {
     if (t.isBoss || (t.def && (t.def.rooted || t.def.heavy))) return;
@@ -89,7 +72,6 @@ class Monster extends Wolf {
     t.kx = Math.cos(a) * v; t.ky = Math.sin(a) * v;
   }
   go(v, dt) { this.x += Math.cos(this.lungeAng) * v * dt; this.y += Math.sin(this.lungeAng) * v * dt; }
-  ahead(d, a = this.lungeAng) { return { x: this.x + Math.cos(a) * d, y: this.y + Math.sin(a) * d }; }
   get hue() { return this.team === 'ally' ? ['#8a6cff', '#c8b4ff', '#1a0a4a'] : this.kit.hue || ['#ff5a3a', '#ffc09a', '#2a0608']; }
 
   // ---- each step
@@ -97,6 +79,7 @@ class Monster extends Wolf {
   update(dt) {
     if (this.dead) { this.updateDeath(dt); return; }
     this.flash -= dt; this.t += dt; this.forcedT -= dt; this.buffT -= dt; this.hopT += dt; this.jabT -= dt; this.shrug -= dt;
+    if (this.sigNext) trySignature(this);
     if (this.rage && this.state === 'chase') { this.rage = false; this.wait = Math.min(this.wait, 0.1); }
     const kit = this.kit, d = this.def, ally = this.team === 'ally', tg = this.pickTarget(), ox = this.x, oy = this.y;
     let face = null;
@@ -105,7 +88,7 @@ class Monster extends Wolf {
     this.kx *= kd; this.ky *= kd;
     // its own flames are part of the sprite: these only lick the floor beside it
     if (ally && !this.hidden && this.z < 30 && Math.random() < dt * 2.5) FX.flame(this.x + pick([-1, 1]) * this.r * rand(0.9, 1.25), this.y + rand(-6, 2), { z: 0, h: 10 + 4 * d.s, w: 4 + d.s, life: 0.5 });
-    if (this.buffed && Math.random() < dt * 9) FX.flame(this.x + rand(-1, 1) * this.r * 0.6, this.y + rand(-4, 4), { z: this.z + d.s * 16, h: 18 * d.s, w: 5.5 * d.s, life: 0.5, ember: true });
+    if (this.buffed && Math.random() < dt * 9) FX.flame(this.x + rand(-1, 1) * this.r * (ally ? 1.3 : 0.6), this.y + rand(-4, 4), { z: ally ? 0 : this.z + d.s * 16, h: 18 * d.s, w: 5.5 * d.s, life: 0.5, ember: !ally });
     if (kit.tick && this.rig.J) kit.tick(this, dt, tg);
 
     const mv = this.move;
@@ -138,14 +121,15 @@ class Monster extends Wolf {
       }
       case 'recover':
         this.vx = this.vy = 0;
-        if (this.t >= mv.rec * (ally ? 0.6 : 1)) this.toChase();
+        if (this.t >= mv.rec * (ally ? (this.buffed ? 0.42 : 0.6) : 1)) this.toChase();
         break;
       default: this.stepReact(dt); this.vx = this.vy = 0;
     }
     // things that fly settle back to their height
     if (kit.hover && !['strike', 'air', 'down', 'getup'].includes(this.state) && !kit.holdZ) this.z = chase(this.z, kit.hoverAt ? kit.hoverAt(this) : kit.hover, 5, dt);
 
-    if (face !== null) this.ang = turnToward(this.ang, face, (this.state === 'chase' ? kit.turn || 6 : kit.turnAim || 12) * dt);
+    if (face !== null) this.steer(face, dt, this.state === 'chase' ? kit.turn || 6 : kit.turnAim || 12, this.state === 'chase' ? 1 : 2.4);
+    else this.turnV = chase(this.turnV, 0, 12, dt);
     if (this.state !== 'air' && !this.hidden && this.z < 120) {
       for (const o of ally ? G.allies : G.enemies) {
         if (o === this || o.dead || o.isBoss || o.hidden || (o.z || 0) > 120) continue;
@@ -371,7 +355,7 @@ const REACTS = {
 class Slag {
   constructor(m, tx, ty, flight) {
     const J = m.rig.J, h = J.aR[2];
-    Object.assign(this, { owner: m, team: m.team, x: h.x, y: h.y, z: h.u, sx: h.x, sy: h.y, sz: h.u, tx, ty, t: 0, dur: flight, dead: false, r: 62, dmg: m.dmg * m.boost });
+    Object.assign(this, { owner: m, team: m.team, x: h.x, y: h.y, z: h.u, sx: h.x, sy: h.y, sz: h.u, tx, ty, t: 0, dur: flight, dead: false, r: 62, dmg: m.dmg * m.boost, extra: (m.sig && m.sig.stagger) || 0 });
     this.light = m.team === 'ally' ? [130, 100, 255] : [255, 120, 40];
   }
   update(dt) {
@@ -382,8 +366,12 @@ class Slag {
     if (k < 1) return;
     this.dead = true;
     const o = this.owner; o.hits.clear();
+    let some = false;
     const sv = { x: o.x, y: o.y };
-    for (const t of hostilesOf(this.team)) if (!t.dead && Shape.hits(Shape.circle(this.tx, this.ty, this.r), t)) t.takeHit(this.dmg, { ...sv, x: this.tx, y: this.ty, r: 1 }, { ang: angTo(this, t), kb: 180, stagger: al ? 2 : 0, tier: al ? 2 : 1 });
+    for (const t of hostilesOf(this.team)) if (!t.dead && Shape.hits(Shape.circle(this.tx, this.ty, this.r), t)) {
+      if (t.takeHit(this.dmg, { ...sv, x: this.tx, y: this.ty, r: 1 }, { ang: angTo(this, t), kb: 180, stagger: al ? 2 + this.extra : 0, tier: al ? 2 : 1 })) { some = true; this.extra = 0; }
+    }
+    if (al && some) G.player.shadowHit();
     FX.ring(this.x, this.y, 8, this.r * 1.2, al ? '#8a6cff' : '#ff7a2a', 0.4, 8);
     FX.bitBurst(this.x, this.y, 6, 26, { speed: 300, up: 360, life: 0.7, cols: al ? ['#f4ecff', '#8a5cff', '#2a1478'] : ['#fff6b0', '#ff7a1c', '#7c1c08'] });
     FX.burst(this.x, this.y, 12, al ? '#8a6cff' : '#ff7a2a', { speed: 260, up: 200 });

@@ -44,6 +44,10 @@ characters, names, story or art.
 
 ### Where it stands today
 
+- **v0.12.0 "The Oathless":** milestones 1 to 4 are built, along with the pixel-art rework, nine Bestiary
+  monsters and a second gate with its boss, Vael. Not yet played by the user: milestone 4 and everything
+  new since v0.10.0. The rest of this list describes the first version, which the plan was written from.
+
 - Live at `https://ceddikers.github.io/gravecaller/` (repository `ceddikers/gravecaller`, branch `main`).
 - Seven plain script files, about 2,500 lines: one gate of three rooms, the boss Ashfang, Arise,
   deployable shadows with Command points, a stat screen, synthesised sound.

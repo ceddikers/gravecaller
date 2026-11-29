@@ -134,6 +134,9 @@ not a test: an answer may be loose or deliberately broken.
 | 9 | A | Nhal, the Coiled Deep | The Cistern | serpent | The arena is its body | Fighting inside and outside |
 | 10 | S | The Architect | The Index | construct | The System turns on you | Everything |
 
+Vael was built second, as a D-rank gate. Each later boss still needs its own place in the order and a
+rank that fits. Decide both with the user before building the next one.
+
 ## 5. Shape ledger
 
 Signature shapes are owned. Do not reuse one on another boss.
@@ -387,6 +390,40 @@ Signature shapes are owned. Do not reuse one on another boss.
   Oathless Draw. Socket: Mirror. Forge: Oathless (longsword: a perfect dodge refills the pips);
   Broken Crest (armour: winning a clash heals). Own feat: win the Final Clash without him ever having
   lit three runes.
+
+**As built (v0.12.0).** Built early, at the user's request for an "Igris-tier" death knight, as the
+second gate: D-rank, level 9 and up, opened by the first Ashfang kill. Two road rooms, then the hall.
+Where it differs from the design above:
+
+- *Him.* Redesigned darker at the user's request, before they had played him. Tall, long in the leg and
+  narrow in the waist. His armour is so black that only its edges catch the light. Black iron ribs close
+  over a smouldering hole in his chest. His helm is a heavy brow over an empty face, with two burning
+  slits, iron teeth, and one horn snapped. He has clawed hands, a fan of blades on one shoulder and
+  spikes on the other, and a cloak in rags. Smoke comes off him and the dark creeps over the floor.
+  Behind him is a dead sun with a cracked rim, ringed with broken swords. Those swords are his pips: one
+  lights with each cut of his chain. His blade is called Vigil.
+- *Stance.* He and the Oathsworn stand and walk nearly straight-legged (`upright` in the rig). Only
+  moves that need it, such as leaps, dashes and kneeling, bend the knees deeply. The
+  Oathsworn are relaxed but disciplined: at rest they slouch onto one leg with their arms loose, and
+  they walk with long, unhurried strides (`oathRest` and `oathWalk`).
+- *Erratic.* Vael moves as if something else is working his body. He sags and sways with his arms hanging,
+  and irregular fits snap his head, wrench a shoulder, make him lurch or shake him (`vaelFit`). He falls
+  onto his right step, drags his left leg and speeds up and slows down, at about the same average speed.
+  Before a swing he may go limp, and then he is wrenched into it. **For the last 0.24 s before the blow
+  he is completely still.** Afterwards he reels. Only his body does this: attack warnings, timing, hit
+  areas and damage didn't change (`vaelSwing`, `vaelReel`, `vaelWalk` and `vaelRest`). His shadow moves
+  this way too. The user named a FromSoftware knight as the feeling; none of its moves or look are used.
+- *Numbers.* 13,000 health. Acts change at 70% and 42%, and the last stand starts at 8%. Parts: visor
+  and gauntlet as designed, and the halo, which ends his longest chains. Breaking the visor stops him
+  learning finishers at all. Dominance is timed at 4:00 and 5:30, and also scores never being read.
+- *Added.* He sinks into a pool of dark and comes up elsewhere, and throws waves of dusk.
+- *Entrance.* He faces the hunter and the squad together. The one-against-one duels aren't built.
+- *Runes* run from the first act, not the second, and count from his front only.
+- *Road enemies.* Oathblade (sword and shield) and Oathlance (spear). Both can be raised as shadows.
+- *Rewards built.* His shadow (cost 5, Striker, signature Oathless Draw) and five feats.
+- *Not built yet.* The Oathless Draw link skill, his socket, forge items, the B-rank exam, the second
+  act's banners, the arena closing in, shadow duels, clashes outside the last stand, and his shadow's
+  trait.
 
 ### 7 · Ixa, the Stormcaller (B)
 

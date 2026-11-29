@@ -166,10 +166,14 @@ Object.assign(KITS.warden, {
     FX.bitBurst(p.x + Math.cos(m.ang) * 12, p.y + Math.sin(m.ang) * 12, p.u, 9, { ang: a + Math.PI, spread: 1.2, speed: 280, up: 200, cols: ['#ffffff', '#ffe08a', '#e07a20'] });
     return 'block';
   },
-  init(m) { Object.assign(m.m, { blocks: 0, blockT: 0, open: 0 }); },
-  tick(m, dt) {
-    m.m.blockT -= dt; m.m.open -= dt;
+  init(m) { Object.assign(m.m, { blocks: 0, blockT: 0, open: 0, behind: 0, backCd: 0, held: m.ang }); },
+  tick(m, dt, tg) {
+    m.m.blockT -= dt; m.m.open -= dt; m.m.backCd -= dt;
     if (m.state !== 'stumble') m.broken = false;
+    // someone has got round behind him and stayed there
+    const round = m.state === 'chase' && tg && dist(m, tg) - tg.r < 125 && Math.abs(angDiff(m.ang, angTo(m, tg))) > 2;
+    m.m.behind = round ? m.m.behind + dt : 0;
+    if (m.m.behind > 0.22 && m.m.backCd <= 0 && (m.team === 'ally' || G.tokens < 2)) m.begin('rebuke', tg);
     if (m.state === 'chase' && m.flairT > 0) { const t = m.flairDur - m.flairT; for (const b of [0.36, 0.76]) if (t - dt < b && t >= b) { Sfx.play('clang', 1.1); const p = m.rig.J.aL[2]; FX.bitBurst(p.x, p.y, p.u, 6, { speed: 200, up: 160, cols: ['#ffffff', '#ffe08a', '#e07a20'] }); } }
   },
 
@@ -198,11 +202,76 @@ Object.assign(KITS.warden, {
         FX.bitBurst(p.x, p.y, 4, 16, { speed: 280, up: 300, life: 0.6, cols: ['#d8c8b0', '#8a7a6c', '#4a4048'] });
       },
     },
+    // The mace all the way across; he lets it wind him round the other way, steps in, and it comes
+    // back, further. He can turn a little between the two.
+    rounds: {
+      range: [0, 150], wind: 0.7, lock: 0.62, dur: 1.3, rec: 0.95, weight: 3, cry: 'reap', hits: [0.1, 0.62], far: [142, 166],
+      swing(m, n) { return Shape.cone(m.x, m.y, m.lungeAng, 2.2, this.far[n]); },
+      shape(m) { return this.swing(m, 0); },
+      mark(m, k) { const [a, b] = this.hits; return k < a ? [this.swing(m, 0), 1] : k > 0.2 && k < b ? [this.swing(m, 1), (k - 0.2) / (b - 0.2)] : null; },
+      go(m) { m.n = 0; },
+      run(m, k, dt, tg) {
+        if (k > 0.16 && k < 0.36) { if (tg) m.lungeAng = turnToward(m.lungeAng, angTo(m, tg), 3.2 * dt); m.go(150, dt); }
+        if (m.n >= 2 || k < this.hits[m.n]) return;
+        const way = m.n ? -1 : 1, s = this.swing(m, m.n), al = m.team === 'ally';
+        m.hits.clear();
+        FX.slash({ x: m.x, y: m.y, ang: m.lungeAng, z: 34, r: s.r - 18, a0: way * 1.2, a1: -way * 1.2, tilt: way * 0.14, w: 17 + m.n * 4, sweep: 0.08, life: 0.16, cols: edgeCols(m, ['#1c0c0a', '#7a4620', '#e0a04a', '#fff0c0']) });
+        if (m.n) Sfx.play('reap', 1.4);
+        m.strike(s, 0.8 + m.n * 0.2, { kb: 280 + m.n * 120, stagger: 2, ang: m.lungeAng - way * 0.9, on: () => Sfx.play('clang', 0.9) });
+        for (const q of [-0.8, 0, 0.8]) FX.dust(m.x + Math.cos(m.lungeAng + q) * 100, m.y + Math.sin(m.lungeAng + q) * 100, 1, m.lungeAng + q - way * Math.PI / 2, { speed: 180, size: 7, ...(al ? { color: 'rgba(90,70,170,0.45)' } : {}) });
+        m.n++;
+      },
+      pose(m, st, t, x) {
+        const sh = x.lock ? Math.sin(x.now * 64) * 0.015 : 0;
+        if (st === 'windup') return keyPose(x.k, [
+          [0, { crouch: 4, lean: 0.35, twist: 0.4, head: 0, turn: -0.2, hR: hnd(4, 15, -6), wy: 1, wp: 0.2, hL: hnd(11, 0, -5), k: 1 }],
+          [0.35, { crouch: 6, fwd: -3, lean: 0.3, twist: 1.05 + sh, side: 0.14, head: 0.05, turn: -0.6, hR: hnd(0, 17, -1), wy: 1.5, wp: 0.15, hL: hnd(13, 2, -2), gnd: [[-8, 7], [8, -5]], k: 1 }]]);
+        if (st === 'strike') return keyPose(x.k, [
+          [0, { crouch: 5, fwd: 2, lean: 0.45, twist: 0.1, head: 0, hR: hnd(16, 8, -3), wy: 0.4, wp: 0, hL: hnd(6, -9, -5), gnd: [[-8, 7], [8, -5]], k: 4 }],
+          [0.06, { crouch: 5, fwd: 4, lean: 0.5, twist: -0.75, side: -0.12, head: 0, turn: 0.35, hR: hnd(13, -5, -3), wy: -0.9, wp: 0, hL: hnd(-1, -13, -5), gnd: [[-8, 7], [8, -5]], k: 4 }],
+          // wound up the other way: the mace is over his left shoulder, the shield out behind
+          [0.24, { crouch: 6, fwd: -1, lean: 0.2, twist: -1.05, side: -0.16, head: 0.1, turn: 0.6, hR: hnd(8, -7, 6), wy: -2.2, wp: 0.35, hL: hnd(-5, -13, -4), gnd: [[8, 6], [-8, -6]], k: 1.5 }],
+          [0.54, { crouch: 5, fwd: 4, lean: 0.5, twist: -0.1, head: 0, hR: hnd(16, 4, 0), wy: -0.2, wp: 0.05, hL: hnd(2, -13, -5), gnd: [[9, 6], [-9, -6]], k: 4 }],
+          [0.6, { crouch: 7, fwd: 6, lean: 0.55, twist: 0.8, side: 0.16, head: 0, turn: -0.3, hR: hnd(8, 16, -3), wy: 1.2, wp: -0.05, hL: hnd(6, -12, -5), gnd: [[9, 6], [-9, -6]], k: 4 }]]);
+        return keyPose(t / m.move.rec, [
+          [0, { crouch: 7, fwd: 5, lean: 0.6, twist: 0.75, side: 0.16, head: -0.1, turn: -0.2, hR: hnd(6, 16, -6), wy: 1.2, wp: -0.3, hL: hnd(6, -11, -7), gnd: [[9, 6], [-9, -6]], k: 1.2 }],
+          [0.5, { crouch: 4, fwd: 1, lean: 0.45, twist: 0.2, head: -0.15, hR: hnd(5, 12, -12), wy: 0.7, wp: -0.2, k: 0.8 }]]);
+      },
+    },
+    // He can't turn fast, so he doesn't: a look back over his shoulder, and the mace goes round behind
+    // him. He only does this when something is standing there (see tick).
+    rebuke: {
+      range: [0, -1], wind: 0.55, lock: 0.05, dur: 0.3, rec: 0.8, weight: 0, cry: 'reap', free: true,
+      start(m) { m.m.held = m.lungeAng = m.ang; m.m.backCd = 3.4; m.m.behind = 0; },
+      aim(m) { m.lungeAng = m.m.held; },
+      shape: m => Shape.cone(m.x, m.y, m.m.held + Math.PI, 2, 146),
+      mark(m, k) { return k < 0.3 ? [this.shape(m), 1] : null; },
+      run(m, k) {
+        if (k < 0.3 || m.did) return;
+        m.did = true;
+        const s = this.shape(m), p = m.ahead(104, s.ang);
+        FX.slash({ x: m.x, y: m.y, ang: s.ang, z: 10, r: s.r - 16, a0: -0.95, a1: 0.8, tilt: -0.1, w: 18, sweep: 0.06, life: 0.16, cols: edgeCols(m, ['#1c0c0a', '#7a4620', '#e0a04a', '#fff0c0']) });
+        FX.dust(p.x, p.y, 6, s.ang + Math.PI / 2, { speed: 220, size: 8 });
+        m.strike(s, 1, { kb: 420, stagger: 2.5, ang: s.ang, on: () => Sfx.play('clang', 0.8) });
+      },
+      pose(m, st, t, x) {
+        if (st === 'windup') return keyPose(x.k, [
+          [0, { crouch: 3, fwd: 2, lean: 0.3, twist: -0.3, head: 0.05, turn: 0.9, hR: hnd(10, -2, -2), wy: -0.8, wp: 0.6, hL: hnd(10, -9, -8), k: 1.4 }],
+          [0.4, { crouch: 7, fwd: 5, lean: 0.55, twist: -0.75, side: 0.12, head: 0.1, turn: 1.25, hR: hnd(8, -9, 3), wy: -1.5, wp: 0.7, hL: hnd(8, -12, -8), gnd: [[-4, 7], [6, -6]], k: 1.3 }]]);
+        if (st === 'strike') return keyPose(x.k, [
+          [0, { crouch: 5, fwd: 2, lean: 0.25, twist: 0.5, side: 0.1, head: 0, turn: 0.9, hR: hnd(8, 16, -1), wy: 0.8, wp: 0.1, hL: hnd(12, -4, -6), gnd: [[-4, 7], [6, -6]], k: 4 }],
+          [0.26, { crouch: 6, fwd: -2, lean: 0.1, twist: 1.15, side: 0.2, head: 0, turn: 0.7, hR: hnd(-5, 15, -2), wy: 2.1, wp: -0.1, hL: hnd(13, 2, -5), gnd: [[-6, 8], [7, -6]], k: 4.2 }]]);
+        return keyPose(t / m.move.rec, [
+          [0, { crouch: 6, fwd: -2, lean: 0.15, twist: 1.1, side: 0.2, head: -0.05, turn: 0.5, hR: hnd(-5, 14, -6), wy: 2.1, wp: -0.4, hL: hnd(12, 2, -7), gnd: [[-6, 8], [7, -6]], k: 1.2 }],
+          [0.5, { crouch: 4, lean: 0.3, twist: 0.4, hR: hnd(2, 13, -11), wy: 1, wp: 0, k: 0.8 }]]);
+      },
+    },
   },
 
   pose(m, st, t, x) {
     const fe = m.rig.feet, w = fe.sway, br = Math.sin(x.now * 1.8), sh = x.lock ? Math.sin(x.now * 64) * 0.015 : 0;
-    const rest = { hR: hnd(4, 11.5, -12), wy: 0.5, wp: 0.5 };
+    const rest = { hR: hnd(4, 11.5, -12), wy: 0.5, wp: 0.5 }, own = ownPose(m, st, t, x);
+    if (own) return own;
     if (st === 'spawn') return keyPose(t, [   // on one knee behind the shield, then up
       [0, { crouch: 11, lean: 0.5, head: -0.5, hR: hnd(8, 10, -8), wy: 0.2, wp: -1.2, hL: hnd(13, -2, -8), gnd: [[-7, 6], [6, -5]], k: 5 }],
       [0.4, { crouch: 4, lean: 0.35, head: 0, hR: hnd(8, 11, -11), wy: 0.2, wp: -0.6, hL: hnd(12, -4, -8), gnd: [[-4, 6], [5, -5]], k: 0.9 }],

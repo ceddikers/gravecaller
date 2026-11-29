@@ -169,6 +169,19 @@ class Biped {
     this.J = null; this.P = null; this.sa = null; this.ba = null;
   }
 
+  // Moved without travelling: the feet go too, the cloth starts again from where he is, and nothing
+  // is drawn between the two places.
+  warp(dx, dy, ang) {
+    this.x += dx; this.y += dy;
+    for (const ft of this.feet) {
+      ft.x += dx; ft.y += dy; ft.sx += dx; ft.sy += dy;
+      ft.step = null; ft.u = 0;
+    }
+    this.thL = this.thU = ang; this.turning = false; this.gaitOn = false;
+    for (const k in this.chains) this.chains[k].init = false;
+    this.J = this.P = null;
+  }
+
   // Landing squashes, take-off stretches; the value springs back to 1.
   // kept small: a big squash reads as the body stretching, not as weight
   squash(v) { this.stretch = 1 + (v - 1) * 0.3; }

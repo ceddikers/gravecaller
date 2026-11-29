@@ -30,17 +30,26 @@ function fturn(fr, lean, twist = 0, side = 0) {
 // Any number of feet. Walking, each foot is planted for `duty` of the cycle and then swings to where
 // it will next land; standing, feet left behind step back under the body in their groups.
 // g: off (when each foot lands, as a fraction of the cycle), duty, stride (art px), ext (seconds of
-// travel added to the stride as it speeds up), lift, trig, reach
+// travel added to the stride as it speeds up), lift (lifts: a share of it for each foot, so one can
+// drag), trig, reach
 class Feet {
   constructor(rig, homes, g) { this.rig = rig; this.homes = homes; this.g = { duty: 0.6, ext: 0, lift: 3, trig: 3, reach: 12, min: 18, ...g }; this.reset(); }
 
   home(i) {
-    const R = this.rig, h = this.homes[i], c = Math.cos(R.ang), n = Math.sin(R.ang);
+    const R = this.rig, st = !this.on && R.t && R.t.stand, h = st ? { f: st[i][0], s: st[i][1] } : this.homes[i], c = Math.cos(R.ang), n = Math.sin(R.ang);
     return { x: R.x + (h.f * c - h.s * n) * AU, y: R.y + (h.f * n + h.s * c) * AU };
   }
 
+  // Where a walk on two feet will be `lead` seconds from now, so a body that eases into its poses
+  // still keeps time with its steps. leg: 1 when the right foot is furthest forward, -1 when the left
+  // is. over: 1 when its weight is on the right foot, -1 on the left. Both fade in and out.
+  beat(lead = 0.05) {
+    const a = TAU * (this.phase + (this.freq || 0) * lead - this.g.duty / 2);
+    return { leg: -Math.sin(a) * (this.amp || 0), over: Math.cos(a) * (this.amp || 0) };
+  }
+
   reset() {
-    this.phase = 0; this.on = false; this.bob = 0; this.sway = 0;
+    this.phase = 0; this.on = false; this.bob = 0; this.sway = 0; this.amp = 0; this.freq = 0;
     this.ft = this.homes.map((_, i) => { const p = this.home(i); return { i, x: p.x, y: p.y, u: 0, stance: true, sx: p.x, sy: p.y, step: null, free: false }; });
   }
 
@@ -58,9 +67,15 @@ class Feet {
     const was = this.on;
     this.on = held < this.ft.length && (sp > g.min || (this.on && sp > g.min * 0.6));
     if (this.on) {
-      if (!was) this.phase = 0;
-      const stride = g.stride * AU + sp * g.ext, freq = sp / stride, stance = stride * g.duty;
-      this.phase = (this.phase + freq * dt) % 1;
+      // prompt: the first step lifts at once and is quick, so no foot is left far behind
+      if (!was) {
+        this.phase = g.prompt ? g.duty - 0.5 : 0; this.first = g.prompt || 0;
+        // each foot starts from where it is, however the last walk ended
+        for (const ft of this.ft) if (!ft.free) { ft.stance = true; ft.sx = ft.x; ft.sy = ft.y; }
+      }
+      this.first = Math.max(0, this.first - dt * 1.6);
+      const stride = g.stride * AU + sp * g.ext, freq = sp / stride * (1 + this.first), stance = stride * g.duty;
+      this.phase = (this.phase + freq * dt) % 1; this.freq = freq; this.amp = chase(this.amp, 1, 8, dt);
       const dx = R.vx / sp, dy = R.vy / sp;
       for (const ft of this.ft) {
         if (ft.held) { ft.held = false; continue; }
@@ -77,14 +92,14 @@ class Feet {
           const k = (p - g.duty) / (1 - g.duty), left = (1 - k) * (1 - g.duty) / freq, e = smooth(k);
           ft.x = lerp(ft.sx, h.x + R.vx * left + dx * stance * 0.48, e);
           ft.y = lerp(ft.sy, h.y + R.vy * left + dy * stance * 0.48, e);
-          ft.u = g.lift * AU * Math.sin(Math.PI * Math.min(1, k * 1.08));
+          ft.u = g.lift * (g.lifts ? g.lifts[ft.i] : 1) * AU * Math.sin(Math.PI * Math.min(1, k * 1.08));
         }
       }
       this.bob = chase(this.bob, -Math.cos(TAU * 2 * (this.phase - g.duty / 2)), 24, dt);
       this.sway = chase(this.sway, Math.sin(TAU * (this.phase - g.duty / 2)), 20, dt);
       return;
     }
-    this.bob = chase(this.bob, 0, 12, dt); this.sway = chase(this.sway, 0, 12, dt);
+    this.bob = chase(this.bob, 0, 12, dt); this.sway = chase(this.sway, 0, 12, dt); this.amp = chase(this.amp, 0, 8, dt);
     let best = null, be = 0, busy = false;
     for (const ft of this.ft) {
       if (ft.held) { ft.held = false; continue; }
@@ -95,7 +110,10 @@ class Feet {
         busy = true;
         st.t += dt;
         const k = clamp(st.t / st.dur, 0, 1), e = smooth(k);
-        ft.x = lerp(st.fx, h.x, e); ft.y = lerp(st.fy, h.y, e); ft.u = Math.sin(Math.PI * k) * st.lift + st.fu * (1 - e);
+        // if its stance changes while a foot is in the air, the foot bends toward the new place
+        const ease = R.t && R.t.stand && st.tx !== undefined;
+        st.tx = ease ? chase(st.tx, h.x, 16, dt) : h.x; st.ty = ease ? chase(st.ty, h.y, 16, dt) : h.y;
+        ft.x = lerp(st.fx, st.tx, e); ft.y = lerp(st.fy, st.ty, e); ft.u = Math.sin(Math.PI * k) * st.lift + st.fu * (1 - e);
         if (k >= 1) { ft.step = null; ft.u = 0; if (st.lift && R.onStep) R.onStep(ft, 60); }
         continue;
       }
@@ -103,7 +121,8 @@ class Feet {
       if (e > be) { be = e; best = ft; }
     }
     if (busy || !best || be < g.trig * AU) return;
-    const dur = be > g.trig * 2.4 * AU ? 0.09 : 0.15;
+    // in its own stance (stand) it takes its time
+    const easy = R.t && R.t.stand ? (R.t.hurry ? 1 : 1.9) : 1, dur = (be > g.trig * 2.4 * AU ? 0.09 : 0.15) * easy;
     for (const ft of this.ft) {
       const h = this.home(ft.i), group = Math.abs(g.off[ft.i] - g.off[best.i]) < 0.13;
       if (ft === best || (group && Math.hypot(ft.x - h.x, ft.y - h.y) > g.trig * 0.6 * AU)) ft.step = { t: 0, dur, lift: g.lift * 0.7 * AU, fx: ft.x, fy: ft.y, fu: 0 };
@@ -193,13 +212,16 @@ class MonRig {
 // ---------------------------------------------------------------- anything that stands up
 
 // Channels: crouch, fwd (hips forward), lift; tip (whole body, + backward onto its back), roll, yaw;
-// lean, twist, side (the chest); head (+ up), turn (head to its right), jaw; hR and hL (hands, from
+// shift (hips to its right), hips (its right hip dropped), hyaw (hips turned to its right);
+// lean, twist, side (the chest); head (+ up), turn (head to its right), tilt (head onto its right
+// shoulder), jaw; hR and hL (hands, from
 // the chest); wy, wp (the weapon's yaw and pitch, from the chest); lie (0 standing, 1 on the floor);
 // a, b (whatever the kit wants).
-// gnd: feet on the floor [[f, s, u] right, left]; legs: feet from the hips, the same way round.
+// gnd: feet on the floor [[f, s, u] right, left]; legs: feet from the hips, the same way round;
+// stand: where it steps its feet to when it isn't walking (hurry: 1 to catch itself quickly).
 const BRUTE_POSE = {
-  k: 1, crouch: 0, fwd: 0, lift: 0, tip: 0, roll: 0, yaw: 0, lean: 0.2, twist: 0, side: 0, head: 0, turn: 0, jaw: 0,
-  hR: { f: 5, s: 8, u: -10 }, hL: { f: 5, s: -8, u: -10 }, wy: 0, wp: 0, vy: 0, vp: 1.5, lie: 0, a: 0, b: 0, gnd: null, legs: null,
+  k: 1, crouch: 0, fwd: 0, lift: 0, tip: 0, roll: 0, yaw: 0, shift: 0, hips: 0, hyaw: 0, lean: 0.2, twist: 0, side: 0, head: 0, turn: 0, tilt: 0, jaw: 0,
+  hR: { f: 5, s: 8, u: -10 }, hL: { f: 5, s: -8, u: -10 }, wy: 0, wp: 0, vy: 0, vp: 1.5, lie: 0, a: 0, b: 0, gnd: null, legs: null, stand: null, hurry: 0,
 };
 class Brute extends MonRig {
   setup() {
@@ -212,15 +234,36 @@ class Brute extends MonRig {
     const C = this.c, T = this.t, s = this.sp, b0 = this.base(), bob = this.feet.bob * (s.bob || 1);
     const root = { x: this.x, y: this.y, u: this.z };
     const hgt = lerp((s.hip - C.crouch + bob) * this.stretchV, s.lieH || 6, C.lie) + C.lift;
-    const O = { x: this.x + this.fl.x + Math.cos(this.ang) * C.fwd * AU, y: this.y + this.fl.y + Math.sin(this.ang) * C.fwd * AU, u: this.z + hgt * AU };
-    const leg = s.thigh + s.shin;
+    const ca = Math.cos(this.ang), sa = Math.sin(this.ang);
+    const O = { x: this.x + this.fl.x + (ca * C.fwd - sa * C.shift) * AU, y: this.y + this.fl.y + (sa * C.fwd + ca * C.shift) * AU, u: this.z + hgt * AU };
+    const leg = s.thigh + s.shin, pel = C.hips || C.hyaw ? fturn(b0, 0, C.hyaw, C.hips) : b0, hip = i => pel.at(O, 0, (i ? -1 : 1) * s.hipW, -1);
+    // where an ankle goes: once a foot is well behind its hip, the heel comes up off the floor
+    const ankle = (i, h) => {
+      const ft = this.feet.ft[i], a = (s.ankle || 1.5) * AU, p = { x: ft.x, y: ft.y, u: ft.u + a };
+      if (!s.upright) return p;
+      const back = ((h.x - ft.x) * ca + (h.y - ft.y) * sa) / AU / leg, k = smooth(clamp((back - 0.08) / 0.36, 0, 1));
+      p.x += ca * k * leg * 0.06 * AU; p.y += sa * k * leg * 0.06 * AU; p.u += k * leg * 0.13 * AU;
+      return p;
+    };
     this.feet.update(dt, T.legs ? i => { const p = b0.at(O, T.legs[i][0], T.legs[i][1], T.legs[i][2]); p.u = Math.max(this.z * 0 + 0.5, p.u); return p; }
       : T.gnd ? i => this.floor(T.gnd[i][0], T.gnd[i][1], T.gnd[i][2] || 0)
         : T.lie > 0.4 ? i => { const p = b0.at(O, 2, i ? -s.hipW - 1 : s.hipW + 1, -leg * 0.86); p.u = Math.max(0.5, p.u); return p; } : null);
-    const roll = this.feet.sway * (s.sway || 0.06), mid = fturn(b0, C.lean * 0.5, C.twist * 0.5, C.side * 0.5 + roll), ch = fturn(b0, C.lean, C.twist, C.side + roll * 0.5);
+    // Upright bodies: the hips are as high as the pose asks, or as high as a nearly straight leg lets
+    // them be, so they rise over each planted foot and sink between steps.
+    let sag = 0;
+    if (s.upright && !T.legs && C.lie < 0.05) {
+      let top = Infinity;
+      for (let i = 0; i < 2; i++) {
+        const h = hip(i), a = ankle(i, h), most = leg * s.upright * AU, d = Math.hypot(a.x - h.x, a.y - h.y);
+        top = Math.min(top, a.u + O.u - h.u + Math.sqrt(Math.max(most * most * 0.2, most * most - d * d)));
+      }
+      sag = clamp(O.u - top, 0, leg * (T.gnd ? 0.4 : 0.1) * AU);
+    }
+    if (s.upright) { this.sag = this.J ? chase(this.sag, sag, 26, dt) : sag; O.u -= this.sag; }
+    const roll = this.feet.sway * (s.sway || 0.06), mid = fturn(b0, C.lean * 0.5, (C.twist + C.hyaw) * 0.5, (C.side + C.hips) * 0.5 + roll), ch = fturn(b0, C.lean, C.twist, C.side + roll * 0.5);
     const belly = mid.at(O, 0, 0, s.spine * 0.5), chest = ch.at(belly, 0, 0, s.spine * 0.5), neck = ch.at(chest, s.neckF || 0, 0, s.neckU || 2);
     // the head hangs off the chest, keeping some of its own level
-    const hd = fturn(ch, -C.head - C.lean * (s.level === undefined ? 0.75 : s.level), C.turn - C.twist * 0.45);
+    const hd = fturn(ch, -C.head - C.lean * (s.level === undefined ? 0.75 : s.level), C.turn - C.twist * 0.45, C.tilt);
     const head = hd.at(neck, s.headF || 0, 0, s.headU || 4);
     const J = { root, O, belly, chest, neck, head, jaw: C.jaw, ca: C.a, cb: C.b, lie: C.lie };
     this.keep(J, 'b', b0); this.keep(J, 'm', mid); this.keep(J, 'c', ch); this.keep(J, 'h', hd);
@@ -235,8 +278,8 @@ class Brute extends MonRig {
     const aim = (y, p) => vdir([ch.F, Math.cos(p) * Math.cos(y)], [ch.S, Math.cos(p) * Math.sin(y)], [ch.U, Math.sin(p)]);
     J.w = aim(C.wy, C.wp); J.v = aim(C.vy, C.vp);
     for (let i = 0; i < 2; i++) {
-      const ft = this.feet.ft[i], sd = i ? -1 : 1, hp = b0.at(O, 0, sd * s.hipW, -1), ank = (s.ankle || 1.5) * AU;
-      const l = ik2(hp, { x: ft.x, y: ft.y, u: ft.u + ank }, s.thigh * AU, s.shin * AU, vdir([b0.F, s.knee || 1], [b0.S, sd * 0.35], [b0.U, 0.25]));
+      const sd = i ? -1 : 1, hp = hip(i);
+      const l = ik2(hp, ankle(i, hp), s.thigh * AU, s.shin * AU, vdir([b0.F, s.knee || 1], [b0.S, sd * 0.35], [b0.U, 0.25]));
       J['l' + i] = [hp, l.mid, l.end];
     }
     if (s.tail) {
@@ -245,6 +288,16 @@ class Brute extends MonRig {
     }
     this.J = J;
   }
+}
+
+// The way to point a weapon `len` art pixels long so that its tip just rests on the floor, off to one
+// side (yaw, from the way the body faces): [wy, wp]. left: for the left hand.
+function tipDown(R, yaw, len, left = false) {
+  const J = R.J;
+  if (!J) return [yaw, -0.7];
+  const p = Math.asin(clamp(((left ? J.aL : J.aR)[2].u - R.z) / (len * AU), 0.05, 0.98)), F = J.cF, S = J.cS, U = J.cU;
+  const d = vdir([J.bF, Math.cos(p) * Math.cos(yaw)], [J.bS, Math.cos(p) * Math.sin(yaw)], [J.bU, -Math.sin(p)]), on = v => d.x * v.x + d.y * v.y + d.u * v.u;
+  return [Math.atan2(on(S), on(F)), Math.asin(clamp(on(U), -1, 1))];
 }
 
 // ---------------------------------------------------------------- eight legs
