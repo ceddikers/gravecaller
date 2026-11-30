@@ -29,6 +29,8 @@ const Shape = {
   circle: (x, y, r) => ({ k: 'circle', x, y, r }),
   cone: (x, y, ang, span, r) => ({ k: 'cone', x, y, ang, span, r }),
   lane: (x, y, ang, len, w) => ({ k: 'lane', x, y, ang, len, w }),
+  // part of a ring, from r0 out to r: standing nearer than r0 is safe (span TAU: the whole ring)
+  band: (x, y, ang, span, r0, r) => ({ k: 'band', x, y, ang, span, r0, r }),
 
   hits(s, t) {
     const dx = t.x - s.x, dy = t.y - s.y, tr = t.r || 0;
@@ -38,6 +40,11 @@ const Shape = {
       if (d > s.r + tr) return false;
       if (d < tr + 4) return true;
       return Math.abs(angDiff(s.ang, Math.atan2(dy, dx))) < s.span / 2 + Math.asin(Math.min(1, tr / d));
+    }
+    if (s.k === 'band') {
+      const d = Math.hypot(dx, dy);
+      if (d > s.r + tr || d < s.r0 - tr) return false;
+      return s.span >= TAU - 0.001 || Math.abs(angDiff(s.ang, Math.atan2(dy, dx))) < s.span / 2 + Math.asin(Math.min(1, tr / Math.max(1, d)));
     }
     if (s.k === 'lane') {
       const c = Math.cos(s.ang), n = Math.sin(s.ang);

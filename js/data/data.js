@@ -2,13 +2,13 @@
 // Game state, save data, and the numbers that define progression.
 
 const SAVE_KEY = 'gravecaller_save_v1';
-const SAVE_VERSION = 3;
+const SAVE_VERSION = 6;
 const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.12.0';
-const BUILD_NAME = 'The Oathless';
+const GAME_VERSION = '0.15.0';
+const BUILD_NAME = 'Grudge';
 
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander'];
 const GRADE_MULT = [1, 1.3, 1.7, 2.2];
@@ -20,12 +20,14 @@ const SHADOW_DEFS = {
   fangling: { name: 'Fangling', cost: 1, max: 4 },
   ridgeback: { name: 'Ridgeback', cost: 2, max: 2 },
   ashfang: { name: 'Ashfang', cost: 5, max: 1, boss: true },
+  bell: { name: 'Bell Warden', cost: 5, max: 1, boss: true },
   vael: { name: 'Vael', cost: 5, max: 1, boss: true },
   oathblade: { name: 'Oathblade', cost: 2, max: 2 },
   oathlance: { name: 'Oathlance', cost: 2, max: 2 },
-  // met only in the bestiary's trials so far
   thrall: { name: 'Thrall', cost: 1, max: 3 },
   acolyte: { name: 'Acolyte', cost: 2, max: 2 },
+  toller: { name: 'Toller', cost: 2, max: 2 },
+  // met only in the bestiary's trials so far
   spiderling: { name: 'Spiderling', cost: 1, max: 6 },
   leaper: { name: 'Leaper', cost: 3, max: 1 },
   warden: { name: 'Warden', cost: 3, max: 2 },
@@ -42,6 +44,11 @@ const FEATS = [
   { id: 'parts', name: 'Trophy Hunter', desc: 'Break his fang, mane and hind leg in one fight' },
   { id: 'nohit', name: 'Untouched', desc: 'Defeat Ashfang without being hit' },
   { id: 'cages', name: 'Kennel Breaker', desc: 'Bait three of his charges into cage doors in one fight' },
+  { id: 'bNopot', boss: 'bell', name: 'Dry Throat', desc: 'Defeat the Bell Warden without using a potion' },
+  { id: 'bFast', boss: 'bell', name: 'Before the Hour', desc: 'Defeat the Bell Warden in under 3:30' },
+  { id: 'bParts', boss: 'bell', name: 'Scrap Metal', desc: 'Break his helm, drum and bell in one fight' },
+  { id: 'bNohit', boss: 'bell', name: 'Unrung', desc: 'Defeat the Bell Warden without being hit' },
+  { id: 'bPeal', boss: 'bell', name: 'For Whom', desc: 'Counter his Overhead Peal three times in one fight' },
   { id: 'vNopot', boss: 'vael', name: 'Clear Eyes', desc: 'Defeat Vael without using a potion' },
   { id: 'vFast', boss: 'vael', name: 'Short Vigil', desc: 'Defeat Vael in under 4:00' },
   { id: 'vParts', boss: 'vael', name: 'Nothing Left', desc: 'Break his visor, gauntlet and halo in one fight' },
@@ -49,7 +56,8 @@ const FEATS = [
   { id: 'vClash', boss: 'vael', name: 'Last Word', desc: 'Win all three beats of his last stand' },
 ];
 const featsOf = type => FEATS.filter(f => (f.boss || 'ashfang') === type);
-const FEAT_REWARD = 2; // stat points per feat
+const FEAT_REWARD = 1; // stat points per feat
+const FEAT_SAYS = `+${FEAT_REWARD} POINT${FEAT_REWARD === 1 ? '' : 'S'}`;
 
 const STAT_INFO = [
   { id: 'str', name: 'STRENGTH', desc: '+2 attack' },
@@ -74,12 +82,18 @@ function newSave() {
     bosses: {},            // clears and best time of every boss after Ashfang
     feats: {}, shadows: [], command: 3,
     loadout: ['rend', null, null, null],   // the skills on Q, E, R and T (data/skills.js)
+    rank: 0,               // 0 for E, 1 for D: raised by exams (boss/exam.js)
+    bellSkill: false,
+    grudge: {},            // how many times each boss has refused to rise (boss/arise.js)
+    owed: [],              // shadows won but not raised yet, kept in case the game is closed first
+    talents: {}, muts: {},                 // learned talents, and which version of each skill is used (data/talents.js)
     version: SAVE_VERSION,
   };
 }
 
 // One step per save version. Version 1 (the first slice) had no version field; its data carries
 // over unchanged. Version 3 added skill slots (what was on Q and E stays there) and shadow levels.
+// Version 4 added talents: their points come from levels and feats he already has.
 const MIGRATIONS = {
   1: s => { s.version = 2; return s; },
   2: s => {
@@ -87,6 +101,18 @@ const MIGRATIONS = {
     for (const id in SKILLS) if (ownsSkill(s, id)) equipNew(s, id);
     s.version = 3;
     return s;
+  },
+  3: s => { s.talents = {}; s.muts = {}; s.version = 4; return s; },
+  // Version 5 added ranks. Anyone who could already enter the Hall of Broken Oaths still can.
+  4: s => { s.rank = 0; s.early = s.clears > 0; s.version = 5; return s; },
+  // Version 6 made levels take twice the XP. Levels, points and feats are kept. Two skills are learned
+  // sooner, so anyone who has just gained one finds it on a free key. Arise can now fail, but its power
+  // comes with the first Ashfang kill either way.
+  5: s => {
+    s.grudge = {}; s.owed = [];
+    if (s.clears > 0) s.ariseUnlocked = true;
+    for (const [id, was] of [['vital', 6], ['cyclone', 9]]) if (s.level >= SKILLS[id].lvl && s.level < was) equipNew(s, id);
+    s.version = 6; return s;
   },
 };
 
@@ -99,6 +125,8 @@ function loadSave() {
       fixLoadout(s);
       if (!s.bosses || typeof s.bosses !== 'object') s.bosses = {};
       for (const sh of s.shadows) { sh.level = sh.level || 1; sh.xp = sh.xp || 0; }
+      fixArise(s);
+      fixTalents(s);
       return s;
     }
   } catch (e) { /* storage unavailable: play without saving */ }
@@ -118,7 +146,7 @@ function writeSettings() {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(G.settings)); } catch (e) { /* ignore */ }
 }
 
-const xpNeed = level => Math.floor(50 * Math.pow(level, 1.6)) + 30;
+const xpNeed = level => 2 * (Math.floor(50 * Math.pow(level, 1.6)) + 30);
 
 // Command points in use. The most expensive deployed shadow is the Vanguard and costs 1.
 function deployedCost(shadows) {
@@ -172,6 +200,7 @@ const G = {
   time: 0,
   player: null, enemies: [], allies: [], projectiles: [], hazards: [], souls: [], corpses: [],
   decoys: [],                // the shades left by Shade Step
+  phantoms: [],              // shades nothing can target: the Afterimage, and the wolf a dash sends out (player/talents.js)
   pools: [],                 // fallen shadows waiting to re-form
   wheel: null, fKey: null,   // the signature wheel, and how long F has been down (shadows/squad.js)
   gate: 'kennel',            // which gate he is in, or will enter (boss/gates.js)

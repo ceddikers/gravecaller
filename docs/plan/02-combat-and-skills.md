@@ -213,7 +213,8 @@ ATK = weapon base + 2 × Strength.
 Keep numbers small. Level 1 lights hit for about 12. At level 50 a light hits for about 120 and a
 1,000 crit on a finisher is the "wow" number. No five-digit hits.
 
-Level cap for the first ten bosses: 50. Experience needed per level: `50 × level^1.6 + 30`.
+Level cap for the first ten bosses: 50. Experience needed per level: `2 × (50 × level^1.6 + 30)` (doubled
+in v0.15.0). Each mastery feat gives 1 stat point.
 
 ---
 
@@ -233,8 +234,8 @@ Every skill has two **mutations**, unlocked in the talent tree. A skill uses one
 |---|---|---|---|---|---|---|---|
 | 1 | Umbral Rend | 20 / 4 s | 60% | Piercing crescent, 520 px, 2.6× ATK | | **Twin Rend**: two crossing crescents; the second returns | **Rend Step**: blink to the first enemy hit |
 | 3 | Shade Step | 15 / 7 s | n/a | Blink up to 300 px, leaving a decoy that draws attacks for 2 s | Mobility | **Burst Decoy**: the decoy explodes for 2× ATK | **Twin Step**: two charges, no decoy |
-| 6 | Vital Thrust | 20 / 6 s | 40% | Short wind-up stab, 3× ATK. From behind: always crits, double Stagger | Counter, Stagger 14, Back | **Vital Chain**: a back-attack crit resets the cooldown | **Impale**: pins and holds, dealing Break damage for 1.5 s |
-| 9 | Cyclone Cut | 25 / 8 s | 80% | Spin for 1.2 s, six hits of 0.6× ATK; hold to extend at mana per second | Stagger 2 each | **Maelstrom**: pulls small enemies in | **Rising Cyclone**: ends in a launcher that grants 2 pips |
+| 5 | Vital Thrust | 20 / 6 s | 40% | Short wind-up stab, 3× ATK. From behind: always crits, double Stagger | Counter, Stagger 14, Back | **Vital Chain**: a back-attack crit resets the cooldown | **Impale**: pins and holds, dealing Break damage for 1.5 s |
+| 7 | Cyclone Cut | 25 / 8 s | 80% | Spin for 1.2 s, six hits of 0.6× ATK; hold to extend at mana per second | Stagger 2 each | **Maelstrom**: pulls small enemies in | **Rising Cyclone**: ends in a launcher that grants 2 pips |
 | 12 | Dread Howl | 20 / 14 s | 100% | Pulse, 260 px: small enemies are stunned 2 s; a boss is Marked (+15% damage from shadows, 8 s) | | **Rally**: also makes all shadows attack at once | **Terror**: marked small enemies flee into each other and explode on death |
 | 15 | Skybreaker | 30 / 10 s | steered | Leap to the cursor (up to 420 px), slam for 4× ATK in 150 px | Break, Stagger 18, Mobility | **Fissure**: the slam sends a 300 px crack forward | **Grounder**: can target a flying boss, dragging it down |
 | 18 | Ruler's Grasp | 25 / 9 s | 60% | Seize a loose object in the arena (debris, a thrown weapon, a small enemy) and hurl it for 3.5× ATK | Counter at range, Stagger 12 | **Orbit**: holds three objects circling as a shield before the throw | **Reel**: pulls the player to a wall, pillar or boss instead |
@@ -247,7 +248,7 @@ Every skill has two **mutations**, unlocked in the talent tree. A skill uses one
 | Boss | Link skill | Cost / CD | What it does | Joint attack when the shadow is out |
 |---|---|---|---|---|
 | Ashfang | Alpha Lunge | 25 / 6 s | Dash-strike through enemies, 3.2× ATK | The shadow lunges the same lane a beat later |
-| Bell Warden | Toll | 25 / 12 s | Ring, 240 px: Stagger 16; enemies hit turn to face the nearest shadow for 4 s | The Warden tolls too, doubling the ring |
+| Bell Warden | Toll (**built**) | 30 / 10 s | A ring that runs out 340 units: 2.4× ATK, Stagger 16; enemies hit turn to the nearest shadow for 5 s | The Warden tolls too, with a ring of his own |
 | Matron Silk | Web Trap | 20 / 12 s | Lay a 180 px web for 6 s: small enemies are rooted; a boss turns 50% slower | She spits a second web under the target |
 | Hale | Headsman | 30 / 11 s | Charged overhead cleave, 5× ATK, heavy Break | Hale cleaves from the other side |
 | Hollow | Gallows Hook | 20 / 8 s | Hook line, 480 px: pulls a small enemy in, or pulls the player to a boss | Hollow hooks the same target and holds it 1.5 s |
@@ -264,7 +265,8 @@ Every skill has two **mutations**, unlocked in the talent tree. A skill uses one
 
 ### 8.1 Raising
 
-- **Bosses.** After the kill, hold F on the corpse. The grade comes from the **Dominance** score of that
+- **Bosses.** After the kill, hold F. **Getting a boss's shadow for the first time is a chance** (v0.15.0;
+  see `05-progression-gear-jobs.md`, section 4). After that, a better grade never fails. The grade comes from the **Dominance** score of that
   fight (clean dodges, counters, staggers, part breaks, speed, no potions). A better kill later upgrades
   the same shadow; it never downgrades.
 - **Ordinary enemies.** Once Arise is unlocked, the dead sometimes leave a soul; hold F on it. Elites
@@ -323,7 +325,8 @@ segment. Boss shadows' signatures are small versions of the boss's most recognis
 ## 9. The System layer
 
 - **Rank.** E to S. Each rank has its gates; the rank's last boss opens the **rank exam**, a short
-  staged fight in a measuring hall. Passing grants a Command point and unlocks the next rank.
+  staged fight in a measuring hall. Passing grants a Command point and unlocks the next rank. (E and D
+  are built, with the D-rank exam: see "As built (v0.14.0)" in `04-build-order.md`.)
 - **Job trial** (D-rank). A solo survival fight in a sealed gate, ending in the moment Arise becomes
   usable on ordinary enemies and the Twin Fangs are granted.
 - **Daily quest.** Three small tasks that complete during normal play (for example 10 perfect dodges,
@@ -366,13 +369,17 @@ Design rules:
 - Mutation sockets cost one point each and unlock both mutations of that skill; the player picks which
   is active in the hub.
 
+Blade and Phantom are built. Some of it differs from the tables below, including Launcher, Predator,
+Afterimage, Impale and the numbers for the longsword's Severance: see "As built (v0.13.0)" in
+`04-build-order.md`.
+
 ### Blade: chains and finishers
 
 | # | Node | Effect |
 |---|---|---|
 | 1 | Fifth Light | The longsword chain gains a fifth light. At five pips the smash becomes **Severance** |
 | 2 | Rolling Edge | The end of any finisher can be cancelled into a light that starts at two pips |
-| 3 | Launcher | Rising Fang launches small enemies, and lights keep them in the air |
+| 3 | Launcher | Rising Fang also launches armoured enemies, and lights hold airborne enemies up longer and deal 25% more to them |
 | 4 | Aftercut | A four-pip finisher leaves an echo slash 0.6 s later for 40% |
 | 5 | Moving Edge | Light attacks slow movement to 80% instead of 60% |
 | 6 | Whetted (number) | +8% light attack damage |
@@ -449,7 +456,7 @@ shadow's grade. This is the tree's link to refighting bosses.
 | Boss | Socket | Effect (scales with grade) |
 |---|---|---|
 | Ashfang | Pack Hunter | Your dash leaves a spectral wolf that bites the first enemy it crosses |
-| Bell Warden | Resonance | Every fourth finisher sends out a ring that adds Stagger |
+| Bell Warden | Resonance (**built**) | Every fourth finisher that lands sends out a ring (300 units): 0.6× ATK, and 10, 13, 16 or 20 Stagger by his shadow's grade |
 | Matron Silk | Silkstep | Perfect dodges leave a web that slows enemies crossing it |
 | Hale | Sentence | Finishers on a staggered enemy deal extra Break damage |
 | Hollow | Tether | Your hooks and pulls reach further, and pulled enemies arrive stunned |

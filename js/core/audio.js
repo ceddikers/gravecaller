@@ -106,6 +106,15 @@ const Sfx = (() => {
     eel(s = 1) { voice(120, 300, 0.22, 0.16, 5); voice(300, 88, 0.5, 0.18, 5, 0.2); noise(0.5, 1800, 500, 0.08, 1.2); },
     // one for each of their attacks that the sounds above don't fit
     wave() { noise(0.9, 320, 1500, 0.3, 0.8); noise(0.6, 2600, 900, 0.09, 1.2, 'bandpass', 0.15); },
+    tollCast() { [1, 2.01, 2.76, 4.1].forEach((k, i) => tone(131 * k, 128 * k, 1.1 - i * 0.2, 'sine', 0.24 / (i + 1))); noise(0.35, 700, 80, 0.3, 0.7, 'lowpass'); tone(62, 40, 0.5, 'triangle', 0.24); },
+    resonate() { [1, 2.76, 4.1].forEach((k, i) => tone(294 * k, 290 * k, 0.7 - i * 0.15, 'sine', 0.13 / (i + 1))); noise(0.2, 900, 160, 0.14, 0.7, 'lowpass'); },
+    measure() { tone(720, 700, 0.08, 'sine', 0.05); tone(1080, 1060, 0.12, 'sine', 0.035, 0.05); },
+    seal(n = 1) { [1, 1.5, 2, 3].forEach((k, i) => tone((260 + n * 65) * k, (258 + n * 65) * k, 0.9 - i * 0.15, 'sine', 0.14 / (i + 1), i * 0.04)); noise(0.5, 6000, 1400, 0.12, 1); },
+    rankUp() { [262, 330, 392, 523, 659].forEach((f, i) => { tone(f, f, 0.9, 'triangle', 0.1, i * 0.11); tone(f * 2, f * 2, 0.6, 'sine', 0.05, i * 0.11); }); noise(1.2, 3000, 8000, 0.05, 0.8); },
+    bellTap() { [1, 2.76, 5.4].forEach((k, i) => tone(880 * k, 872 * k, 0.5 - i * 0.12, 'sine', 0.1 / (i + 1))); noise(0.02, 5200, 3000, 0.08, 3); },
+    poke() { noise(0.16, 900, 3400, 0.2, 1.4, 'bandpass'); tone(240, 120, 0.1, 'triangle', 0.1); },
+    snuff() { noise(0.5, 5200, 900, 0.13, 0.9, 'bandpass'); tone(420, 90, 0.22, 'sine', 0.12); },
+    splat() { noise(0.12, 900, 200, 0.34, 0.8, 'lowpass'); noise(0.5, 4600, 2400, 0.05, 1.2, 'bandpass', 0.05); },
     knell(s = 1) { [1, 2.02, 2.74].forEach((k, i) => tone(98 * k / s, 96 * k / s, 0.7 - i * 0.15, 'sine', 0.26 / (i + 1))); noise(0.3, 500, 90, 0.2, 0.7, 'lowpass'); },
     reap(s = 1) { noise(0.34, 380 / s, 1900 / s, 0.22, 1.3); tone(150 / s, 62, 0.3, 'triangle', 0.12); },
     twang() { tone(920, 210, 0.2, 'triangle', 0.17); tone(1840, 600, 0.1, 'square', 0.03); noise(0.1, 4200, 1800, 0.1, 2); },
@@ -131,6 +140,7 @@ const Sfx = (() => {
       if (tier >= 3) noise(0.18 + tier * 0.04, 520, 70, 0.26, 0.7, 'lowpass');
       if (o.crit) { tone(1500, 700, 0.11, 'square', 0.06); noise(0.08, 3800, 1800, 0.12, 2); }
     },
+    rear(s = 1) { voice(150 / s, 330 / s, 0.75, 0.15, 9); for (let i = 0; i < 5; i++) noise(0.05, 900 + i * 260, 500, 0.07, 5, 'bandpass', 0.1 + i * 0.12); },   // rises and clicks, where a growl falls
     growl(s = 1) { voice(78 / s, 64 / s, 0.42, 0.13, 4); noise(0.4, 300 / s, 180, 0.05, 3); },
     pounce(s = 1) { noise(0.14, 700, 1800, 0.1, 1.5); voice(170 / s, 120 / s, 0.12, 0.08, 5); },
     skim(s = 1) { noise(0.3, 900, 2400, 0.12, 1.2); voice(200 / s, 150 / s, 0.26, 0.08, 6); },
@@ -147,6 +157,25 @@ const Sfx = (() => {
     scrape() { noise(0.22, 1600, 500, 0.16, 2.5); },
     chargeRoar() { voice(95, 70, 0.6, 0.2, 3); noise(0.5, 300, 900, 0.1, 1); },
     // Vael: steel, iron boots, a low horn, and a bell note for each sword that lights
+    // the Bell Warden. bellToll v: 0 a slow ring (deep), 1 the usual one, 2 a fast one (high)
+    bellToll(v = 1) { const f = [73.4, 110, 164.8][v] || 110; [0.5, 1, 1.19, 1.5, 2, 2.67, 3.02, 4.1].forEach((k, i) => tone(f * k, f * k * 0.995, [3.2, 2.6, 2][v] - i * 0.22, 'sine', [0.2, 0.34, 0.2, 0.12, 0.16, 0.08, 0.06, 0.04][i])); noise(0.06, 3000, 900, 0.3, 1.2); tone(f * 0.5, f * 0.49, 0.5, 'triangle', 0.2); },
+    bellStep() { noise(0.22, 900, 220, 0.2, 0.8); tone(66, 34, 0.18, 'sine', 0.3); noise(0.12, 2600, 1200, 0.05, 2, 'bandpass', 0.05); },
+    bellSwing(v = 1) { noise(0.5 - v * 0.14, 260 + v * 160, 1100 + v * 300, 0.2, 1); tone(88 + v * 20, 60, 0.4, 'sine', 0.2); },
+    bellLift(v = 1) { for (let i = 0; i < 5; i++) noise(0.05, 3000 + i * 260, 2000, 0.07, 4, 'bandpass', i * 0.11); tone([62, 92, 138][v], [73, 110, 165][v], 0.9, 'sine', 0.1); },
+    chainOut() { for (let i = 0; i < 12; i++) { noise(0.04, 3600 - i * 130, 1900, 0.07, 5, 'bandpass', i * 0.065); tone(1500 - i * 60, 1100 - i * 40, 0.04, 'square', 0.018, i * 0.065); } },
+    chainIn() { for (let i = 0; i < 8; i++) { noise(0.05, 1900 + i * 240, 3000, 0.09, 5, 'bandpass', i * 0.05); tone(900 + i * 110, 1300 + i * 90, 0.04, 'square', 0.02, i * 0.05); } },
+    bellBlock(v = 0) { [1, 1.5, 2.02, 2.7].forEach((k, i) => tone((v ? 220 : 294) * k, (v ? 218 : 291) * k, 1 - i * 0.18, 'sine', 0.2 / (i + 1))); noise(0.05, 5200, 1700, 0.3, 1); },
+    bellMace(v = 0) { noise(0.26, 1100 - v * 400, 130, 0.34, 0.9); tone(92 - v * 20, 34, 0.34, 'sine', 0.4); if (v) noise(0.3, 700, 160, 0.2, 0.7, 'bandpass', 0.04); },
+    bellRush() { noise(0.6, 400, 1500, 0.3, 0.7); tone(52, 96, 0.5, 'sawtooth', 0.12); },
+    bellHurl() { noise(0.5, 400, 2600, 0.28, 1); tone(90, 300, 0.5, 'sine', 0.18); for (let i = 0; i < 8; i++) noise(0.04, 3000, 2200, 0.05, 5, 'bandpass', 0.1 + i * 0.05); },
+    bellCreak() { tone(150, 118, 0.5, 'sawtooth', 0.035); tone(226, 180, 0.4, 'triangle', 0.04, 0.12); noise(0.4, 600, 380, 0.05, 6); },
+    bellGlint() { tone(1760, 1800, 0.2, 'sine', 0.05); tone(2637, 2640, 0.14, 'sine', 0.03, 0.03); },
+    bellHood() { [82, 98, 147, 196, 262].forEach((f, i) => tone(f, f * 0.98, 2.4 - i * 0.25, 'triangle', 0.22 / (1 + i * 0.4))); noise(0.2, 900, 160, 0.5, 0.8, 'lowpass'); noise(0.05, 4000, 1400, 0.3, 1); },
+    bellCrack() { noise(0.14, 6000, 900, 0.4, 0.9); [233, 247, 370].forEach((f, i) => tone(f, f * 0.93, 0.9, 'triangle', 0.12, i * 0.02)); },
+    bellDrain() { noise(1.9, 1500, 120, 0.26, 0.7); for (let i = 0; i < 6; i++) tone(300 - i * 34, 120, 0.18, 'sine', 0.05, 0.5 + i * 0.2); },
+    bellDrone() { [55, 82.4, 110, 123.5].forEach((f, i) => tone(f, f * 0.98, 2.6 - i * 0.2, 'triangle', 0.13 / (1 + i * 0.4), i * 0.06)); noise(1.6, 300, 120, 0.12, 0.8, 'lowpass'); },
+    bellTear() { noise(0.5, 400, 4200, 0.4, 0.8); tone(180, 60, 0.6, 'sawtooth', 0.16); noise(0.08, 5200, 1500, 0.4, 1, 'bandpass', 0.42); },
+    bellSet() { [98, 147, 196].forEach((f, i) => tone(f, f * 0.997, 2.6 - i * 0.4, 'sine', 0.13 / (i + 1))); noise(0.05, 900, 400, 0.08, 1); },
     vaelStep() { noise(0.09, 420, 90, 0.2, 0.8, 'lowpass'); tone(74, 40, 0.12, 'sine', 0.16); noise(0.05, 2900, 1500, 0.05, 4); },
     vaelDrag() { noise(0.3, 4200, 2600, 0.035, 6); },
     vaelCut(v = 0) { noise(0.24 + v * 0.05, 1500 - v * 260, 160, 0.32, 1); tone(104 - v * 14, 42, 0.3, 'sine', 0.3); tone(1980, 1840, 0.26, 'sine', 0.025); },
@@ -198,6 +227,22 @@ const Sfx = (() => {
     riposte() { noise(0.34, 3600, 180, 0.34, 1.1); tone(1250, 310, 0.3, 'triangle', 0.16); tone(120, 46, 0.4, 'sine', 0.4); },
     spin(i = 0) { noise(0.2, 760 + (i % 2) * 260, 1900, 0.17, 1.8); },
     backHit() { tone(2300, 1250, 0.07, 'triangle', 0.09); noise(0.05, 5200, 2600, 0.1, 3); },
+    // talents
+    sever() { noise(0.12, 900, 5200, 0.24, 1.6); tone(130, 40, 0.2, 'sine', 0.26); },
+    severCut() { noise(0.4, 6400, 260, 0.36, 1); tone(1760, 380, 0.36, 'triangle', 0.12); tone(96, 32, 0.5, 'sine', 0.5); noise(0.1, 3200, 900, 0.2, 2, 'bandpass', 0.06); },
+    echo() { noise(0.26, 1500, 5200, 0.16, 1.8); tone(330, 90, 0.26, 'triangle', 0.14); },
+    reaper() { noise(0.3, 700, 3600, 0.18, 2.2); tone(520, 900, 0.24, 'sine', 0.06); },
+    flourish() { [392, 587, 784].forEach((f, i) => tone(f, f, 0.3, 'triangle', 0.1, i * 0.06)); noise(0.2, 2600, 6200, 0.06, 3); },
+    blinkCut() { noise(0.16, 1500, 6200, 0.22, 1.8); tone(1100, 420, 0.12, 'triangle', 0.08); },
+    slip() { tone(1800, 2600, 0.08, 'sine', 0.07); noise(0.07, 5200, 3600, 0.06, 4); },
+    expose() { tone(740, 740, 0.1, 'triangle', 0.1); tone(1110, 1110, 0.22, 'triangle', 0.1, 0.08); noise(0.1, 4200, 2200, 0.1, 3); },
+    tempo(n = 1) { tone(440 + n * 110, 540 + n * 130, 0.14, 'triangle', 0.09, 0.08); },
+    afterimage() { tone(160, 520, 0.3, 'sine', 0.16, 0.05); noise(0.35, 260, 2600, 0.12, 1.4); },
+    burstDecoy() { noise(0.5, 1800, 90, 0.42, 0.7, 'lowpass'); tone(150, 34, 0.45, 'sine', 0.5); noise(0.2, 4200, 1200, 0.12, 1.5); },
+    uproot() { noise(0.28, 420, 3800, 0.28, 1.2); tone(110, 330, 0.22, 'triangle', 0.16); },
+    pin() { noise(0.06, 5200, 2200, 0.18, 2); tone(260, 120, 0.18, 'sawtooth', 0.07); },
+    learn() { tone(196, 196, 0.5, 'triangle', 0.14); tone(392, 394, 0.5, 'sine', 0.12, 0.06); tone(587, 590, 0.6, 'sine', 0.08, 0.12); noise(0.4, 400, 2200, 0.06, 1.8); },
+    unlearn() { tone(392, 196, 0.3, 'triangle', 0.12); noise(0.25, 1800, 300, 0.06, 1.6); },
     deny() { tone(190, 140, 0.11, 'square', 0.06); },
     crown() { tone(147, 147, 0.5, 'sawtooth', 0.06); tone(220, 222, 0.6, 'triangle', 0.14, 0.04); tone(330, 331, 0.7, 'sine', 0.13, 0.1); noise(0.5, 300, 1500, 0.07, 1.6); },
     wheel() { tone(420, 120, 0.3, 'sine', 0.2); noise(0.3, 1800, 240, 0.1, 1); },
@@ -212,6 +257,14 @@ const Sfx = (() => {
       [110, 165, 220, 330].forEach((f, i) => tone(f, f * 1.5, 1.8, 'sawtooth', 0.08, 0.2 + i * 0.18));
       noise(2.2, 200, 3200, 0.22, 1.5);
     },
+    // fought over: the call, each pull on the line, the body dragging it back, then the line breaking,
+    // the ash going up, and the scar being cut
+    ariseCall() { tone(55, 41, 1.6, 'sine', 0.7); noise(1.5, 160, 1500, 0.14, 1.5); tone(110, 116, 1.4, 'sawtooth', 0.05); },
+    arisePull(i = 0) { tone(48 + i * 7, 78 + i * 16, 0.6, 'sine', 0.8); tone(110 + i * 28, 165 + i * 46, 0.65, 'sawtooth', 0.08); noise(0.6, 240, 1500 + i * 700, 0.16, 1.6); tone(70, 60, 0.12, 'square', 0.1); },
+    ariseDrag(i = 0) { tone(150 + i * 20, 46, 0.4, 'sawtooth', 0.12); noise(0.35, 1300, 160, 0.16, 1.2); },
+    ariseBreak() { noise(0.09, 6500, 2600, 0.5, 1.4); tone(1250, 180, 0.16, 'square', 0.16); tone(82, 26, 1.1, 'sine', 0.95, 0.02); noise(0.9, 2200, 90, 0.36, 0.7, 'lowpass', 0.03); tone(330, 92, 0.9, 'sawtooth', 0.1, 0.05); },
+    ariseAsh() { noise(1.6, 900, 4200, 0.09, 1.8); tone(196, 98, 1.5, 'sine', 0.1); tone(233, 116, 1.5, 'sine', 0.07, 0.1); },
+    ariseMark() { noise(0.12, 5200, 1500, 0.24, 3); tone(140, 62, 0.35, 'sawtooth', 0.12); },
     command() { tone(330, 660, 0.18, 'sawtooth', 0.12); tone(165, 330, 0.25, 'square', 0.08); },
   };
 

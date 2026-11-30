@@ -161,8 +161,10 @@ const Title = {
     // logo
     const lk = easeOut(clamp(this.t / 1.2, 0, 1));
     ctx.globalAlpha = lk;
-    txt('GRAVECALLER', 84 - (1 - lk) * 30, 176, 66, '#ffffff', 'left', 800, 12);
-    const lw = txtWidth('GRAVECALLER', 66, 12) - 2;
+    // smaller beside an open panel, which would cover the end of it
+    const size = this.panel ? 44 : 66, gap = this.panel ? 4 : 12;
+    txt('GRAVECALLER', 84 - (1 - lk) * 30, 176, size, '#ffffff', 'left', 800, gap);
+    const lw = txtWidth('GRAVECALLER', size, gap) - 2;
     box(86, 196, lw * lk, 2, '#5fa8f8'); box(86, 198, lw * lk, 2, '#1c3c88');
     if (lk > 0.98) diamond(86 + lw, 197, 3, '#7cc0ff');
     txt('ARISE', 88, 230, 15, '#b49cff', 'left', 700, 14);

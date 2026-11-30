@@ -383,7 +383,7 @@ Object.assign(KITS.imp, {
   stop(m) { m.m.slag = false; m.rig.c.tip = angDiff(0, m.rig.c.tip || 0); m.rig.c.yaw = angDiff(0, m.rig.c.yaw || 0); if (!m.dead && m.state !== 'air') m.z = 0; },
 
   pose(m, st, t, x) {
-    const n = x.now, fe = m.rig.feet, sh = x.lock ? Math.sin(n * 75) * 0.05 : 0, own = ownPose(m, st, t, x);
+    const n = x.now, fe = m.rig.feet, { leg, over } = fe.beat(), sh = x.lock ? Math.sin(n * 75) * 0.05 : 0, own = ownPose(m, st, t, x);
     if (own) return own;
     if (st === 'spawn') return keyPose(t, [   // out of the floor like something popping
       [0, { crouch: 11, lean: 0.9, head: -0.6, a: 1.6, hR: hnd(4, 5, -2), hL: hnd(4, -5, -2), k: 5 }],
@@ -409,7 +409,7 @@ Object.assign(KITS.imp, {
       return { lift: Math.max(0, j) * 4, crouch: 2 + Math.max(0, -j) * 4, lean: 0.05, head: 0.35 + j * 0.12, jaw: 0.5 + j * 0.5, side: Math.sin(n * 7.5) * 0.14, hR: hnd(9, 4 + j * 2, -2), hL: hnd(9, -4 - j * 2, -2), k: 2.2 };
     }
     return fe.on
-      ? { crouch: 3 + fe.bob * 1.2, lean: 0.5 + fe.bob * 0.1, twist: fe.sway * 0.28, side: fe.sway * 0.08, head: 0.04, jaw: 0.25, hR: hnd(7 + fe.sway * 6, 11, -9 + fe.bob), hL: hnd(7 - fe.sway * 6, -11, -9 + fe.bob), k: 1.8 }
+      ? { crouch: 3 + fe.bob * 1.2, lean: 0.5 + fe.bob * 0.1, twist: leg * 0.2, side: over * 0.08, head: 0.04, jaw: 0.25, hR: hnd(7 - leg * 5, 11, -9 + fe.bob), hL: hnd(7 + leg * 5, -11, -9 + fe.bob), k: 1.8 }
       : { crouch: 3 + Math.sin(n * 7) * 0.9, lean: 0.44, side: Math.sin(n * 3.5) * 0.08, turn: Math.sin(n * 1.3) * 0.25, jaw: 0.2 + Math.max(0, Math.sin(n * 2.1)) * 0.4, hR: hnd(8, 10, -8 + Math.sin(n * 7) * 1.4), hL: hnd(8, -10, -8 - Math.sin(n * 7) * 1.4), k: 1.3 };
   },
 
@@ -574,7 +574,7 @@ Object.assign(KITS.golem, {
   },
 
   pose(m, st, t, x) {
-    const n = x.now, fe = m.rig.feet, w = fe.sway, br = Math.sin(n * 1.3), sh = x.lock ? Math.sin(n * 50) * 0.012 : 0, own = ownPose(m, st, t, x);
+    const n = x.now, fe = m.rig.feet, { leg, over } = fe.beat(), br = Math.sin(n * 1.3), sh = x.lock ? Math.sin(n * 50) * 0.012 : 0, own = ownPose(m, st, t, x);
     if (own) return own;
     if (st === 'spawn') return keyPose(t, [   // a heap of scrap that unfolds, then takes its first breath
       [0, { crouch: 9, lean: 1.15, head: -0.5, b: 0, a: -0.3, hR: hnd(14, 14, -20), hL: hnd(14, -14, -20), k: 6 }],
@@ -601,7 +601,7 @@ Object.assign(KITS.golem, {
       [0, { crouch: 0, lean: 0.12, head: 0.2, a: 1, b: 0.5, hR: hnd(10, 28, -20), hL: hnd(10, -28, -20), k: 0.9 }],
       [0.72, { crouch: 4, lean: 0.62, head: -0.1, a: -0.4, b: 1.4, side: Math.sin(n * 40) * 0.012, hR: hnd(19, 22, -24), hL: hnd(19, -22, -24), k: 2 }]]);
     return fe.on
-      ? { crouch: 2 + Math.max(0, fe.bob) * 2.4, lean: 0.42 + fe.bob * 0.05, side: w * 0.1, twist: w * 0.14, head: -0.04, turn: -w * 0.1, a: 0.15 + w * 0.2, b: 0.2, hR: hnd(17 + w * 8, 24, -24 + fe.bob), hL: hnd(17 - w * 8, -24, -24 + fe.bob), k: 1.2 }
+      ? { crouch: 2 + Math.max(0, fe.bob) * 2.4, lean: 0.42 + fe.bob * 0.05, side: over * 0.1, twist: leg * 0.13, head: -0.04, turn: -leg * 0.1, a: 0.15 + over * 0.2, b: 0.2, hR: hnd(17 - leg * 6, 24, -24 + fe.bob), hL: hnd(17 + leg * 6, -24, -24 + fe.bob), k: 1.2 }
       : { crouch: 2 - br * 0.8, lean: 0.4 - br * 0.05, head: br * 0.06, turn: Math.sin(n * 0.5) * 0.14, a: 0.15 + br * 0.4, b: 0.15 - br * 0.12, hR: hnd(17, 24 + br, -24 + br), hL: hnd(17, -24 - br, -24 + br), k: 0.8 };
   },
 

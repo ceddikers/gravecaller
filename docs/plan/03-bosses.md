@@ -195,6 +195,10 @@ Signature shapes are owned. Do not reuse one on another boss.
   Kennel Hide (armour: the first hit after a dash is weakened). Own feat: collapse three cages on him
   in one fight.
 
+**As built (v0.15.0).** 8,400 health, and 15% more damage. He has shorter openings from Act II, and a
+delayed third bite and two charges in a row. He also calls his pack earlier. See section 9 of
+`05-progression-gear-jobs.md`.
+
 ### 2 · The Bell Warden (D)
 
 - **Premise.** The warden of a drowned chapel still rings the hours for a congregation long under water.
@@ -231,6 +235,30 @@ Signature shapes are owned. Do not reuse one on another boss.
   Link: Toll. Socket: Resonance. Forge: Clapper (greatblade: smashes send a short ring); Warden's
   Plate (armour: standing in water or shade restores a little health). Own feat: counter the Overhead
   Peal three times in one fight.
+
+**As built (v0.14.0).** The gate between Ashfang and Vael: D-rank, level 4 and up (7 in
+v0.14.0), opened by the D-rank exam. Two road rooms, then the nave. The rank and level were my choice, following this order. **Still to
+ask the user:** whether to keep Vael's hall at D-rank or move it later. Where it differs from the design:
+
+- *Numbers.* 12,000 health and 85% damage since v0.15.0 (13,000 and 100% before). He can't go below 40% before
+  Act II, which starts at 52%, and his closing sequence starts at 20%. Dominance is timed at 3:30 and
+  4:50, and also scores the bell landing on him.
+- *Rings* run at three speeds, and the note gives the speed: deep is slow, high is quick. After the bell
+  is cracked, every ring has a gap.
+- *The chain.* Sweeps come singly, in pairs or as three, so he pays it out and gathers it in mid-chain.
+- *The Requiem.* If it isn't broken, the nave stays flooded for 15 s.
+- *Parts.* Helm (from the front), chain drum (from behind) and bell (from the sides). Without the drum,
+  each Long Sweep becomes a Short Sweep. The bell can still be cracked while he is blocking with it.
+- *Act II.* The bell blocks only his front. It's off his arm during some attacks, so he's open then.
+- *Taunts are new.* An enemy turns to whoever taunted it for 5 s. It works on bosses too.
+- *The Toller* is a stooped sexton with wax over his eyes. He carries a lit rack of votive candles, a
+  big hand bell and a long snuffer. He has four moves: Ring (the Warden's ring, small and slow), Clout,
+  Snuff and Wax. Wax puts his candles out, and they relight one by one. His candles light the room
+  around him. He can be raised (cost 2, up to 2) and has a Bestiary page.
+- *Rewards built.* His shadow (cost 5, Vanguard, signature Toll). Its trait, Moored, means 35% less
+  damage from the front. Also five feats, the Resonance socket, and the Toll link skill, learned by
+  cracking his bell.
+- *Not built yet.* Forge items (Clapper, Warden's Plate) and the rest point.
 
 ### 3 · Matron Silk (D)
 
@@ -392,7 +420,8 @@ Signature shapes are owned. Do not reuse one on another boss.
   lit three runes.
 
 **As built (v0.12.0).** Built early, at the user's request for an "Igris-tier" death knight, as the
-second gate: D-rank, level 9 and up, opened by the first Ashfang kill. Two road rooms, then the hall.
+second gate: D-rank, level 9 and up, opened by the first Ashfang kill. (Since v0.14.0 it needs the D-rank
+exam, and since v0.15.0 its suggested level is 5.) Two road rooms, then the hall.
 Where it differs from the design above:
 
 - *Him.* Redesigned darker at the user's request, before they had played him. Tall, long in the leg and
@@ -420,8 +449,9 @@ Where it differs from the design above:
 - *Entrance.* He faces the hunter and the squad together. The one-against-one duels aren't built.
 - *Runes* run from the first act, not the second, and count from his front only.
 - *Road enemies.* Oathblade (sword and shield) and Oathlance (spear). Both can be raised as shadows.
-- *Rewards built.* His shadow (cost 5, Striker, signature Oathless Draw) and five feats.
-- *Not built yet.* The Oathless Draw link skill, his socket, forge items, the B-rank exam, the second
+- *Rewards built.* His shadow (cost 5, Striker, signature Oathless Draw), five feats and, since
+  v0.13.0, his Mirror socket.
+- *Not built yet.* The Oathless Draw link skill, forge items, the B-rank exam, the second
   act's banners, the arena closing in, shadow duels, clashes outside the last stand, and his shadow's
   trait.
 

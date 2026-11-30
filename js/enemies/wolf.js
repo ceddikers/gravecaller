@@ -62,12 +62,13 @@ class Wolf {
     let best = null, bd = 1e9;
     for (const t of hostilesOf(this.team)) {
       if (t.dead || t.state === 'corpse' || (t.isBoss && t.state === 'intro')) continue;
+      if (t === G.player && t.unseenT > 0) continue;   // Ghost Walk
       let d = dist(this, t);
       if (t === G.player) d *= 0.75; // enemies prefer the player a little
       if (t.decoy) d *= 0.12;        // and can't look away from a shade of him
       if (d < bd) { bd = d; best = t; }
     }
-    return best;
+    return best || (this.team === 'foe' && G.player.unseenT > 0 && !G.player.dead ? G.player.lastSeen : null);
   }
 
   releaseToken() { this.rig.paw = null; if (this.hasToken) { this.hasToken = false; G.tokens--; } }
@@ -401,6 +402,7 @@ class Wolf {
   takeHit(dmg, src, opts = {}) {
     if (this.dead || this.state === 'spawn') return null;
     if (this.sh && this.type === 'ridgeback' && this.sh.level >= 5) dmg *= TRAITS.ridgeback.k;
+    if (this.sh && this.type === 'bell' && this.sh.level >= 5 && src && Math.abs(angDiff(this.ang, angTo(this, src))) < TRAITS.bell.arc) dmg *= TRAITS.bell.k;
     this.hp -= dmg; this.flash = 0.11;
     const ang = opts.ang || 0, armor = !!this.def.armor;
     // which way the blow goes through the body: forward (+) or back, to its right (+) or left
@@ -415,12 +417,12 @@ class Wolf {
     if (this.sig) return 'hit';   // nothing stops a signature
 
     // already off its feet: hits keep it in the air (a juggle) or just land on it
-    if (this.state === 'air') { this.vz = Math.max(this.vz, 250); this.kx += Math.cos(ang) * 60; this.ky += Math.sin(ang) * 60; return 'hit'; }
+    if (this.state === 'air') { this.vz = Math.max(this.vz, opts.hold || 250); this.kx += Math.cos(ang) * 60; this.ky += Math.sin(ang) * 60; return 'hit'; }
     if (this.state === 'down' || this.state === 'getup') { this.downT = Math.max(this.downT, this.t + 0.2); return 'hit'; }
 
     const kb = (opts.kb || 100) * (armor ? 0.35 : 1);
     if (this.state === 'howl' && tier >= 1) this.howlCd = 3;   // any hit breaks the howl
-    if (opts.launch && !armor && !firm) { this.launch(ang, 430); this.cry('yelp'); return 'hit'; }
+    if (opts.launch && (!armor || opts.armourToo) && !firm) { this.launch(ang, 430); this.cry('yelp'); return 'hit'; }
     if (tier >= 4 || (tier >= 3 && (opts.kb || 0) >= 500)) { this.knockdown(ang, 300 + kb * 0.5); this.cry('yelp'); return 'hit'; }
     this.kx = Math.cos(ang) * kb; this.ky = Math.sin(ang) * kb;
     if (tier >= 2 || this.state === 'howl') {
@@ -464,7 +466,7 @@ class Wolf {
     const col = this.team === 'ally' ? '#6a4cff' : '#ff4a3a';
     FX.burst(this.x, this.y, 8 + this.r * 0.4, col, { speed: 260, life: 0.5, z: this.r });
     if (this.team === 'foe') {
-      gainXp(this.def.xp);
+      gainXp(this.called ? 0 : this.def.xp);   // (nothing for the wolves Ashfang calls, so they can't be farmed)
       dropSoul(this.type, this.x, this.y);
     }
   }

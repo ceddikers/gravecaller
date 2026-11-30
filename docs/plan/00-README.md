@@ -14,6 +14,7 @@ It is written so that someone with none of the conversation behind it can build 
 | `02-combat-and-skills.md` | Controls, moving while attacking, weapons, counters, gauges, skills, shadows, the System layer, the talent tree |
 | `03-bosses.md` | The boss framework and the ten bosses |
 | `04-build-order.md` | Pace rules, technical groundwork, sixteen milestones, the "later" list |
+| `05-progression-gear-jobs.md` | Slower levels, an Ashfang buff and Arise as a chance (**built in v0.15.0**). Unique gear and job quests (**proposals, not approved or built**) |
 | `SPOILERS-red-gates.md` | What each boss adds in its harder version. For the builder; the player may prefer not to read it |
 
 Read in that order. Start building at `04-build-order.md`, milestone 1.
@@ -44,6 +45,18 @@ characters, names, story or art.
 
 ### Where it stands today
 
+- **v0.15.0 "Grudge":** the first build of `05-progression-gear-jobs.md`: slower levels, a tougher
+  Ashfang, and Arise as a chance. The user approved it. Gear (v0.16.0) and jobs (v0.17.0 to v0.19.0) are
+  still proposals. Not yet played by the user.
+- **v0.14.0 "The Drowned Chapel":** milestone 6 is built: the Bell Warden and his gate, flooded rooms,
+  the Toller, hunter ranks and the D-rank exam. What differs from the design is under "As built
+  (v0.14.0)" in `03-bosses.md` and `04-build-order.md`. Not yet played by the user. They were at work
+  and asked for more ("keep polishing and building"), so it was built before they had played v0.13.0.
+  **The checkpoint after milestone 5 still hasn't happened:** don't start milestone 7 until they have
+  played, or say to carry on.
+- **v0.13.0 "The Throne":** milestone 5 is built: the talent screen, the Blade and Phantom branches and
+  two shadow sockets. What differs from the design is under "As built (v0.13.0)" in `04-build-order.md`.
+  Part one is finished.
 - **v0.12.0 "The Oathless":** milestones 1 to 4 are built, along with the pixel-art rework, nine Bestiary
   monsters and a second gate with its boss, Vael. Not yet played by the user: milestone 4 and everything
   new since v0.10.0. The rest of this list describes the first version, which the plan was written from.
@@ -167,6 +180,7 @@ None of these block milestone 1.
    one, including the removal of floating words like "STAGGERED" and "ENRAGED". Say if any should not.
 3. **Fight length.** Planned at 3–4 minutes for the first bosses, rising to 8–9 for the last. Earlier
    multiplayer raids ran 8–10; this is shorter because bosses here are meant to be refought.
-4. **Grades are earned by play, not chance.** If some luck in extraction is wanted for drama, it can be
-   added as a visible bonus roll on top.
+4. **Grades are earned by play, not chance.** On 2026-11-30 the user decided that raising a boss should
+   be a chance that several factors can raise. v0.15.0 does this (see `05-progression-gear-jobs.md`).
+   Grades are still earned by play.
 5. **Sound.** Synthesised for now. Recorded effects are on the "later" list.

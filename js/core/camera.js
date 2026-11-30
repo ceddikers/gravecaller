@@ -5,6 +5,7 @@ const BASE_ZOOM = 1.05;
 
 const Cam = {
   x: 0, y: 0, zoom: BASE_ZOOM, want: BASE_ZOOM,
+  loose: false,                    // past the top or bottom of the room, or on its way back
   pz: 0, pv: 0,                     // zoom punch spring (fraction of zoom)
   sa: 0, st: 0, sd: 1, ox: 0, oy: 0, // shake amplitude, time left, duration, current offset
 
@@ -18,24 +19,30 @@ const Cam = {
   punch(a) { this.pv += a * 16; },
 
   snap(x, y, zoom = BASE_ZOOM) {
-    this.x = x; this.y = y; this.zoom = this.want = zoom; this.pz = this.pv = 0;
+    this.x = x; this.y = y; this.zoom = this.want = zoom; this.pz = this.pv = 0; this.loose = false;
   },
 
-  // tx, ty: the screen-space point to follow. room: clamp to its floor and back wall when given.
-  update(rdt, tx, ty, zoom, room) {
+  // tx, ty: the screen-space point to follow. room: clamp to its floor and back wall when given (only
+  // to its sides, with freeY).
+  update(rdt, tx, ty, zoom, room, freeY = false) {
     this.pv += (-110 * this.pz - 14 * this.pv) * rdt;
     this.pz += this.pv * rdt;
     this.want = chase(this.want, zoom, 5, rdt);
     this.zoom = this.want * (1 + this.pz);
     const k = 1 - Math.exp(-7.5 * rdt);
     this.x += (tx - this.x) * k;
-    this.y += (ty - this.y) * k;
-    if (room) {
+    if (!room) this.y += (ty - this.y) * k;
+    else {
       // the floor and its back wall, with a little of what lies around them
       const hw = VW / 2 / this.zoom, hh = VH / 2 / this.zoom, y1 = room.H * TILT;
       const minX = hw - 130, maxX = room.W + 130 - hw, minY = hh - 290, maxY = y1 + 110 - hh;
       this.x = minX > maxX ? room.W / 2 : clamp(this.x, minX, maxX);
-      this.y = minY > maxY ? (y1 - 140) / 2 : clamp(this.y, minY, maxY);
+      const inY = v => (minY > maxY ? (y1 - 140) / 2 : clamp(v, minY, maxY));
+      // it glides back inside, instead of jumping
+      this.y += ((this.loose && !freeY ? inY(ty) : ty) - this.y) * k;
+      if (freeY) this.loose = true;
+      else if (this.loose) this.loose = Math.abs(inY(this.y) - this.y) > 0.5;
+      if (!this.loose) this.y = inY(this.y);
     }
     this.st = Math.max(0, this.st - rdt);
     const a = this.st > 0 ? this.sa * this.st / this.sd : 0;

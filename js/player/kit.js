@@ -85,7 +85,7 @@ Object.assign(Player.prototype, {
       let bd = RIPOSTE.reach;
       for (const q of G.enemies) { const d = dist(this, q); if (!q.dead && d < bd && this.canStepTo(q)) { bd = d; e = q; } }
     }
-    if (e) { this.stepT = RIPOSTE.window; this.stepTo = e; }
+    if (e) { this.stepT = RIPOSTE.window; this.stepTo = e; this.stepN = tal('twin') ? 2 : 1; }
   },
   canStepTo(e) { return !e.dead && !e.hidden && !e.absent && (e.z || 0) <= 70 && !['dying', 'corpse', 'intro', 'spawn', 'turn2', 'turn3'].includes(e.state); },
 
@@ -107,7 +107,7 @@ Object.assign(Player.prototype, {
     this.dashI = Math.max(this.dashI, 0.4);
     this.startAttack(RIPOSTE, 'riposte', true);
     this.stepTo = e; this.atkAng = this.thU;
-    this.stepT = 0;
+    this.stepT = --this.stepN > 0 ? RIPOSTE.window + atkTimes(RIPOSTE).end / this.aspd / this.haste : 0;   // Twin Riposte: once more, from when this one ends
     Sfx.play('blink');
     return true;
   },
@@ -116,12 +116,16 @@ Object.assign(Player.prototype, {
 
   useSkill(slot, moving) {
     const id = G.save.loadout[slot], S = id && SKILLS[id];
-    if (!S || !ownsSkill(G.save, id) || this.cd[id] > 0) return;
+    const twin = id === 'shade' && twinStep();
+    if (!S || !ownsSkill(G.save, id) || (twin ? this.shadeN < 1 : this.cd[id] > 0)) return;
     if (this.mp < S.cost) { Sfx.play('deny'); return; }
-    this.mp -= S.cost; this.cd[id] = S.cd;
+    this.mp -= S.cost;
+    if (twin) this.shadeN--;
+    if (this.cd[id] <= 0) this.cd[id] = S.cd;
     this.gest = null; this.brakeT = 0; this.skidT = 0;
     if (id === 'rend') this.startAttack(REND, 'skill', moving);
     else if (id === 'vital') this.startAttack(VITAL, 'skill', moving);
+    else if (id === 'toll') this.startAttack(KNELL, 'skill', moving);
     else if (id === 'shade') {
       this.state = 'blink'; this.t = 0; this.blinked = false;
       this.z = 0; this.leap = null; this.stepIn = null;
@@ -139,6 +143,30 @@ Object.assign(Player.prototype, {
     }
   },
 
+  // Toll: the blade goes into the floor, and the floor rings. The Warden's shadow answers it.
+  toll() {
+    const x = this.x + Math.cos(this.atkAng) * 26, y = this.y + Math.sin(this.atkAng) * 26;
+    this.ringOut({ x, y, r: 36, far: KNELL.r, speed: KNELL.speed, w: 24, tall: 11 }, this.atkP * KNELL.mult * this.skillP, KNELL);
+    FX.crack(x, y, 60);
+    FX.ring(x, y, 10, 120, '#e4d8ff', 0.3, 6);
+    FX.dust(x, y, 10, null, { speed: 240, size: 8, up: 120 });
+    FX.bitBurst(x, y, 6, 18, { speed: 260, up: 300, cols: SHADE_COLS });
+    Sfx.play('tollCast'); Cam.shake(7, 0.25);
+    for (const a of G.allies) if (a.type === 'bell' && !a.dead) a.ringBy = G.simTime + 2.5;
+  },
+  // One of his own rings. Each enemy its crest passes is hit once.
+  ringOut(o, dmg, a) {
+    let first = null;
+    G.projectiles.push(new FloorRing({
+      team: 'ally', ...o,
+      blow: e => {
+        if (this.dead || !this.strike(e, dmg, a, true)) return false;
+        if (!first) { first = e; feel(a.tier, e); }
+        return true;
+      },
+    }));
+  },
+
   // Shade Step: he folds into the floor, and stands up out of it somewhere else.
   updateBlink(dt) {
     this.t += dt;
@@ -149,7 +177,7 @@ Object.assign(Player.prototype, {
       const d = Math.min(BLINK.range, Math.max(70, dist(this, this.aimPt)));
       const to = { x: this.x + Math.cos(this.aim) * d, y: this.y + Math.sin(this.aim) * d, r: this.r };
       keepInRoom(to, 2);
-      G.decoys.push(new Decoy(this));
+      if (!twinStep()) G.decoys.push(new Decoy(this));
       this.warpTo(to.x, to.y, this.aim);
     }
     if (this.t >= BLINK.rise) { this.state = 'move'; this.chainT = this.pips > 0 ? 0.35 : 0; }
@@ -166,13 +194,20 @@ Object.assign(Player.prototype, {
     this.atkAng = this.thU;     // his slashes turn with this
     if (S.out > 0) {
       S.out += dt;
-      if (S.out >= C.out) { this.state = 'move'; this.chainT = this.pips > 0 ? 0.35 : 0; }
+      if (S.up) this.z = Math.sin(Math.PI * clamp(S.out / C.out, 0, 1)) * 16;
+      if (S.out >= C.out) { this.z = 0; this.state = 'move'; this.chainT = this.pips > 0 ? 0.35 : 0; }
       return;
     }
     if (this.t >= S.beats * C.every) {
       const price = C.upkeep * C.every;
-      if (this.heldSkill[S.slot] && this.mp >= price) { this.mp -= price; S.beats++; } else { S.out = dt; return; }
+      if (this.heldSkill[S.slot] && this.mp >= price) { this.mp -= price; S.beats++; } else {
+        S.out = dt;
+        if (mutOf('cyclone') === 'B') { S.up = true; this.uproot(); }
+        return;
+      }
     }
+    const pull = mutOf('cyclone') === 'A';
+    if (pull) this.drag(dt);
     if (this.t >= S.cut * C.every) {
       const a = 1.45 - Math.PI * S.cut++;
       FX.slash({ src: this, ang: this.thU, z: 38, r: C.range * 0.85, a0: a, a1: a - Math.PI, tilt: 0.06, w: 40, sweep: C.every, life: 0.2, big: true });
@@ -185,7 +220,7 @@ Object.assign(Player.prototype, {
       let first = null;
       for (const e of G.enemies) {
         if (e.dead || (e.z || 0) > 70 || !Shape.hits(shape, e)) continue;
-        if (this.strike(e, this.atkP * C.mult * this.skillP, C, true)) first = first || e;
+        if (this.strike(e, this.atkP * C.mult * this.skillP, pull ? { ...C, kb: 1 } : C, true)) first = first || e;
       }
       for (const c of G.room.cages || []) if (Shape.hits(shape, c)) c.hit(C, false);
       if (first) feel(1, first);
@@ -196,7 +231,7 @@ Object.assign(Player.prototype, {
     if (S.out > 0) {
       // the last half turn, if there is one left, then up out of it
       const k = clamp(S.out / CYCLONE.out, 0, 1), from = turn * S.beats, to = S.beats % 2 ? from + turn : from;
-      const p = mixPose(AP.REAP.F, base, smooth(clamp((k - 0.45) / 0.55, 0, 1)));
+      const p = mixPose(S.up ? AP.RISING.F : AP.REAP.F, base, smooth(clamp((k - (S.up ? 0.65 : 0.45)) / (S.up ? 0.35 : 0.55), 0, 1)));
       p.spin = lerp(from, to, easeOut(Math.min(1, k / 0.7))); p.k = 1.8;
       if (Math.hypot(this.mv.x, this.mv.y) > 0) { p.st = null; p.feet = null; }
       return p;
@@ -210,7 +245,7 @@ Object.assign(Player.prototype, {
   drawStepMark(ctx) {
     const e = this.stepTo;
     if (this.stepT <= 0 || !e || !this.canStepTo(e)) return;
-    const L = PixLayer.begin(ctx), k = this.stepT / RIPOSTE.window, X = Math.round(scrX(e.x, e.y) * ART_S);
+    const L = PixLayer.begin(ctx), k = Math.min(1, this.stepT / RIPOSTE.window), X = Math.round(scrX(e.x, e.y) * ART_S);
     const top = e.rig && e.rig.spr && e.rig.spr.h ? e.rig.spr.oy : -30;
     const Y = Math.round(scrY(e.x, e.y, e.z || 0) * ART_S) + top - 14 - (Math.floor(G.time * 8) % 2);
     const line = packRGB(6, 8, 30), cols = ['#ffffff', '#8ff0ff', '#2f86f0'].map(h => packRGB(...hexRGB(h)));
@@ -256,6 +291,7 @@ class Decoy {
     this.decoy = true; this.team = 'ally';
     this.x = p.x; this.y = p.y; this.z = 0; this.r = p.r; this.ang = p.thU;
     this.life = BLINK.life; this.dead = false; this.jolt = 0;
+    this.burst = mutOf('shade') === 'A' ? p.atkP * BURST.mult * p.skillP : 0;
     this.rig = { spr: shadeCopy(p.rig.spr) };
   }
   // Nothing can end it early.
@@ -269,7 +305,20 @@ class Decoy {
   update(dt) {
     this.life -= dt; this.jolt -= dt;
     if (Math.random() < dt * 14) FX.flame(this.x + rand(-13, 13), this.y + rand(-5, 5), { z: rand(0, 46), h: rand(14, 28), w: rand(4, 7), life: 0.45, rise: 40 });
-    if (this.life <= 0) { this.dead = true; shadeBurst(this.x, this.y, 9, 50); }
+    if (this.burst && this.life < 0.5 && Math.random() < dt * 40) FX.flame(this.x + rand(-20, 20), this.y + rand(-8, 8), { h: rand(16, 34), w: rand(5, 8), life: 0.3, rise: 60 });
+    if (this.life <= 0) { this.dead = true; shadeBurst(this.x, this.y, 9, 50); if (this.burst) this.explode(); }
+  }
+  // Burst Decoy
+  explode() {
+    const shape = Shape.circle(this.x, this.y, BURST.r), P = G.player;
+    let first = null;
+    FX.ring(this.x, this.y, 20, BURST.r, '#8a6cff', 0.45, 12);
+    FX.ring(this.x, this.y, 10, BURST.r * 0.6, '#f0e6ff', 0.25, 5);
+    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, r = rand(0.35, 0.95) * BURST.r; FX.flame(this.x + Math.cos(a) * r, this.y + Math.sin(a) * r, { h: rand(34, 64), w: rand(8, 13), life: rand(0.35, 0.6) }); }
+    FX.bitBurst(this.x, this.y, 30, 20, { speed: 380, up: 320, cols: SHADE_COLS });
+    Sfx.play('burstDecoy'); Cam.shake(8, 0.3);
+    if (!P.dead) for (const e of G.enemies) if (!e.dead && (e.z || 0) <= 70 && Shape.hits(shape, e) && P.strike(e, this.burst, { id: 'BURST', echo: true, ...BURST }, true)) first = first || e;
+    if (first) feel(BURST.tier, first);
   }
   drawGround() {}
   draw(ctx) {

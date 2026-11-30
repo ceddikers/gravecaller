@@ -1,0 +1,1033 @@
+'use strict';
+// The Bell Warden (the Drowned Chapel): how he fights. How he looks is in boss/bell-model.js.
+//
+// The question the fight asks: "near him, or far from him?" The chain tells the truth. When he lets it
+// out, the danger is far away; when he gathers it in, the danger is close. Every time the bell strikes,
+// a ring runs out over the water, and the note says how fast: deep is slow, high is quick.
+//
+// Like Vael, almost everything he does is a list of strikes (BELL.strikes): each is warned of, locks
+// its aim, and lands, and the one after it shows as an outline. Their poses are in BP. Where the bell
+// is during each one is in the pose too, as bl: an angle from where he faces, how far out, and how high.
+
+const BELL_COLS = ['#f4fff8', '#7ce8cc', '#1f5a5c'], BRASS_COLS = ['#fff6c8', '#e0a840', '#5a3414'];
+const BELL_SLASH = ['#0a2a2e', '#2c8c84', '#8ff0d4', '#f4fffa'];
+const BELL_U = (BELL_H + 1) / ART_S;      // how tall the bell is, in ground units
+const PEND = { wait: 1.1, out: 560, low: 360, reach: 62, half: 2.2, passes: 7, rise: 150, dmg: 26, turn: 0.62 };
+
+const BELL = {
+  // might: how hard everything he does hits. (A hunter gets here at about level 4, with less health than
+  // when his numbers were first set.)
+  hp: 12000, r: 60, speed: 125, might: 0.85,
+  // As in VAEL.swings. Also: ring: sends out a ring at this speed. arc: the bell sweeps across, hitting
+  // as it passes. free: the bell is off his arm (in his second act, so nothing guards his front).
+  strikes: {
+    toll: { look: 'toll', tell: 1, next: 1, lock: 0.3, step: 70, rush: 0.16, turn: 1, dmg: 20, rec: 1, ring: 340, free: true, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 112, y + Math.sin(a) * 112, 96)] },
+    tollF: { look: 'toll', tell: 1, next: 0.95, lock: 0.3, step: 60, rush: 0.16, turn: 1, dmg: 20, rec: 1, ring: 500, free: true, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 112, y + Math.sin(a) * 112, 96)] },
+    tollS: { look: 'toll', tell: 1.1, next: 1.1, lock: 0.3, step: 60, rush: 0.16, turn: 1, dmg: 20, rec: 1, ring: 235, free: true, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 112, y + Math.sin(a) * 112, 96)] },
+    long: { look: 'long', tell: 1.35, next: 1.25, lock: 0.4, turn: 0.8, dmg: 24, rec: 1.1, arc: 0.4, free: true, shapes: (b, x, y, a) => [Shape.band(x, y, a, 3.5, 225, 430)] },
+    short: { look: 'short', tell: 1.1, next: 1.1, lock: 0.3, spin: true, dmg: 22, rec: 1, free: true, shapes: (b, x, y) => [Shape.circle(x, y, 225)] },
+    jabR: { look: 'jabR', tell: 0.6, next: 0.5, lock: 0.2, step: 90, rush: 0.12, turn: 0.9, dmg: 14, rec: 0.6, bare: true, shapes: (b, x, y, a) => [Shape.cone(x, y, a, 1.35, 185)] },
+    jabL: { look: 'jabL', tell: 0.6, next: 0.52, lock: 0.2, step: 80, rush: 0.12, turn: 0.9, dmg: 14, rec: 0.6, bare: true, shapes: (b, x, y, a) => [Shape.cone(x, y, a, 1.35, 185)] },
+    // the trap: it hangs a long time before it falls
+    hammer: { look: 'hammer', tell: 1.5, next: 1.5, lock: 0.42, step: 70, rush: 0.14, turn: 0.5, dmg: 26, rec: 1.5, bare: true, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 118, y + Math.sin(a) * 118, 108)] },
+    rush: { look: 'rush', tell: 1, next: 1, lock: 0.4, dash: 470, rush: 0.36, dmg: 18, rec: 1, shove: 820, bare: true, shapes: (b, x, y, a, f) => [Shape.lane(f.x, f.y, a, dist(f, { x, y }) + 80, 136)] },
+    peal: { look: 'peal', tell: 1.6, next: 1.6, lock: 0.4, step: 60, rush: 0.16, turn: 0.8, dmg: 32, rec: 1.3, ring: 400, blue: true, free: true, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 124, y + Math.sin(a) * 124, 150)] },
+    // with the clapper in his hand and the bell on his arm
+    maceR: { look: 'maceR', tell: 0.8, next: 0.8, lock: 0.28, step: 110, rush: 0.16, turn: 1, dmg: 20, rec: 0.8, shapes: (b, x, y, a) => [Shape.cone(x, y, a, 2.2, 240)] },
+    maceL: { look: 'maceL', tell: 0.8, next: 0.78, lock: 0.28, step: 100, rush: 0.16, turn: 1, dmg: 20, rec: 0.8, shapes: (b, x, y, a) => [Shape.cone(x, y, a, 2.2, 240)] },
+    maceO: { look: 'maceO', tell: 1, next: 1.05, lock: 0.34, step: 110, rush: 0.18, turn: 0.8, dmg: 28, rec: 1.4, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 150, y + Math.sin(a) * 150, 112)] },
+    spin: { look: 'spin', tell: 1, next: 1, lock: 0.3, spin: true, dmg: 24, rec: 1, shapes: (b, x, y) => [Shape.circle(x, y, 240)] },
+    bash: { look: 'bash', tell: 1.15, next: 1.15, lock: 0.34, dash: 300, rush: 0.2, dmg: 26, rec: 1.1, blue: true, shove: 700, shapes: (b, x, y, a, f) => [Shape.lane(f.x, f.y, a, dist(f, { x, y }) + 110, 150)] },
+    dong: { look: 'dong', tell: 1, next: 1.15, lock: 0.3, still: true, dmg: 18, rec: 0.9, ring: 340, shapes: (b, x, y) => [Shape.circle(x, y, 118)] },
+    dongF: { look: 'dong', tell: 1, next: 1.1, lock: 0.3, still: true, dmg: 18, rec: 0.9, ring: 500, shapes: (b, x, y) => [Shape.circle(x, y, 118)] },
+    dongS: { look: 'dong', tell: 1, next: 1.2, lock: 0.3, still: true, dmg: 18, rec: 0.9, ring: 235, shapes: (b, x, y) => [Shape.circle(x, y, 118)] },
+  },
+  moves: {
+    toll1: ['toll'], toll2: ['toll', 'tollF'], toll3: ['tollS', 'tollF', 'toll'],
+    long: ['long'], short: ['short'], ls: ['long', 'short'], sl: ['short', 'long'], lsl: ['long', 'short', 'long'],
+    punch: ['jabR', 'jabL', 'hammer'], rush: ['rush'], peal: ['peal'],
+    mace: ['maceR', 'maceL', 'maceO'], sweep: ['maceR', 'spin'], bash: ['bash'],
+    dong1: ['dong'], dong2: ['dongS', 'dongF'], dong3: ['dong', 'dongF', 'dongS'],
+    midnight: ['dongS', 'dong', 'dongF', 'dongS', 'dongF', 'dong'],
+  },
+  acts: [
+    { name: 'The Hours', gate: 0.52, sets: [['toll1'], ['short'], ['punch'], ['long'], ['peal'], ['toll2'], ['ls'], ['hurl', 'punch', 'rush', 'punch', 'fetch'], ['peal'], ['toll3'], ['sl'], ['rush', 'short'], ['peal', 'toll2']] },
+    { name: 'The Clapper', gate: 0, sets: [['mace'], ['bash'], ['dong2'], ['sweep'], ['lsl'], ['peal'], ['mace', 'dong1'], ['hurl', 'sweep', 'rush', 'mace', 'fetch'], ['dong3'], ['bash', 'sweep'], ['peal'], ['sl', 'dong2']] },
+  ],
+  gap: [0.7, 1.1],
+  check: { time: 6.6, tolls: [0.35, 1.95, 3.55, 5.15], flood: 15 },
+  floor: 0.4,      // he can't be brought lower than this before his second act
+  last: 0.2,
+  guard: 1.25,
+};
+
+// ---------------------------------------------------------------- poses
+
+// G, S: as in VP (boss/vael.js). bl: where the bell is. m: the way its mouth faces, forward, to his
+// right and up (left out: it hangs, and swings as it moves). bk: how fast it gets there.
+const BP = {
+  // hauled up over his head by its chain, and brought down mouth first
+  toll: {
+    G: { crouch: -1, fwd: -4, lean: -0.12, head: 0.12, hR: hnd(5, 9, 24), hL: hnd(6, -8, 21), gnd: [[-9, 13], [10, -13]], bl: [0, 34, 235], m: [0.15, 0, -1], bk: 7 },
+    S: [[-0.13, { crouch: 3, fwd: 4, lean: 0.36, hR: hnd(20, 7, 18), hL: hnd(19, -7, 16), gnd: [[11, 13], [-10, -13]], bl: [0, 92, 200], m: [0.1, 0, -1], bk: 22, k: 4 }],
+      [-0.03, { crouch: 11, fwd: 7, lean: 0.86, head: -0.2, hR: hnd(27, 6, -4), hL: hnd(26, -6, -6), gnd: [[13, 13], [-11, -13]], bl: [0, 112, BELL_U], m: [0, 0, -1], bk: 60, k: 5 }]],
+  },
+  // lets the chain run out along the floor, then hauls the whole length of it round
+  long: {
+    G: { crouch: 5, fwd: -5, shift: 3, lean: 0.36, twist: 0.85, side: 0.16, turn: -0.6, hR: hnd(-4, 25, -12), hL: hnd(13, 2, -14), gnd: [[-13, 15], [11, -13]], bl: [2.05, 305, BELL_U * 0.72], m: [-0.4, 0.75, -0.5], bk: 4.5 },
+    S: [[-0.04, { crouch: 6, fwd: 5, lean: 0.4, twist: 0.1, hR: hnd(23, 18, -8), hL: hnd(22, -4, -10), gnd: [[10, 14], [-11, -13]], k: 4 }],
+      [0.18, { crouch: 7, fwd: 7, lean: 0.46, twist: -0.6, side: -0.14, hR: hnd(24, -4, -8), hL: hnd(15, -18, -9), gnd: [[12, 14], [-11, -13]], k: 4 }],
+      [0.34, { crouch: 7, fwd: 6, lean: 0.44, twist: -1, side: -0.2, turn: 0.5, hR: hnd(12, -17, -8), hL: hnd(0, -26, -10), gnd: [[12, 14], [-11, -13]], k: 3 }]],
+  },
+  // chain gathered up in both fists, the bell tight against him; then round once
+  short: {
+    G: { crouch: 9, fwd: -2, lean: 0.4, twist: 0.8, side: 0.1, turn: -0.5, hR: hnd(5, 20, -7), hL: hnd(13, 8, -5), gnd: [[-10, 15], [10, -14]], bl: [0.95, 62, 120], m: [0.2, 0.7, -0.6], bk: 7 },
+    S: [[-0.16, { crouch: 8, lean: 0.3, twist: -0.2, side: -0.1, hR: hnd(22, 12, 0), hL: hnd(21, -2, 0), gnd: [[-9, 15], [9, -14]], k: 4 }],
+      [0.2, { crouch: 9, lean: 0.42, twist: -0.7, hR: hnd(14, -10, -6), hL: hnd(2, -24, -10), gnd: [[-12, 15], [12, -14]], k: 2.6 }]],
+  },
+  jabR: {
+    G: { crouch: 5, fwd: -5, lean: 0.26, twist: 0.75, turn: -0.45, hR: hnd(-5, 21, -2), hL: hnd(19, -9, 2), gnd: [[-12, 13], [10, -13]] },
+    S: [[-0.04, { crouch: 7, fwd: 9, lean: 0.46, twist: -0.75, turn: 0.4, hR: hnd(33, 9, -1), hL: hnd(4, -20, -4), gnd: [[14, 12], [-13, -13]], k: 5.5 }]],
+  },
+  jabL: {
+    G: { crouch: 5, fwd: -4, lean: 0.26, twist: -0.75, turn: 0.45, hL: hnd(-5, -21, -2), hR: hnd(19, 9, 2), gnd: [[10, 13], [-12, -13]] },
+    S: [[-0.04, { crouch: 7, fwd: 9, lean: 0.46, twist: 0.75, turn: -0.4, hL: hnd(33, -9, -1), hR: hnd(4, 20, -4), gnd: [[-13, 12], [14, -13]], k: 5.5 }]],
+  },
+  // fists locked over his head. He sways there, and you think it has already come
+  hammer: {
+    G: { crouch: -2, fwd: -6, lean: -0.3, head: 0.25, hR: hnd(-1, 4, 27), hL: hnd(-1, -4, 27), gnd: [[-11, 13], [11, -13]] },
+    S: [[-0.12, { crouch: 4, fwd: 4, lean: 0.3, hR: hnd(21, 4, 18), hL: hnd(21, -4, 18), gnd: [[11, 13], [-11, -13]], k: 5 }],
+      [-0.03, { crouch: 15, fwd: 8, lean: 1, head: -0.2, hR: hnd(27, 4, -12), hL: hnd(27, -4, -12), gnd: [[14, 13], [-12, -13]], k: 5.5 }]],
+  },
+  // scrapes a foot, then goes, left shoulder first
+  rush: {
+    G: { crouch: 9, fwd: -6, lean: 0.62, twist: 0.7, side: -0.1, head: 0.1, turn: -0.5, hR: hnd(-4, 22, -14), hL: hnd(12, -14, -2), gnd: [[-15, 13], [11, -13]] },
+    S: [[-0.34, { crouch: 10, fwd: 8, lean: 0.95, twist: 0.95, side: -0.2, head: 0.35, turn: -0.7, hR: hnd(-6, 22, -16), hL: hnd(13, -10, -5), k: 4 }],
+      [0.04, { crouch: 12, fwd: 5, lean: 0.7, twist: 0.4, hR: hnd(8, 24, -16), hL: hnd(14, -20, -8), gnd: [[15, 13], [-14, -13]], k: 2.4 }]],
+  },
+  // held up at arm's length in both hands, right over his own head
+  peal: {
+    G: { crouch: -2, fwd: -7, lean: -0.42, head: 0.5, hR: hnd(1, 14, 28), hL: hnd(1, -14, 28), gnd: [[-12, 14], [12, -14]], bl: [0, 4, 258], m: [-0.5, 0, -0.85], bk: 6 },
+    S: [[-0.14, { crouch: 3, fwd: 4, lean: 0.36, hR: hnd(20, 13, 20), hL: hnd(20, -13, 20), gnd: [[12, 14], [-10, -14]], bl: [0, 90, 220], m: [0.6, 0, -0.8], bk: 24, k: 5 }],
+      [-0.03, { crouch: 14, fwd: 9, lean: 0.98, head: -0.2, hR: hnd(27, 12, -6), hL: hnd(27, -12, -6), gnd: [[15, 14], [-12, -14]], bl: [0, 124, BELL_U], m: [0, 0, -1], bk: 60, k: 5.5 }]],
+  },
+  maceR: {
+    G: { crouch: 4, fwd: -4, lean: 0.16, twist: 0.85, side: 0.08, turn: -0.5, hR: hnd(-4, 25, 8), wy: 2.1, wp: 0.7, hL: hnd(19, -10, -2), gnd: [[-12, 14], [11, -13]] },
+    S: [[-0.08, { crouch: 6, fwd: 5, lean: 0.4, twist: 0.1, hR: hnd(24, 18, 0), wy: 0.7, wp: 0.1, hL: hnd(10, -20, -6), gnd: [[11, 14], [-11, -13]], k: 4.5 }],
+      [0.01, { crouch: 7, fwd: 8, lean: 0.46, twist: -0.8, side: -0.12, turn: 0.4, hR: hnd(20, -8, -8), wy: -1.2, wp: -0.2, hL: hnd(2, -25, -8), gnd: [[13, 14], [-12, -13]], k: 4.5 }]],
+  },
+  maceL: {
+    G: { crouch: 4, fwd: -3, lean: 0.2, twist: -0.8, side: -0.08, turn: 0.45, hR: hnd(14, -10, 4), wy: -2, wp: 0.6, hL: hnd(4, -24, -4), gnd: [[11, 14], [-12, -13]] },
+    S: [[-0.08, { crouch: 6, fwd: 5, lean: 0.4, twist: -0.1, hR: hnd(27, 0, 0), wy: -0.5, wp: 0.1, hL: hnd(8, -22, -4), gnd: [[-11, 14], [11, -13]], k: 4.5 }],
+      [0.01, { crouch: 7, fwd: 8, lean: 0.4, twist: 0.8, side: 0.12, turn: -0.4, hR: hnd(16, 26, -4), wy: 1.4, wp: -0.05, hL: hnd(16, -15, -4), gnd: [[-12, 14], [13, -13]], k: 4.5 }]],
+  },
+  maceO: {
+    G: { crouch: -1, fwd: -5, lean: -0.22, twist: 0.4, head: 0.2, turn: -0.2, hR: hnd(-2, 15, 25), wy: 2.8, wp: 0.5, hL: hnd(19, -14, 3), gnd: [[-12, 14], [11, -13]] },
+    S: [[-0.1, { crouch: 4, fwd: 4, lean: 0.34, hR: hnd(22, 12, 18), wy: 0, wp: 1, hL: hnd(10, -20, -2), gnd: [[12, 14], [-10, -13]], k: 5 }],
+      [-0.02, { crouch: 13, fwd: 9, lean: 0.96, twist: -0.3, hR: hnd(27, 7, -8), wy: 0, wp: 0.2, hL: hnd(2, -25, -6), gnd: [[15, 14], [-12, -13]], k: 5.5 }]],
+  },
+  spin: {
+    G: { crouch: 8, fwd: -2, lean: 0.34, twist: 1, side: 0.12, turn: -0.6, hR: hnd(-6, 24, -6), wy: 2.5, wp: 0, hL: hnd(18, -6, -4), gnd: [[-11, 15], [11, -14]] },
+    S: [[-0.18, { crouch: 8, lean: 0.36, twist: -0.1, side: -0.12, hR: hnd(20, 25, -4), wy: 0.9, wp: 0, hL: hnd(0, -26, -2), gnd: [[-10, 15], [10, -14]], k: 4.5 }],
+      [0.2, { crouch: 10, lean: 0.46, twist: -0.8, hR: hnd(16, -10, -10), wy: -1.6, wp: -0.3, hL: hnd(-4, -24, -6), gnd: [[-13, 15], [13, -14]], k: 2.6 }]],
+  },
+  // draws the bell back on his arm, and drives it into you
+  bash: {
+    G: { crouch: 9, fwd: -6, lean: 0.4, twist: -0.7, side: -0.08, turn: 0.5, hL: hnd(6, -18, -2), vy: 0.5, vp: 0.1, hR: hnd(2, 25, -10), wy: 1.8, wp: -0.2, gnd: [[-14, 13], [12, -13]] },
+    S: [[-0.16, { crouch: 8, fwd: 8, lean: 0.66, twist: 0.5, turn: -0.3, hL: hnd(30, -8, -2), vy: 0.05, vp: 0, hR: hnd(-8, 24, -8), wy: 2.4, wp: 0, gnd: [[-12, 13], [16, -13]], k: 5 }],
+      [0.06, { crouch: 10, fwd: 9, lean: 0.7, twist: 0.7, turn: -0.4, hL: hnd(31, -7, -4), vy: 0.1, vp: 0, hR: hnd(-8, 24, -8), wy: 2.4, wp: 0, gnd: [[-12, 13], [17, -13]], k: 3 }]],
+  },
+  // holds the bell up on his arm, and strikes it
+  dong: {
+    G: { crouch: 2, fwd: -2, lean: 0.02, twist: 0.5, head: 0.1, hL: hnd(19, -9, 14), vy: 0.1, vp: 0.5, hR: hnd(2, 27, 14), wy: 1.6, wp: 1, gnd: [[-8, 15], [8, -14]] },
+    S: [[-0.07, { crouch: 5, fwd: 2, lean: 0.14, twist: -0.1, hL: hnd(20, -8, 13), vy: 0.1, vp: 0.5, hR: hnd(22, 14, 16), wy: -0.5, wp: 0.3, gnd: [[-8, 15], [8, -14]], k: 6 }],
+      [0.05, { crouch: 7, fwd: 0, lean: 0.06, twist: 0.35, side: 0.06, hL: hnd(19, -10, 11), vy: 0.1, vp: 0.5, hR: hnd(14, 24, 8), wy: 0.9, wp: 0.6, gnd: [[-8, 15], [8, -14]], k: 3 }]],
+  },
+};
+const B_KNEEL = { crouch: 17, lean: 0.46, head: -0.4, hR: hnd(19, 8, -20), hL: hnd(19, -8, -20), gnd: [[-13, 14], [13, -13]] };
+const B_STAND = { wy: 1.1, wp: 1.05 };
+
+// At rest he sways like something moored. With the bell on his arm it stays between you and him.
+function bellRest(R, act) {
+  const n = R.time, s = Math.sin(n * 0.8), br = Math.sin(n * 1.35), sd = Math.sin(n * 0.4) > 0 ? 1 : -1;
+  const p = { crouch: 1 + br * 0.5, shift: s * 1.4 + sd * 1.5, hips: -sd * 0.07, lean: 0.27 + br * 0.03, side: s * 0.05 + sd * 0.04, twist: Math.sin(n * 0.62) * 0.07, head: -0.04 + br * 0.03, turn: Math.sin(n * 0.5) * 0.13, tilt: s * 0.05, hR: hnd(11 + br * 0.5, 22 + s, -23 + br * 0.6), hL: hnd(9 - br * 0.5, -22 + s, -23 + br * 0.6), k: 0.6 };
+  return act < 2 ? p : { ...p, twist: 0.18 + s * 0.04, hL: hnd(20 + s * 0.6, -12, -3 + br), vy: 0.12 + s * 0.04, vp: 0.06, hR: hnd(3, 24 + s * 0.5, 3 + br), ...B_STAND, wp: 1.05 + br * 0.04 };
+}
+// Walking, he throws his weight from one post of a leg to the other, and the bell drags behind him.
+function bellWalk(R, act) {
+  const { leg, over } = R.feet.beat(), late = R.feet.beat(-0.12), dip = Math.abs(over), n = R.time;
+  const p = { crouch: 1 + dip * 1.6, fwd: 1, shift: over * 3.4, hips: -over * 0.1, hyaw: -leg * 0.12, lean: 0.31 + dip * 0.05, twist: leg * 0.2, side: over * 0.13, head: -0.05 - dip * 0.05, turn: -leg * 0.1, tilt: -late.over * 0.1, hR: hnd(3 - leg * 5, 23, -23 + dip), hL: hnd(9 + leg * 8, -23, -22 + dip), k: lerp(0.7, 1.3, R.feet.amp) };
+  return act < 2 ? p : { ...p, twist: 0.16 + leg * 0.08, hL: hnd(20 + leg * 1.5, -12, -3 - dip), vy: 0.12, vp: 0.06 + dip * 0.05, hR: hnd(3 - leg * 1.4, 24, 3 - dip * 1.4), ...B_STAND, wp: 1.05 + Math.sin(n * 2) * 0.03 - dip * 0.08 };
+}
+// A strike's pose: t seconds before (negative) or after it lands, T its whole warning. He gathers
+// slowly, leans further and further back, and is completely still for the last moment.
+function bellPose(look, t, T, now) {
+  const P = BP[look], first = P.S[0][0];
+  if (t >= first) return keyPose(t, P.S);
+  const past = t + T, left = first - t, q = clamp(past / (T + first), 0, 1), heave = look === 'hammer' ? clamp((left - 0.3) / 0.2, 0, 1) : clamp((left - 0.26) / 0.1, 0, 1), sw = Math.sin(now * 5) * heave;
+  return { ...P.G, lean: P.G.lean + sw * 0.03 - q * 0.04, side: (P.G.side || 0) + sw * 0.05, shift: (P.G.shift || 0) + sw * 1.2, twist: (P.G.twist || 0) * (0.8 + q * 0.3), crouch: P.G.crouch + q * 1.4, k: 0.55 + smooth(Math.min(1, past / 0.5)) * 0.45 };
+}
+
+// ---------------------------------------------------------------- a ring on the water
+
+// Runs out over the water from where the bell struck. Dash through it. Once the bell is cracked, every
+// ring has a gap in it (gap: which way).
+const RING_W = 19, RING_GAP = 0.36;
+class TollRing extends FloorRing {
+  constructor(o, x, y, speed, dmg, r0 = 90) {
+    super({
+      team: o.team, x, y, r: r0, speed, w: RING_W, far: PIT.R + Math.hypot(x - PIT.cx, y - PIT.cy),
+      gap: o.parts && o.parts.bell.broken ? rand(TAU) : null, gapW: RING_GAP,
+      blow: t => t.takeHit(dmg * (t === G.player ? 1 : 0.5), o, { ang: angTo(this, t), kb: 160 }),
+    });
+  }
+}
+
+// The bell when it is too far from him to be in his picture: at the end of its chain, or swinging.
+class FarBell {
+  constructor(b) { this.b = b; this.x = b.x; this.y = b.y; this.z = 0; this.r = 28; this.spr = {}; this.thing = true; this.ang = 0; this.lit = {}; }
+  get on() { return this.b.away && !this.b.gone; }
+  get rig() { return this.on ? this : null; }
+  update() { const p = this.b.bell; this.x = p.x; this.y = p.y; this.z = Math.max(0, p.u - BELL_U); }
+  drawGround() {}
+  draw(ctx) {
+    if (!this.on) return;
+    const b = this.b, p = b.bell, root = { x: p.x, y: p.y, u: this.z }, J = { root, O: p, crown: p, mouth: b.mouth };
+    // the chain first, so the bell hangs in front of it
+    const from = b.pend ? { x: PIT.cx, y: PIT.cy, u: 1500 } : b.rig.J.aR[2], L = PixLayer.begin(ctx), ax = scrX(from.x, from.y) * ART_S, ay = scrY(from.x, from.y, from.u) * ART_S, bx = scrX(p.x, p.y) * ART_S, by = scrY(p.x, p.y, p.u + 10) * ART_S, n = Math.ceil(Math.hypot(bx - ax, by - ay) / 1.5), sag = b.pend ? 0 : b.taut ? 2 : 12;
+    for (let i = 0; i <= n; i++) {
+      const k = i / n, X = Math.round(lerp(ax, bx, k)), Y = Math.round(lerp(ay, by, k) + Math.sin(Math.PI * k) * sag);
+      L.row(X, Y, i % 4 < 2 ? 2 : 1, PK(i % 4 < 2 ? '#8c9ca4' : '#39454e')); L.dot(X, Y + 1, PK('#0e1218'));
+    }
+    L.end();
+    pixMon(ctx, J, G.settings.style, LOOSE_BELL, { rig: this, yaw: 0, m: { crack: b.parts.bell.broken, empty: b.act > 1 }, ...this.lit, cue: b.state, fast: true });
+  }
+}
+
+// ---------------------------------------------------------------- the Bell Warden
+
+class BellWarden {
+  constructor(x, y) {
+    this.isBoss = true; this.team = 'foe'; this.type = 'bell'; this.name = 'THE BELL WARDEN'; this.nameAt = 3;
+    this.x = x; this.y = y; this.z = 0; this.r = BELL.r;
+    this.maxHp = this.hp = BELL.hp;
+    this.ang = Math.PI / 2; this.aim = this.ang;
+    this.state = 'intro'; this.t = 0; this.did = {};
+    this.act = 1; this.setIdx = 0; this.queue = []; this.loops = 0; this.enrage = 0; this.gapT = 1;
+    this.stagger = 0; this.flash = 0; this.stutter = 0; this.downT = 0; this.hurtT = 0; this.hitS = 0; this.hitF = 0; this.hurtG = 0;
+    this.parts = { helm: { hp: 700, max: 700, broken: false }, reel: { hp: 600, max: 600, broken: false }, bell: { hp: 800, max: 800, broken: false } };
+    this.plan = []; this.si = 0; this.S = null; this.T = 1; this.shapes = []; this.was = null; this.wasT = 9; this.sweep = null;
+    this.pend = null; this.hood = false; this.behindT = 0; this.tide = 0; this.rang = 0; this.hot = 0; this.dark = 0.9; this.turn = 0; this.spinT = 0; this.struck = false; this.gone = false;
+    this.check = null; this.tgt = null; this.dead = false; this.log = [];
+    this.rig = KITS.bell.rig(x, y, this.ang);
+    this.rig.onStep = (ft, sp) => { Sfx.play('bellStep'); FX.dust(ft.x, ft.y, sp > 60 ? 4 : 2, null, { speed: 110, size: 9, life: 0.5, up: 60 }); };
+    this.bell = { x: x + 40, y: y + 40, u: BELL_U, a: this.ang + 1, r: 60 }; this.mouth = { x: 0, y: 0, u: -1 };
+    this.lx = x; this.ly = y;
+    this.far = new FarBell(this);
+  }
+
+  get down() { return ['down', 'dying', 'corpse'].includes(this.state); }
+  get head() { const J = this.rig.J; return J ? { x: J.head.x, y: J.head.y } : { x: this.x, y: this.y }; }
+  get dmgMult() { return BELL.might * (1 + this.enrage * 0.1); }
+  get staged() { return ['intro', 'turn', 'requiemGo', 'requiem', 'dying', 'corpse'].includes(this.state); }
+  // the bell is on his left arm
+  get worn() { return this.act > 1 && !this.pend && !this.hood && !this.gone && !(this.S && this.S.free && ['strike', 'recover'].includes(this.state)) && !['hurl', 'fetch', 'turn', 'dying', 'corpse'].includes(this.state); }
+  get guarding() { return this.worn && ['idle', 'strike'].includes(this.state); }
+  // too far out to be in his picture
+  get away() { return !this.hood && !this.worn && (!!this.pend || this.bell.u > 290 || (this.bell.u > 205 && this.bell.r > 100) || this.bell.r > 190); }
+  light() { return { col: [90, 235, 200], a: (0.42 + this.hot * 0.3) * (1 - this.dark), r: 300 }; }
+
+  // ------------------------------------------------------------ choreography
+
+  nextSet() {
+    const A = BELL.acts[this.act - 1];
+    if (this.setIdx >= A.sets.length) { this.setIdx = Math.max(0, A.sets.length - 4); this.loops++; this.enrage++; }
+    this.queue = A.sets[this.setIdx++].slice();
+  }
+
+  startMove(m) {
+    this.choose();
+    this.log.push({ m, t: G.run.time });
+    if (this.log.length > 10) this.log.shift();
+    this.struck = false;
+    if (m === 'hurl') { if (this.pend) { this.endMove(); return; } this.go('hurl'); Sfx.play('chainOut'); return; }
+    if (m === 'fetch') { if (!this.pend) { this.endMove(); return; } this.go('fetch'); Sfx.play('chainIn'); return; }
+    let list = BELL.moves[m];
+    // without his drum he has no more chain to let out, and while the bell is swinging he can't use it
+    if (this.parts.reel.broken) list = list.map(s => (s === 'long' ? 'short' : s));
+    if (this.pend && list.some(s => BELL.strikes[s].free)) list = BELL.moves[this.act > 1 ? 'sweep' : 'punch'];
+    if (this.pend && list.includes('bash')) list = BELL.moves.rush;
+    this.startPlan(list);
+  }
+
+  startPlan(list) { this.plan = list; this.was = null; this.wasT = 9; this.hit(0); }
+  hit(i) {
+    const S = this.S = BELL.strikes[this.plan[i]];
+    this.si = i; this.T = i ? S.next : S.tell; this.locked = false; this.base = this.aim; this.sweep = null;
+    this.go('strike');
+    this.lookAgain();
+    if (S.blue) Sfx.play('counterTell');
+    if (S.look === 'long') Sfx.play('chainOut'); else if (S.look === 'short') Sfx.play('chainIn'); else if (S.look === 'toll' || S.look === 'peal') Sfx.play('bellLift', S.ring > 400 ? 2 : S.ring < 300 ? 0 : 1);
+    this.aimStrike();
+  }
+  aimStrike() {
+    const S = this.S, q = this.target(), a = angTo(this, q);
+    this.aim = this.si && S.turn !== undefined ? this.base + clamp(angDiff(this.base, a), -S.turn, S.turn) : a;
+    this.from = { x: this.x, y: this.y, r: this.r };
+    this.to = this.landing(S, this.from, this.aim, q);
+    this.shapes = S.shapes(this, this.to.x, this.to.y, this.aim, this.from);
+  }
+  landing(S, f, a, q) {
+    const to = { x: f.x, y: f.y, r: this.r }, d = dist(f, q), go = S.dash ? Math.min(S.dash, pitRay(f.x, f.y, a, this.r + 8)) : S.step ? clamp(d - this.r - 70, 0, S.step) : 0;
+    to.x += Math.cos(a) * go; to.y += Math.sin(a) * go;
+    pitClamp(to, 6);
+    return to;
+  }
+
+  land() {
+    const S = this.S, { x, y } = this.to;
+    this.x = x; this.y = y;
+    this.was = S; this.wasT = 0;
+    if (S.arc) { this.sweep = { t: 0, a: 0, hits: new Set() }; Sfx.play('bellSwing', 1); Cam.shake(9, 0.4); return; }
+    this.hitAll(this.shapes, S);
+    this.landFx(S, x, y, this.aim);
+    this.after();
+  }
+  after() {
+    const S = this.S;
+    this.sweep = null;
+    if (this.state !== 'strike') return;      // something stopped him as it landed
+    if (this.si + 1 < this.plan.length) { this.hit(this.si + 1); return; }
+    if (this.plan === BELL.moves.midnight) { this.knockDown(4.5, 'spent'); return; }
+    this.recoverT = S.rec; this.go('recover');
+  }
+  hitAll(shapes, S, seen) {
+    for (const t of hostilesOf('foe')) {
+      if (t.dead || (seen && seen.has(t)) || !shapes.some(s => Shape.hits(s, t))) continue;
+      if (t.takeHit(S.dmg * this.dmgMult, this, { ang: this.aim, counterable: !!S.blue, shove: S.shove, kb: S.shove ? 420 : 200 }) && seen) seen.add(t);
+    }
+  }
+  ring(x, y, speed, dmg = 16, r0 = 90) {
+    G.projectiles.push(new TollRing(this, x, y, speed, dmg * this.dmgMult, r0));
+    this.rang = 1;
+    Sfx.play('bellToll', speed > 400 ? 2 : speed < 300 ? 0 : 1);
+  }
+
+  // The bell goes across in front of him, right to left, hitting whatever it is passing.
+  updateSweep(dt) {
+    const W = this.sweep, S = this.S, B = this.shapes[0], was = W.a;
+    W.t += dt;
+    const k = clamp(W.t / S.arc, 0, 1);
+    W.a = B.span * smooth(k);
+    if (W.a > was) this.hitAll([Shape.band(B.x, B.y, B.ang + B.span / 2 - (was + W.a) / 2, W.a - was + 0.1, B.r0, B.r)], S, W.hits);
+    const p = this.bell;
+    if (Math.random() < dt * 70) FX.dust(p.x, p.y, 3, p.a - Math.PI / 2, { speed: 340, size: 10, up: 150, life: 0.6 });
+    if (k >= 1) { Cam.shake(8, 0.25); this.wasT = S.arc; this.after(); }
+  }
+
+  landFx(S, x, y, a) {
+    const c = Math.cos(a), n = Math.sin(a), q = this.shapes[0];
+    const slash = o => FX.slash({ x, y, ang: a, z: 84, cols: BELL_SLASH, big: true, life: 0.26, sweep: 0.09, w: 60, r: 225, ...o });
+    if (S.look === 'toll' || S.look === 'peal') {
+      FX.ring(q.x, q.y, 24, q.r * 1.1, '#7ce8cc', 0.45, 12); FX.crack(q.x, q.y, q.r * 0.8); FX.dust(q.x, q.y, 14, null, { speed: 380, size: 12, life: 0.8, up: 190 });
+      FX.bitBurst(q.x, q.y, 14, 26, { speed: 460, up: 420, life: 0.8, cols: BRASS_COLS });
+      Sfx.play('slam'); Cam.shake(S.blue ? 22 : 15, 0.4); this.rig.squash(0.86);
+      this.ring(q.x, q.y, S.ring, S.blue ? 18 : 16, q.r);
+    } else if (S.look === 'dong') {
+      const h = this.rig.J.aL[2];
+      FX.star(h.x + c * 20, h.y + n * 20, h.u + 10, 1.7, a); FX.ring(x, y, 30, 132, '#7ce8cc', 0.4, 10);
+      FX.bitBurst(h.x + c * 20, h.y + n * 20, h.u, 18, { speed: 380, up: 260, cols: BRASS_COLS });
+      FX.dust(x, y, 10, null, { speed: 300, size: 10, up: 120 }); Cam.shake(13, 0.35);
+      this.ring(x, y, S.ring, 16, 110);
+    } else if (S.look === 'short' || S.look === 'spin') {
+      FX.slash({ x, y, ang: a, z: S.look === 'spin' ? 70 : 60, cols: BELL_SLASH, big: true, a0: 1.7, a1: 1.7 - TAU * 0.97, tilt: 0.05, r: 226, w: 40, sweep: 0.22, life: 0.28 });
+      FX.dust(x, y, 18, null, { speed: 420, size: 10, up: 120 }); Sfx.play('bellSwing', 0); Cam.shake(13, 0.35);
+    } else if (S.look === 'hammer' || S.look === 'maceO') {
+      FX.ring(q.x, q.y, 20, q.r * 1.15, '#a8dcd8', 0.4, 10); FX.crack(q.x, q.y, q.r * 0.9); FX.dust(q.x, q.y, 16, null, { speed: 420, size: 13, life: 0.9, up: 230 });
+      if (S.look === 'maceO') { slash({ a0: 1.9, a1: -0.8, tilt: 1.45, z: 66, r: 215 }); Sfx.play('bellMace', 1); }
+      Sfx.play('slam'); Cam.shake(17, 0.4); this.rig.squash(0.86);
+    } else if (S.look === 'rush' || S.look === 'bash') {
+      FX.dust(x + c * 60, y + n * 60, 16, a, { speed: 480, size: 12, up: 150, life: 0.7 }); FX.ring(x + c * 70, y + n * 70, 16, 110, '#a8dcd8', 0.35, 9);
+      if (S.look === 'bash') { const p = { x: x + c * 100, y: y + n * 100 }; FX.star(p.x, p.y, 90, 1.5, a); Sfx.play('bellBlock'); this.rang = 1; } else Sfx.play('thud', 2.6);
+      Cam.shake(13, 0.3);
+    } else if (S.look === 'jabR' || S.look === 'jabL') {
+      const sd = S.look === 'jabR' ? 1 : -1, p = { x: x + c * 130 - n * sd * 18, y: y + n * 130 + c * sd * 18 };
+      FX.slash({ x, y, ang: a, z: 96, thrust: true, w: 34, len: 190, sweep: 0.05, life: 0.2, cols: BELL_SLASH });
+      FX.ring(p.x, p.y, 10, 62, '#c8fff0', 0.22, 7); FX.dust(p.x, p.y, 4, a, { speed: 260, size: 8 });
+      Sfx.play('thud', 1.8); Sfx.play('bellSwing', 2); Cam.shake(6, 0.18);
+    } else {
+      slash(S.look === 'maceR' ? { a0: 1.3, a1: -1.3, tilt: 0.14 } : { a0: -1.3, a1: 1.3, tilt: -0.12 });
+      FX.dust(x + c * 140, y + n * 140, 6, a, { speed: 320, size: 9, up: 90 });
+      Sfx.play('bellMace', 0); Cam.shake(8, 0.22);
+    }
+  }
+
+  // At a seam between sets: health gates turn the act; otherwise the next set.
+  seam() {
+    const k = this.hp / this.maxHp;
+    if (this.pend) { this.queue = ['fetch']; return; }
+    if (this.act === 1 && k <= BELL.acts[0].gate) { this.go('requiemGo'); return; }
+    if (this.act === 2 && k <= BELL.last && !this.midnight) { this.midnight = true; this.queue = ['midnight']; return; }
+    this.nextSet();
+  }
+  endMove() {
+    this.gapT = this.queue.length ? 0.25 : rand(BELL.gap[0], BELL.gap[1]);
+    this.S = null; this.sweep = null;
+    this.go('idle');
+  }
+
+  // ------------------------------------------------------------ update
+
+  update(dt) {
+    this.flash -= dt; this.hurtT -= dt; this.hurtG = Math.max(0, this.hurtG - dt * 4); this.rang = Math.max(0, this.rang - dt * 1.4);
+    if (this.state === 'corpse') { this.animate(dt); return; }
+    if (this.stutter > 0) { this.stutter -= dt; this.animate(dt); return; }
+    this.t += dt; this.wasT += dt;
+    if (!this.down) this.stagger = Math.max(0, this.stagger - 2.5 * dt);
+    if (this.tide > 0) { this.tide -= dt; if (this.tide <= 0) { Water.on && (G.room.water.to = 0); Sfx.play('bellDrain'); } }
+    if (this.pend) this.updatePend(dt);
+    let face = null, rate = 3.2;
+
+    switch (this.state) {
+      case 'intro': this.updateIntro(); break;
+
+      case 'idle': {
+        this.lookAgain();
+        const q = this.target(), d = dist(this, q);
+        face = angTo(this, q);
+        if (d > 170) {
+          // heaves himself from one leg to the other: the same speed on the whole
+          const fe = this.rig.feet, v = BELL.speed * (fe.on ? 1 + 0.3 * Math.cos(TAU * 2 * (fe.phase - 0.1)) : 1);
+          this.x += Math.cos(face) * v * dt; this.y += Math.sin(face) * v * dt;
+        }
+        // stand behind him too long, and he swings round
+        this.behindT = Math.abs(angDiff(this.ang, angTo(this, G.player))) > 2 && dist(this, G.player) < 230 ? this.behindT + dt : 0;
+        this.gapT -= dt;
+        if (this.gapT <= 0) {
+          if (!this.queue.length) { this.seam(); if (this.state !== 'idle') break; }
+          this.startMove(this.queue.shift());
+        }
+        break;
+      }
+
+      case 'strike': {
+        const S = this.S, T = this.T, rush = S.rush || 0.1;
+        if (this.sweep) { this.updateSweep(dt); break; }
+        if (!this.locked) {
+          this.lookAgain();
+          this.aimStrike();
+          if (this.t >= T - S.lock) { this.locked = true; this.glint(S.blue); }
+        }
+        face = this.aim; rate = 8;
+        const k = clamp((this.t - T + rush) / rush, 0, 1);
+        if (k > 0 && (S.step || S.dash)) {
+          if (S.dash && this.once('off')) { Sfx.play('bellRush'); FX.dust(this.x, this.y, 14, this.aim + Math.PI, { speed: 400, size: 12, up: 130 }); }
+          const e = S.dash ? easeIn(k) : smooth(k);
+          this.x = lerp(this.from.x, this.to.x, e); this.y = lerp(this.from.y, this.to.y, e);
+          if (S.dash && Math.random() < dt * 60) FX.dust(this.x, this.y, 3, this.aim + Math.PI + rand(-1, 1), { speed: 300, size: 10, up: 130 });
+        }
+        if (S.spin && this.t >= T - 0.18 && this.once('spin')) this.spinT = 0.42;
+        if (S.blue && Math.random() < dt * 34) FX.bit(this.x + rand(-40, 40), this.y + rand(-24, 24), { z: rand(30, 250), vz: 120, cols: ['#ffffff', '#6ab8ff', '#1c4fa0'] });
+        if (this.t >= T) this.land();
+        break;
+      }
+
+      case 'recover':
+        if (this.t > this.recoverT) this.endMove();
+        break;
+
+      // twice round his head, and up into the rafters
+      case 'hurl':
+        face = angTo(this, this.target());
+        if (this.t < 1.15 && Math.floor(this.t / 0.36) !== Math.floor((this.t - dt) / 0.36)) Sfx.play('bellSwing', 2);
+        if (this.t > 1.2 && this.once('go')) { Sfx.play('bellHurl'); Cam.shake(10, 0.3); FX.dust(this.x, this.y, 12, null, { speed: 260, size: 11, up: 120 }); }
+        if (this.t > 1.75) {
+          this.pend = { ph: -Math.PI / 2, ang: angTo({ x: PIT.cx, y: PIT.cy }, G.player), to: null, n: 0, wait: PEND.wait, hits: new Set() };
+          Sfx.play('bellCreak');
+          this.recoverT = 0.2; this.S = null; this.go('recover');
+        }
+        break;
+      // hauls it back down to him
+      case 'fetch':
+        if (this.t > 0.55 && this.pend) { this.pend = null; Sfx.play('chainIn'); }
+        if (this.t > 1.15 && this.once('got')) { Sfx.play('bellBlock'); Cam.shake(9, 0.3); FX.dust(this.x, this.y, 8, null, { speed: 220, size: 10, up: 100 }); }
+        if (this.t > 1.5) this.endMove();
+        break;
+
+      case 'requiemGo': case 'requiem': this.updateRequiem(dt); if (this.state === 'requiemGo') { face = this.t < 1.3 ? angTo(this, { x: PIT.cx, y: PIT.cy + 60 }) : Math.PI / 2; rate = 5; } break;
+      case 'turn': this.updateTurn(); face = angTo(this, G.player); rate = 2.4; break;
+
+      case 'down':
+        if (this.t > this.downT) {
+          this.stagger = 0; this.hood = false;
+          if (this.afterDown) { const s = this.afterDown; this.afterDown = null; this.go(s); } else this.endMove();
+        }
+        break;
+
+      case 'dying': this.updateDying(); break;
+    }
+    if (this.behindT > 2.2 && this.state === 'idle' && !this.pend) { this.behindT = 0; this.queue.unshift(this.act > 1 ? 'spinOnly' : 'short'); this.gapT = 0; }
+
+    if (this.spinT > 0) { this.spinT -= dt; this.ang = this.aim - TAU * smooth(clamp(1 - this.spinT / 0.42, 0, 1)); if (this.spinT <= 0) this.ang = this.aim; } else if (face !== null) this.ang = turnToward(this.ang, face, rate * dt);
+    pitClamp(this, 2);
+    this.animate(dt);
+  }
+
+  // His aim has locked: light runs round the lip of the bell, or down the clapper.
+  glint(blue) {
+    const J = this.rig.J, S = this.S;
+    if (!J) return;
+    const p = S.free && !this.away ? { x: this.bell.x, y: this.bell.y, u: this.bell.u - 20 } : S.bare ? J.head : J.aR[2], o = blue ? { c: '#6ab8ff', dark: '#0a1030', life: 0.28 } : { c: '#a8ffe4', dark: '#06262c', life: 0.26 };
+    FX.cut(p.x, p.y, p.u, 0.12, blue ? 190 : 140, blue ? 4 : 3, o); FX.cut(p.x, p.y, p.u, Math.PI / 2, 70, 2.4, o);
+    Sfx.play('bellGlint');
+  }
+
+  knockDown(sec, kind = 'down') {
+    this.spinT = 0; this.downT = sec; this.downKind = kind; this.queue = []; this.plan = []; this.sweep = null; this.S = null;
+    this.hood = kind === 'belled';
+    this.go('down');
+    Sfx.play('thud', 2.8); Sfx.play('bellStep');
+    FX.dust(this.x, this.y, 18, null, { speed: 300, size: 13, life: 0.9, up: 150 });
+  }
+
+  // ---- the pendulum
+
+  // Swings across the nave on a steady beat. After each pass it leans round a little, toward the
+  // hunter, and where it will go next is marked from then on.
+  updatePend(dt) {
+    const P = this.pend, was = Math.sin(P.ph) * PEND.out;
+    // it hangs up there for a moment before the first swing
+    if (P.wait > 0) P.wait -= dt; else P.ph += Math.PI / PEND.half * dt;
+    const s = Math.sin(P.ph) * PEND.out, dir = Math.cos(P.ph) > 0 ? 1 : -1, inside = Math.abs(s) < PEND.low;
+    // out of the low part: choose the next line
+    if (Math.abs(was) < PEND.low && !inside) {
+      P.n++; P.hits.clear();
+      let want = angDiff(P.ang, angTo({ x: PIT.cx, y: PIT.cy }, G.player));
+      if (Math.abs(want) > Math.PI / 2) want -= Math.sign(want) * Math.PI;
+      P.from = P.ang; P.to = P.ang + clamp(want, -PEND.turn, PEND.turn); P.tt = 0;
+      Sfx.play('bellCreak');
+      if (P.n >= PEND.passes && this.state === 'idle' && !this.queue.includes('fetch')) this.queue.push('fetch');
+    }
+    if (P.to !== null && P.to !== undefined) { P.tt = Math.min(1, P.tt + dt / 1); P.ang = lerp(P.from, P.to, smooth(P.tt)); if (P.tt >= 1) P.to = null; }
+    const low = 8 + (s / PEND.out) ** 2 * PEND.rise + Math.max(0, P.wait) ** 2 * 520, b = this.bell;
+    b.x = PIT.cx + Math.cos(P.ang) * s; b.y = PIT.cy + Math.sin(P.ang) * s; b.u = low + BELL_U;
+    const tip = s / 900;
+    this.mouth = M.norm({ x: Math.cos(P.ang) * tip, y: Math.sin(P.ang) * tip, u: -1 });
+    b.a = angTo(this, b); b.r = dist(this, b);
+    if (inside && Math.abs(was) >= PEND.low) Sfx.play('bellSwing', 1);
+    if (inside) {
+      for (const t of hostilesOf('foe')) if (!t.dead && !P.hits.has(t) && (t.z || 0) < 90 && dist(t, b) < PEND.reach + t.r && t.takeHit(PEND.dmg * this.dmgMult * (t === G.player ? 1 : 0.5), { x: b.x, y: b.y, r: 1, isBoss: true, onPerfectDodged: () => this.onPerfectDodged({}) }, { ang: P.ang + (dir > 0 ? 0 : Math.PI), kb: 420, shove: 640 })) { P.hits.add(t); Sfx.play('bellBlock'); this.rang = 1; }
+      if (Math.random() < dt * 50) FX.dust(b.x, b.y, 2, P.ang + (dir > 0 ? Math.PI : 0), { speed: 200, size: 9, up: 90 });
+    }
+  }
+  // what it will still hit on this pass, or on the next: [shape, how far in the warning is]
+  pendMark() {
+    const P = this.pend, s = Math.sin(P.ph) * PEND.out, dir = Math.cos(P.ph) > 0 ? 1 : -1, E = PEND.low + PEND.reach;
+    const lane = (ang, s0, d) => { const a = d > 0 ? ang : ang + Math.PI; return Shape.lane(PIT.cx + Math.cos(ang) * s0, PIT.cy + Math.sin(ang) * s0, a, Math.max(1, E - s0 * d), PEND.reach * 2); };
+    if (Math.abs(s) < PEND.low) return [lane(P.ang, s - dir * PEND.reach, dir), 1];
+    // going out, the next pass is the other way; coming back, it is this one
+    const next = s * dir > 0 ? -dir : dir, ang = P.to !== null && P.to !== undefined ? P.to : P.ang, edge = Math.asin(PEND.low / PEND.out), full = Math.PI - edge * 2;
+    const ph = Math.asin(clamp(Math.abs(s) / PEND.out, 0, 1)), done = s * dir > 0 ? ph - edge : full - (ph - edge);
+    // the first time there is only half a swing, and the wait before it
+    const half = Math.PI / 2 - edge, first = PEND.wait * Math.PI / PEND.half + half;
+    if (!P.n) return [lane(ang, -next * E, next), clamp(((PEND.wait - Math.max(0, P.wait)) * Math.PI / PEND.half + half - (ph - edge)) / first, 0, 1)];
+    return [lane(ang, -next * E, next), clamp(done / full, 0, 1)];
+  }
+
+  // ------------------------------------------------------------ being hit
+
+  onPerfectDodged(opts) { this.addStagger(opts.counterable ? 45 : 12); }
+
+  addStagger(v) {
+    if (this.down || this.staged) return;
+    this.stagger += v;
+    if (this.stagger >= 100) {
+      this.stagger = 100;
+      G.run.staggers++; G.player.gainAuth(AUTH.stagger);
+      Sfx.play('stagger'); feel(5, this);
+      FX.ring(this.x, this.y, 30, 260, '#ffe07a', 0.5, 8);
+      this.knockDown(4, 'stagger');
+    }
+  }
+
+  // The helm from in front, the drum from behind, the bell from the sides.
+  partFor(src) {
+    const rel = Math.abs(angDiff(this.ang, angTo(this, src)));
+    return rel < 0.9 ? 'helm' : rel > 2.1 ? 'reel' : 'bell';
+  }
+  hurtPart(name, v) {
+    const part = this.parts[name];
+    if (part.broken) return;
+    part.hp -= v;
+    if (part.hp <= 0) this.breakPart(name);
+  }
+
+  takeHit(dmg, src, opts = {}) {
+    if (['dying', 'corpse', 'intro', 'turn', 'requiemGo'].includes(this.state)) return null;
+    const P = G.player, mine = src === P, front = Math.abs(angDiff(this.ang, angTo(this, src || P)));
+
+    if (this.state === 'strike' && this.S.blue && mine && opts.counter && front < 1.3) { this.countered(dmg); return 'hit'; }
+
+    // The bell on his arm stops everything from in front. It can still be cracked.
+    if (this.guarding && front < BELL.guard) {
+      this.block(opts, src || P);
+      if (mine) this.hurtPart('bell', dmg * (opts.smash ? 0.8 : 0.35));
+      return 'block';
+    }
+
+    if (this.down) dmg *= this.downKind === 'belled' ? 1.5 : 1.3;
+    // with his helm broken there is nothing over the light in him
+    if (mine && this.parts.helm.broken && front < HEAD.arc && !opts.crit) { dmg *= CRIT; FX.bitBurst(this.head.x, this.head.y, 190, 5, { speed: 200, up: 120, cols: ['#ffffff', '#ffe08a', '#3cf0c0'] }); }
+    if (this.check && mine) this.check.v -= (opts.stagger || 1.5) * 1.6 + dmg / 32;
+    if (mine) this.hurtPart(this.partFor(src), dmg * (this.down ? 1 : P.kind === 'smash' ? 0.8 : 0.4));
+    this.hp = this.floored(this.hp - dmg); this.flash = 0.07; this.hurtT = 0.16;
+    const rel = angDiff(this.ang, opts.ang || 0);
+    this.hitS = Math.sin(rel); this.hitF = Math.cos(rel);
+    if ((opts.tier || 1) >= 2) FX.bitBurst(this.x - Math.cos(opts.ang || 0) * this.r * 0.7, this.y - Math.sin(opts.ang || 0) * this.r * 0.7, 90, 3 + (opts.tier || 1) * 2, { ang: opts.ang || 0, speed: 260, up: 200, cols: ['#d8fff0', '#5c9c86', '#14302e'] });
+    this.rig.flinch(opts.ang || 0, 20);
+    this.addStagger(mine ? opts.stagger || 1.5 : opts.stagger || 1);
+    if (this.hp <= 0) this.die();
+    return 'hit';
+  }
+
+  floored(v) { return this.act > 1 ? v : Math.max(v, this.maxHp * BELL.floor); }
+
+  // Met as he holds the bell over himself, it comes down on his own head. Met behind the shield, his
+  // arm is thrown wide.
+  countered(dmg) {
+    const P = G.player, own = this.S.look === 'peal';
+    G.run.counters = (G.run.counters || 0) + 1;
+    if (own) G.run.belled = (G.run.belled || 0) + 1;
+    Sfx.play('counter'); feel(6, this);
+    FX.ring(this.x, this.y, 20, 270, '#6ab8ff', 0.5, 10);
+    FX.burst(this.head.x, this.head.y, 26, '#9fd0ff', { z: 150, speed: 480, life: 0.6 });
+    P.gainAuth(AUTH.counter);
+    this.hp = this.floored(this.hp - dmg * 1.5); this.flash = 0.07;
+    if (this.hp <= 0) { this.die(); return; }
+    if (own) {
+      Sfx.play('bellHood'); Cam.shake(22, 0.6);
+      FX.ring(this.x, this.y, 30, 420, '#7ce8cc', 0.8, 10); FX.bitBurst(this.x, this.y, 200, 26, { speed: 420, up: 300, life: 0.8, cols: BRASS_COLS });
+      this.rang = 1;
+      this.knockDown(5, 'belled');
+    } else { Sfx.play('bellBlock'); this.knockDown(2.5, 'countered'); }
+  }
+
+  block(opts, src) {
+    const J = this.rig.J, p = J ? J.aL[2] : { x: this.x, y: this.y, u: 90 }, a = angTo(this, src), x = p.x + Math.cos(a) * 30, y = p.y + Math.sin(a) * 30;
+    this.hurtG = 1; this.rang = Math.max(this.rang, opts.smash ? 0.9 : 0.5);
+    Sfx.play('bellBlock', opts.smash ? 1 : 0);
+    FX.star(x, y, p.u, opts.smash ? 1.5 : 1, a);
+    FX.bitBurst(x, y, p.u, 12, { ang: a, spread: 1.3, speed: 340, up: 240, cols: BRASS_COLS });
+    if (opts.smash) Water.rip(x, y, 120, 0.7);
+  }
+
+  breakPart(name) {
+    const part = this.parts[name], J = this.rig.J;
+    part.broken = true; part.hp = 0;
+    G.run.parts = (G.run.parts || 0) + 1;
+    G.player.gainAuth(AUTH.part);
+    Sfx.play('break'); feel(5, this);
+    const at = name === 'helm' ? J.head : name === 'reel' ? { ...J.O, u: J.O.u + 10 } : this.worn ? J.aL[2] : this.away ? J.aR[2] : this.bell;
+    FX.burst(at.x, at.y, 30, name === 'bell' ? '#e0a840' : '#a8dcd8', { speed: 520, life: 0.9, size: 9, up: 380, grav: 800, z: at.u });
+    FX.bitBurst(at.x, at.y, at.u, 24, { speed: 400, up: 380, life: 0.9, cols: name === 'helm' ? BELL_COLS : BRASS_COLS });
+    if (name === 'bell') {
+      this.rang = 1; Sfx.play('bellCrack');
+      if (!G.save.bellSkill && !G.trial) { G.save.bellSkill = true; learned('toll', 'LINK SKILL ACQUIRED'); writeSave(); }
+    }
+    if (name === 'reel') Sfx.play('chainOut');
+  }
+
+  // ------------------------------------------------------------ staged moments
+
+  // The bell is heard before anything is seen, and its rings reach you first. Then he wades out of the dark.
+  updateIntro() {
+    const t = this.t, home = { x: PIT.cx, y: PIT.cy - 150 };
+    if (this.once('setup')) { Stage.letterbox(true); Stage.dim = 0.8; Stage.darken(0.8); this.from = { x: this.x, y: this.y }; }
+    [0.35, 1.35, 2.35].forEach((at, i) => {
+      if (t > at && this.once('toll' + i)) {
+        Sfx.play('bellToll', 0); Cam.shake(4 + i * 3, 0.5);
+        for (let n = 0; n < 3; n++) Water.rip(this.x, this.y + 60, 320 + n * 210 + i * 90, 1.5 + n * 0.3);
+        this.rang = 1;
+      }
+    });
+    const k = smooth(clamp((t - 1.4) / 2.3, 0, 1));
+    this.x = lerp(this.from.x, home.x, k); this.y = lerp(this.from.y, home.y, k);
+    this.dark = 0.9 * (1 - smooth(clamp((t - 2) / 1, 0, 1)));
+    if (t > 2.6) Stage.darken(0.1);
+    if (t > 4.5 && this.once('slam')) {
+      const x = this.x, y = this.y + 100;
+      Sfx.play('slam'); Sfx.play('bellToll', 1); Cam.shake(22, 0.7); this.rang = 1;
+      FX.ring(x, y, 30, 520, '#7ce8cc', 0.9, 12); FX.dust(x, y, 26, null, { speed: 460, size: 13, up: 240, life: 1 });
+      for (let n = 0; n < 4; n++) Water.rip(x, y, 160 + n * 170, 1 + n * 0.25);
+    }
+    if (t > 5.3) { Stage.letterbox(false); Stage.darken(0.06); G.lockInput = false; this.gapT = 0.5; this.nextSet(); this.go('idle'); }
+  }
+
+  // The requiem. He goes to the middle, kneels over the bell and tolls it, and the water climbs. Broken
+  // in time, it drains away round him. If not, the nave stays flooded for a while.
+  updateRequiem(dt) {
+    const C0 = BELL.check;
+    if (this.state === 'requiemGo') {
+      if (this.once('start')) { Stage.letterbox(true); this.queue = []; this.pend = null; this.from = { x: this.x, y: this.y }; this.S = null; Sfx.play('bellDrone'); }
+      const k = smooth(clamp(this.t / 1.4, 0, 1));
+      this.x = lerp(this.from.x, PIT.cx, k); this.y = lerp(this.from.y, PIT.cy, k);
+      if (this.t > 1.75 && this.once('set')) { Sfx.play('thud', 3); Cam.shake(10, 0.4); FX.dust(this.x, this.y + 50, 14, null, { speed: 260, size: 11, up: 120 }); }
+      if (this.t > 2.2) {
+        Stage.letterbox(false);
+        this.go('requiem'); this.tolls = 0;
+        this.check = { v: 100, max: 100, time: C0.time, left: C0.time };
+      }
+      return;
+    }
+    const C = this.check, w = G.room.water;
+    C.left -= dt;
+    if (this.tolls < C0.tolls.length && this.t > C0.tolls[this.tolls]) {
+      this.tolls++;
+      this.rang = 1; Sfx.play('bellToll', 0); Cam.shake(8, 0.5);
+      if (w) { w.rate = 0.4; w.to = this.tolls / C0.tolls.length; }
+      const at = { x: this.x, y: this.y + 60 };
+      FX.ring(at.x, at.y, 30, 380, '#7ce8cc', 0.8, 9);
+      for (let n = 0; n < 4; n++) Water.rip(at.x, at.y, 180 + n * 150, 1.1 + n * 0.2);
+      if (this.tolls % 2 === 0) this.raiseThrall();
+    }
+    if (C.v <= 0) {
+      this.check = null;
+      G.run.staggers++; G.player.gainAuth(AUTH.stagger);
+      Sfx.play('stagger'); Sfx.play('bellDrain'); feel(5, this);
+      if (w) { w.to = 0; w.rate = 1.1; }
+      FX.dust(this.x, this.y, 30, null, { speed: 520, size: 13, up: 260, life: 1 });
+      this.afterDown = 'turn';
+      this.knockDown(3.5, 'torn');
+    } else if (C.left <= 0) {
+      this.check = null;
+      this.raiseThrall();
+      if (w) w.to = 1;
+      this.tide = C0.flood;
+      Sfx.play('bellDrone');
+      this.go('turn');
+    }
+  }
+  raiseThrall() {
+    if (G.enemies.length > 5) return;
+    const a = angTo(this, G.player) + pick([-1, 1]) * rand(0.9, 2), q = { x: PIT.cx + Math.cos(a) * 420, y: PIT.cy + Math.sin(a) * 420, r: 30 };
+    pitClamp(q, 20);
+    spawnWolf('thrall', q.x, q.y, 'foe');
+    FX.dust(q.x, q.y, 14, null, { speed: 240, up: 200 });
+  }
+
+  // Act II: he sets the bell mouth up, reaches down into it, and tears the clapper out. Then the bell
+  // goes onto his arm.
+  updateTurn() {
+    const t = this.t;
+    if (this.once('start')) { Stage.letterbox(true); this.queue = []; this.S = null; this.hood = false; Sfx.play('bellDrone'); }
+    if (t > 0.9 && t < 1.7 && Math.random() < 0.12) { Sfx.play('chain'); FX.bitBurst(this.bell.x, this.bell.y, 50, 3, { speed: 160, up: 200, cols: BRASS_COLS }); }
+    if (t > 1.75 && this.once('tear')) {
+      this.act = 2; this.torn = true;
+      Sfx.play('bellTear'); Sfx.play('bellToll', 2); Cam.shake(20, 0.7); this.rang = 1;
+      FX.ring(this.x, this.y, 40, 620, '#7ce8cc', 0.9, 12);
+      FX.bitBurst(this.bell.x, this.bell.y, 70, 34, { speed: 480, up: 460, life: 0.9, cols: BRASS_COLS });
+      for (let n = 0; n < 4; n++) Water.rip(this.x, this.y, 200 + n * 170, 1 + n * 0.2);
+      G.room.torches.forEach((q, i) => { if (i % 2) q.out = true; });
+      Sfx.play('torchOut');
+    }
+    Stage.darken(0.06 + 0.2 * clamp((t - 1.6) / 1, 0, 1));
+    if (t > 3.3) { Sfx.play('bellBlock'); this.rang = 0.6; Stage.letterbox(false); this.act = 2; this.setIdx = 0; this.enrage = Math.floor(this.enrage / 2); this.gapT = 0.5; this.go('idle'); }
+  }
+
+  // ---- his end
+
+  die() {
+    this.hp = 0; this.check = null; this.pend = null; this.hood = false; this.sweep = null; this.S = null;
+    G.lockInput = true;
+    feel(6, this); Sfx.play('bellDrone');
+    FX.ring(this.x, this.y, 40, 600, '#ffffff', 0.8, 12);
+    for (const e of G.enemies) if (e !== this && !e.dead) e.die({ tier: 3, ang: angTo(this, e) });
+    G.hazards = []; G.projectiles = G.projectiles.filter(q => q.team !== 'foe');
+    if (G.room.water) { G.room.water.to = 0; G.room.water.rate = 0.6; }
+    this.tide = 0;
+    this.act = this.act > 1 ? 2 : 1;
+    this.go('dying');
+  }
+  // He goes down on one knee and sets the bell on the floor as if it could break. Only then does he fall.
+  updateDying() {
+    const t = this.t;
+    if (t > 0.7 && this.once('knee')) { Sfx.play('thud', 2.6); Cam.shake(8, 0.3); FX.dust(this.x, this.y, 14, null, { speed: 200, size: 11, up: 100 }); }
+    if (t > 2.3 && this.once('down')) { Sfx.play('bellSet'); this.rang = 0.5; Water.rip(this.bell.x, this.bell.y, 160, 1.6); Water.rip(this.bell.x, this.bell.y, 260, 2); }
+    this.dark = smooth(clamp((t - 3) / 0.9, 0, 1));
+    if (t > 3.7 && this.once('fall')) { Sfx.play('thud', 3.2); Cam.shake(12, 0.5); FX.dust(this.x, this.y + 20, 24, null, { speed: 360, size: 13, up: 200, life: 1 }); }
+    if (t > 4.8) { this.state = 'corpse'; onBossDead(); }
+  }
+
+  // ------------------------------------------------------------ Arise
+
+  // Black flame climbs the kneeling body. The shadow stands up out of it, bends, and lifts the bell. It
+  // swings it once, and there is no sound at all: only the ring going out over the water.
+  ariseStep(t, dt) {
+    const J = this.rig.J;
+    if (!J) return;
+    if (t > 0.3 && t < 2.4) {
+      const h = clamp((t - 0.3) / 1.8, 0, 1);
+      this.lick = (this.lick || 0) + dt * 50;
+      for (; this.lick > 1; this.lick--) {
+        const a = rand(TAU), R = rand(58, 84), back = Math.sin(a) < 0;
+        FX.flame(this.x + Math.cos(a) * R, this.y + Math.sin(a) * R, { h: lerp(26, back ? 130 : 58, h) * rand(0.7, 1.2), w: rand(10, 16), life: rand(0.5, 0.9), rise: 30 + h * (back ? 90 : 30) });
+      }
+    }
+    if (!this.shade) { this.shade = KITS.bell.rig(this.x, this.y, this.ang); easePose(this.shade.c, this.rig.c, 1); this.sb = { ...this.bell }; }
+    const S = this.shade, up = smooth(clamp((t - 2.6) / 0.6, 0, 1)), lift = smooth(clamp((t - 3.1) / 0.6, 0, 1)), sw = t > 3.6 ? Math.sin((t - 3.6) * 6) * 0.35 * Math.exp(-(t - 3.6) * 0.9) : 0;
+    S.x = this.x; S.y = this.y; S.ang = this.ang; S.vx = S.vy = 0;
+    S.t = S.pose(lift > 0 ? { crouch: 1 - lift, lean: 0.3 - lift * 0.3, head: lift * 0.1, side: sw * 0.2, hR: hnd(19 - lift * 3, 10, -18 + lift * 34), hL: hnd(19 - lift * 12, -10 - lift * 12, -18 - lift * 5), gnd: [[-5, 13], [7, -13]], k: 1.1 } : { ...B_KNEEL, crouch: 17 - up * 12, k: 1 });
+    S.update(dt);
+    const h = S.J.aR[2], b = this.bell, c = this.sb;
+    c.x = lerp(b.x, h.x, lift); c.y = lerp(b.y, h.y + 6, lift); c.u = lerp(b.u, Math.max(b.u, h.u - 8), lift);
+    this.smouth = M.norm({ x: sw, y: 0, u: -1 });
+    if (t > 3.7) for (const at of [3.75, 4.25, 4.8]) if (t > at && this.once('hush' + at)) { FX.ring(c.x, c.y, 30, 560, '#b49cff', 1.1, 9); Water.rip(c.x, c.y, 300, 1.4); }
+  }
+  drawArise(ctx, t) {
+    const a = clamp((t - 2.2) / 0.5, 0, 1);
+    this.corpseFade = 1 - a; this.gone = a > 0.5;
+    if (this.shade && this.shade.J && a > 0) pixMon(ctx, this.shade.J, G.settings.style, KITS.bell, { rig: this.shade, m: { bell: this.sb, mouth: this.smouth, hot: a, crack: this.parts.bell.broken }, shadow: true, alpha: a, eyeBright: 1.5 });
+  }
+
+  // ------------------------------------------------------------ animation
+
+  animate(dt) {
+    const R = this.rig, st = this.state, t = this.t, now = R.time, fe = R.feet, br = Math.sin(now * 1.35);
+    const vx = (this.x - this.lx) / dt, vy = (this.y - this.ly) / dt;
+    this.lx = this.x; this.ly = this.y;
+    R.x = this.x; R.y = this.y; R.z = this.z; R.vx = vx; R.vy = vy; R.ang = this.ang;
+    const ease = (a, b) => smooth(clamp((t - a) / (b - a), 0, 1));
+    let hot = this.act > 1 ? 0.35 : 0.1, p;
+    switch (st) {
+      case 'intro':
+        p = t < 3.7 ? { ...bellWalk(R, 1), head: -0.2 } : t < 4.4 ? { ...BP.toll.G, k: 0.9 } : t < 4.9 ? { ...BP.toll.S[1][1], k: 5 } : { ...bellRest(R, 1), k: 0.9 };
+        hot = ease(2, 3);
+        break;
+      case 'strike': {
+        const S = this.S, q = t - this.T;
+        hot = this.locked ? 1 : 0.3 + 0.5 * clamp(t / this.T, 0, 1);
+        // it is still finishing the one before
+        if (this.was && this.wasT < Math.min(0.3, this.T * 0.3) && this.si > 0 && !this.sweep) p = { ...keyPose(this.was.arc ? this.was.arc : this.wasT, BP[this.was.look].S), k: 2.6 };
+        else p = this.sweep ? { ...keyPose(this.sweep.t, BP[S.look].S) } : bellPose(S.look, q, this.T, now);
+        if (S.look === 'rush' && q > -0.34 && q < 0) p = { ...p, gnd: null };
+        break;
+      }
+      case 'recover': {
+        // held where it ended, leaning on whatever he hit with; then he heaves himself upright
+        const W = this.was && this.S ? this.was : null, held = Math.min(0.55, this.recoverT * 0.5);
+        if (W && t < held) p = { ...keyPose(W.arc || this.wasT, BP[W.look].S), k: this.wasT < 0.2 ? 3 : 1 };
+        else { const q = ease(held, this.recoverT); p = { ...bellRest(R, 1), crouch: lerp(9, 1, q), lean: lerp(0.62, 0.28, q) + br * 0.03, head: lerp(-0.4, -0.04, q), side: Math.sin(q * 5) * 0.1 * (1 - q), wy: 0.5, wp: lerp(-0.7, 0.4, q), vy: -0.6, vp: lerp(-0.8, -0.1, q), k: 0.85 }; }
+        break;
+      }
+      case 'hurl': {
+        const w = t * 17;
+        p = t < 1.2 ? { crouch: 3, lean: 0.04 + Math.sin(w) * 0.08, side: Math.cos(w) * 0.12, twist: Math.sin(w) * 0.2, head: 0.2, hR: hnd(6 + Math.cos(w) * 4, 11 + Math.sin(w) * 5, 25), hL: hnd(12, -19, 2), gnd: [[-9, 15], [9, -14]], k: 2 } : { crouch: -2, lean: -0.24, side: -0.1, head: 0.55, hR: hnd(8, 10, 30), hL: hnd(2, -24, -8), gnd: [[-11, 14], [10, -13]], k: t < 1.4 ? 5 : 1.4 };
+        hot = 0.8;
+        break;
+      }
+      case 'fetch': p = t < 0.5 ? { crouch: -1, lean: -0.16, head: 0.5, hR: hnd(14, 9, 27), hL: hnd(15, -6, 22), gnd: [[-9, 14], [9, -13]], k: 1.2 } : t < 1.1 ? { crouch: 8, fwd: -4, lean: 0.34, twist: -0.4, hR: hnd(12, 4, -4), hL: hnd(4, -10, -10), gnd: [[-12, 14], [12, -13]], k: 2.4 } : { ...bellRest(R, 1), crouch: 4, k: 1 }; break;
+      case 'requiemGo': p = t < 1.5 ? bellWalk(R, 1) : { ...B_KNEEL, hR: hnd(18, 8, -6), hL: hnd(18, -8, -6), head: -0.3, k: 1 }; hot = ease(1.4, 2.2); break;
+      case 'requiem': {
+        const list = BELL.check.tolls, i = this.tolls - 1, q = i < 0 ? 9 : t - list[i], nx = this.tolls < list.length ? list[this.tolls] - t : 9, pull = smooth(clamp(1 - nx / 0.9, 0, 1));
+        const sw = q < 1.3 ? Math.sin(q * 5) * Math.exp(-q * 1.6) : 0;
+        p = { ...B_KNEEL, side: (pull - sw) * 0.22, twist: (pull - sw) * 0.35, hR: hnd(18, 9 + (pull - sw) * 9, -7), hL: hnd(18, -7 + (pull - sw) * 9, -7), head: -0.35 + pull * 0.25, k: q < 0.15 ? 4 : 1.2 };
+        this.bellSw = sw - pull;
+        hot = 1;
+        break;
+      }
+      case 'turn':
+        p = t < 0.8 ? { crouch: 6, lean: 0.5, head: -0.2, hR: hnd(18, 8, -14), hL: hnd(18, -10, -14), k: 1 }
+          : t < 1.75 ? { crouch: 13, lean: 0.86, twist: 0.3 + Math.sin(now * 34) * 0.03, head: -0.25, hR: hnd(24, 4, -26 + Math.sin(now * 30) * 0.7), hL: hnd(22, -12, -16), gnd: [[-11, 15], [11, -14]], k: 1.5 }
+            : t < 2.6 ? { crouch: -2, lean: -0.3, twist: 0.5, head: 0.45, hR: hnd(4, 18, 28), wy: 0.5, wp: 1.3 + Math.sin(now * 30) * 0.02, hL: hnd(12, -22, -14), gnd: [[-11, 15], [11, -14]], k: t < 1.95 ? 5 : 1.4 }
+              : { ...bellRest(R, 2), crouch: 4 * (1 - ease(2.6, 3.2)), k: 1.1 };
+        hot = ease(1.6, 1.9);
+        break;
+      case 'down': {
+        const up = ease(this.downT - 0.6, this.downT), q = t < 0.16;
+        if (this.downKind === 'belled') {
+          // blind under it: he reels, claws at it, and at last heaves it off
+          const w = Math.sin(t * 5.2), off = ease(this.downT - 0.5, this.downT - 0.1);
+          p = q ? { crouch: 8, lean: 0.5, hR: hnd(12, 22, 4), hL: hnd(12, -22, 4), k: 4.5 } : t < 1 ? { crouch: 9, shift: w * 5, lean: 0.2, side: w * 0.3, twist: Math.cos(t * 4) * 0.4, hR: hnd(10, 28, 2 + w * 6), hL: hnd(8, -28, 2 - w * 6), k: 1.6 }
+            : { crouch: 15 - off * 12, shift: w * 2, lean: 0.46 - off * 0.5, side: w * 0.14, twist: Math.sin(t * 7) * 0.14, hR: hnd(8, 13, 10 + Math.sin(t * 11) * 3 + off * 12), hL: hnd(8, -13, 10 - Math.sin(t * 11) * 3 + off * 12), gnd: [[-9, 16], [9, -15]], k: 1.5 };
+        } else p = q ? { crouch: 7, fwd: -7, lean: -0.32, head: 0.5, twist: 0.4, hR: hnd(2, 28, 10), wy: 1.4, wp: 0.9, hL: hnd(2, -28, 8), k: 4.5 }
+          : { crouch: 18 - up * 16, lean: 0.62 - up * 0.34 + br * 0.05, side: 0.1 - up * 0.1, head: -0.5 + up * 0.45, hR: hnd(21, 13, -23 + up * 4), wy: 0.2, wp: -1, hL: hnd(19, -14, -23 + up * 4), vy: -0.5, vp: -0.9, gnd: [[-13, 15], [12, -15]], k: t < 0.5 ? 2 : 0.9 };
+        hot = 0;
+        break;
+      }
+      case 'dying':
+        p = t < 0.6 ? { crouch: 7, fwd: -3, lean: 0.24 + Math.sin(t * 8) * 0.1, side: Math.sin(t * 6) * 0.14, head: -0.3, hR: hnd(12, 16, -14), hL: hnd(12, -16, -14), k: 1.4 }
+          : t < 2.4 ? { ...B_KNEEL, lean: 0.46 + ease(1.2, 2.3) * 0.26, hR: hnd(20, 8, lerp(-9, -20, ease(1.2, 2.3))), hL: hnd(20, -8, lerp(-9, -20, ease(1.2, 2.3))), head: -0.3, k: 0.8 }
+            : { ...B_KNEEL, crouch: 17 + ease(3.4, 3.8) * 5, fwd: ease(3.4, 3.8) * -3, lean: 0.5 + ease(3.4, 3.8) * 0.5, side: 0.06 * ease(3.4, 3.8), head: -0.35 - ease(2.8, 3.8) * 0.4, hR: hnd(8, 22, -24), hL: hnd(8, -22, -24), k: t < 3.4 ? 0.6 : 1.8 };
+        hot = 0;
+        break;
+      case 'corpse': p = { ...B_KNEEL, crouch: 22, fwd: -3, lean: 1, side: 0.06, head: -0.75, hR: hnd(8, 22, -24), hL: hnd(8, -22, -24) }; hot = 0; break;
+      default: p = fe.on ? bellWalk(R, this.act) : bellRest(R, this.act);
+    }
+    if (this.hurtT > 0 && !this.down) { const q = this.hurtT / 0.16; p.lean = (p.lean || 0) + this.hitF * 0.07 * q; p.side = (p.side || 0) + this.hitS * 0.08 * q; p.turn = (p.turn || 0) + this.hitS * 0.2 * q; }
+    if (this.hurtG > 0 && this.worn) { const h = p.hL || hnd(20, -12, -3); p.hL = hnd(h.f - this.hurtG * 5, h.s, h.u); p.fwd = (p.fwd || 0) - this.hurtG * 2; p.k = Math.max(p.k || 1, 2.4); }
+    this.hot = chase(this.hot, hot, 8, dt);
+    const { bl, m, bk, ...pose } = p;
+    R.t = R.pose(pose);
+    R.update(dt);
+    this.moveBell(dt, bl, m, bk);
+  }
+
+  // Where the bell goes: where the pose puts it, or round him in a sweep, or hanging from his hand and
+  // dragging behind.
+  moveBell(dt, bl, m, bk = 9) {
+    const b = this.bell, st = this.state, t = this.t, J = this.rig.J, h = J.aR[2], ox = b.x, oy = b.y;
+    this.taut = !!this.sweep;
+    if (this.pend) return;
+    let a, r, u, k = bk, mv = null;
+    if (this.sweep) {
+      const B = this.shapes[0];
+      a = B.ang + B.span / 2 - this.sweep.a; r = 330; u = BELL_U + 12; k = 70;
+      mv = { x: Math.cos(a), y: Math.sin(a), u: -0.35 };
+    } else if (this.spinT > 0 && this.S && this.S.look === 'short') {
+      a = this.ang + 0.1; r = 165; u = 112; k = 40;
+      mv = { x: Math.cos(a), y: Math.sin(a), u: -0.4 };
+    } else if (st === 'hurl') {
+      const w = t * 17;
+      if (t < 1.2) { a = w; r = 120 + t * 20; u = 225; k = 40; mv = { x: Math.cos(a), y: Math.sin(a), u: -0.3 }; } else { a = b.a; r = lerp(140, 420, clamp((t - 1.2) / 0.5, 0, 1)); u = 225 + (t - 1.2) * 1300; k = 30; }
+    } else if (st === 'fetch' && t < 1.1) {
+      const q = smooth(clamp((t - 0.55) / 0.55, 0, 1));
+      a = this.ang + 0.5; r = lerp(b.r, 80, q * 0.2); u = lerp(b.u, 120, q * 0.2); k = 14;
+    } else if (st === 'down' && this.downKind === 'belled') { a = this.ang; r = 10; u = 190; k = 30; } else if (bl) { a = this.aim + bl[0]; r = bl[1]; u = bl[2]; if (['intro'].includes(st)) a = this.ang + bl[0]; } else if (['requiemGo', 'requiem'].includes(st) && (st === 'requiem' || t > 1.5)) {
+      a = this.ang; r = 92; u = BELL_U + 26; k = 8;
+      mv = { x: -Math.sin(this.ang) * (this.bellSw || 0) * 0.9, y: Math.cos(this.ang) * (this.bellSw || 0) * 0.9, u: -1 };
+    } else if (st === 'turn') {
+      // mouth up in front of him, then swung onto his arm
+      const q = smooth(clamp((t - 2.5) / 0.6, 0, 1)), L = J.aL[2];
+      a = t < 2.5 ? this.ang : angTo(this, L); r = t < 2.5 ? 100 : lerp(100, dist(this, L) + 20, q); u = t < 2.5 ? 24 : lerp(24, L.u, q); k = 9;
+      mv = t < 2.5 ? { x: 0, y: 0, u: 1 } : { x: -Math.cos(this.ang), y: -Math.sin(this.ang), u: 1 - q };
+    } else if (st === 'dying' || st === 'corpse') {
+      const q = st === 'corpse' ? 1 : smooth(clamp((t - 1.2) / 1.1, 0, 1));
+      a = this.ang + 0.2; r = 112; u = lerp(BELL_U + 46, BELL_U, q); k = 5; mv = { x: 0, y: 0, u: -1 };
+    } else if (this.worn) { const L = J.aL[2]; a = angTo(this, L); r = dist(this, L) + 30; u = L.u; k = 30; } else if (st === 'recover' && this.was && this.was.free && this.was !== BELL.strikes.long && t < this.recoverT * 0.5) { a = b.a; r = b.r; u = b.u; } else {
+      // hanging from his fist; as he walks, it drags behind
+      const trail = this.rig.feet.on ? 1 : 0, ha = angTo(this, h);
+      a = ha + trail * 0.5; r = dist(this, h) + 8 + trail * 26; u = Math.min(Math.max(BELL_U, h.u - 8), BELL_U + 8); k = 6;
+    }
+    const e = 1 - Math.exp(-k * dt);
+    b.a += angDiff(b.a, a) * e; b.r += (r - b.r) * e; b.u += (u - b.u) * e;
+    b.x = this.x + Math.cos(b.a) * b.r; b.y = this.y + Math.sin(b.a) * b.r;
+    const vx = (b.x - ox) / dt, vy = (b.y - oy) / dt, c = Math.cos(this.ang), n = Math.sin(this.ang);
+    const goal = mv || (m ? { x: c * m[0] - n * m[1], y: n * m[0] + c * m[1], u: m[2] } : { x: clamp(-vx * 0.0016, -0.6, 0.6), y: clamp(-vy * 0.0016, -0.6, 0.6), u: -1 }), g = M.norm(goal), q = 1 - Math.exp(-12 * dt);
+    this.mouth = M.norm({ x: lerp(this.mouth.x, g.x, q) + 1e-4, y: lerp(this.mouth.y, g.y, q), u: lerp(this.mouth.u, g.u, q) });
+    this.turn += (b.r - (this.lr || b.r)) * 0.03; this.lr = b.r;
+    if (Math.hypot(vx, vy) > 60 && b.u < BELL_U + 14 && Math.random() < dt * 16) FX.dust(b.x, b.y, 1, Math.atan2(-vy, -vx), { speed: 90, size: 7 });
+  }
+
+  // ------------------------------------------------------------ drawing
+
+  drawGround(ctx) {
+    if (this.pend) { const [s, k] = this.pendMark(); Shape.draw(ctx, s, k); }
+    if (this.state !== 'strike') return;
+    const S = this.S, k = clamp(this.t / this.T, 0, 1), next = BELL.strikes[this.plan[this.si + 1]];
+    if (this.sweep) {
+      const B = this.shapes[0], a = this.sweep.a;
+      if (a < B.span - 0.06) Shape.draw(ctx, Shape.band(B.x, B.y, B.ang - a / 2, B.span - a, B.r0, B.r), 1);
+    } else for (const q of this.shapes) Shape.draw(ctx, q, k, S.blue ? '90,170,255' : undefined);
+    if (next) {
+      const f = { ...this.to, r: this.r }, tg = this.target(), a = dist(f, tg) > 20 ? angTo(f, tg) : this.aim, to = this.landing(next, f, a, tg);
+      for (const q of next.shapes(this, to.x, to.y, a, f)) Shape.draw(ctx, q, 0, undefined, 'next');
+    }
+  }
+
+  draw(ctx, alpha = 1) {
+    const J = this.rig.lerpJ(alpha);
+    if (!J) return;
+    const s = this.state, S = this.S, blue = s === 'strike' && S.blue, w = this.worn;
+    let tint = null;
+    if (this.flash > 0) tint = { color: this.flash > 0.5 ? '#ffffff' : '#d8fff0', a: this.flash > 0.5 ? 1 : Math.min(0.2, this.flash * 4) };
+    else if (blue) tint = { color: '#3a86e8', a: 0.14 + Math.abs(Math.sin(this.t * 22)) * 0.3 };   // the counter flash
+    else if (s === 'intro' && this.dark > 0.1) tint = { color: '#04080c', a: this.dark };
+    const mace = this.act > 1 && !(S && S.look === 'peal' && s === 'strike') && !['dying', 'corpse'].includes(s);
+    pixMon(ctx, J, G.settings.style, KITS.bell, {
+      rig: this.rig, ...this.lit,
+      m: {
+        bell: this.bell, mouth: this.mouth, away: this.away || this.gone, worn: w, hood: this.hood, clapper: mace, crack: this.parts.bell.broken, bare: this.parts.helm.broken, jam: this.parts.reel.broken,
+        hot: Math.round(this.hot * 5) / 5, dark: s === 'intro' ? 0 : this.dark, turn: this.turn, taut: this.taut,
+      },
+      alpha: s === 'corpse' && this.corpseFade !== undefined ? this.corpseFade : 1, tint,
+      eyeBright: this.dark > 0.5 ? 0 : this.down ? 0.5 : 1.1 + this.hot * 0.4,
+      cue: [s, this.si, this.locked ? 1 : 0, w ? 1 : 0, this.hood ? 1 : 0, this.away ? 1 : 0, this.act, s === 'strike' && this.t > this.T - 0.14 ? 1 + Math.floor((this.t - this.T + 0.14) / 0.04) : this.wasT < 0.12 ? -1 - Math.floor(this.wasT / 0.04) : 0].join('.'),
+      fast: s === 'strike' || this.wasT < 0.4 || this.spinT > 0 || s === 'hurl' || (s === 'down' && (this.t < 0.4 || this.hood)) || this.rang > 0.6,
+      jolt: (G.hitstop > 0 && this.flash > 0) || this.hurtG > 0.6 ? 1.5 : 0,
+    });
+    // a ringing bell shivers in the air round it
+    if (this.rang > 0.05 && !this.gone) {
+      const q = w ? J.aL[2] : this.hood ? J.head : this.bell;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      glow(ctx, scrX(q.x, q.y), scrY(q.x, q.y, q.u - (w ? 0 : 24)), 60 + 40 * this.rang, '#5cf0cc', 0.4 * this.rang);
+      ctx.restore();
+    }
+    if (this.check) drawCheckBar(ctx, this.check, J.head, 90);
+  }
+}
+for (const f of ['go', 'once', 'target', 'lookAgain', 'choose']) BellWarden.prototype[f] = Ashfang.prototype[f];
+BELL.moves.spinOnly = ['spin'];
+
+// ---------------------------------------------------------------- his shadow
+
+// He keeps the clapper and wears the bell, and stands between you and whatever you are fighting.
+const BS = { lead: 0.12, cols: ['#12083a', '#5a34d8', '#a88cff', '#f4ecff'] };
+function bellBlow(look, o) {
+  return {
+    look, wind: 0.6, lock: 0.6, dur: 0.4, rec: 0.7, weight: 2, cry: 'none', ...o,
+    go(m, tg) { m.did = false; m.step = tg && o.step ? clamp(dist(m, tg) - m.r - tg.r - 60, 0, o.step) : 0; },
+    run(m, k, dt) {
+      if (m.t < BS.lead) { m.go(m.step / BS.lead, dt); keepInRoom(m); }
+      if (m.t < BS.lead || m.did) return;
+      m.did = true;
+      const hit = m.strike(o.shape(m), o.mult, { kb: o.kb || 300, stagger: o.stagger || 3, tier: 3, on: o.on ? t => o.on(m, t) : undefined });
+      o.fx(m, hit);
+    },
+  };
+}
+// Holds an enemy's attention. A boss looks at whoever taunted it for as long as it lasts.
+const TAUNT = 5;
+function taunt(m, t) {
+  if (t.isBoss) t.tgt = m, t.tauntT = G.simTime + TAUNT, t.tauntBy = m; else { t.forced = m; t.forcedT = TAUNT; }
+  FX.ring(t.x, t.y, 10, 60 + t.r, '#b49cff', 0.4, 6);
+}
+
+Object.assign(KITS.bell, {
+  body: 'brute', boss: true,
+  def: { hp: 980, r: 46, s: 2.6, speed: 165, dmg: 22, xp: 0, soul: 0, armor: true, heavy: true },
+  roam: { near: 60, far: 130, circle: 0.15, back: 0.2, face: true }, turn: 4, turnAim: 8, spawnT: 0.9, fallT: 1.3, flairT: 1.8,
+  gore: ['#d8fff0', '#5c9c86', '#14302e'], hue: ['#7ce8cc', '#f4fffa', '#0a2a2e'],
+  voice: { tell: 'bellGlint', attack: 'bellRush', none: 'bellStep', yelp: 'bellBlock', die: 'bellSet' },
+  step(m, ft) { Sfx.play('bellStep'); FX.dust(ft.x, ft.y, 1, null, { speed: 50, size: 8, life: 0.4 }); },
+  init(m) { Object.assign(m.m, { worn: true, clapper: true, hot: 0.3 }); },
+  tick(m, dt, tg) {
+    m.m.hot = chase(m.m.hot, ['windup', 'strike'].includes(m.state) ? 1 : 0.3, 6, dt);
+    // the hunter has rung: he answers as soon as he can
+    if (!m.ringBy || m.state !== 'chase') return;
+    if (G.simTime < m.ringBy) { m.boost = KNELL.his; m.begin('toll', tg); }
+    m.ringBy = 0;
+  },
+  moves: {
+    swing: bellBlow('maceR', { range: [0, 190], step: 90, mult: 0.9, shape: m => Shape.cone(m.x, m.y, m.lungeAng, 2.2, 205), fx(m) { FX.slash({ x: m.x, y: m.y, ang: m.lungeAng, z: 76, cols: BS.cols, big: true, life: 0.26, sweep: 0.09, w: 54, r: 195, a0: 1.3, a1: -1.3, tilt: 0.14 }); Sfx.play('bellMace', 0); Cam.shake(4, 0.2); } }),
+    over: bellBlow('maceO', { range: [20, 230], step: 100, wind: 0.75, rec: 0.9, mult: 1.5, weight: 1.5, stagger: 6, kb: 380, shape: m => { const p = m.ahead(125); return Shape.circle(p.x, p.y, 92); }, fx(m) { const p = m.ahead(125); FX.crack(p.x, p.y, 80); FX.ring(p.x, p.y, 16, 110, '#8a6cff', 0.4, 8); FX.dust(p.x, p.y, 12, null, { speed: 260, size: 10 }); Sfx.play('bellMace', 1); Cam.shake(8, 0.25); } }),
+    bash: bellBlow('bash', { range: [60, 260], step: 190, wind: 0.65, mult: 1, weight: 1, kb: 520, stagger: 5, shape: m => Shape.lane(m.x, m.y, m.lungeAng, 170, 120), fx(m, hit) { const p = m.ahead(110); FX.ring(p.x, p.y, 14, 90, '#8a6cff', 0.35, 8); FX.star(p.x, p.y, 80, 1.2, m.lungeAng); Sfx.play('bellBlock'); Cam.shake(6, 0.2); } }),
+    // strikes his own bell: everything near enough to hear it turns on him
+    toll: bellBlow('dong', {
+      range: [0, 240], wind: 0.8, rec: 0.8, mult: 1, weight: 1, kb: 200, stagger: 4, r: 260, shape: m => Shape.circle(m.x, m.y, 260), on: taunt,
+      fx(m) { FX.ring(m.x, m.y, 40, 280, '#8a6cff', 0.6, 12); FX.ring(m.x, m.y, 20, 200, '#e4d8ff', 0.4, 6); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; FX.flame(m.x + Math.cos(a) * 190, m.y + Math.sin(a) * 190, { h: rand(28, 50), w: 9, life: rand(0.35, 0.6) }); } const h = m.rig.J.aL[2]; FX.star(h.x, h.y, h.u, 1.4, m.ang); Sfx.play('bellToll', 1); Cam.shake(8, 0.3); },
+    }),
+  },
+  pose(m, st, t, x) {
+    const look = m.move && m.move.look, R = m.rig;
+    if (st === 'spawn') return { ...B_KNEEL, hL: hnd(18, -12, -14), vy: 0, vp: -0.2, hR: hnd(16, 14, -16), wp: -0.9, crouch: 17 - Math.min(12, t * 16), k: t < 0.1 ? 6 : 1 };
+    if (st === 'windup') { const W = m.windDur(); return bellPose(look, t - W - BS.lead, W + BS.lead, x.now); }
+    if (st === 'strike') return keyPose(t - BS.lead, BP[look].S);
+    if (st === 'recover') return t < 0.25 ? { ...keyPose(0.3, BP[look].S), k: 1.2 } : { ...bellRest(R, 2), crouch: 4, k: 0.9 };
+    // between fights he sets the clapper on the floor and leans on it
+    if (st === 'flair') return { crouch: 3, lean: 0.36 + Math.sin(x.now * 1.35) * 0.03, head: -0.2, hR: hnd(19, 9, -9), wy: 0, wp: -1.35, hL: hnd(12, -20, -14), vy: -0.3, vp: -0.5, k: 1 };
+    return R.feet.on ? bellWalk(R, 2) : bellRest(R, 2);
+  },
+  // He kneels, puts the bell down, and bows over it.
+  dead(m, D) { return D.landed || D.kind === 'crumple' ? { ...B_KNEEL, lean: 0.8, head: -0.7, vy: 0, vp: -0.8, wp: -1.1, k: 1 } : null; },
+  deadStep(m, D) { m.m.dark = clamp((D.t - 0.5) / 0.6, 0, 1); },
+});

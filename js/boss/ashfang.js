@@ -6,25 +6,24 @@
 // list of sets; who and where a move targets reacts to the hunter.
 
 const ASH = {
-  // health: the bot (level 5, with the Ashfang shadow) killed 5600 in 63 s; a human is on target
-  // about 45% as much, so 7600 aims at a 3–4 minute first clear. Confirm with real kill times.
-  hp: 7600, r: 58, size: 3.2, speed: 180,
+  // A 3–4 minute first clear for a hunter who has just come up the road (about level 2).
+  hp: 8400, r: 58, size: 3.2, speed: 180,
   // Move briefs. kind sets the minimum warning: melee 0.45–0.7 s, area 1.2 s+, signature 2 s+.
   moves: {
-    snap: { kind: 'melee', tell: 0.55, chain: 0.85, dmg: 16, warn: 'head drops low, shoulders roll', impact: 'two cone bites; the second re-aims a little', after: 'planted for half a second after the second bite' },
-    pounce: { kind: 'area', tell: 1.25, next: 0.85, air: 0.5, dmg: 22, r: 135, warn: 'deep crouch, tail goes stiff', impact: 'a circle on your spot', after: 'heavy landing: an opening of 0.7 s' },
-    charge: { kind: 'area', tell: 1.25, next: 0.8, speed: 1150, dmg: 20, warn: 'scrapes a paw twice', impact: 'a lane to the wall', after: 'wall: dazed 1.4 s; a cage door: buried 2.8 s' },
-    lunge: { kind: 'melee', tell: 0.65, dur: 0.3, speed: 1400, dmg: 28, counter: true, warn: 'blue flash on the body, low growl', impact: 'a short, fast lane', after: 'countered: knocked down 2.5 s' },
+    snap: { kind: 'melee', tell: 0.55, chain: 0.85, third: 1.4, dmg: 18, warn: 'head drops low, shoulders roll; before the third bite (Act II on) he rears his head up and hangs there', impact: 'two cone bites, or three; each after the first re-aims a little', after: 'planted for half a second, or longer after the third' },
+    pounce: { kind: 'area', tell: 1.25, next: 0.85, air: 0.5, dmg: 25, r: 135, warn: 'deep crouch, tail goes stiff', impact: 'a circle on your spot', after: 'heavy landing: an opening of 0.7 s' },
+    charge: { kind: 'area', tell: 1.25, next: 0.8, speed: 1150, dmg: 23, warn: 'scrapes a paw twice', impact: 'a lane to the wall', after: 'wall: dazed 1.4 s; a cage door: buried 2.8 s' },
+    lunge: { kind: 'melee', tell: 0.65, dur: 0.3, speed: 1400, dmg: 32, counter: true, warn: 'blue flash on the body, low growl', impact: 'a short, fast lane', after: 'countered: knocked down 2.5 s' },
     call: { kind: 'signature', tell: 2.1, warn: 'howls at a cage; its door rattles', impact: 'fanglings pour out of that door', after: 'the cage stands open until collapsed' },
     feed: { kind: 'check', tell: 1.6, dur: 6, warn: 'drags the carcass to the centre', impact: 'eats; his health climbs', after: 'broken: flung down for 3 s, the carcass gone' },
   },
-  // Acts: health gate, sets in order. pounce3 = three pounces, call2 = two doors, charge5 = the finale.
+  // Acts: health gate, sets in order, and gap: the damage window between sets. snap3 = three bites,
+  // pounce3 = three pounces, charge2 = two charges, call2 = two doors, charge5 = the finale.
   acts: [
-    { name: 'The Alpha', gate: 0.6, sets: [['snap'], ['pounce'], ['charge'], ['snap', 'lunge'], ['call'], ['pounce', 'snap'], ['charge'], ['lunge']] },
-    { name: 'The Kennel Opens', gate: 0.25, sets: [['pounce3'], ['charge'], ['snap', 'lunge'], ['call2'], ['charge', 'pounce'], ['snap'], ['lunge', 'charge']] },
-    { name: 'Last of the Pack', gate: 0, sets: [['snap', 'lunge'], ['pounce3'], ['charge5'], ['snap'], ['lunge', 'pounce']] },
+    { name: 'The Alpha', gate: 0.6, gap: [0.8, 1.2], sets: [['snap'], ['pounce'], ['call'], ['charge'], ['snap', 'lunge'], ['pounce', 'snap'], ['charge'], ['lunge']] },
+    { name: 'The Kennel Opens', gate: 0.25, gap: [0.65, 0.95], sets: [['pounce3'], ['snap3'], ['call2'], ['charge2'], ['snap3', 'lunge'], ['charge', 'pounce'], ['lunge', 'charge']] },
+    { name: 'Last of the Pack', gate: 0, gap: [0.65, 0.95], sets: [['snap3', 'lunge'], ['pounce3'], ['charge5'], ['snap3'], ['lunge', 'pounce']] },
   ],
-  gap: [0.8, 1.2],   // the damage window between sets
 };
 
 // the colours of his slashes (dark to light) and of the sparks he throws
@@ -71,7 +70,9 @@ class Ashfang {
     const live = G.allies.filter(a => !a.dead);
     let t = G.player;
     if (G.decoys.length) t = G.decoys[G.decoys.length - 1];
+    else if (this.tauntBy && !this.tauntBy.dead && this.tauntT > G.simTime) t = this.tauntBy;
     else if (G.player.dead && live.length) t = pick(live);
+    else if (G.player.unseenT > 0) t = G.player.lure();
     else if (live.length) {
       const lead = vanguardOf(G.save.shadows), van = lead && live.find(a => a.sh === lead);
       if (van && Math.random() < 0.45) t = van;
@@ -95,12 +96,17 @@ class Ashfang {
     this.log.push({ m, t: G.run.time });
     if (this.log.length > 10) this.log.shift();
     const M = ASH.moves;
-    if (m === 'snap') { this.go('snap'); Sfx.play('snarl'); }
+    if (m.startsWith('snap')) {
+      // when each bite lands (and, once it is aimed, its angle)
+      const S = M.snap, two = S.tell + S.chain;
+      this.bites = (m === 'snap3' ? [S.tell, two, two + S.third] : [S.tell, two]).map(at => ({ at }));
+      this.go('snap'); Sfx.play('snarl');
+    }
     else if (m.startsWith('pounce')) {
       this.pounces = m === 'pounce3' ? (this.parts.leg.broken ? 2 : 3) : 1;
       this.pwind = M.pounce.tell; this.go('pounce'); Sfx.play('growl', ASH.size * 0.7);
     } else if (m.startsWith('charge')) {
-      this.charges = m === 'charge5' ? 5 : 1; this.chargeMissed = 0; this.cwind = M.charge.tell;
+      this.charges = +m.slice(6) || 1; this.chargeMissed = 0; this.cwind = M.charge.tell;
       this.go('charge');
     } else if (m === 'lunge') { this.go('lunge'); Sfx.play('growl', ASH.size); Sfx.play('counterTell'); }
     else if (m.startsWith('call')) {
@@ -160,14 +166,18 @@ class Ashfang {
       }
 
       case 'snap': {
-        const S = M.snap, b1 = S.tell, b2 = S.tell + S.chain;
-        if (this.t < b1 - 0.2) { face = angTo(this, p); this.ang1 = face; }
-        // the second bite re-aims a little after the first, then locks so its telegraph is true
-        if (this.t >= b1 && this.t < b2 - 0.35) this.ang2 = this.ang1 + clamp(angDiff(this.ang1, angTo(this, p)), -0.7, 0.7);
-        if (this.t >= b1 && this.once('b1')) this.bite(this.ang1);
-        if (this.t >= b2 && this.once('b2')) { this.ang = this.ang2; this.bite(this.ang2); }
-        face = this.t < b1 ? face : this.t < b2 ? this.ang1 : this.ang2;
-        if (this.t > b2 + 0.5) this.endMove();
+        // each bite after the first re-aims a little, then locks, so its warning is true
+        const B = this.bites, last = B[B.length - 1];
+        if (this.t < B[0].at - 0.2 || B[0].ang === undefined) B[0].ang = angTo(this, p);
+        B.forEach((b, i) => {
+          if (i && this.t >= B[i - 1].at && (b.ang === undefined || this.t < b.at - (i > 1 ? 0.5 : 0.35))) b.ang = B[i - 1].ang + clamp(angDiff(B[i - 1].ang, angTo(this, p)), -0.7, 0.7);
+          if (this.t >= b.at && this.once('b' + i)) { if (i) this.ang = b.ang; this.bite(b.ang); }
+        });
+        // the third is a long time coming, and has its own sound
+        const rear = B[2] ? B[1].at + 0.45 : 99;
+        if (this.t > rear && this.once('rear')) Sfx.play('rear', ASH.size);
+        face = this.t > rear ? B[2].ang : this.t < B[1].at ? B[0].ang : B[1].ang;
+        if (this.t > last.at + (B[2] ? 0.8 : 0.5)) this.endMove();
         break;
       }
 
@@ -277,7 +287,7 @@ class Ashfang {
               const w = spawnWolf('fangling', cg.x, cg.y, 'foe');
               const a = angTo(cg, { x: PIT.cx, y: PIT.cy });
               w.x += Math.cos(a) * (20 + i * 26); w.y += Math.sin(a) * (20 + i * 26); w.ang = a;
-              w.state = 'chase'; w.t = 0; w.wait = 0.6 + i * 0.3;
+              w.state = 'chase'; w.t = 0; w.wait = 0.6 + i * 0.3; w.called = true;
             }
           }
         }
@@ -324,7 +334,7 @@ class Ashfang {
 
   endMove() {
     this.z = 0;
-    if (this.queue.length) { this.gapT = 0.15; } else { this.gapT = rand(ASH.gap[0], ASH.gap[1]); }
+    if (this.queue.length) { this.gapT = 0.15; } else { this.gapT = rand(...ASH.acts[this.act - 1].gap); }
     this.go('idle');
   }
 
@@ -632,10 +642,10 @@ class Ashfang {
     // seen to strike and arrives exactly as the bite lands
     let vx = 0, vy = 0;
     if (st === 'snap') {
-      for (const [b, a] of [[M.snap.tell, this.ang1], [M.snap.tell + M.snap.chain, this.ang2]]) {
-        if (a === undefined || t < b - 0.09 || t >= b) continue;
-        const q = 50 * easeIn((t - b + 0.09) / 0.09);
-        vx = Math.cos(a) * q; vy = Math.sin(a) * q;
+      for (const b of this.bites) {
+        if (b.ang === undefined || t < b.at - 0.09 || t >= b.at) continue;
+        const q = 50 * easeIn((t - b.at + 0.09) / 0.09);
+        vx = Math.cos(b.ang) * q; vy = Math.sin(b.ang) * q;
       }
     }
     const px = this.x + vx, py = this.y + vy, rvx = (px - this.lx) / dt, rvy = (py - this.ly) / dt;
@@ -662,9 +672,12 @@ class Ashfang {
         break;
       case 'snap': {
         // draws his head back into his shoulders, then the whole body goes into each bite; he shakes
-        // what he has caught, and coils again for the second
-        const b1 = M.snap.tell, b2 = b1 + M.snap.chain, b = t < b1 + M.snap.chain * 0.45 ? b1 : b2, q = t - b, c0 = b === b1 ? 0 : b1 + 0.3, w = smooth(clamp((t - c0) / Math.max(0.01, b - 0.09 - c0), 0, 1));
-        p = q < -0.09 ? qpose({ crouch: 4 + 5 * w, pitch: -0.16 * w + Math.sin(now * 50) * 0.015 * w, headPitch: -0.3, neck: -1.2 * w, arch: 4 * w, bristle: 0.3 + 0.8 * w, jaw: 0.3 + 0.35 * w + Math.sin(now * 38) * 0.06, ears: 0.9, tail: 0.5, k: 1.8 })
+        // what he has caught, and coils again for the second. Before the third he rears up instead,
+        // neck high and jaws wide, and hangs there until it all comes down
+        const B = this.bites, i = B.findIndex((b, n) => !B[n + 1] || t < b.at + 0.38), b = B[i], q = t - b.at, c0 = i ? B[i - 1].at + 0.3 : 0, w = smooth(clamp((t - c0) / Math.max(0.01, b.at - 0.09 - c0), 0, 1));
+        const up = i === 2 ? smooth(clamp((t - c0) / 0.5, 0, 1)) : 0, hang = Math.sin(now * 44) * 0.02 * up;
+        p = up && q < -0.09 ? qpose({ crouch: 5 - 4 * up, pitch: 0.46 * up + hang, headPitch: -0.3 + 0.95 * up + hang, headYaw: -0.22 * up, neck: 1.1 * up, arch: -2.5 * up, jaw: 0.35 + 0.65 * up, bristle: 0.4 + 0.9 * up, ears: 1, tail: 0.1 - 0.3 * up, k: 1.7 })
+          : q < -0.09 ? qpose({ crouch: 4 + 5 * w, pitch: -0.16 * w + Math.sin(now * 50) * 0.015 * w, headPitch: -0.3, neck: -1.2 * w, arch: 4 * w, bristle: 0.3 + 0.8 * w, jaw: 0.3 + 0.35 * w + Math.sin(now * 38) * 0.06, ears: 0.9, tail: 0.5, k: 1.8 })
           : q < 0.012 ? qpose({ crouch: 1, pitch: 0.06, headPitch: 0.15, neck: 1.5, arch: -3.5, jaw: 1, ears: 1, bristle: 0.4, tail: 0, k: 5 })
             : q < 0.3 ? qpose({ crouch: 4, pitch: -0.14, headPitch: -0.5, headYaw: Math.sin(q * 48) * 0.5 * (1 - q / 0.3), neck: 1.1, arch: -1, roll: Math.sin(q * 48) * 0.1 * (1 - q / 0.3), jaw: 0, ears: 1, bristle: 0.5, tail: 0.1, k: 4 })
               : qpose({ crouch: 5, pitch: -0.1, headPitch: -0.4, jaw: 0.35, ears: 0.6, bristle: 0.3, k: 1.3 });
@@ -758,11 +771,11 @@ class Ashfang {
     const s = this.state, k = d => clamp(this.t / d, 0, 1), M = ASH.moves;
     // a chain shows the next strike solid and the one after as an outline
     if (s === 'snap') {
-      const b1 = M.snap.tell, b2 = b1 + M.snap.chain;
-      if (this.t < b1) {
-        Shape.draw(ctx, this.biteShape(this.ang1 ?? this.ang, 1), this.t / b1);
-        Shape.draw(ctx, this.biteShape(this.ang1 ?? this.ang, 2), 0, undefined, 'next');
-      } else if (this.t < b2) Shape.draw(ctx, this.biteShape(this.ang2 ?? this.ang, 1), (this.t - b1) / M.snap.chain);
+      const B = this.bites, i = B.findIndex(b => this.t < b.at), from = i > 0 ? B[i - 1].at : 0;
+      if (i >= 0) {
+        Shape.draw(ctx, this.biteShape(B[i].ang ?? this.ang, 1), (this.t - from) / (B[i].at - from));
+        if (B[i + 1]) Shape.draw(ctx, this.biteShape(B[i].ang ?? this.ang, 2), 0, undefined, 'next');
+      }
     }
     if (s === 'pounce' && this.to) {
       Shape.draw(ctx, Shape.circle(this.to.x, this.to.y, M.pounce.r), k(this.pwind));
@@ -791,7 +804,7 @@ class Ashfang {
       rig: this.rig, ...this.lit, size: ASH.size, bulk: 1.3, spikes: true, fang: this.fang, mane: !this.parts.mane.broken,
       alpha: s === 'corpse' && this.corpseFade !== undefined ? this.corpseFade : 1, tint,
       eyeBright: this.down ? 0.4 : this.act >= 3 ? 1.8 : 1.2,
-      cue: s + (s === 'snap' ? Math.floor((this.t - ASH.moves.snap.tell + 0.09) / 0.1) : s === 'leap' || s === 'lunging' ? Math.floor(this.t / 0.06) : ''),
+      cue: s + (s === 'snap' ? Math.floor((this.t - this.bites[0].at + 0.09) / 0.1) : s === 'leap' || s === 'lunging' ? Math.floor(this.t / 0.06) : ''),
       fast: ['snap', 'leap', 'lunging', 'rush'].includes(s) || ((s === 'down' || s === 'stun') && this.t < 0.4),
       jolt: G.hitstop > 0 && this.flash > 0 ? 1.5 : 0,
     });

@@ -42,7 +42,35 @@ const ROOM_ART = {
     flame: ['#d8902c', '#ffd884', '#fffbe8'], shaft: '#dfe8ff', mist: '#3c4468', moss: ['#22283a', '#343c54', '#505a74'], cloth: ['#0c0a14', '#1e1a2c', '#383050'],
     gold: ['#2c2014', '#5a4224', '#96733a', '#d2ab60', '#f4dfa4'],
   },
+  // the drowned cloister: green-black stone under a few inches of water, and candles still burning
+  cloister: {
+    floor: ['#071319', '#0d232b', '#16383f', '#245256', '#3c7270', '#68a094'],
+    wall: ['#0c141a', '#18262e', '#2a3c42', '#415656', '#60746c', '#8c9c8a'],
+    amb: [0.44, 0.56, 0.66], light: [255, 196, 124], rim: '#ffcf90', wet: true, empty: true,
+    flame: ['#e07a24', '#ffc468', '#fff6cc'], shaft: '#b8f0ec', mist: '#2c7480', moss: ['#12382c', '#245c3e', '#549258'], cloth: ['#1c0c16', '#481622', '#7c3438'],
+  },
+  // the nave: the same water, and moonlight through what is left of the windows
+  nave: {
+    floor: ['#06111a', '#0b1f2b', '#143241', '#214b58', '#3a6b74', '#6ea09e'],
+    wall: ['#0a1119', '#151f2b', '#24333f', '#3a4c56', '#5a6c70', '#8a9a94'],
+    amb: [0.46, 0.58, 0.74], light: [255, 190, 116], rim: '#ffcf90', wet: true,
+    flame: ['#e07a24', '#ffc468', '#fff6cc'], shaft: '#a8f4e8', mist: '#2c7c88', moss: ['#12382c', '#245c3e', '#549258'], cloth: ['#1c0c16', '#481622', '#7c3438'],
+    gold: ['#0e2224', '#1f423c', '#47634a', '#8c8750', '#d0b870'],
+  },
 };
+// the measuring hall: pale stone ruled like an instrument, and cold white fire
+ROOM_ART.measure = {
+  floor: ['#141a2c', '#26314a', '#3c4b6a', '#58698a', '#7e90ae', '#b4c4da'],
+  wall: ['#121728', '#202a42', '#34425e', '#50607e', '#7484a2', '#a8b8d0'],
+  amb: [0.5, 0.56, 0.76], light: [170, 214, 255], rim: '#a8dcff',
+  flame: ['#3f8cff', '#a8ecff', '#ffffff'], shaft: '#d4ecff', mist: '#4c6cb0', moss: ['#22283a', '#343c54', '#505a74'], cloth: ['#101830', '#24386c', '#4468b0'],
+  gold: ['#1c2c48', '#3c5c88', '#6c98c4', '#a8dcf4', '#f0ffff'],
+};
+// A floor seen through moving water: less contrast, with a net of light over it.
+function wet(v, px, py) {
+  const a = Math.sin(px * 0.083 + Math.sin(py * 0.17) * 1.7) + Math.sin(py * 0.21 + Math.sin(px * 0.061 + 2) * 2.1), b = Math.sin(px * 0.047 - py * 0.09 + 1), net = Math.abs(a + b * 0.5);
+  return 0.1 + v * 0.62 + (net < 0.09 ? 0.2 : net < 0.2 ? 0.07 : 0) + b * 0.045;
+}
 
 function seeded(n) { let s = (n * 2654435761) >>> 0 || 1; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -108,6 +136,25 @@ function bakeCanvas(x0, y0, x1, y1) {
 function scatter(K, A, rng, spots) {
   const g = K.g, dot = (x, y, c, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   const kinds = {
+    // votive candles, standing in the shallows in their own wax
+    candle(x, y) {
+      const n = 2 + Math.floor(rng() * 3), all = [];
+      for (let i = 0; i < n; i++) all.push({ cx: x + Math.round((i - (n - 1) / 2) * 4 + (rng() - 0.5) * 2), cy: y + Math.round((rng() - 0.5) * 5), h: 3 + Math.floor(rng() * 5), lit: rng() > 0.25 });
+      all.sort((p, q) => p.cy - q.cy);
+      // their light on the water
+      for (const c of all) if (c.lit) for (let j = -4; j <= 5; j++) { const w = Math.round(Math.sqrt(1 - (j / 6) ** 2) * 11); for (let i = -w; i <= w; i++) if ((c.cx + i + c.cy + j) & 1 && rng() > Math.abs(i) / 13) dot(c.cx + i, c.cy + j, 'rgba(255,176,84,0.16)'); }
+      for (const c of all) {
+        dot(c.cx - 1, c.cy, '#6c4c40', 3, 1); dot(c.cx, c.cy + 1, 'rgba(0,0,0,0.35)', 2, 1);
+        dot(c.cx, c.cy - c.h, '#e8c890', 1, c.h); dot(c.cx + 1, c.cy - c.h + 1, '#8a6450', 1, c.h - 1);
+        if (!c.lit) { dot(c.cx, c.cy - c.h - 1, '#2c1c24'); continue; }
+        dot(c.cx - 1, c.cy - c.h - 2, 'rgba(255,150,50,0.5)', 3, 2);
+        dot(c.cx, c.cy - c.h - 1, '#fffbe8'); dot(c.cx, c.cy - c.h - 2, '#ffd884'); dot(c.cx, c.cy - c.h - 3, '#ff9c38');
+      }
+    },
+    // weed, trailing with the water
+    weed(x, y) {
+      for (let i = 0, n = 4 + Math.floor(rng() * 5); i < n; i++) { let wx = x + (rng() - 0.5) * 14, wy = y + (rng() - 0.5) * 6; for (let k = 0, m = 5 + rng() * 9; k < m; k++) { dot(Math.round(wx), Math.round(wy), A.moss[k > m * 0.6 ? 2 : 1]); wx += 1; wy += Math.sin(k * 0.8 + i) * 0.6; } }
+    },
     tuft(x, y) {
       const n = 3 + Math.floor(rng() * 4);
       dot(x - n, y + 1, 'rgba(0,0,0,0.3)', n * 2, 1);
@@ -196,7 +243,8 @@ function bakeKennel(room, A) {
         // soft shade where the floor meets the ledges
         const wd = Math.min(x, aW - 1 - x, y * 1.6);
         if (wd < 14) v *= 0.55 + 0.45 * wd / 14;
-        col = toneAt(FRS[f.tint], v, px, py);
+        if (A.wet) v = wet(v, px, py);
+        col = toneAt(FRS[A.wet ? 0 : f.tint], v, px, py);
       } else if (inX && y < 0 && y >= -step) {
         // the step up to the ledge: a face of cut stone, with stairs before the gate
         const d = Math.abs(x - mid), z = -y - 1;
@@ -268,14 +316,14 @@ function bakeKennel(room, A) {
 
   const pick = kind => {
     for (let t = 0; t < 20; t++) {
-      const edge = kind === 'straw' || kind === 'tuft' || kind === 'moss' || kind === 'rubble' || kind === 'skull';
+      const edge = kind === 'candle' || kind === 'straw' || kind === 'tuft' || kind === 'moss' || kind === 'rubble' || kind === 'skull';
       let x = 30 + rng() * (W - 60), y = 20 + rng() * (H - 40);
       if (edge && rng() < 0.8) { if (rng() < 0.5) x = rng() < 0.5 ? 14 + rng() * 120 : W - 14 - rng() * 120; else y = rng() < 0.6 ? 14 + rng() * 90 : H - 20 - rng() * 80; }
       if (Math.hypot(x - W / 2, y - H * 0.52) > 230 && Math.abs(x - W / 2) > 70) return { x, y };
     }
     return null;
   };
-  scatter(K, A, rng, { pick, kinds: [['puddle', 6], ['moss', 44], ['crack', 26], ['blood', 6], ['straw', 12], ['rubble', 16], ['bone', 12], ['skull', 4], ['tuft', 70]] });
+  scatter(K, A, rng, A.wet ? { pick, kinds: [['moss', 34], ['crack', 22], ['weed', 46], ['rubble', 16], ['bone', 10], ['skull', 5], ['candle', 34]] } : { pick, kinds: [['puddle', 6], ['moss', 44], ['crack', 26], ['blood', 6], ['straw', 12], ['rubble', 16], ['bone', 12], ['skull', 4], ['tuft', 70]] });
 
   // torn banners on the wall, beside the gate
   const g = K.g;
@@ -405,7 +453,110 @@ const ROUND_LOOK = {
       return [{ st: throneSprite(A), x: p.x, y: p.y, z: 0 }];
     },
   },
+
+  nave: {
+    // tall pointed windows between buttresses. Some still have their glass, and the moon is behind it
+    wall(u, z, top) {
+      const n = Math.floor((u + 35) / 70), m = modp(u + 35, 70) - 35, am = Math.abs(m);
+      if (am > 25) { const e = am - 25; return z < 12 || z > top - 16 ? 0.6 + (z === 11 || z === top - 15 ? 0.3 : 0) - e * 0.02 : 0.46 + (m > 0 ? 0.2 - e * 0.03 : -0.1 + e * 0.03) + (hash2(u, z >> 2, 4) > 0.93 ? -0.2 : 0); }
+      const w = 14, head = 46 + (1 - Math.pow(am / w, 1.6)) * 18, inside = am < w && z > 18 && z < head;
+      if (inside) {
+        if (z > head - 2.4 || am > w - 2 || z < 20) return 0.82;
+        const lead = m === 0 || (z - 20) % 13 === 0 || Math.abs(am - (z % 13) * 0.55 - 2) < 0.6, broken = hash2(n, Math.floor(z / 13), 5) < 0.34;
+        if (broken) return 0.03 + (hash2(u, z, 3) > 0.985 ? 0.7 : 0);
+        return lead ? 0.06 : [GLASS[Math.floor(hash2(n * 3 + (m > 0 ? 1 : 0), Math.floor((z + am) / 13), 9) * GLASS.length)][hash2(u, z, 2) < 0.3 ? 1 : 0]];
+      }
+      // how high the water once stood
+      const v = coursed(u, z, 41, 15, 34) * 0.92, weed = z < 24 + Math.sin(u * 0.3) * 3 + hash2(u >> 1, 3) * 6;
+      return weed && hash2(u, z >> 1, 8) > 0.45 ? v * 0.55 : v;
+    },
+    // rings of slabs round a great bell-metal disc, each ring edged with it, like sound going out
+    floor({ gx, gy, d, px, py, A }) {
+      const an = Math.atan2(gy, gx), worn = hash2(px >> 2, py >> 1, 14) > 0.82, gold = k => [toneAt(A.goldR, wet(k, px, py) * 0.9 + (hash2(px >> 1, py, 6) - 0.5) * 0.2, px, py, 0.5)];
+      for (const [r, w] of [[70, 3], [168, 2.6], [290, 2.6], [430, 3.4]]) if (Math.abs(d - r) < w) return worn ? 0.3 : gold(0.62);
+      if (d < 70) {
+        // a bell, seen from below: the lip, the dark, and the clapper
+        return d > 56 ? gold(0.5 + Math.cos(an + 2) * 0.2) : d < 15 ? gold(0.4 + Math.cos(an + 2) * 0.25) : 0.05;
+      }
+      const ring = Math.floor((d - 70) / 49), n = 10 + ring * 5, fr = modp(d - 70, 49), fa = modp(an / TAU * n + (ring & 1) * 0.5, 1), seg = Math.floor(modp(an / TAU, 1) * n + (ring & 1) * 0.5) % n, aw = TAU * d / n;
+      if (fr < 2.4 || fa * aw < 2.4) return 0.05;
+      let v = 0.44 + (hash2(seg, ring, 7) - 0.5) * 0.3;
+      if (fr < 5 || fa * aw < 5) v += 0.14; else if (fr > 45) v -= 0.12;
+      return hash2(px, py, 5) > 0.97 ? v - 0.16 : v;
+    },
+    kinds: [['crack', 26], ['rubble', 22], ['moss', 16], ['bone', 10], ['skull', 4]],
+    props(room, A) {
+      const p = pitPoint(PIT_BACK, 24), out = [{ st: belfrySprite(A), x: p.x, y: p.y, z: 0 }];
+      for (const [a, f] of [[-1.02, 1], [1.02, -1], [-1.42, 1], [1.42, -1]]) { const q = pitPoint(PIT_BACK + a, 12); out.push({ st: pewSprite(A, f, a > 1.2 || a < -1.2), x: q.x, y: q.y, z: 0 }); }
+      return out;
+    },
+  },
 };
+ROUND_LOOK.measure = {
+  // tall smooth panels between thin ribs, each ruled up one side like a measuring rod
+  wall(u, z, top) {
+    const m = modp(u, 64) - 32, am = Math.abs(m);
+    if (am > 27) return z < 9 || z > top - 14 ? 0.7 + (z === 8 || z === top - 13 ? 0.2 : 0) : 0.56 + (m > 0 ? 0.16 : -0.12);
+    if (am > 25) return 0.1;
+    const mark = z % 20 === 10 ? 15 : z % 10 === 0 ? 10 : z % 5 === 0 ? 6 : 0;
+    if (z > 8 && z < top - 16 && m < -21 + mark && m >= -23) return [packRGB(...hexRGB(mark === 15 ? '#a8dcf4' : '#5c86b4'))];
+    if (z % 32 === 0) return 0.14;
+    return 0.34 + (hash2(Math.floor((u + 32) / 64), Math.floor(z / 32), 5) - 0.5) * 0.14 + (z % 32 === 31 ? 0.12 : 0) + (hash2(u, z, 8) > 0.97 ? 0.1 : 0);
+  },
+  // a great dial: rings let in with pale metal, every degree marked round the outer one
+  floor({ gx, gy, d, px, py, A }) {
+    const an = Math.atan2(gy, gx), metal = k => [toneAt(A.goldR, k + (hash2(px >> 1, py, 6) - 0.5) * 0.2, px, py, 0.5)], deg = modp(an / TAU * 72, 1), near = Math.min(deg, 1 - deg) / 72 * TAU * d;
+    for (const [r, w] of [[60, 2.4], [150, 2], [300, 2.4], [400, 2], [516, 3]]) if (Math.abs(d - r) < w) return metal(0.6);
+    const n = Math.round(modp(an / TAU * 72, 72)), long = n % 18 === 0 ? 96 : n % 6 === 0 ? 34 : 18;
+    if (d > 404 && d < 404 + long && near < (n % 6 === 0 ? 1.9 : 1.1)) return metal(n % 18 === 0 ? 0.85 : 0.5);
+    // a hairline across, each way, and a star of eight in the middle
+    if (d > 150 && d < 400 && (Math.abs(gx) < 1.3 || Math.abs(gy) < 1.8)) return metal(0.4);
+    if (d < 150) {
+      const k = modp(an / TAU * 8, 1) - 0.5, edge = 62 + (0.5 - Math.abs(k)) * 2 * 82;
+      if (d > 62 && d < edge) return k > 0 ? 0.52 : 0.34;
+      if (d < 60) return d < 14 ? metal(0.8) : 0.16 + (hash2(px, py, 5) > 0.97 ? 0.2 : 0);
+    }
+    const ring = Math.floor(d / 62), seg = 8 + ring * 4, fr = modp(d, 62), fa = modp(an / TAU * seg + (ring & 1) * 0.5, 1), id = Math.floor(modp(an / TAU, 1) * seg + (ring & 1) * 0.5) % seg, aw = TAU * Math.max(d, 1) / seg;
+    if (fr < 2.2 || fa * aw < 2.2) return 0.1;
+    let v = 0.42 + (hash2(id, ring, 7) - 0.5) * 0.16;
+    if (fr < 4.6 || fa * aw < 4.6) v += 0.14; else if (fr > 58 || (1 - fa) * aw < 4) v -= 0.08;
+    return hash2(px, py, 5) > 0.98 ? v - 0.12 : v;
+  },
+  kinds: [['crack', 9]],
+};
+const GLASS = [['#2c9c94', '#7ce8d4'], ['#1f6c8c', '#5cc0dc'], ['#8c3444', '#d8686c'], ['#b88430', '#f4d070'], ['#2c5c9c', '#7cacf0']].map(l => l.map(h => packRGB(...hexRGB(h))));
+
+// The frame a great bell hung in. Its beam is gone (he is wearing it), and one leg has split.
+function belfrySprite(A) {
+  const st = {}, wood = ramp('#6a4c34', 0.35, 0.6), dark = ramp('#3e2c22', 0.35, 0.5), iron = ramp('#5c6870', 0.4, 0.8), stone = ramp('#4a6064', 0.3, 0.7);
+  prBegin(-62, -118, 62, 8);
+  for (const [w, y0, y1] of [[58, 5, -2], [50, -2, -9]]) { prPart(); prPoly([{ x: -w, y: y0 }, { x: w, y: y0 }, { x: w - 2, y: y1 }, { x: 2 - w, y: y1 }], stone, 0.9); }
+  for (const s of [-1, 1]) {
+    const tall = s > 0 ? -104 : -88;
+    prPart(); prCap({ x: s * 46, y: -9 }, { x: s * 32, y: tall }, 4.6, 4, dark);
+    prPart(); prCap({ x: s * 20, y: -9 }, { x: s * 30, y: tall }, 4.6, 4, wood);
+    prPart(); prCap({ x: s * 40, y: -36 }, { x: s * 22, y: -36 }, 2.6, 2.6, dark);
+    prPart(); prCap({ x: s * 36, y: -66 }, { x: s * 26, y: -66 }, 2.4, 2.4, dark);
+    // the cradle the beam turned in
+    prPart(); prPoly([{ x: s * 24, y: tall + 6 }, { x: s * 38, y: tall + 6 }, { x: s * 39, y: tall - 7 }, { x: s * 34, y: tall - 2 }, { x: s * 28, y: tall - 2 }, { x: s * 23, y: tall - 7 }], iron, 1);
+    if (s < 0) for (const [x, y] of [[-34, -96], [-30, -99], [-27, -94]]) { prPart(); prCap({ x, y: -86 }, { x: x - 1, y }, 1.6, 0.7, wood); }
+  }
+  // a rope still hangs where it was pulled from
+  prPart(); prCap({ x: 30, y: -100 }, { x: 8, y: -58 }, 0.9, 0.9, ramp('#b09a68', 0.3)); prCap({ x: 8, y: -58 }, { x: 5, y: -14 }, 0.9, 1.2, ramp('#b09a68', 0.3));
+  return sprKeep(st, true, null, A.rim);
+}
+
+// A pew against the wall, its end to the room, tipped over or sunk at one side.
+function pewSprite(A, f, sunk) {
+  const st = {}, wood = ramp('#5e4432', 0.35, 0.6), dark = ramp('#37281f', 0.35, 0.5), dy = sunk ? 7 : 0;
+  prBegin(-40, -46, 40, 8);
+  const at = (x, y) => ({ x: x * f, y: y + dy * (x + 30) / 60 });
+  prPart(); prPoly([at(-30, -20), at(26, -24), at(26, -40), at(-30, -36)], dark, 0.8);
+  prPart(); prPoly([at(-32, -4), at(30, -8), at(26, -20), at(-30, -16)], wood, 0.9);
+  for (const x of [-32, 26]) { prPart(); prPoly([at(x, 4), at(x + 6, 4), at(x + 6, -26), at(x + 4, -44), at(x - 1, -44), at(x, -24)], wood, 1); }
+  for (let i = 0; i < 9; i++) prDot(at(-28 + i * 6, -37 + (i % 2)), PK(A.moss[1 + i % 2]));
+  return sprKeep(st, true, null, A.rim);
+}
 
 // An empty throne: black stone, its tall back a broken sun.
 function throneSprite(A) {
@@ -440,7 +591,9 @@ function bakeRound(room, A, look) {
       if (on && zFar > 0 && zFar <= WH) {
         // the far wall, curving away at the sides
         const u = Math.round(R * Math.acos(c) * S), z = Math.floor(zFar * S), top = Math.floor(WH * S);
-        let v = look.wall(u, z, top, s1) * (0.62 + 0.38 * s1);
+        const wv = look.wall(u, z, top, s1);
+        if (Array.isArray(wv)) { K.px[py * K.w + px] = wv[0]; continue; }
+        let v = wv * (0.62 + 0.38 * s1);
         if (z < 14) v *= 0.5 + z / 28;
         if (z > top - 8) v = z === top - 8 ? 0.06 : z >= top - 2 ? 0.95 : 0.6 + (modp(u, 14) < 1 ? -0.4 : 0);
         col = toneAt(WR, v, px, py);
@@ -456,6 +609,7 @@ function bakeRound(room, A, look) {
           v = look.floor({ gx, gy, d, sx, sy, px, py, A });
           if (Array.isArray(v)) { K.px[py * K.w + px] = v[0]; continue; }
         }
+        if (A.wet) v = wet(v, px, py);
         if (n2near(px, py) && rim > 120) v -= 0.06;
         if (gy < 0 && rim < 46) v *= 0.5 + rim / 92;
         col = toneAt(FR, v, px, py);

@@ -5,12 +5,18 @@
 // active (the strike; damage lands at its start, or at hitAt × active) → rec (follow-through, then
 // settle). Ranges are ground units. Tier sets the hit-stop, shake and zoom (see TIERS).
 
+// What five lights turn the finisher into (see the Fifth Light talent): he goes through everything in
+// his path, and the cut opens behind him a moment later.
+const SEVER = { id: 'SEVER', name: 'SEVERANCE', wind: 0.2, hold: 0.06, active: 0.14, rec: 0.46, range: 150, span: 0.6, mult: 8.5, stagger: 26, kb: 320, tier: 4, move: 430, hitAt: 1, through: true, lane: 120, late: 0.2 };
+
 const LONGSWORD = {
+  // the fifth light, and the last finisher, need a talent: see chainMax
   lights: [
     { id: 'L1', wind: 0.07, active: 0.06, rec: 0.13, span: 1.92, range: 108, mult: 1.0, tier: 1, step: 40 },
     { id: 'L2', wind: 0.07, active: 0.06, rec: 0.13, span: 1.92, range: 108, mult: 1.0, tier: 1, step: 40 },
     { id: 'L3', wind: 0.09, active: 0.07, rec: 0.15, span: 2.62, range: 118, mult: 1.25, tier: 2, step: 46 },
     { id: 'L4', wind: 0.11, active: 0.08, rec: 0.19, span: 1.05, range: 140, mult: 1.6, tier: 2, step: 64 },
+    { id: 'L5', wind: 0.12, active: 0.08, rec: 0.21, span: 2.4, range: 128, mult: 1.9, tier: 2, step: 54, hop: 12 },
   ],
   // indexed by pips: how many lights came before the smash
   smashes: [
@@ -19,6 +25,7 @@ const LONGSWORD = {
     { id: 'REAP', name: 'CRESCENT REAP', wind: 0.14, active: 0.2, rec: 0.3, span: TAU, range: 128, mult: 3.6, stagger: 12, kb: 360, tier: 3, move: 80, hitAt: 0.5, spin: true },
     { id: 'GRAVE', name: 'GRAVEBREAKER', wind: 0.14, air: 0.34, active: 0.08, rec: 0.34, aoe: 175, mult: 5.5, stagger: 16, kb: 520, tier: 4, leap: 240, height: 80 },
     { id: 'GRAVE', name: 'GRAVEBREAKER', wind: 0.16, air: 0.48, active: 0.08, rec: 0.38, aoe: 205, ring: 290, mult: 7.5, stagger: 22, kb: 600, tier: 4, leap: 260, height: 118, apex: true },
+    SEVER,
   ],
 };
 

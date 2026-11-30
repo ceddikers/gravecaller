@@ -44,6 +44,13 @@ function shapePts(s, size) {
     const c = Math.cos(s.ang), n = Math.sin(s.ang), w = s.w / 2, l = size === undefined ? s.len : size;
     return [at(n * w, -c * w), at(l * c + n * w, l * n - c * w), at(l * c - n * w, l * n + c * w), at(-n * w, c * w)];
   }
+  if (s.k === 'band') {
+    // out along one edge and back along the other
+    const r1 = size === undefined ? s.r : lerp(s.r0, s.r, size / s.r), N = Math.ceil(clamp(s.r * ART_S * s.span / TAU * 1.5, 12, 160)), a0 = s.ang - s.span / 2;
+    for (let i = 0; i <= N; i++) { const a = a0 + s.span * i / N; pts.push(at(Math.cos(a) * r1, Math.sin(a) * r1)); }
+    for (let i = N; i >= 0; i--) { const a = a0 + s.span * i / N; pts.push(at(Math.cos(a) * s.r0, Math.sin(a) * s.r0)); }
+    return pts;
+  }
   const r = size === undefined ? s.r : size, cone = s.k === 'cone', a0 = cone ? s.ang - s.span / 2 : 0, span = cone ? s.span : TAU;
   const N = Math.ceil(clamp(r * ART_S * span / TAU * 1.5, 12, 160));
   if (cone) pts.push(at(0, 0));

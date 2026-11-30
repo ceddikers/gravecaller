@@ -269,7 +269,7 @@ Object.assign(KITS.warden, {
   },
 
   pose(m, st, t, x) {
-    const fe = m.rig.feet, w = fe.sway, br = Math.sin(x.now * 1.8), sh = x.lock ? Math.sin(x.now * 64) * 0.015 : 0;
+    const fe = m.rig.feet, { leg, over } = fe.beat(), br = Math.sin(x.now * 1.8), sh = x.lock ? Math.sin(x.now * 64) * 0.015 : 0;
     const rest = { hR: hnd(4, 11.5, -12), wy: 0.5, wp: 0.5 }, own = ownPose(m, st, t, x);
     if (own) return own;
     if (st === 'spawn') return keyPose(t, [   // on one knee behind the shield, then up
@@ -300,7 +300,7 @@ Object.assign(KITS.warden, {
     if (st === 'flair') { const hit = (t > 0.3 && t < 0.48) || (t > 0.7 && t < 0.88); return { crouch: 3, lean: 0.12, twist: hit ? -0.35 : 0.25, head: 0.12, hR: hit ? hnd(13, 3, -3) : hnd(5, 13, 1), wy: hit ? -0.5 : 0.6, wp: 0.5, hL: hnd(11, -4, -4), k: hit ? 3.2 : 1.6 }; }
     if (m.m.blockT > 0) return { crouch: 5, fwd: -3, lean: 0.14, twist: -0.15, head: -0.1, hL: hnd(11, -2, -4), hR: hnd(0, 12, -11), wy: 0.9, wp: 0.2, k: 3 };
     return fe.on
-      ? { crouch: 2 + Math.max(0, fe.bob), lean: 0.28 + fe.bob * 0.04, twist: w * 0.12 - 0.08, side: w * 0.05, head: -0.04, hR: hnd(4 - w * 2.5, 11.5, -12 + fe.bob * 0.4), hL: hnd(11.5, -4, -7 + fe.bob * 0.5), wy: 0.5, wp: 0.5 + fe.bob * 0.06, k: 1.1 }
+      ? { crouch: 2 + Math.max(0, fe.bob), lean: 0.28 + fe.bob * 0.04, twist: leg * 0.12 - 0.08, side: over * 0.05, head: -0.04, hR: hnd(4 - leg * 2.5, 11.5, -12 + fe.bob * 0.4), hL: hnd(11.5, -4, -7 + fe.bob * 0.5), wy: 0.5, wp: 0.5 + fe.bob * 0.06, k: 1.1 }
       : { crouch: 2, lean: 0.24 + br * 0.02, twist: -0.06, turn: Math.sin(x.now * 0.7) * 0.12, hR: hnd(4, 11.5 + br * 0.3, -12 + br * 0.4), hL: hnd(11, -5, -8 + br * 0.4), wy: 0.5, wp: 0.5 + br * 0.03, k: 0.8 };
   },
 

@@ -208,6 +208,8 @@ function hunterFrame(st, J, P, f, opts) {
     };
   }
 
+  st.hand = Q(hand.L);   // where the dark hand is drawn, from his feet (for Arise)
+
   // the pauldron on his sword shoulder: two plates and a spike
   const padFar = c < -0.5;
   const pauldron = () => {

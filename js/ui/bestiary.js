@@ -9,6 +9,7 @@
 const BEASTS = [
   { id: 'thrall', line: 'It prayed until the water reached its mouth, and then it went on praying.', waves: [[['thrall', 1]], [['thrall', 3]], [['thrall', 2], ['acolyte', 1]]] },
   { id: 'acolyte', line: 'Someone has to ring the bell. There is nobody under the robe.', waves: [[['acolyte', 1]], [['acolyte', 2]], [['acolyte', 1], ['thrall', 2]]] },
+  { id: 'toller', line: 'The wax ran over its eyes long ago. It rings, and listens for what you are standing in front of.', waves: [[['toller', 1]], [['toller', 2]], [['toller', 1], ['thrall', 2]]] },
   { id: 'spiderling', line: 'If you can see one, look up.', waves: [[['spiderling', 3]], [['spiderling', 5]], [['spiderling', 3], ['leaper', 1]]] },
   { id: 'leaper', line: 'It builds no web. It waits above you until you stop checking.', waves: [[['leaper', 1]], [['leaper', 1], ['spiderling', 3]], [['leaper', 2]]] },
   { id: 'warden', line: 'Every cell in the yard is empty. He still has the keys.', waves: [[['warden', 1]], [['warden', 2]]] },
@@ -52,7 +53,7 @@ const Bestiary = {
   play(act) {
     const k = KITS[this.id], W = G.room.W, H = G.room.H, x = W / 2, y = H * 0.56, mv = k.moves[act], ang = this.dir * Math.PI / 4;
     this.act = act; this.t = 0; this.did = false; this.rest = 0;
-    Object.assign(G, { enemies: [], allies: [], projectiles: [], hazards: [], souls: [], corpses: [], decoys: [], pools: [], wheel: null, fKey: null, tokens: 0, hitstop: 0, slowT: 0 });
+    Object.assign(G, { enemies: [], allies: [], projectiles: [], hazards: [], souls: [], corpses: [], decoys: [], phantoms: [], pools: [], wheel: null, fKey: null, tokens: 0, hitstop: 0, slowT: 0 });
     FX.clear();
     const m = (this.mon = makeMob(this.id, x, y, this.shadow ? 'ally' : 'foe'));
     m.ang = m.rig.ang = m.lastAng = m.lungeAng = ang; m.rig.reset(x, y, ang);

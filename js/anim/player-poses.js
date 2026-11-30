@@ -56,6 +56,8 @@ const PP = {
   topple: pz({ crouch: 26, leanF: 0.8, twist: 0.2, hR: { f: 18, s: 14, u: 24 }, hL: { f: 10, s: -14, u: 26 }, bYaw: 0.9, bPitch: -0.3, k: 1.2, st: stn(5, 1, 10, 6, [6, -5], [-7, 4]) }),
   // the dark hand held out over a fallen foe, then thrown up as the dead rise
   call: pz({ crouch: 5, leanF: 0.1, twist: 0.25, hR: { f: 2, s: 18, u: 50 }, hL: { f: 30, s: -4, u: 62 }, bYaw: 2.2, bPitch: -0.6, k: 1.2, st: stn(11.5, -1, 1, 1, [6, -5], [-6, 5]) }),
+  // leaning his whole weight away from what he is dragging up out of the dark
+  haul: pz({ crouch: 11, leanF: -0.42, twist: 0.42, hR: { f: -4, s: 20, u: 50 }, hL: { f: 31, s: -2, u: 66 }, bYaw: 2.5, bPitch: -0.5, k: 1.9, st: stn(11, -3, -4, 0, [6.5, -4], [-7.5, 5]) }),
   raise: pz({ crouch: -2, leanF: -0.15, twist: 0.3, hR: { f: 0, s: 20, u: 48 }, hL: { f: 14, s: -10, u: 112 }, bYaw: 2.3, bPitch: -0.6, k: 2.6, st: stn(15, -1, -4, -2, [6, -5], [-6, 5]) }),
   // the sword levelled at a target: go
   point: pz({ crouch: 4, leanF: 0.2, twist: -0.25, hR: { f: 32, s: 2, u: 74 }, hL: { f: -12, s: -18, u: 56 }, bYaw: 0, bPitch: 0.12, k: 2.2, st: stn(11, 2, 3, 0, [10, -4], [-7, 4]) }),
@@ -89,6 +91,20 @@ const AP = {
     G: pz({ st: stn(10, -5, -4, 0, [6, -4], [-9, 4]), crouch: 9, leanF: -0.05, twist: 0.75, hR: { f: -8, s: 14, u: 62 }, hL: { f: 20, s: -6, u: 66 }, bYaw: 0.05, bPitch: 0.02 }),
     S: pz({ st: stn(7.5, 6, 6, 2, [15, -3], [-7, 4, 1]), crouch: 11, leanF: 0.38, twist: -0.3, hR: { f: 38, s: 2, u: 63 }, hL: { f: -16, s: -15, u: 60 }, bYaw: 0, bPitch: -0.02 }),
     F: pz({ st: stn(8, 6, 5, 2, [15, -3], [-7, 4, 1]), crouch: 10, leanF: 0.34, twist: -0.3, hR: { f: 34, s: 2, u: 62 }, hL: { f: -16, s: -15, u: 60 }, bYaw: 0, bPitch: -0.06 }),
+  },
+  // L5 (Fifth Light): up off his back foot with the blade over his left shoulder, then down across his
+  // body from high left to low right. The only light that falls.
+  L5: {
+    G: pz({ st: stn(15, -2, -4, -2, [6, -4, 2], [-6, 4]), crouch: -2, leanF: -0.12, twist: -0.65, hR: { f: 6, s: -9, u: 104 }, hL: { f: 4, s: -16, u: 96 }, bYaw: -2.5, bPitch: 0.8 }),
+    S: pz({ st: stn(7, 5, 7, 3, [-7, -4, 1], [13, 4]), crouch: 15, leanF: 0.4, twist: 0.5, hR: { f: 26, s: 12, u: 42 }, hL: { f: -4, s: -18, u: 66 }, bYaw: 0.75, bPitch: -0.8 }),
+    F: pz({ st: stn(6.5, 5, 7, 2, [-7, -4], [13, 4]), crouch: 14, leanF: 0.34, twist: 0.75, hR: { f: 12, s: 22, u: 36 }, hL: { f: -6, s: -20, u: 70 }, bYaw: 1.8, bPitch: -0.75 }),
+  },
+  // Severance: blade held low and level behind him, then gone, and at the far end of it he stands
+  // quite still with his back to what he cut and the sword out at his side.
+  SEVER: {
+    G: pz({ st: stn(6, -4, 7, 4, [9, -5], [-11, 5]), crouch: 20, leanF: 0.42, twist: 0.95, hR: { f: -18, s: 16, u: 44 }, hL: { f: -4, s: 8, u: 46 }, bYaw: 2.95, bPitch: 0.02 }),
+    S: pz({ st: stn(6.5, 8, 11, 4, [-14, -3, 3], [14, 3, 1]), crouch: 14, leanF: 0.62, twist: -0.4, hR: { f: 30, s: -14, u: 58 }, hL: { f: -14, s: -18, u: 58 }, bYaw: -1.1, bPitch: 0.05 }),
+    F: pz({ st: stn(13.5, 1, -2, 3, [8, -4], [-8, 4]), crouch: 2, leanF: -0.04, twist: 0.5, hR: { f: 0, s: 27, u: 54 }, hL: { f: 4, s: -14, u: 56 }, bYaw: 1.5, bPitch: -0.55 }),
   },
   // Heavy Cut: two-handed overhead diagonal.
   HEAVY: {
@@ -138,6 +154,13 @@ const AP = {
     S: pz({ st: stn(11, 6, 3, -1, [-8, -4, 1], [14, 4]), crouch: 5, leanF: 0.2, twist: 0.6, hR: { f: 24, s: 16, u: 80 }, hL: { f: -8, s: -20, u: 60 }, bYaw: 1.2, bPitch: 0.5 }),
     F: pz({ st: stn(13.5, 5, -2, -2, [-8, -4], [13, 4]), crouch: 2, leanF: 0.02, twist: 0.95, hR: { f: 4, s: 26, u: 88 }, hL: { f: -6, s: -22, u: 58 }, bYaw: 2.6, bPitch: 0.45 }),
   },
+  // Toll: the blade held straight up in both hands, like a bell rope; then hauled down into the floor,
+  // down on one knee over it.
+  KNELL: {
+    G: pz({ st: stn(13.5, 0, -4, -2, [5, -4], [-6, 4]), crouch: 2, leanF: -0.16, twist: 0.15, hR: { f: 4, s: 4, u: 112 }, hL: { f: 4, s: -1, u: 105 }, bYaw: 0.4, bPitch: 1.42 }),
+    S: pz({ st: stn(6, 3, 8, 4, [11, -5], [-8, 4, 1]), crouch: 22, leanF: 0.55, twist: -0.05, hR: { f: 30, s: 2, u: 46 }, hL: { f: 29, s: -4, u: 52 }, bYaw: 0, bPitch: -1.42 }),
+    F: pz({ st: stn(6.5, 3, 7, 5, [11, -5], [-8, 4, 1]), crouch: 18, leanF: 0.46, twist: -0.05, hR: { f: 29, s: 2, u: 49 }, hL: { f: 28, s: -4, u: 55 }, bYaw: 0, bPitch: -1.42 }),
+  },
   // Umbral Rend: a fast flat cut that throws a crescent.
   REND: {
     G: pz({ st: stn(10, -4, -3, 0, [5, -5], [-8, 5]), crouch: 5, leanF: 0, twist: 0.6, hR: { f: 0, s: 18, u: 72 }, hL: { f: 12, s: -12, u: 64 }, bYaw: 2.0, bPitch: 0.3 }),
@@ -154,6 +177,7 @@ const SLASHES = {
   L2: { a0: -1.45, a1: 1.35, tilt: 0.16, w: 30 },
   L3: { a0: 1.35, a1: -1.7, tilt: -0.75, w: 36 },
   L4: { thrust: true, w: 17, len: 168 },
+  L5: { a0: -1.8, a1: 1.45, tilt: -0.85, w: 40 },
   HEAVY: { a0: 2.2, a1: -0.45, tilt: 1.2, w: 50, big: true },
   RISING: { a0: -0.6, a1: 2.3, tilt: 1.32, w: 50, big: true },
   REAP: { a0: 1.4, a1: 1.4 - TAU, tilt: 0.06, w: 46, big: true, life: 0.24 },

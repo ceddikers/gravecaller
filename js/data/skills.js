@@ -7,6 +7,8 @@
 // moveK: how fast he can move while doing it (1 = running)
 const VITAL = { id: 'VITAL', wind: 0.16, hold: 0.05, active: 0.07, rec: 0.26, span: 0.72, range: 158, mult: 3, stagger: 14, kb: 240, tier: 3, step: 50, counter: true, vital: true, moveK: 0.4, cost: 20, cd: 6 };
 const CYCLONE = { id: 'CYCLONE', hits: 6, every: 0.2, mult: 0.6, range: 128, stagger: 2, kb: 60, tier: 2, moveK: 0.8, upkeep: 12, out: 0.22, cost: 25, cd: 8 };
+// the Warden's own ring, borrowed. speed: how fast it runs out
+const KNELL = { id: 'KNELL', wind: 0.26, active: 0.08, rec: 0.26, mult: 2.4, stagger: 16, kb: 260, tier: 3, r: 340, speed: 900, his: 1, moveK: 0.4, cost: 30, cd: 10 };
 const BLINK = { range: 300, sink: 0.06, rise: 0.24, life: 2, safe: 0.3, cost: 15, cd: 7 };
 // the answer to a perfect dodge: he steps through the dark to the attacker's back
 const RIPOSTE = { id: 'RIPOSTE', wind: 0.1, hold: 0.04, active: 0.09, rec: 0.3, span: 2.2, range: 160, mult: 3, stagger: 18, kb: 260, tier: 4, plant: true, back: true, window: 1.2, reach: 420 };
@@ -25,20 +27,20 @@ const SKILLS = {
   rend: {
     name: 'Umbral Rend', label: 'REND', lvl: 1, cost: REND.cost, cd: REND.cd,
     line: 'Throw a crescent that cuts through everything in its path.',
-    say: p => [['DAMAGE', sum1(p, REND.mult)], ['REACH', `${Math.round(REND.speed * REND.life)} units, through every enemy`], ['STAGGER', `${REND.stagger}`], ['MOVING', '60% speed']],
+    say: p => [['DAMAGE', mutOf('rend') === 'A' ? sum1(p, TWIN.mult) + ' a hit' : sum1(p, REND.mult)], ['REACH', `${Math.round(REND.speed * REND.life)} units, through every enemy`], ['STAGGER', `${REND.stagger}`], ['MOVING', '60% speed']],
   },
   shade: {
     name: 'Shade Step', label: 'SHADE', lvl: 3, cost: BLINK.cost, cd: BLINK.cd,
     line: 'Step through the dark toward the cursor. The shade you leave behind draws attacks.',
-    say: p => [['REACH', `up to ${BLINK.range} units`], ['UNTOUCHABLE', `${BLINK.safe} s`], ['SHADE', `lasts ${BLINK.life} s, and nothing can end it early`], ['DAMAGE', 'none']],
+    say: p => [['REACH', `up to ${BLINK.range} units`], ['UNTOUCHABLE', `${BLINK.safe} s`], ...(mutOf('shade') === 'B' ? [] : [['SHADE', `lasts ${BLINK.life} s, and nothing can end it early`]]), ...(mutOf('shade') ? [] : [['DAMAGE', 'none']])],
   },
   vital: {
-    name: 'Vital Thrust', label: 'VITAL', lvl: 6, cost: VITAL.cost, cd: VITAL.cd, counter: true,
+    name: 'Vital Thrust', label: 'VITAL', lvl: 5, cost: VITAL.cost, cd: VITAL.cd, counter: true,
     line: 'One deep thrust. From behind it always crits.',
     say: p => [['DAMAGE', sum1(p, VITAL.mult)], ['FROM BEHIND', `× ${BACK.dmg} and × ${CRIT} crit = ${Math.round(p.atkP * VITAL.mult * p.skillP * BACK.dmg * CRIT)}`], ['STAGGER', `${VITAL.stagger}, or ${VITAL.stagger * 2} from behind`], ['MOVING', '40% speed']],
   },
   cyclone: {
-    name: 'Cyclone Cut', label: 'CYCLONE', lvl: 9, cost: CYCLONE.cost, cd: CYCLONE.cd,
+    name: 'Cyclone Cut', label: 'CYCLONE', lvl: 7, cost: CYCLONE.cost, cd: CYCLONE.cd,
     line: 'Spin with the blade out. Keep the key held to keep spinning.',
     say: p => [['EACH HIT', sum1(p, CYCLONE.mult)], ['HITS', `${CYCLONE.hits} in ${(CYCLONE.hits * CYCLONE.every).toFixed(1)} s, then one every ${CYCLONE.every} s while held`], ['HOLDING', `${CYCLONE.upkeep} mana a second`], ['STAGGER', `${CYCLONE.stagger} a hit`], ['MOVING', '80% speed']],
   },
@@ -47,6 +49,12 @@ const SKILLS = {
     line: "Ashfang's own lunge. If his shadow is out, he attacks with you.",
     say: p => [['DAMAGE', sum1(p, LUNGE.mult)], ['REACH', `${Math.round(LUNGE.speed * LUNGE.dur)} units, through every enemy`], ['STAGGER', `${LUNGE.stagger}`], ['UNTOUCHABLE', `${(LUNGE.dur + LUNGE.after).toFixed(1)} s`], ['ASHFANG', 'lunges too, at twice his damage']],
   },
+};
+
+SKILLS.toll = {
+  name: 'Toll', label: 'TOLL', owned: s => !!s.bellSkill, how: "Crack the Bell Warden's bell", cost: KNELL.cost, cd: KNELL.cd,
+  line: "Strike the floor, and a ring runs out from you. If the Bell Warden's shadow is out, he rings with you.",
+  say: p => [['DAMAGE', sum1(p, KNELL.mult)], ['REACH', `${KNELL.r} units, through every enemy`], ['STAGGER', `${KNELL.stagger}`], ['BELL WARDEN', `rings too, for ${Math.round(KNELL.his * 100)}% of his damage, and everything he hits turns to him`], ['MOVING', '40% speed']],
 };
 
 const ownsSkill = (s, id) => !!SKILLS[id] && (SKILLS[id].owned ? !!SKILLS[id].owned(s) : s.level >= SKILLS[id].lvl);
@@ -72,7 +80,7 @@ function fixLoadout(s) {
   s.loadout = SLOT_KEYS.map((k, i) => { const id = list[i]; if (typeof id !== 'string' || !ownsSkill(s, id) || seen.has(id)) return null; seen.add(id); return id; });
 }
 
-// There is no D rank yet, so the first Ashfang kill stands in for it.
+// The first Ashfang kill gives this, not the D rank, so hunters have it for the exam.
 const hasStep = s => s.clears > 0;
 const hasCrown = s => s.ariseUnlocked;
 
@@ -80,7 +88,7 @@ const hasCrown = s => s.ariseUnlocked;
 
 const AUTH = {
   seg: 100, max: 300,
-  smash: [6, 9, 12, 15, 18],   // by pips spent, when the finisher connects
+  smash: [6, 9, 12, 15, 18, 22],   // by pips spent, when the finisher connects
   dodge: 15, counter: 30, stagger: 25, part: 40,
   shadow: 1.5, shadowCap: 20, shadowTime: 10,
 };
@@ -99,6 +107,7 @@ const TRAITS = {
   ridgeback: { name: 'Stoneback', k: 0.7, say: T => `takes ${Math.round((1 - T.k) * 100)}% less damage` },
   ashfang: { name: 'From the Dark', k: 1.3, say: T => `+${Math.round((T.k - 1) * 100)}% damage from behind` },
 };
+TRAITS.bell = { name: 'Moored', k: 0.65, arc: 1.4, say: T => `takes ${Math.round((1 - T.k) * 100)}% less damage from the front` };
 const GNASH = { mult: 0.9, span: 1.9, reach: 78, wind: 0.2, dur: 0.56, stagger: 1.5 };
 
 // One signature each, for one segment of Authority. up: what changes at level 15.
@@ -109,6 +118,8 @@ const SIGS = {
   ridgeback: { name: 'Quake', r: [150, 200], mult: 3, stagger: 14, say: (S, hi) => `leaps and lands on its mark: ${S.mult} times its damage and ${S.stagger} Stagger to everything within ${S.r[+hi]} units` },
   ashfang: { name: 'Pack Howl', t: [6, 9], say: (S, hi) => `for ${S.t[+hi]} s every shadow attacks and runs faster and hits 30% harder` },
   vael: { name: 'Oathless Draw', move: 'draw', say: () => `cuts straight through everything in his way: ${SIG_MULT} times his draw, adding ${SIG_STAGGER} Stagger to the first enemy he hits` },
+  bell: { name: 'Toll', move: 'toll', say: () => `rings his bell: ${SIG_MULT} times his damage within 260 units, and ${SIG_STAGGER} Stagger to the first enemy. All turn to him for ${TAUNT} s` },
+  toller: { name: 'Small Hours', move: 'ring' },
   oathblade: { name: 'Kept Word', move: 'fell' },
   oathlance: { name: 'Long Watch', move: 'charge' },
   thrall: { name: 'Last Rites', move: 'slam' },
@@ -122,4 +133,4 @@ const SIGS = {
   eel: { name: 'Old Hunger', move: 'bite' },
 };
 const sigSay = (type, hi = false) => { const S = SIGS[type]; return S.say ? S.say(S, hi) : `rises beside its mark and uses its ${S.move} at ${SIG_MULT} times its damage, adding ${SIG_STAGGER} Stagger to the first enemy it hits`; };
-const ROLES = { fangling: 'Striker', ridgeback: 'Vanguard', ashfang: 'Striker', vael: 'Striker' };
+const ROLES = { fangling: 'Striker', ridgeback: 'Vanguard', ashfang: 'Striker', vael: 'Striker', bell: 'Vanguard' };

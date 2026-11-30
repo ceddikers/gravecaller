@@ -41,6 +41,10 @@ const ICONS = {
     '..V.........V...', '.VvV.......VvV..', '.VvvV.....VvvV..', '.VvpvVVVVVvpvV..', '.VvvvvvvvvvvvV..', 'VvvvvvvvvvvvvvV.', 'VvVwvvvvvvvwVvV.', 'VvvVwwvvvwwVvvV.',
     '.VvvvvvvvvvvvV..', '..VvvvvvvvvvV...', '...VvvvkkvvV....', '...VwvkkkkwV....', '...VwvVkkVwV....', '....VwVVVwV.....', '.....V...V......', '................',
   ],
+  toll: [
+    '.......yy.......', '......y..y......', '.......yy.......', '......pwvv......', '.....pwvvvV.....', '.....pwvvvV.....', '....pwvvvvVV....', '....pwvvvvVV....',
+    '....pwvvvvVV....', '...pwvvvvvvVV...', '..pwwvvvvvvVVV..', '..yyyyyyyyyyYY..', '.......yY.......', 'c..bb......bb..c', '.cc..bbbbbb..cc.', '...ccc....ccc...',
+  ],
   order: [
     '.......v........', '..v....vv....v..', '..vv..vVvv..vv..', '..vVv.vkVv.vVv..', '.vvkVvvkkVvVkvv.', '.vVkkVVkkkVkkVv.', '.vkkkkkkkkkkkkv.', 'vVkkkkkkkkkkkkVv',
     'vVkkppkkkkppkkVv', 'vVkkkwpkkpwkkkVv', '.vkkkkkkkkkkkkv.', '.vVkkkkkkkkkkVv.', '..vVkkkkkkkkVv..', '...vVVkkkkVVv...', '.....vvvvvv.....', '................',
@@ -149,7 +153,7 @@ function drawCrown(x, y, auth, pulse) {
 // A shadow's face, cut from its own sprite, seen from the front. 30 pixels square.
 // Where each face is on its sprite: across and down, 0 to 1.
 const PORTRAIT_AT = {
-  fangling: [0.5, 0.42], ridgeback: [0.5, 0.4], ashfang: [0.5, 0.48], oathblade: [0.5, 0.3], oathlance: [0.5, 0.3], thrall: [0.5, 0.3], acolyte: [0.5, 0.26], warden: [0.5, 0.32],
+  toller: [0.5, 0.34], fangling: [0.5, 0.42], ridgeback: [0.5, 0.4], ashfang: [0.5, 0.48], oathblade: [0.5, 0.3], oathlance: [0.5, 0.3], thrall: [0.5, 0.3], acolyte: [0.5, 0.26], warden: [0.5, 0.32],
   spiderling: [0.5, 0.52], leaper: [0.5, 0.56], imp: [0.5, 0.48], golem: [0.5, 0.5], stormling: [0.5, 0.42], eel: [0.5, 0.3],
 };
 const portraits = {}, portraitSprites = {};

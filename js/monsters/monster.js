@@ -16,7 +16,8 @@
 //                (a move can have a pose of its own, the same way: see ownPose in chapel.js)
 //   pose(m, st, t, x)   the pose for spawn, chase, windup, strike, recover and flair
 //   dead(m, D, x)       its own death, or nothing for the usual one; deadStep for what happens during it
-//   tick, step, guard, stop, onDie, onFlair, ground (drawn under it), over (drawn on it), voice, gore
+//   tick, step, guard, stop, onDie, onFlair, ground (drawn under it), over (drawn on it), voice, gore,
+//   lamp(m): a light it carries, { r, col, a }
 
 // The last pose in a list of [time, pose] whose time has come.
 const keyPose = (t, list) => { let p = list[0][1]; for (const [a, q] of list) if (t >= a) p = q; return p; };

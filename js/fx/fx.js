@@ -223,6 +223,7 @@ const FX = {
 
   // Kicked-up dust: drawn with normal blending so it reads as matter, not light.
   dust(x, y, n, ang, o = {}) {
+    if (Water.on && !o.color) { Water.splash(x, y, n, ang, o); return; }
     for (let i = 0; i < n; i++) {
       const a = ang === undefined || ang === null ? rand(TAU) : ang + rand(-0.9, 0.9);
       const sp = rand(30, o.speed || 160);

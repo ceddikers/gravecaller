@@ -1,9 +1,9 @@
 'use strict';
 // The hub: the hunter waits before the gate with every shadow he has deployed, and the System window
-// beside him holds his stats, skills, shadows, mastery and controls. Deploying or recalling a shadow
+// beside him holds his stats, skills, talents, shadows, mastery and controls. Deploying or recalling a shadow
 // happens on the stage as well as in the list.
 
-const HUB_TABS = [['status', 'STATUS'], ['skills', 'SKILLS'], ['shadows', 'SHADOWS'], ['feats', 'MASTERY'], ['controls', 'CONTROLS']];
+const HUB_TABS = [['status', 'STATUS'], ['skills', 'SKILLS'], ['throne', 'THRONE'], ['shadows', 'SHADOWS'], ['feats', 'MASTERY'], ['controls', 'CONTROLS']];
 // where each shadow stands: how far to the hunter's side and behind him (-) or in front (+)
 // (the first two have room for something big)
 const HUB_SPOTS = [[-88, -24], [92, -24], [-62, 50], [64, 52], [-122, 36], [124, 38], [-44, -66], [46, -66], [-118, -80], [120, -80], [0, 84]];
@@ -12,12 +12,12 @@ const Hub = {
   room: null, acc: 0, alpha: 0, skill: 'rend', shadow: null, seen: null, boss: 'ashfang',
 
   enter(tab) {
-    G.state = 'hub'; G.sub = 'view';
+    G.state = 'hub'; G.sub = 'view'; G.exam = null;
     G.hubTab = tab || G.hubTab || 'status';
     const W = 1400, H = 1300;
     G.run = { xp: 0, time: 0, hits: 0, potions: 0, perfects: 0, staggers: 0 };
     this.room = G.room = { i: 1, W, H, def: { waves: [] }, wave: 0, cleared: true, portal: { x: W / 2, y: 95 }, arena: buildArena(W, H, false) };
-    Object.assign(G, { enemies: [], allies: [], projectiles: [], hazards: [], souls: [], corpses: [], decoys: [], pools: [], wheel: null, fKey: null, boss: null, cine: null, lab: null, impact: null, toast: null, trans: null, tokens: 0, hitstop: 0, slowT: 0, lvlBanner: 0, hold: 0, fade: 0, lockInput: false });
+    Object.assign(G, { enemies: [], allies: [], projectiles: [], hazards: [], souls: [], corpses: [], decoys: [], phantoms: [], pools: [], wheel: null, fKey: null, boss: null, cine: null, lab: null, impact: null, toast: null, trans: null, tokens: 0, hitstop: 0, slowT: 0, lvlBanner: 0, hold: 0, fade: 0, lockInput: false });
     FX.clear(); Stage.reset(); Sfx.intensity(false);
     const p = G.player = new Player();
     p.place(W / 2, 236, Math.PI / 2);
@@ -89,24 +89,37 @@ const Hub = {
     stamp(ditherArt('hubtop', UI_W, 74, '#03030c', (x, y) => 0.85 * (1 - y / 74), 10), 0, 0);
     stamp(ditherArt('hubfoot', UI_W, 100, '#03030c', (x, y) => 0.9 * Math.min(1, y / 50), 10), 0, VH - 200);
 
+    if (G.hubTab === 'throne') box(0, 0, VW, VH, 'rgba(2,3,12,0.45)');
+    HUB_TABS.forEach(([id, label], i) => {
+      const x = 490 + i * 124;
+      if (btn(x, 22, 120, 38, label, { size: 12, gap: 1, active: G.hubTab === id })) G.hubTab = id;
+      if ((id === 'status' && s.points > 0) || (id === 'throne' && throneOpen(s) && talentsLeft(s) > 0)) diamond(x + 110, 28, 3, '#ffd75a');
+    });
+    if (G.hubTab === 'throne') {
+      txt(`${rankOf(s)}-RANK HUNTER   LEVEL ${s.level}`, 46, 50, 13, '#c4d8f8', 'left', 600, 3, 'line');
+      drawThronePanel();
+      return;
+    }
+
     txt('GRAVECALLER', 44, 72, 44, '#ffffff', 'left', 800, 4);
-    txt(`E-RANK HUNTER   LEVEL ${s.level}`, 46, 98, 13, '#c4d8f8', 'left', 600, 3, 'line');
+    txt(`${rankOf(s)}-RANK HUNTER   LEVEL ${s.level}`, 46, 98, 13, '#c4d8f8', 'left', 600, 3, 'line');
 
     // which gate: the arrows go through them once there is more than one
     const ids = Object.keys(GATES), at = Math.max(0, ids.indexOf(G.gate)), gate = GATES[ids[at]], open = gateOpen(s, ids[at]);
     this.room.portal.glow = open ? gate.glow : '#4a5470';
     txt(gate.name.toUpperCase(), 246, 586, txtWidth(gate.name.toUpperCase(), 19, 4) > 290 ? 15 : 19, open ? '#e4f2ff' : '#7886a8', 'center', 700, 4, 'line');
-    txt(open ? gate.rank + (gate.level ? `   LEVEL ${gate.level}+` : '') : gate.how.toUpperCase(), 246, 606, 11, open ? '#a4bce4' : '#ffd75a', 'center', 600, open ? 4 : 1, 'line');
+    txt(open ? gate.rank + (gate.level ? `   LEVEL ${gate.level}+` : '') : (s.clears ? gate.how : 'Defeat Ashfang, then pass the exam').toUpperCase(), 246, 606, 11, open ? '#a4bce4' : '#ffd75a', 'center', 600, open ? 4 : 1, 'line');
     [-1, 1].forEach(d => { if (btn(246 + d * 178 - 18, 624, 36, 36, d < 0 ? '<' : '>', { size: 16 })) G.gate = ids[(at + d + ids.length) % ids.length]; });
     if (btn(96, 618, 300, 48, 'ENTER GATE', { size: 18, disabled: !open })) { startRun(); return; }
-    if (btn(176, 676, 140, 28, 'MAIN MENU', { size: 10 })) { this.leave(); Title.enter(); return; }
+    // the exam for the next rank, once he is ready for it
+    const exam = examFor(s);
+    if (exam) {
+      if (btn(96, 676, 146, 28, EXAMS[exam].name, { size: 11, active: true })) { startExam(exam); return; }
+      diamond(234, 680, 3, Math.floor(G.time * 2) % 2 ? '#fff0b0' : '#ffd75a');
+    }
+    if (btn(exam ? 250 : 176, 676, exam ? 146 : 140, 28, 'MAIN MENU', { size: 10 })) { this.leave(); Title.enter(); return; }
 
     const px = 490, py = 70, pw = 740, ph = 590;
-    HUB_TABS.forEach(([id, label], i) => {
-      const x = px + i * 149;
-      if (btn(x, 22, 144, 38, label, { size: 13, gap: 2, active: G.hubTab === id })) G.hubTab = id;
-      if (id === 'status' && s.points > 0) diamond(x + 134, 28, 3, '#ffd75a');
-    });
     ({ status: drawStatusPanel, skills: drawSkillsPanel, shadows: drawShadowsPanel, feats: drawFeatsPanel, controls: drawControlsPanel }[G.hubTab] || drawStatusPanel)(px, py, pw, ph);
   },
 };
@@ -117,12 +130,12 @@ const Hub = {
 const TECHS = {
   finishers: {
     name: 'Finishers', icon: 'smash', line: 'Right click. The more lights before it, the bigger it is.',
-    say: p => LONGSWORD.smashes.map((a, i) => [`${i} ${i === 1 ? 'LIGHT' : 'LIGHTS'}`, `${a.name[0] + a.name.slice(1).toLowerCase()}: ${p.atkP} attack × ${a.mult} = ${Math.round(p.atkP * a.mult)}, ${a.stagger} Stagger${a.counter ? ', can counter' : ''}`]),
+    say: p => LONGSWORD.smashes.slice(0, chainMax() + 1).map((a, i) => [`${i} ${i === 1 ? 'LIGHT' : 'LIGHTS'}`, `${a.name[0] + a.name.slice(1).toLowerCase()}: ${p.atkP} attack × ${a.mult} = ${Math.round(p.atkP * a.mult)}, ${a.stagger} Stagger${a.counter ? ', can counter' : ''}`]),
   },
   riposte: {
     name: 'Riposte', icon: 'riposte', owned: hasStep, how: 'Defeat Ashfang once',
     line: 'After a perfect dodge, your next light or finisher takes you through the dark to the attacker\'s back.',
-    say: p => [['READY FOR', `${RIPOSTE.window} s after the dodge`], ['DAMAGE', `${p.atkP} attack × ${RIPOSTE.mult} × ${BACK.dmg} from behind = ${Math.round(p.atkP * RIPOSTE.mult * BACK.dmg)}, then the bonus for a perfect dodge`], ['STAGGER', `${RIPOSTE.stagger}`], ['YOUR CHAIN', 'is kept'], ['UNTOUCHABLE', '0.4 s']],
+    say: p => [['READY FOR', `${RIPOSTE.window} s after the dodge`], ['DAMAGE', `${p.atkP} attack × ${RIPOSTE.mult} × ${BACK.dmg} from behind = ${Math.round(p.atkP * RIPOSTE.mult * BACK.dmg)}, then the bonus for a perfect dodge`], ['STAGGER', `${RIPOSTE.stagger}`], ['YOUR CHAIN', 'is kept'], ['UNTOUCHABLE', '0.4 s'], ...(tal('twin') ? [['TWICE', 'one perfect dodge readies two (Twin Riposte)']] : []), ...(tal('rMirror') ? [['SECOND HIT', `${Math.round(TN.mirror.k[gradeOf('vael')] * 100)}% of its damage (Mirror)`]] : [])],
   },
   counter: {
     name: 'Counters', icon: 'counter', line: 'A blue flash on the body means that attack can be countered from the front.',
@@ -130,12 +143,12 @@ const TECHS = {
   },
   position: {
     name: 'Position', icon: 'position', line: 'Where you stand when you hit matters. Most enemies face whoever they are fighting.',
-    say: p => [['FROM BEHIND', `× ${BACK.dmg} damage and +${BACK.crit * 100}% crit chance, within 60° of its back. Shown in pale blue`], ['FACE TO FACE', `× ${HEAD.stagger} Stagger, within 60° of its front`], ['CRITS', `${Math.round(p.crit * 1000) / 10}% chance, × ${CRIT} damage`], ['PERFECT DODGE', `for 1.8 s every hit crits and deals × ${DODGE_BONUS}. Also +10 mana and +${AUTH.dodge} Authority`], ['A DOWNED BOSS', 'takes × 1.3 damage']],
+    say: p => [['FROM BEHIND', `× ${BACK.dmg} damage and +${BACK.crit * 100}% crit chance, within 60° of its back. Shown in pale blue${tal('keen') ? `. Keen adds ${Math.round(TN.keen * 100)}% more crit chance` : ''}`], ['FACE TO FACE', `× ${HEAD.stagger} Stagger, within 60° of its front`], ['CRITS', `${Math.round(p.crit * 1000) / 10}% chance, × ${CRIT} damage`], ['PERFECT DODGE', `for 1.8 s every hit crits and deals × ${DODGE_BONUS}. Also +10 mana and +${AUTH.dodge} Authority`], ['A DOWNED BOSS', 'takes × 1.3 damage']],
   },
   crown: {
     name: 'Authority', icon: 'crown', owned: hasCrown, how: 'Raise your first shadow',
     line: 'The crown beside your skills. Each full piece pays for one shadow\'s signature.',
-    say: () => [['ONE PIECE', `${AUTH.seg} Authority. Hold F to spend it`], ['FINISHERS', `+${AUTH.smash.join(', ')} with 0 to 4 lights, when they hit`], ['PERFECT DODGE', `+${AUTH.dodge}`], ['COUNTER', `+${AUTH.counter}`], ['BREAKING', `+${AUTH.stagger} for a stagger, +${AUTH.part} for a part`], ['SHADOW HITS', `+${AUTH.shadow} each, up to ${AUTH.shadowCap} every ${AUTH.shadowTime} s`]],
+    say: () => [['ONE PIECE', `${AUTH.seg} Authority. Hold F to spend it`], ['FINISHERS', `+${AUTH.smash.slice(0, chainMax() + 1).join(', ')} with 0 to ${chainMax()} lights, when they hit`], ['PERFECT DODGE', `+${AUTH.dodge}`], ['COUNTER', `+${AUTH.counter}`], ['BREAKING', `+${AUTH.stagger} for a stagger, +${AUTH.part} for a part`], ['SHADOW HITS', `+${AUTH.shadow} each, up to ${AUTH.shadowCap} every ${AUTH.shadowTime} s`]],
   },
 };
 
@@ -173,13 +186,15 @@ function drawSkillsPanel(x, y, w, h) {
   let yy = y + 204;
   yy += txtWrap(D.line, cx + 16, yy, cw - 32, 13, '#d7e8ff') * 18 + 8;
   if (!owned) { txt(D.lvl ? `LEARNED AT LEVEL ${D.lvl}` : (D.how || '').toUpperCase(), cx + 16, yy, 12, '#ffd75a', 'left', 700, 1); yy += 24; }
-  const rows = [...(S ? [['COST', `${S.cost} mana`], ['COOLDOWN', `${S.cd} s`]] : []), ...D.say(p), ...(S && S.counter ? [['COUNTER', 'can counter a blue flash']] : [])];
+  const M = S && owned && (MUTS[id] || []).find(q => q.id === mutOf(id));
+  const rows = [...(S ? [['COST', `${S.cost} mana`], ['COOLDOWN', `${S.cd} s`]] : []), ...D.say(p), ...(M ? M.say(p).filter(([k]) => k !== 'EACH HIT') : []), ...(S && S.counter ? [['COUNTER', 'can counter a blue flash']] : [])];
   for (const [k, v] of rows) {
     txt(k, cx + 16, yy, 11, '#8fb4e8', 'left', 700, 0);
-    yy += txtWrap(v, cx + 156, yy, cw - 170, 12, '#ffffff', 'left', 0, 17) * 17 + 6;
+    yy += txtWrap(v, cx + 156, yy, cw - 170, 12, '#ffffff', 'left', 0, 17) * 17 + (rows.length > 8 ? 2 : 6);
   }
   if (S && owned) {
     const by = y + h - 76;
+    if (socketFor(id)) drawVersions(id, cx + 16, by - 40, cw - 32); else if (MUTS[id] && throneOpen(s)) txt('ITS TWO OTHER VERSIONS ARE ON THE THRONE', cx + 16, by - 16, 11, '#8a9cc0', 'left', 700, 0);
     txt('PUT IT ON', cx + 16, by + 23, 11, '#8fb4e8', 'left', 700, 0);
     SLOT_KEYS.forEach((k, i) => { if (btn(cx + 116 + i * 66, by, 58, 34, k, { size: 15, active: s.loadout[i] === id }) && s.loadout[i] !== id) { equipSkill(s, id, i); writeSave(); } });
   }
@@ -187,8 +202,8 @@ function drawSkillsPanel(x, y, w, h) {
 
 // A skill in a few lines, for the tooltip over its slot.
 function skillTip(id) {
-  const S = SKILLS[id], p = G.player;
-  return [[S.name, 'title'], [S.line], [`${S.cost} mana  ·  ${S.cd} s cooldown`, 'num'], ...S.say(p).map(([k, v]) => [`${k[0] + k.slice(1).toLowerCase()}: ${v}`, 'num']), ...(S.counter ? [['Can counter a blue flash', 'num']] : [])];
+  const S = SKILLS[id], p = G.player, M = (MUTS[id] || []).find(q => q.id === mutOf(id));
+  return [[S.name, 'title'], [S.line], ...(M ? [[`${M.name}: ${M.line}`]] : []), [`${S.cost} mana  ·  ${S.cd} s cooldown`, 'num'], ...S.say(p).map(([k, v]) => [`${k[0] + k.slice(1).toLowerCase()}: ${v}`, 'num']), ...(S.counter ? [['Can counter a blue flash', 'num']] : [])];
 }
 
 // ---------------------------------------------------------------- shadows
@@ -236,8 +251,9 @@ function drawShadowsPanel(x, y, w, h) {
     ['HEALTH', `${Math.round(q.hp)}`, true, () => [['Health', 'title'], [`${base.hp} × ${SHADOW_HP} as a shadow, ${mult} = ${Math.round(q.hp)}`, 'num'], ['Your own stats never change it.']]],
     ['DAMAGE', `${Math.round(q.dmg * 10) / 10}`, true, () => [['Damage', 'title'], [`${base.dmg}, ${mult} = ${Math.round(q.dmg * 10) / 10}`, 'num'], ['Doubled when you tap F to order a strike. Your own stats never change it.']]],
     ['SIGNATURE', `${SIGS[sh.type].name}: ${sigSay(sh.type, lv(15))}`, true],
-    ...(T ? [['LEVEL 5', `${T.name}: ${T.say(T)}`, lv(5)], ['LEVEL 10', `Second Bite: after a lunge, bites whatever is in reach for × ${GNASH.mult} damage`, lv(10)]] : []),
-    ...(SIGS[sh.type].say ? [['LEVEL 15', `${SIGS[sh.type].name} grows: ${sigSay(sh.type, true)}`, lv(15)]] : []),
+    ...(T ? [['LEVEL 5', `${T.name}: ${T.say(T)}`, lv(5)]] : []),
+    ...(T && WOLF[sh.type] ? [['LEVEL 10', `Second Bite: after a lunge, bites whatever is in reach for × ${GNASH.mult} damage`, lv(10)]] : []),
+    ...(SIGS[sh.type].say && sigSay(sh.type, true) !== sigSay(sh.type) ? [['LEVEL 15', `${SIGS[sh.type].name} grows: ${sigSay(sh.type, true)}`, lv(15)]] : []),
     ...(def.boss ? [] : [['LEVEL 20', 'rises one grade', lv(20)]]),
   ];
   let yy = y + 226;

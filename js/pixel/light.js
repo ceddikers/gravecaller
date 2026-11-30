@@ -20,6 +20,8 @@ const Light = {
     if (p && !p.dead) add(p.x, p.y, (p.z || 0) + 30, 230, [190, 200, 255], 0.34 + dim * 0.4);
     if (b && b.state !== 'corpse') { const q = b.light(); add(b.x, b.y, 60, q.r, q.col, q.a); }
     for (const a of G.allies) add(a.x, a.y, 20, 110, [120, 90, 255], 0.4);
+    // some monsters carry their own light
+    for (const e of G.enemies) if (e.kit && e.kit.lamp && !e.hidden) { const q = e.kit.lamp(e); add(e.x, e.y, 46, q.r, q.col, q.a, true); }
     for (const h of G.hazards) add(h.x, h.y, 8, h.r * 2.6, [255, 120, 40], Math.min(1, h.life) * (0.75 + Math.sin(G.time * 13 + h.x) * 0.12));
     for (const s of G.souls) add(s.x, s.y, 30, 130, [140, 100, 255], Math.min(1, s.life / 2) * 0.8);
     for (const pr of G.projectiles) add(pr.x, pr.y, 30, 240, pr.light || [130, 100, 255], 0.9, true);

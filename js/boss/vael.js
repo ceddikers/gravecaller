@@ -685,7 +685,7 @@ class Vael {
     if (this.state === 'guard') {
       if (front < VAEL.guard.arc) {
         this.parry(opts);
-        if (mine && this.t > 0.12 && !this.caught) { this.caught = true; this.guards = Math.min(3, this.guards + 1); }
+        if (mine && !opts.echo && this.t > 0.12 && !this.caught) { this.caught = true; this.guards = Math.min(3, this.guards + 1); }
         return 'block';
       }
       if (mine && front > 2.1) {

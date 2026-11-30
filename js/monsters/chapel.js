@@ -477,7 +477,7 @@ Object.assign(KITS.thrall, {
   },
 
   pose(m, st, t, x) {
-    const fe = m.rig.feet, w = fe.sway, br = Math.sin(x.now * 1.7), lock = x.lock ? Math.sin(x.now * 70) * 0.03 : 0, own = ownPose(m, st, t, x);
+    const fe = m.rig.feet, { leg, over } = fe.beat(), br = Math.sin(x.now * 1.7), lock = x.lock ? Math.sin(x.now * 70) * 0.03 : 0, own = ownPose(m, st, t, x);
     if (own) return own;
     if (st === 'spawn') return keyPose(t, [
       [0, { crouch: 13.4, lean: 1.25, head: -0.6, jaw: 0.1, hR: hnd(8, 8, -10), hL: hnd(8, -8, -10), k: 3 }],
@@ -515,7 +515,7 @@ Object.assign(KITS.thrall, {
       [1.1, { crouch: 2, lean: 0.6, turn: Math.sin(x.now * 26) * 0.3, jaw: 0.5, k: 1.2 }]]);
     // the walk: the whole body swings over the leg it is falling onto, the arms dragging after
     return fe.on
-      ? { lean: 0.5 + fe.bob * 0.09, twist: w * 0.26, side: w * 0.1, head: 0.02 - fe.bob * 0.06, turn: -w * 0.1, jaw: 0.3 + fe.bob * 0.15, crouch: 1.5 + Math.max(0, fe.bob) * 1.4, hR: hnd(9 + w * 7, 9.5, -17), hL: hnd(5 - w * 7, -10.5, -18), k: 1.1 }
+      ? { lean: 0.5 + fe.bob * 0.09, twist: leg * 0.2, side: over * 0.1, head: 0.02 - fe.bob * 0.06, turn: -leg * 0.1, jaw: 0.3 + fe.bob * 0.15, crouch: 1.5 + Math.max(0, fe.bob) * 1.4, hR: hnd(8 - leg * 6, 9.5, -17), hL: hnd(6 + leg * 6, -10.5, -18), k: 1.1 }
       : { lean: 0.44 + br * 0.035, side: Math.sin(x.now * 0.9) * 0.05, twist: Math.sin(x.now * 0.7) * 0.06, turn: Math.sin(x.now * 0.8) * 0.16, jaw: 0.22 + br * 0.1, hR: hnd(9, 9.5 + br * 0.4, -17 + br * 0.5), hL: hnd(4, -10.5 - br * 0.4, -18 + br * 0.5), k: 0.7 };
   },
 
@@ -667,7 +667,7 @@ Object.assign(KITS.acolyte, {
   },
 
   pose(m, st, t, x) {
-    const fe = m.rig.feet, w = fe.sway, br = Math.sin(x.now * 1.5), sh = x.lock ? Math.sin(x.now * 60) * 0.02 : 0, own = ownPose(m, st, t, x);
+    const fe = m.rig.feet, { leg, over } = fe.beat(), br = Math.sin(x.now * 1.5), sh = x.lock ? Math.sin(x.now * 60) * 0.02 : 0, own = ownPose(m, st, t, x);
     if (own) return own;
     if (st === 'spawn') { const e = x.ease(0.1, 0.85); return { a: 1 - e, crouch: 17 * (1 - e), lean: 0.5 - 0.3 * e, head: -0.5 + 0.4 * e, hR: hnd(8, 5, -9 + 3 * e), hL: hnd(7, -4, -10 + 3 * e), k: t < 0.1 ? 6 : 1.4 }; }
     if (st === 'windup') {
@@ -686,7 +686,7 @@ Object.assign(KITS.acolyte, {
     if (st === 'flair') { const r = Math.sin(t * 11) * (1 - t / 1.8); return { crouch: 1.5 - Math.abs(r) * 1.5, lean: 0.08, side: r * 0.3, head: 0.16, turn: r * 0.6, twist: r * 0.3, hR: hnd(6, 11 + r * 2, 2 - r * 3), hL: hnd(6, -11 + r * 2, 2 + r * 3), k: 1.8 }; }
     const idle = hnd(8 + br * 0.4, 5 + Math.sin(x.now * 2.3) * 0.8, -6 + br * 0.4);
     return fe.on
-      ? { lean: 0.26 + fe.bob * 0.03, twist: w * 0.14, side: w * 0.04, head: -0.12, hR: hnd(8 + w * 2, 5, -6), hL: hnd(7 - w * 2, -4, -8), k: 1 }
+      ? { lean: 0.26 + fe.bob * 0.03, twist: leg * 0.12, side: over * 0.04, head: -0.12, hR: hnd(8 - leg * 2, 5, -6), hL: hnd(7 + leg * 2, -4, -8), k: 1 }
       : { lean: 0.2 + br * 0.02, side: Math.sin(x.now * 1.1) * 0.03, turn: Math.sin(x.now * 0.6) * 0.1, head: -0.12 + br * 0.02, hR: idle, hL: hnd(7, -4, -8 - br * 0.4), k: 0.8 };
   },
 

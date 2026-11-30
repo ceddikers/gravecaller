@@ -1,6 +1,6 @@
 'use strict';
 // The gates, and what is different about each boss outside its own fight: how its room is set up,
-// its names, feats, records, part of Dominance and lab moves. Adding a boss means adding it here.
+// its names, feats, records, part of Dominance, its chance to rise (will) and lab moves. Adding a boss means adding it here.
 
 const HALL_ROOMS = [
   { W: 1400, H: 1300, art: 'vigil', waves: [[['oathblade', 2]], [['oathblade', 2], ['oathlance', 1]]] },
@@ -8,9 +8,17 @@ const HALL_ROOMS = [
   { W: 1600, H: 1500, art: 'hall', boss: 'vael' },
 ];
 
+const CHAPEL_ROOMS = [
+  { W: 1400, H: 1300, art: 'cloister', water: true, waves: [[['thrall', 3]], [['thrall', 2], ['acolyte', 1]]] },
+  { W: 1400, H: 1300, art: 'cloister', water: true, waves: [[['thrall', 2], ['toller', 1]], [['thrall', 2], ['acolyte', 1], ['toller', 1]]] },
+  { W: 1600, H: 1500, art: 'nave', water: true, boss: 'bell' },
+];
+
 const GATES = {
   kennel: { name: 'Ashen Kennel', rank: 'E-RANK GATE', boss: 'ashfang', rooms: ROOMS },
-  hall: { name: 'Hall of Broken Oaths', rank: 'D-RANK GATE', boss: 'vael', rooms: HALL_ROOMS, open: s => s.clears > 0, how: 'Defeat Ashfang to open it', level: 9, glow: '#e0a848' },
+  chapel: { name: 'Drowned Chapel', rank: 'D-RANK GATE', boss: 'bell', rooms: CHAPEL_ROOMS, open: s => s.rank > 0, how: 'Pass the D-rank exam to open it', level: 4, glow: '#3cf0c0' },
+  // (open to anyone who had already reached it before there were exams)
+  hall: { name: 'Hall of Broken Oaths', rank: 'D-RANK GATE', boss: 'vael', rooms: HALL_ROOMS, open: s => s.rank > 0 || !!s.early, how: 'Pass the D-rank exam to open it', level: 5, glow: '#e0a848' },
 };
 const gateOpen = (s, id) => !GATES[id].open || GATES[id].open(s);
 const gateNow = () => GATES[G.gate] || GATES.kennel;
@@ -21,7 +29,7 @@ const BOSSES = {
     name: 'Ashfang', title: 'THE KENNEL ALPHA', bar: 'ASHFANG, THE KENNEL ALPHA', size: 66,
     tones: ['#ff5a28', '#ffb48a', '#2a0808', '#ff9a6a'],
     act2: ['#ffb070', '#ff7a2a'],
-    xp: 300, par: [150, 210], role: 'VANGUARD', him: 'him',
+    xp: 300, will: 25, par: [150, 210], role: 'VANGUARD', him: 'him',
     trick: run => ['Kennel breaker', Math.min(Math.round((run.cages || 0) * 3.4), 10)],
     earned: run => ({ nopot: run.potions === 0, fast: run.time < 150, parts: (run.parts || 0) >= 3, nohit: run.hits === 0, cages: (run.cages || 0) >= 3 }),
     record: s => ({ clears: s.clears, best: s.bestTime }),
@@ -34,7 +42,7 @@ const BOSSES = {
       return new Ashfang(below.x - 20, below.y - 30);
     },
     rise(b) { Sfx.play('roar'); Sfx.play('howl'); },
-    lab: ['snap', 'pounce', 'pounce3', 'charge', 'charge5', 'lunge', 'call', 'call2'],
+    lab: ['snap', 'snap3', 'pounce', 'pounce3', 'charge', 'charge2', 'charge5', 'lunge', 'call', 'call2'],
     labAct(b, a) { if (a === 3) { G.room.torches.forEach(t => { t.out = true; }); Stage.darken(0.82); } },
     labCheck: ['FEEDING CHECK', b => { if (b.act === 1) { b.queue = []; b.go('feedGo'); } }],
   },
@@ -42,7 +50,7 @@ const BOSSES = {
     name: 'Vael', title: 'THE OATHLESS', bar: 'VAEL, THE OATHLESS', size: 66,
     tones: ['#e8b860', '#fff0c4', '#120c08', '#f0d498'],
     act2: ['#ffe0a0', '#e0a040'],
-    xp: 900, par: [240, 330], role: 'STRIKER',
+    xp: 900, will: 15, par: [240, 330], role: 'STRIKER',
     trick: run => ['Never read', Math.max(0, 10 - 4 * (run.read || 0))],
     earned: run => ({ vNopot: run.potions === 0, vFast: run.time < 240, vParts: (run.parts || 0) >= 3, vRead: !run.read, vClash: run.clash === 3 }),
     record: s => ({ clears: (s.bosses.vael || {}).clears || 0, best: (s.bosses.vael || {}).best || null }),
@@ -58,7 +66,35 @@ const BOSSES = {
     labCheck: ['VOW', b => { b.queue = []; b.go('vowGo'); }],
   },
 };
+BOSSES.bell = {
+  name: 'The Bell Warden', title: 'HE STILL RINGS THE HOURS', bar: 'THE BELL WARDEN', size: 58,
+  tones: ['#3cf0c0', '#eafff8', '#04181a', '#a8ffe4'],
+  act2: ['#a8ffe4', '#3cf0c0'],
+  xp: 620, will: 20, par: [210, 290], role: 'VANGUARD',
+  trick: run => ['His own bell', Math.min((run.belled || 0) * 5, 10)],
+  earned: run => ({ bNopot: run.potions === 0, bFast: run.time < 210, bParts: (run.parts || 0) >= 3, bNohit: run.hits === 0, bPeal: (run.belled || 0) >= 3 }),
+  record: s => ({ clears: (s.bosses.bell || {}).clears || 0, best: (s.bosses.bell || {}).best || null }),
+  won(s, time) { const r = this.record(s); s.bosses.bell = { clears: r.clears + 1, best: r.best === null || time < r.best ? time : r.best }; },
+  // somewhere in the dark at the far end of the nave
+  place(room) {
+    setupNave(room);
+    const b = new BellWarden(PIT.cx, PIT.cy - 480);
+    room.things.push(b.far);
+    return b;
+  },
+  rise() {},                       // his shadow's bell makes no sound
+  lab: ['toll1', 'toll3', 'long', 'short', 'ls', 'lsl', 'punch', 'rush', 'peal', 'hurl', 'fetch', 'mace', 'sweep', 'bash', 'dong3', 'midnight'],
+  labAct(b, a) { b.act = Math.min(2, a); },
+  labCheck: ['REQUIEM', b => { if (b.act === 1) { b.queue = []; b.go('requiemGo'); } }],
+};
 const bossInfo = () => BOSSES[G.boss ? G.boss.type : gateNow().boss];
+
+// The nave: candles between the windows, and more standing in the water.
+function setupNave(room) {
+  room.cages = []; room.torches = [];
+  for (const a of [-1.25, -0.62, 0.62, 1.25]) room.torches.push(pitTorch(PIT_BACK + a));
+  for (const a of [-2.5, -1.85, 1.85, 2.5]) room.torches.push(pitTorch(PIT_BACK + a, true));
+}
 
 // Vael's hall: candles round the wall, and broken swords standing in the floor near its edge.
 function setupHall(room) {

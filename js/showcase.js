@@ -99,7 +99,7 @@ const CLIPS = {
 
 function selectClip(k) {
   SC.clip = k; SC.t = 0; SC.hist = []; G.hitstop = 0;
-  FX.clear(); G.decoys = [];
+  FX.clear(); G.decoys = []; G.phantoms = [];
   P.place(CENTER.x - 40, CENTER.y + 30, 0);
   P.buf = null; P.pips = 0;
   for (const b of document.querySelectorAll('#clips button')) b.classList.toggle('on', b.dataset.k === k);
