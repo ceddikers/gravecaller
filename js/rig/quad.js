@@ -42,6 +42,8 @@ const QLEGS = {
   // up on the hind legs; and a kick, with the weight on the front ones
   rear: [{ f: 8, s: 0, u: -9 }, { f: -3, s: 1.5, u: -21 }],
   buck: [{ f: 1, s: 1, u: -22 }, { f: -20, s: 0.5, u: -4 }],
+  // hanging on a wall by all four feet
+  cling: [{ f: 9, s: 3, u: -12 }, { f: 2, s: 3.5, u: -15 }],
   // thrown through the air, legs clawing (they kick, see _feetCore)
   flail: [{ f: 6, s: 1.5, u: -13 }, { f: -4, s: 1.5, u: -14 }],
   fold: [{ f: 6, s: 2.5, u: -7 }, { f: 4, s: 2.5, u: -6 }],

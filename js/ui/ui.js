@@ -22,13 +22,19 @@ function drawHud() {
 
   // room label and shadow squad
   txt(G.trial ? 'TRIAL' : G.exam ? 'THE MEASURING HALL' : gateNow().name.toUpperCase(), 28, 36, 15, '#e4f2ff', 'left', 700, 4, 'line');
-  txt(G.trial ? `${KITS[G.trial.id].name.toUpperCase()}   WAVE ${Math.max(1, r.wave + 1)} / ${r.def.waves.length}` : G.exam ? EXAMS[G.exam.id].name : `${gateNow().rank}   ${r.def.boss ? 'BOSS' : 'ROOM ' + (r.i + 1) + ' / ' + (gateNow().rooms.length - 1)}`, 28, 58, 12, '#a4bce4', 'left', 600, 2, 'line');
+  txt(G.trial ? `${KITS[G.trial.id].name.toUpperCase()}   WAVE ${Math.max(1, r.wave + 1)} / ${r.def.waves.length}` : G.exam ? EXAMS[G.exam.id].name : `${gateNow().rank}   ${r.def.boss ? 'BOSS' : 'ROOM ' + (r.i + 1) + ' / ' + (gateNow().rooms.length - 1) + (r.def.goal && !r.doors ? '   ' + GOALS[r.def.goal].name : '')}`, 28, 58, 12, '#a4bce4', 'left', 600, 2, 'line');
   // each deployed shadow, and how long until a fallen one is back
   [...G.allies, ...G.pools].forEach((a, i) => {
     const y = 84 + i * 26, fallen = !a.maxHp, sh = a.sh;
     txt(SHADOW_DEFS[a.type].name.toUpperCase(), 28, y + 4, 11, fallen ? '#7c7898' : GRADE_COL[sh ? sh.grade : a.grade], 'left', 700, 2, 'line');
     if (sh) txt(String(sh.level), 168, y + 4, 11, fallen ? '#7c7898' : '#e4d8ff', 'right', 700, 0, 'line');
     bar(176, y - 5, 90, 6, fallen ? a.t / REFORM.time : a.hp / a.maxHp, fallen ? '#5c6490' : '#7a5cff');
+    // a champion's bond, lit while it is ready
+    if (!fallen && bondNow() === a) {
+      const k = bondReady(a), on = k >= 1;
+      diamond(34, y + 20, 4, on ? '#c8b4ff' : '#6a5aa8', '#04050f', k, '#1c1448');
+      txt(BONDS[a.type].name.toUpperCase(), 46, y + 24, 10, on ? '#c8b4ff' : '#8480a4', 'left', 700, 1, 'line');
+    }
   });
 
   // health, mana, experience
@@ -106,6 +112,7 @@ function drawHud() {
   }
 
   if (G.exam && G.exam.foe) drawMeasureBar(G.exam.foe);
+  if (r.goal && r.goal.hud && !r.cleared) r.goal.hud();
 
   // level-up banner
   if (G.lvlBanner > 0) {
@@ -191,14 +198,15 @@ function drawDead() {
     else if (btn(VW / 2 + 20, 400, 250, 46, 'TRY AGAIN')) startExam(G.exam.id);
     return;
   }
-  if (!G.trial) txt('EXPERIENCE AND SHADOWS ARE KEPT', VW / 2, 340, 14, 'rgba(255,200,190,0.8)', 'center', 600, 4);
+  const boss = !G.trial && G.room.def.boss;
+  if (!G.trial) txt('EXPERIENCE AND SHADOWS ARE KEPT' + (boss ? `. TRY AGAIN STARTS AT ${bossInfo().name.toUpperCase()}` : ''), VW / 2, 340, 14, 'rgba(255,200,190,0.8)', 'center', 600, 4);
   if (G.trial) {
     if (btn(VW / 2 - 270, 400, 250, 46, 'LEAVE TRIAL')) endTrial();
     else if (btn(VW / 2 + 20, 400, 250, 46, 'TRY AGAIN')) startTrial(G.trial.id);
     return;
   }
   if (btn(VW / 2 - 270, 400, 250, 46, 'RETURN TO HUB')) Hub.enter('status');
-  if (btn(VW / 2 + 20, 400, 250, 46, 'TRY AGAIN')) startRun();
+  if (btn(VW / 2 + 20, 400, 250, 46, 'TRY AGAIN')) startRun(boss ? G.room.i : 0);
 }
 
 // ------------------------------------------------------------------ Menus

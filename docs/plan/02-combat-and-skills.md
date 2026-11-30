@@ -271,7 +271,8 @@ Every skill has two **mutations**, unlocked in the talent tree. A skill uses one
   the same shadow; it never downgrades.
 - **Ordinary enemies.** Once Arise is unlocked, the dead sometimes leave a soul; hold F on it. Elites
   always leave one. These join at Common grade and rise in grade by levelling.
-- **Roster.** Up to four of each soldier type, two of each elite type, one of each boss.
+- **Roster.** One of each champion, and two to six of each pack type (`max` in `SHADOW_DEFS`). Older saves
+  keep any extras.
 
 | Grade | Dominance needed | Stat multiplier | Notes |
 |---|---|---|---|
@@ -281,27 +282,45 @@ Every skill has two **mutations**, unlocked in the talent tree. A skill uses one
 | Commander | 80 | ×2.2 | |
 | Marshal | 90 on the Red Gate version | ×2.8 | Changes the shadow's look (crown of black flame) |
 
-### 8.2 Command points
+### 8.2 One champion, or a pack (changed in v0.15.2)
 
-- Start with 3. +1 at each rank exam (D, C, B, A, S), +3 from the Sovereign branch: 11 at most.
-- Cost by type: soldier 1, elite 2, lesser boss 4, boss 5–6, S-rank boss 8.
-- The most expensive deployed shadow is the **Vanguard** and costs 1.
-- Deployment is set in the hub and can be changed at a rest point between rooms.
+The user asked for this: "keeping it to one summon is better and giving it nice bonuses to go with the
+player", with a few small ones as the other choice. **The two never mix.** Deploying one kind sends the
+other back. This replaces the Vanguard discount and the old roles.
 
-### 8.3 Roles and behaviour
+- **Champion.** One big shadow, at no cost. It has 25% more health and damage (`CHAMPION`), and gives the
+  player its **bond**. Champions are every boss, plus the Ridgeback, Leaper, Warden, Golem and Eel.
+- **Pack.** Small shadows (1 or 2 Command each), limited by Command, with no bond. A fallen one comes back
+  twice as fast while another stands (`PACK_REFORM`: 10 s instead of 20 s).
+- **Command** starts at 3, with +1 at each rank exam (D, C, B, A, S) and +3 from the Sovereign branch: 11
+  at most. It only limits packs.
+- **Saves.** Save version 7 keeps every shadow. If a champion and others were out, the strongest champion
+  stays and the rest go back. The hub says so once.
+- Shadows are chosen in the hub. Changing them at a rest isn't built.
 
-| Role | Does | Examples |
+### 8.3 Bonds
+
+A bond works only while its champion is standing, never in an exam, and grows with its grade (Common to
+Commander). **Every new boss needs one.** It should suit that boss, change how the player fights, and not
+repeat another. The HUD shows its name and whether it's ready.
+
+| Champion | Bond | What it does |
 |---|---|---|
-| Vanguard | Holds the boss's facing, soaks hits | Bell Warden, Hale |
-| Striker | Damage, flanks to the rear | Ashfang, Vael |
-| Controller | Slows, pulls, roots | Matron Silk, Hollow, Nhal |
-| Artillery | Ranged or off-field strikes | Ixa, Forge Colossus |
-| Support | Zones that buff the player or other shadows | Lantern Saint |
+| Ridgeback | Broad Back | Takes 40 to 70% of each hit on the player, within 320 units |
+| Ashfang | Blood Scent | Pounces at a finisher's target for 1.5 times its damage, at most every 3.2 to 2 s |
+| Bell Warden | Sanctuary | Blocks one whole hit and adds Stagger, every 18 to 12 s. The hit still counts for feats and Dominance |
+| Vael | Second Blade | Every third finisher strikes again for 45 to 85% of its damage |
+| Leaper | Snare | A perfect dodge holds the attacker for 1.4 to 2.6 s. Bosses, and heavy or rooted enemies, take Stagger instead |
+| Warden | Stay of Execution | Once a room, a hit that would kill leaves 15 to 35% health |
+| Golem | Furnace Heart | Every skill sets off a burst of 1.6 to 3 times the player's attack |
+| Eel | Lifeblood | A finisher heals 2 to 4%, at most every 1.5 s |
 
-Why they matter in a boss fight: a boss turns to whoever holds its attention. A Vanguard holding the
-front is what gives the player back attacks. Bosses answer with cleaves and tail moves that punish
-shadows left alone, so the squad needs looking after. Every mechanic also has a version a player with no
-shadows can solve, so the Lone Monarch build stays possible.
+Burning floors don't use up Broad Back or Sanctuary. Stay of Execution and Iron Will (the Vessel branch)
+do nearly the same thing, so change one before building that branch.
+
+**Attention.** A boss turns to whoever holds its attention, and a champion holds it more strongly than
+the player. That is what gives the player back attacks. Bosses answer with cleaves and tail moves that
+punish shadows left alone. Every mechanic also works with no shadows, so Lone Monarch stays possible.
 
 **Formations** (G, unlocked in the Sovereign branch): Spearhead (all attack the player's target),
 Bulwark (stay between the player and the boss), Encircle (surround, favouring the rear).
@@ -310,7 +329,7 @@ Bulwark (stay between the player and the boss), Encircle (surround, favouring th
 segment. Boss shadows' signatures are small versions of the boss's most recognisable move.
 
 **Falling and re-forming.** A shadow at zero health collapses into a pool of shade and re-forms after
-20 s. Holding F on the pool re-forms it at once for 15 mana.
+20 s (10 s in a pack while another stands). Holding F on the pool re-forms it at once for 15 mana.
 
 ### 8.4 Shadow levels
 
@@ -416,7 +435,7 @@ Afterimage, Impale and the numbers for the longsword's Severance: see "As built 
 | 7 | Shadow Exchange | New command on the wheel: swap places with a shadow, briefly invulnerable. 12 s cooldown |
 | S | Sockets | Dread Howl, plus two free sockets that take any link skill's mutations |
 | N | **First Command** | The first signature in each fight is free, and signatures add 20 Stagger |
-| K | **Legion** | The Vanguard discount applies to your two most expensive shadows |
+| K | **Legion** | Your pack holds two more points of Command |
 
 ### Umbra: skills and mana
 
@@ -446,7 +465,7 @@ Afterimage, Impale and the numbers for the longsword's Severance: see "As built 
 | 7 | Hardy (number) | +8% maximum health |
 | S | Sockets | Three free sockets that take any hunter skill's mutations |
 | N | **Berserk** | Below 35% health: +20% speed and double Authority gain |
-| K | **Lone Monarch** | With no shadows deployed, each unused Command point gives +6% damage and +4% damage reduction, and F becomes **Monarch's Blow**, a personal burst strike |
+| K | **Lone Monarch** | With no shadows deployed, each Command point gives +6% damage and +4% damage reduction, and F becomes **Monarch's Blow**, a personal burst strike |
 
 ### Shadow sockets (the ring)
 

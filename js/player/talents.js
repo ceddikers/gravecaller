@@ -76,6 +76,7 @@ Object.assign(Player.prototype, {
     G.projectiles.push(new Echo(shape, dmg, { ...a, finisher: true }, a.late, first => {
       this.landFinisher(a);
       this.aftercut(shape, dmg, a);
+      this.bondFinisher(first, shape, dmg, a);
     }));
   },
 

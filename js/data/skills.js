@@ -97,6 +97,7 @@ const AUTH = {
 
 const REFORM = { time: 20, cost: 15, hold: 0.6 };
 const SHADOW_HP = 1.6;                                  // a shadow's health against the living enemy's
+const CHAMPION = 1.25;                                  // a champion's health and damage, for fighting alone
 const shadowLvlMult = lv => 1 + 0.08 * (lv - 1);
 const shadowXpNeed = lv => Math.round(xpNeed(lv) * 0.6);
 const STORED_XP = 0.25;
@@ -115,8 +116,8 @@ const GNASH = { mult: 0.9, span: 1.9, reach: 78, wind: 0.2, dur: 0.56, stagger: 
 const SIG_MULT = 3, SIG_STAGGER = 10;
 const SIGS = {
   fangling: { name: 'Rending Rush', n: [3, 5], mult: 2, say: (S, hi) => `${S.n[+hi]} lunges in a row, each at ${S.mult} times its damage` },
-  ridgeback: { name: 'Quake', r: [150, 200], mult: 3, stagger: 14, say: (S, hi) => `leaps and lands on its mark: ${S.mult} times its damage and ${S.stagger} Stagger to everything within ${S.r[+hi]} units` },
-  ashfang: { name: 'Pack Howl', t: [6, 9], say: (S, hi) => `for ${S.t[+hi]} s every shadow attacks and runs faster and hits 30% harder` },
+  ridgeback: { name: 'Quake', r: [150, 200], mult: 3, stagger: 14, grow: S => `reaches ${S.r[1]} units`, say: (S, hi) => `leaps and lands on its mark: ${S.mult} times its damage and ${S.stagger} Stagger to everything within ${S.r[+hi]} units` },
+  ashfang: { name: 'Pack Howl', t: [6, 9], you: 0.2, grow: S => `lasts ${S.t[1]} s`, say: (S, hi) => `for ${S.t[+hi]} s he is faster and hits 30% harder, and you attack and run ${S.you * 100}% faster` },
   vael: { name: 'Oathless Draw', move: 'draw', say: () => `cuts straight through everything in his way: ${SIG_MULT} times his draw, adding ${SIG_STAGGER} Stagger to the first enemy he hits` },
   bell: { name: 'Toll', move: 'toll', say: () => `rings his bell: ${SIG_MULT} times his damage within 260 units, and ${SIG_STAGGER} Stagger to the first enemy. All turn to him for ${TAUNT} s` },
   toller: { name: 'Small Hours', move: 'ring' },
@@ -133,4 +134,3 @@ const SIGS = {
   eel: { name: 'Old Hunger', move: 'bite' },
 };
 const sigSay = (type, hi = false) => { const S = SIGS[type]; return S.say ? S.say(S, hi) : `rises beside its mark and uses its ${S.move} at ${SIG_MULT} times its damage, adding ${SIG_STAGGER} Stagger to the first enemy it hits`; };
-const ROLES = { fangling: 'Striker', ridgeback: 'Vanguard', ashfang: 'Striker', vael: 'Striker', bell: 'Vanguard' };

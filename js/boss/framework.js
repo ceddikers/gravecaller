@@ -28,6 +28,26 @@ function drawCheckBar(ctx, C, head, up) {
   L.end();
 }
 
+// The next set of an act. The first time through, they come in order. After that they all come round
+// again, shuffled, and never the same one twice running. From the act's `slow`th set on, a slow kill
+// makes him angrier: enrage goes up once every `every` sets.
+// once: those that only come the first time.
+function nextSetOf(b, { sets, slow }, every, once = () => false) {
+  const i = b.setIdx++, key = n => sets[n].join();
+  if (i >= slow && (i - slow) % every === 0) { b.loops++; b.enrage++; }
+  if (i < sets.length) { b.bag = []; b.lastSet = key(i); return sets[i].slice(); }
+  if (!b.bag || !b.bag.length) {
+    // (a list can hold the same set twice)
+    for (let tries = 0; tries < 40; tries++) {
+      b.bag = shuffled(sets.map((s, n) => n).filter(n => !once(sets[n])));
+      if (b.bag.every((n, j) => key(n) !== (j ? key(b.bag[j - 1]) : b.lastSet))) break;
+    }
+  }
+  const n = b.bag.shift();
+  b.lastSet = key(n);
+  return sets[n].slice();
+}
+
 // ---------------------------------------------------------------- the pit
 
 // A round pit: everything is kept inside the circle; the far half of the wall is drawn as a face

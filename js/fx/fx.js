@@ -441,8 +441,8 @@ const FX = {
       band(0, 0.26, C[3], 1, 0);
       // speed lines left inside a finisher's arc
       if (s.big) for (let j = 0; j < 3; j++) {
-        const r = s.r - s.w * (1.35 + j * 0.42), l0 = lerp(tail, head, 0.15 + j * 0.16), pts = [];
-        for (let i = 0; i <= 8; i++) pts.push(pt(lerp(l0, lerp(tail, head, 0.95 - j * 0.08), i / 8), r));
+        const r = s.r - s.w * (1.35 + j * 0.42), l0 = lerp(tail, head, 0.15 + j * 0.16), pts = [], M = Math.max(8, Math.ceil(span * 7));   // enough pieces that a long arc stays round
+        for (let i = 0; i <= M; i++) pts.push(pt(lerp(l0, lerp(tail, head, 0.95 - j * 0.08), i / M), r));
         if (die < 0.75) for (let i = 1; i < pts.length; i++) L.line(pts[i - 1][0] * ART_S, pts[i - 1][1] * ART_S, pts[i][0] * ART_S, pts[i][1] * ART_S, tone(j ? C[1] : C[2], 0.75));
       }
     }

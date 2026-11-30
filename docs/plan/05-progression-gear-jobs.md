@@ -226,6 +226,11 @@ and sound. Put the exact numbers in the tooltips, and use the same values in the
 | Skill | **Last Order.** One shadow rushes in and bursts, then has to re-form. Without a shadow, a small grave spirit does it |
 | X, **Open Graves** | For 8 s, up to six ghosts of enemies from this run fight beside you. Early in a run, a few plain grave spirits fill in |
 
+**Check this against v0.15.2 first.** It was planned when the hunter could lead a mixed squad. Now it's one
+champion or a pack, and Gravebinder would favour a pack. Its names, Last Order and "two shadows still
+standing" deed must work with one champion too. Open Graves would also bring back a mixed army for 8 s,
+which the user may not want. **Ask them.**
+
 Grave spirits and ghosts have fixed health and damage. They never use the hunter's stats. Don't let
 Gravebinder copy Shadow Exchange, Formations or other Sovereign talents.
 
@@ -282,8 +287,9 @@ Each of these builds changes the save, so it needs its own save update and tests
 
 1. **Arise:** approved and built. The question now is how it feels: exciting or annoying?
 2. **Jobs:** swap freely after earning them, or lock the choice? This plan recommends free swaps.
-3. **First job:** Stillblade, Nightfang or Gravebinder? This plan recommends **Gravebinder**, because
-   commanding shadows is the heart of the game. It also helps make up for slower Arise progress.
+3. **First job:** Stillblade, Nightfang or Gravebinder? This plan recommended **Gravebinder**, because
+   commanding shadows is the heart of the game. Since v0.15.2's champion-or-pack choice, its design
+   needs another look first (see section 6).
 
 ---
 

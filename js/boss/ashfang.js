@@ -14,20 +14,50 @@ const ASH = {
     pounce: { kind: 'area', tell: 1.25, next: 0.85, air: 0.5, dmg: 25, r: 135, warn: 'deep crouch, tail goes stiff', impact: 'a circle on your spot', after: 'heavy landing: an opening of 0.7 s' },
     charge: { kind: 'area', tell: 1.25, next: 0.8, speed: 1150, dmg: 23, warn: 'scrapes a paw twice', impact: 'a lane to the wall', after: 'wall: dazed 1.4 s; a cage door: buried 2.8 s' },
     lunge: { kind: 'melee', tell: 0.65, dur: 0.3, speed: 1400, dmg: 32, counter: true, warn: 'blue flash on the body, low growl', impact: 'a short, fast lane', after: 'countered: knocked down 2.5 s' },
+    // run: how long he circles (shortest, longest). mark: how long before he stops the lane shows, turning with him
+    stalk: { kind: 'area', tell: 1.3, run: [0.9, 1.6], mark: 0.6, lock: 0.42, speed: 660, around: 310, cut: 1500, past: 230, dmg: 24, warn: 'runs rings round you, and a lane from him to you turns with him; then he digs in and it stops', impact: 'he tears straight through you and out the other side', after: 'wheels round at once' },
+    wheel: { kind: 'melee', tell: 0.65, next: 0.85, dmg: 18, span: 2.1, r: 235, warn: 'up on his hind legs, turning back to you', impact: 'one great rake of his claws, back where he came from', after: 'an opening of 0.9 s' },
+    // cling: how long he hangs there. air: the leap. skid: how far he slides on past where he lands
+    rebound: { kind: 'area', tell: 1.6, cling: 1, air: 0.6, lock: 0.55, run: 780, high: 58, dmg: 25, r: 125, skid: 270, slide: 0.42, warn: 'runs up a cage door and hangs off its bars, looking back over his shoulder', impact: 'a leap to your spot, and a long skid on past it', after: 'slides to a stop: an opening of 0.8 s' },
+    // rings: when each lot of embers leaves him, how far out they fall, and how many
+    shake: { kind: 'area', tell: 1.25, start: 0.45, rings: [[0.5, 180, 6], [1.15, 335, 9], [1.8, 180, 6]], dmg: 14, r: 64, warn: 'plants his feet and shakes his mane like a wet dog', impact: 'rings of embers come down round him, and burn', after: 'dizzy for 0.9 s' },
     call: { kind: 'signature', tell: 2.1, warn: 'howls at a cage; its door rattles', impact: 'fanglings pour out of that door', after: 'the cage stands open until collapsed' },
     feed: { kind: 'check', tell: 1.6, dur: 6, warn: 'drags the carcass to the centre', impact: 'eats; his health climbs', after: 'broken: flung down for 3 s, the carcass gone' },
   },
   // Acts: health gate, sets in order, and gap: the damage window between sets. snap3 = three bites,
-  // pounce3 = three pounces, charge2 = two charges, call2 = two doors, charge5 = the finale.
+  // pounce3 = three pounces, stalk2 = twice, charge2 = two charges, call2 = two doors, charge5 = the finale.
   acts: [
-    { name: 'The Alpha', gate: 0.6, gap: [0.8, 1.2], sets: [['snap'], ['pounce'], ['call'], ['charge'], ['snap', 'lunge'], ['pounce', 'snap'], ['charge'], ['lunge']] },
-    { name: 'The Kennel Opens', gate: 0.25, gap: [0.65, 0.95], sets: [['pounce3'], ['snap3'], ['call2'], ['charge2'], ['snap3', 'lunge'], ['charge', 'pounce'], ['lunge', 'charge']] },
-    { name: 'Last of the Pack', gate: 0, gap: [0.65, 0.95], sets: [['snap3', 'lunge'], ['pounce3'], ['charge5'], ['snap3'], ['lunge', 'pounce']] },
+    { name: 'The Alpha', gate: 0.6, slow: 8, gap: [0.8, 1.2], sets: [['snap'], ['pounce'], ['call'], ['stalk'], ['charge'], ['snap', 'lunge'], ['rebound'], ['pounce', 'snap'], ['stalk', 'lunge'], ['charge'], ['rebound', 'snap']] },
+    { name: 'The Kennel Opens', gate: 0.25, slow: 7, gap: [0.65, 0.95], sets: [['pounce3'], ['shake'], ['call2'], ['snap3'], ['stalk2'], ['charge2'], ['rebound', 'lunge'], ['snap3', 'lunge'], ['shake', 'pounce'], ['charge', 'rebound'], ['lunge', 'charge']] },
+    { name: 'Last of the Pack', gate: 0, slow: 5, gap: [0.65, 0.95], sets: [['snap3', 'lunge'], ['rebound', 'stalk'], ['charge5'], ['shake', 'snap3'], ['pounce3'], ['stalk2'], ['lunge', 'rebound'], ['shake', 'lunge', 'pounce']] },
   ],
 };
 
 // the colours of his slashes (dark to light) and of the sparks he throws
 const EMBER = ['#2a0406', '#b8260c', '#ff8a2c', '#fff2b8'], EMBER_BITS = ['#fff2b8', '#ff8a2c', '#8c1a08'];
+
+// An ember shaken out of his mane, on its way down. It leaves the floor burning.
+class Cinder {
+  constructor(o, x, y, flight) {
+    const J = o.rig.J, n = J ? V.lerp(J.neckBase, J.sho, Math.random()) : { x: o.x, y: o.y, u: 100 };
+    Object.assign(this, { owner: o, team: o.team, x: n.x, y: n.y, z: n.u, sx: n.x, sy: n.y, sz: n.u, tx: x, ty: y, t: 0, dur: flight, r: ASH.moves.shake.r, dead: false, light: [255, 120, 40] });
+  }
+  update(dt) {
+    this.t += dt;
+    const k = Math.min(1, this.t / this.dur);
+    this.x = lerp(this.sx, this.tx, k); this.y = lerp(this.sy, this.ty, k); this.z = lerp(this.sz, 0, k) + Math.sin(Math.PI * k) * 190;
+    if (Math.random() < dt * 40) FX.bit(this.x, this.y, { z: this.z, vx: rand(-30, 30), vy: rand(-30, 30), vz: rand(-20, 60), cols: EMBER_BITS });
+    if (k < 1) return;
+    this.dead = true;
+    hitCircle(this.owner, this.tx, this.ty, this.r, ASH.moves.shake.dmg * this.owner.dmgMult, { ang: angTo(this.owner, this) });
+    FX.ring(this.x, this.y, 8, this.r * 1.15, '#ff7a2a', 0.35, 7);
+    FX.bitBurst(this.x, this.y, 6, 14, { speed: 260, up: 320, life: 0.6, cols: EMBER_BITS });
+    Sfx.play('slag');
+    G.hazards.push({ x: this.x, y: this.y, r: 38, life: 2.4, tick: 0.5 });
+  }
+  drawMark(ctx) { Shape.draw(ctx, Shape.circle(this.tx, this.ty, this.r), this.t / this.dur); }
+  draw(ctx) { Slag.prototype.draw.call(this, ctx); }
+}
 
 class Ashfang {
   constructor(x, y) {
@@ -64,7 +94,7 @@ class Ashfang {
 
   // ------------------------------------------------------------ choreography
 
-  // Who he goes for: usually the hunter. A shade fools him every time; the Vanguard holds his
+  // Who he goes for: usually the hunter. A shade fools him every time; the biggest shadow holds his
   // attention harder than any other shadow.
   choose() {
     const live = G.allies.filter(a => !a.dead);
@@ -82,13 +112,8 @@ class Ashfang {
   }
 
   nextSet() {
-    const A = ASH.acts[this.act - 1];
-    if (this.setIdx >= A.sets.length) {
-      // a slow kill: the closing sets come round again, harder each pass
-      this.setIdx = Math.max(0, A.sets.length - 3);
-      this.loops++; this.enrage++;
-    }
-    this.queue = A.sets[this.setIdx++].slice();
+    // a slow kill: they all come round again, and he hits harder as it goes on. He only calls the pack once.
+    this.queue = nextSetOf(this, ASH.acts[this.act - 1], 3, s => s[0].startsWith('call'));
   }
 
   startMove(m) {
@@ -96,7 +121,18 @@ class Ashfang {
     this.log.push({ m, t: G.run.time });
     if (this.log.length > 10) this.log.shift();
     const M = ASH.moves;
-    if (m.startsWith('snap')) {
+    if (m === 'shake' && this.parts.mane.broken) m = 'pounce';      // nothing left to shake out
+    if (m.startsWith('stalk')) {
+      this.stalks = m === 'stalk2' && !this.parts.leg.broken ? 2 : 1;
+      this.startStalk();
+    } else if (m === 'rebound') {
+      // the nearest door with bars still on it, as long as it isn't right beside him
+      const q = this.target(), all = G.room.cages.map(c => ({ c, ...pitPoint(c.ang, this.r + 2) })), open = all.filter(o => ['shut', 'open', 'bent'].includes(o.c.state));
+      this.perch = (open.length ? open : all).sort((a, b) => dist(this, a) + (dist(q, a) < 320 ? 900 : 0) - dist(this, b) - (dist(q, b) < 320 ? 900 : 0))[0];
+      this.to = null;
+      this.go('wallRun'); Sfx.play('ashRun');
+    } else if (m === 'shake') { this.go('shake'); Sfx.play('growl', ASH.size); }
+    else if (m.startsWith('snap')) {
       // when each bite lands (and, once it is aimed, its angle)
       const S = M.snap, two = S.tell + S.chain;
       this.bites = (m === 'snap3' ? [S.tell, two, two + S.third] : [S.tell, two]).map(at => ({ at }));
@@ -118,6 +154,14 @@ class Ashfang {
       this.go('call');
     }
   }
+
+  startStalk() {
+    const S = ASH.moves.stalk;
+    this.stalkT = rand(...S.run); this.way = Math.random() < 0.5 ? -1 : 1; this.turnAt = 0; this.cutAng = this.cutTo = undefined;
+    this.go('stalk'); Sfx.play('ashRun');
+  }
+  // how far he will go when he tears through: past whoever it is, or to the wall
+  cutLen(a) { return Math.min(dist(this, this.target()) + ASH.moves.stalk.past, pitRay(this.x, this.y, a, this.r + 6)); }
 
   // At a seam between sets: health gates turn the act; otherwise the next set.
   seam() {
@@ -208,6 +252,146 @@ class Ashfang {
         break;
       }
 
+      case 'stalk': {
+        // rings round them at a gallop, keeping his distance. Near the wall he doubles back.
+        const S = M.stalk, q = this.target(), a = angTo(q, this), d = dist(this, q), v = S.speed * Math.min(1, 0.35 + this.t * 2.6) * (this.parts.leg.broken ? 0.75 : 1);
+        this.lookAgain();
+        const on = { x: q.x + Math.cos(a + this.way * 0.8) * S.around, y: q.y + Math.sin(a + this.way * 0.8) * S.around };
+        if (this.t > this.turnAt && Math.hypot(on.x - PIT.cx, on.y - PIT.cy) > PIT.R - this.r) { this.way *= -1; this.turnAt = this.t + 0.7; }
+        const h = a + this.way * (Math.PI / 2 + clamp((d - S.around) / 150, -0.9, 0.9));
+        this.runAng = this.runAng === undefined || this.once('runs') ? h : turnToward(this.runAng, h, 9 * dt);
+        this.x += Math.cos(this.runAng) * v * dt; this.y += Math.sin(this.runAng) * v * dt;
+        face = this.runAng;
+        if (Math.random() < dt * 30) FX.dust(this.x, this.y, 1, face + Math.PI, { speed: 150, size: 11 });
+        this.cutAng = angTo(this, q);
+        if (this.t >= this.stalkT) { this.go('dig'); Sfx.play('ashDig'); FX.dust(this.x, this.y, 14, this.runAng, { speed: 340, size: 12, up: 90 }); }
+        break;
+      }
+
+      case 'dig': {
+        // digs in, side on, and turns to them. The lane follows until it locks.
+        const S = M.stalk, left = S.tell - S.mark - this.t;
+        if (left > S.lock) this.cutAng = angTo(this, p);
+        if (this.cutTo === undefined || left > S.lock) this.cutTo = this.cutLen(this.cutAng);
+        face = this.cutAng;
+        if (left <= 0) {
+          this.hitSet = new Set(); this.went = 0; this.go('cut');
+          Sfx.play('ashCut');
+          FX.slash({ src: this, ang: this.cutAng, z: 56, thrust: true, w: 34, len: 190, sweep: 0.06, life: 0.15, cols: EMBER });
+          FX.dust(this.x, this.y, 14, this.cutAng + Math.PI, { speed: 320, size: 12 });
+        }
+        break;
+      }
+
+      case 'cut': {
+        const S = M.stalk, go = Math.min(S.cut * dt, this.cutTo - this.went);
+        face = this.cutAng;
+        this.went += go; this.x += Math.cos(face) * go; this.y += Math.sin(face) * go;
+        if (Math.random() < dt * 70) FX.bit(this.x + rand(-30, 30), this.y + rand(-20, 20), { z: rand(4, 80), vx: -Math.cos(face) * 160, vy: -Math.sin(face) * 160, vz: rand(20, 160), n: 2, grav: 200, cols: EMBER_BITS });
+        this.runInto(S.dmg, face);
+        if (this.went >= this.cutTo - 0.5) { this.cutTo = undefined; this.wheelAng = face + Math.PI; this.go('wheel'); Sfx.play('rear', ASH.size); FX.dust(this.x, this.y, 12, face, { speed: 300, size: 12 }); }
+        break;
+      }
+
+      case 'wheel': {
+        // swings right round on his hind legs, and rakes back the way he came
+        const W = M.wheel;
+        this.lookAgain();
+        if (this.t < W.next - 0.36) this.wheelAng = angTo(this, p);
+        face = this.wheelAng;
+        if (this.t >= W.next && this.once('rake')) this.rake(this.wheelAng);
+        if (this.t >= W.next + 0.12) {
+          if (--this.stalks > 0) { this.lookAgain(); this.startStalk(); } else { this.go('recover'); this.recoverT = 0.8; }
+        }
+        break;
+      }
+
+      case 'wallRun': {
+        const q = this.perch, d = dist(this, q);
+        face = angTo(this, q);
+        const go = Math.min(d, M.rebound.run * Math.min(1, 0.4 + this.t * 3) * dt);
+        this.x += Math.cos(face) * go; this.y += Math.sin(face) * go;
+        if (d < 16 || this.t > 2) {
+          face = this.ang = q.c.ang;
+          this.go('cling'); Sfx.play('ashCling'); Cam.shake(7, 0.25);
+          q.c.shake = 7;
+          FX.dust(this.x, this.y, 10, null, { speed: 200, size: 11, up: 120 });
+        }
+        break;
+      }
+
+      case 'cling': {
+        // up on the bars. The mark follows them until he has made up his mind.
+        const S = M.rebound;
+        this.z = S.high * smooth(clamp(this.t / 0.2, 0, 1));
+        this.x = this.perch.x; this.y = this.perch.y;
+        this.lookAgain();
+        if (!this.to || this.t < S.cling + S.air - S.lock - 0.45) { this.to = { x: p.x, y: p.y, r: this.r }; pitClamp(this.to, 20); this.skidAng = angTo(this, this.to); }
+        face = this.perch.c.ang;
+        if (this.t > 0.2 && Math.random() < dt * 5) { this.perch.c.shake = 4; Sfx.play('rattle'); }
+        if (this.t >= S.cling) {
+          this.from = { x: this.x, y: this.y };
+          this.perch.c.shake = 9;
+          this.ang = this.skidAng;
+          this.hitSet = new Set();
+          this.go('bound'); Sfx.play('ashBound'); this.rig.squash(1.12);
+          FX.bitBurst(this.x, this.y, 110, 14, { speed: 300, up: 100, cols: ['#e8d4b0', '#8a6a54', '#4a3430'] });
+        }
+        break;
+      }
+
+      case 'bound': {
+        const S = M.rebound, k = clamp(this.t / S.air, 0, 1);
+        this.x = lerp(this.from.x, this.to.x, k); this.y = lerp(this.from.y, this.to.y, k);
+        this.z = S.high * (1 - k) + Math.sin(Math.PI * k) * 130;
+        face = this.skidAng;
+        if (k >= 1) {
+          this.z = 0;
+          this.strikeAll([Shape.circle(this.x, this.y, S.r)], S.dmg, face);
+          this.skidTo = pitRay(this.x, this.y, face, this.r + 6); this.skidTo = Math.min(S.skid, this.skidTo);
+          this.from = { x: this.x, y: this.y }; this.emberD = 60;
+          this.landAt = this.rig.time;
+          FX.ring(this.x, this.y, 30, S.r * 1.3, '#ff7a3a', 0.4, 12); FX.crack(this.x, this.y, 90);
+          FX.dust(this.x, this.y, 18, face, { speed: 360, size: 13, up: 120 });
+          Sfx.play('slam'); Cam.shake(15, 0.35); this.rig.squash(0.82);
+          this.go('skid'); Sfx.play('ashDig');
+        }
+        break;
+      }
+
+      case 'skid': {
+        // slides on, claws out, throwing up the floor
+        const S = M.rebound, k = clamp(this.t / S.slide, 0, 1), was = dist(this.from, this), at = this.skidTo * (1 - (1 - k) ** 2);
+        face = this.skidAng;
+        this.x = this.from.x + Math.cos(face) * at; this.y = this.from.y + Math.sin(face) * at;
+        if (Math.random() < dt * 70) FX.dust(this.x + Math.cos(face) * 60, this.y + Math.sin(face) * 60, 2, face + rand(-0.8, 0.8), { speed: 280, size: 11, up: 120 });
+        if (k < 0.85) this.runInto(S.dmg, face);
+        if (this.act >= 2 && !this.parts.mane.broken) { this.emberD += at - was; if (this.emberD > 95) { this.emberD = 0; G.hazards.push({ x: this.x, y: this.y, r: 46, life: 5, tick: 0 }); } }
+        if (k >= 1) { this.go('recover'); this.recoverT = 0.8; }
+        break;
+      }
+
+      case 'shake': {
+        const S = M.shake, R = S.rings.slice(0, this.act >= 3 ? 3 : 2);
+        if (this.t < 0.3) face = angTo(this, p);
+        if (this.t > S.start && this.t < R[R.length - 1][0] + 0.3) {
+          if (Math.floor(this.t / 0.16) !== Math.floor((this.t - dt) / 0.16)) Sfx.play('ashShake');
+          const J = this.rig.J;
+          if (J && Math.random() < dt * 50) { const n = V.lerp(J.hip, J.neckBase, Math.random()); FX.bit(n.x, n.y, { z: n.u + 8, vx: rand(-260, 260), vy: rand(-180, 180), vz: rand(60, 260), grav: 500, cols: EMBER_BITS }); }
+        }
+        // one in each ring is always meant for them; standing right beside him is safe
+        R.forEach(([at, r, n], i) => {
+          if (this.t < at || !this.once('r' + i)) return;
+          const a0 = angTo(this, p) + (i === 2 ? Math.PI / n : 0);
+          for (let j = 0; j < n; j++) {
+            const a = a0 + j / n * TAU, x = this.x + Math.cos(a) * r, y = this.y + Math.sin(a) * r;
+            if (Math.hypot(x - PIT.cx, y - PIT.cy) < PIT.R - 20) G.projectiles.push(new Cinder(this, x, y, S.tell));
+          }
+        });
+        if (this.t > R[R.length - 1][0] + 0.45) { this.go('recover'); this.recoverT = 0.9; this.dizzy = true; }
+        break;
+      }
+
       case 'charge': {
         // scrapes a paw twice, then commits to the lane
         const k = this.t / this.cwind;
@@ -228,13 +412,7 @@ class Ashfang {
         this.x += Math.cos(face) * sp * dt; this.y += Math.sin(face) * sp * dt;
         if (Math.random() < dt * 60) FX.bit(this.x - Math.cos(face) * 50 + rand(-30, 30), this.y - Math.sin(face) * 50 + rand(-20, 20), { z: rand(4, 70), vz: rand(20, 160), vx: -Math.cos(face) * 120, vy: -Math.sin(face) * 120, n: 2, grav: 200, cols: EMBER_BITS });
         if (Math.random() < dt * 40) FX.dust(this.x - Math.cos(face) * 40, this.y - Math.sin(face) * 40, 1, face + Math.PI, { speed: 160, size: 12 });
-        for (const t of hostilesOf('foe')) {
-          if (t.dead || this.hitSet.has(t)) continue;
-          if (dist(this, t) < this.r + t.r + 6) {
-            const r = t.takeHit(M.charge.dmg * this.dmgMult, this, { ang: face });
-            if (r) { this.hitSet.add(t); if (r === 'hit' && t === G.player) this.hitAny = true; }
-          }
-        }
+        if (this.runInto(M.charge.dmg, face)) this.hitAny = true;
         if (this.act >= 2 && !this.parts.mane.broken) {
           this.emberD += sp * dt;
           if (this.emberD > 95) { this.emberD = 0; G.hazards.push({ x: this.x, y: this.y, r: 46, life: 6, tick: 0 }); }
@@ -265,7 +443,7 @@ class Ashfang {
           if (dist(this, t) < this.r + t.r + 10 && t.takeHit(M.lunge.dmg * this.dmgMult, this, { ang: face, counterable: true })) this.hitSet.add(t);
         }
         pitClamp(this, 4);
-    if (this.t > M.lunge.dur) {
+        if (this.t > M.lunge.dur) {
           const h = this.head;
           FX.bite(h.x, h.y, 62, 42, '#ffb070');
           this.landAt = this.rig.time;
@@ -325,17 +503,43 @@ class Ashfang {
     }
 
     if (face !== null) {
-      const rate = ['rush', 'lunging', 'leap'].includes(this.state) ? 30 : 7;
+      const rate = ['rush', 'lunging', 'leap', 'cut', 'bound', 'skid'].includes(this.state) ? 30 : ['stalk', 'dig', 'wheel', 'wallRun'].includes(this.state) ? 11 : 7;
       this.ang = turnToward(this.ang, face, rate * dt);
     }
-    if (!['leap', 'intro'].includes(this.state) || this.z <= 0) pitClamp(this, 2);
+    if (!['leap', 'bound', 'cling', 'intro'].includes(this.state) || this.z <= 0) pitClamp(this, 2);
     this.animate(dt, p);
   }
 
   endMove() {
-    this.z = 0;
+    this.z = 0; this.dizzy = false;
     if (this.queue.length) { this.gapT = 0.15; } else { this.gapT = rand(...ASH.acts[this.act - 1].gap); }
     this.go('idle');
+  }
+
+  // Hits whoever he runs into, once each. Returns whether it hurt the hunter.
+  runInto(dmg, ang) {
+    let hurt = false;
+    for (const t of hostilesOf('foe')) {
+      if (t.dead || this.hitSet.has(t) || dist(this, t) >= this.r + t.r + 6) continue;
+      const r = t.takeHit(dmg * this.dmgMult, this, { ang });
+      if (r) { this.hitSet.add(t); if (r === 'hit' && t === G.player) hurt = true; }
+    }
+    return hurt;
+  }
+  strikeAll(shapes, dmg, ang) {
+    for (const t of hostilesOf('foe')) if (!t.dead && shapes.some(s => Shape.hits(s, t)) && t.takeHit(dmg * this.dmgMult, this, { ang }) && this.hitSet) this.hitSet.add(t);
+  }
+
+  // Three claws across everything in front of him.
+  rake(ang) {
+    const W = ASH.moves.wheel, s = this.wheelShape(ang), way = this.rakeSide = -(this.rakeSide || 1);
+    this.hitSet = null;
+    this.landAt = this.rig.time;
+    for (const [r, w] of [[0.94, 30], [0.76, 24], [0.58, 18]]) FX.slash({ x: s.x, y: s.y, ang, z: 52, r: s.r * r, a0: way * s.span / 2, a1: -way * s.span / 2, tilt: way * 0.34, w, sweep: 0.08, life: 0.24, big: true, cols: EMBER });
+    FX.dust(this.x + Math.cos(ang) * 120, this.y + Math.sin(ang) * 120, 14, ang, { speed: 320, size: 12, up: 130 });
+    FX.bitBurst(this.x + Math.cos(ang) * 110, this.y + Math.sin(ang) * 110, 30, 20, { ang, spread: 1.2, speed: 420, up: 260, cols: EMBER_BITS });
+    Sfx.play('ashRake'); Cam.shake(11, 0.28);
+    this.strikeAll([s], W.dmg, ang);
   }
 
   bite(ang) {
@@ -508,6 +712,9 @@ class Ashfang {
     const f = from || this;
     return Shape.lane(f.x, f.y, ang, pitRay(f.x, f.y, ang, this.r + 4) + this.r, (this.r + 6) * 2);
   }
+  cutShape() { return Shape.lane(this.x, this.y, this.cutAng, (this.cutTo ?? this.cutLen(this.cutAng)) - (this.state === 'cut' ? this.went : 0) + this.r, (this.r + 6) * 2); }
+  wheelShape(ang, at = this) { return Shape.cone(at.x, at.y, ang, ASH.moves.wheel.span, ASH.moves.wheel.r); }
+  skidShape(at, len) { return Shape.lane(at.x, at.y, this.skidAng, len + this.r, (this.r + 6) * 2); }
   lungeShape() {
     const len = Math.min(ASH.moves.lunge.speed * ASH.moves.lunge.dur, pitRay(this.x, this.y, this.lungeAng, this.r));
     return Shape.lane(this.x, this.y, this.lungeAng, len + this.r + 10, (this.r + 10) * 2);
@@ -593,7 +800,7 @@ class Ashfang {
     Sfx.play('roar'); feel(6, this);
     FX.ring(this.x, this.y, 40, 600, '#ffffff', 0.8, 12);
     for (const e of G.enemies) if (e !== this && !e.dead) e.die({ tier: 3, ang: angTo(this, e) });
-    G.hazards = [];
+    G.hazards = []; G.projectiles = G.projectiles.filter(q => q.team !== 'foe');
     const cs = G.room.cages.filter(c => c.state !== 'gone');
     this.lastCage = cs.sort((a, b) => dist(this, a) - dist(this, b))[0] || null;
     this.go('dying');
@@ -691,6 +898,45 @@ class Ashfang {
         break;
       }
       case 'leap': p = leapPose(clamp(t / M.pounce.air, 0, 1)); break;
+      case 'stalk':
+        // flat out and low, leaning into the turn, with his eyes on them the whole way round
+        p = qpose({ crouch: 3.5, pitch: -0.05, headPitch: -0.1, headYaw: 0, neck: 0.5, roll: -this.way * 0.2 * Math.min(1, t * 3), ears: 0.8, jaw: 0.45 + Math.sin(now * 18) * 0.2, bristle: 0.5, tail: 0.7, k: 2 });
+        break;
+      case 'dig': {
+        // claws in, sliding, with his weight thrown back; then he drops and coils
+        const k = clamp(t / (M.stalk.tell - M.stalk.mark), 0, 1), w = smooth(clamp((k - 0.35) / 0.45, 0, 1)), tr = Math.sin(now * 60) * 0.02 * w;
+        p = qpose({ crouch: 6 + 5 * w, pitch: 0.22 * (1 - w) - 0.2 * w + tr, roll: -this.way * 0.26 * (1 - w), headPitch: -0.2, neck: -0.2 - w, arch: 1 + 4 * w, bristle: 0.5 + 0.7 * w, jaw: 0.5 + Math.sin(now * 44) * 0.08, ears: 1, tail: 0.2 + 0.5 * w, k: 2.4 });
+        break;
+      }
+      case 'cut': p = leapPose(clamp(this.went / 700, 0, 1)); break;
+      case 'wheel': {
+        // whips round as he rises, forelegs up and spread; hangs; and comes down across them
+        const W = M.wheel, q = t - W.next, up = smooth(clamp(t / 0.4, 0, 1)), still = Math.sin(now * 46) * 0.018 * up, sd = -(this.rakeSide || 1);
+        p = q < -0.08 ? qpose({ legs: 'rear', crouch: 1, pitch: 0.82 * up + still, headPitch: -0.62 * up, headYaw: sd * 0.2, neck: -0.5 * up, roll: sd * 0.24 * up, arch: 1.5 * up, jaw: 0.4 + 0.5 * up, bristle: 0.4 + up, ears: 1, tail: -0.1, k: 2.2 })
+          : q < 0.04 ? qpose({ legs: 'reach', crouch: 1, pitch: 0.1, roll: -sd * 0.3, headPitch: -0.2, neck: 0.8, arch: -3, jaw: 1, ears: 1, bristle: 0.8, k: 5.5 })
+            : qpose({ crouch: 9, pitch: -0.34, roll: -sd * 0.22, headPitch: -0.4, headYaw: -sd * 0.3, neck: 0.4, arch: 2, jaw: 0.6, ears: 1, bristle: 0.5, tail: 0.3, k: 4 });
+        break;
+      }
+      case 'wallRun': p = qpose({ crouch: 2.5, pitch: 0.02, headPitch: 0.1, neck: 0.9, ears: 1, jaw: 0.5 + Math.sin(now * 20) * 0.15, bristle: 0.3, tail: 0.7, k: 2 }); break;
+      case 'cling': {
+        // all four feet on the bars, hanging from his claws, and his head right round over his shoulder
+        const S = M.rebound, on = smooth(clamp(t / 0.16, 0, 1)), w = smooth(clamp((t - S.cling + 0.34) / 0.26, 0, 1)), sway = Math.sin(now * 9) * 0.05 * (1 - w), rel = clamp(angDiff(this.ang, this.skidAng ?? this.ang), -1.5, 1.5) || 1;
+        p = qpose({ legs: 'cling', crouch: 2 + 5 * w, pitch: 1.02 * on - 0.16 * w, roll: sway, headPitch: -0.75 + 0.2 * w, headYaw: Math.sign(rel) * 1.25 * on, neck: -0.4 - 0.5 * w, arch: 1 + 4 * w, bristle: 0.4 + 0.8 * w, jaw: 0.45 + Math.sin(now * 40) * 0.07, ears: 1, tail: -0.2 + 0.5 * w, k: 2.6 });
+        break;
+      }
+      case 'bound': p = leapPose(clamp(t / M.rebound.air, 0, 1)); break;
+      case 'skid': {
+        // sat back on his haunches with his forelegs braced, shoulders pushed up past his head
+        const k = clamp(t / M.rebound.slide, 0, 1);
+        p = qpose({ crouch: 10 - 3 * k, pitch: -0.3 + 0.16 * k, roll: 0.16 * (1 - k), headPitch: -0.1, headYaw: 0.2 * (1 - k), neck: -0.9 + 0.5 * k, arch: 4 - 2 * k, jaw: 0.9, ears: 1, bristle: 0.8, tail: 0.8, k: 3 });
+        break;
+      }
+      case 'shake': {
+        // feet planted wide and head low; then the shake starts at his head and runs down to his tail
+        const S = M.shake, on = span(0.05, S.start - 0.05), q = t - S.start, go = clamp(q * 5, 0, 1) * (q > 0 ? 1 : 0), w = Math.sin(now * 33), late = Math.sin(now * 33 - 1.1);
+        p = qpose({ crouch: 4 * on + 1.5 * Math.abs(w) * go, pitch: -0.16 * on, headPitch: -0.62 * on, headYaw: w * 0.75 * go, neck: -0.3 * on, roll: late * 0.34 * go, arch: 2 * on + late * 1.6 * go, bristle: 0.4 + 1.1 * on, jaw: 0.35, ears: 1 - Math.abs(w) * 0.5 * go, tail: 0.1 + late * 0.5 * go, k: go ? 4.5 : 1.8 });
+        break;
+      }
       case 'charge': {
         // his head drops with each scrape of the paw; at the end he sits right back
         const k = clamp(t / this.cwind, 0, 1), lock = smooth(clamp((k - 0.82) / 0.16, 0, 1)), sc = this.cwind > 1 ? Math.max(0, Math.sin((k % 0.5) / 0.5 * Math.PI)) : 0;
@@ -716,7 +962,8 @@ class Ashfang {
       case 'lunging': p = leapPose(clamp(t / M.lunge.dur, 0, 1)); break;
       case 'call': p = t < 1.9 ? roar(0.5, 1.6) : qpose({ crouch: 3, headPitch: -0.2, bristle: 0.4, jaw: 0.3, ears: 0.3 }); break;
       case 'recover':
-        p = qpose({ crouch: 4, pitch: -0.05, headPitch: -0.35, neck: -0.2, jaw: 0.4 + breath * 0.15, ears: 0.5, headYaw: shake(t - 0.35, 0.35) * 0.4, k: 1.4 });
+        p = this.dizzy ? qpose({ crouch: 5, pitch: -0.08, roll: Math.sin(t * 8) * 0.16 * (1 - clamp(t / this.recoverT, 0, 1)), headPitch: -0.5, headYaw: Math.sin(t * 8 + 1) * 0.35 * (1 - clamp(t / this.recoverT, 0, 1)), jaw: 0.6, ears: 0.2, k: 1.4 })
+          : qpose({ crouch: 4, pitch: -0.05, headPitch: -0.35, neck: -0.2, jaw: 0.4 + breath * 0.15, ears: 0.5, headYaw: shake(t - 0.35, 0.35) * 0.4, k: 1.4 });
         break;
       case 'down': {
         const up = t - (this.downT - 0.45);
@@ -756,7 +1003,7 @@ class Ashfang {
         p = qpose({ jaw: 0.15 + Math.max(0, breath) * 0.15 + bare * 0.6, ears: 0.2 + bare * 0.7, tail: 0.35, crouch: 1.5 + go * 2 + bare * 2, pitch: -0.05 * go - bare * 0.06, headPitch: -0.22 * go - bare * 0.2, neck: 0.3 * go + bare * 0.5, arch: 1 + bare * 1.5 + breath * 0.3, bristle: 0.25 + bare * 0.9, roll: go * Math.sin(R.phase * TAU) * 0.06 + limp * Math.sin(now * 6) * 0.07 });
       }
     }
-    if (land > 0.01 && ['pounce', 'recover'].includes(st)) {
+    if (land > 0.01 && ['pounce', 'recover'].includes(st) && !this.dizzy) {
       p.crouch += 8 * land; p.pitch -= 0.26 * land; p.arch += 3 * land; p.headPitch -= 0.3 * land; p.k = Math.max(p.k, 2.2);
     }
     // a hit rocks his head and shoulders without hiding what he is doing
@@ -782,6 +1029,21 @@ class Ashfang {
       if (this.pounces > 1) Shape.draw(ctx, Shape.circle(this.target().x, this.target().y, M.pounce.r), 0, undefined, 'next');
     }
     if (s === 'leap' && this.to) Shape.draw(ctx, Shape.circle(this.to.x, this.to.y, M.pounce.r), 1);
+    if (['stalk', 'dig', 'cut'].includes(s) && this.cutAng !== undefined) {
+      // the lane turns with him as he runs, and the rake that follows shows as an outline
+      const S = M.stalk, on = s === 'stalk' ? this.t - this.stalkT + S.mark : S.mark + this.t;
+      if (s === 'cut') Shape.draw(ctx, this.cutShape(), 1); else if (on > 0) Shape.draw(ctx, this.cutShape(), on / S.tell);
+      if (s !== 'stalk') { const left = this.cutTo === undefined ? 0 : this.cutTo - (s === 'cut' ? this.went : 0), end = { x: this.x + Math.cos(this.cutAng) * left, y: this.y + Math.sin(this.cutAng) * left }; Shape.draw(ctx, this.wheelShape(angTo(end, this.target()), end), 0, undefined, 'next'); }
+    }
+    if (s === 'wheel' && this.t < M.wheel.next) Shape.draw(ctx, this.wheelShape(this.wheelAng), this.t / M.wheel.next);
+    if ((s === 'cling' || s === 'bound') && this.to) {
+      // where he comes down, and how far he slides on from there
+      const S = M.rebound, on = (s === 'cling' ? this.t : S.cling + this.t) / (S.cling + S.air);
+      const len = Math.min(S.skid, pitRay(this.to.x, this.to.y, this.skidAng, this.r + 6)), off = S.r * 0.9;
+      if (len + this.r > off) Shape.draw(ctx, this.skidShape({ x: this.to.x + Math.cos(this.skidAng) * off, y: this.to.y + Math.sin(this.skidAng) * off }, len - off), on);
+      Shape.draw(ctx, Shape.circle(this.to.x, this.to.y, S.r), on);
+    }
+    if (s === 'skid' && this.t < M.rebound.slide * 0.85) Shape.draw(ctx, this.skidShape(this, this.skidTo - dist(this.from, this)), 1);
     if (s === 'charge' && this.chargeAng !== undefined) {
       Shape.draw(ctx, this.chargeShape(null, this.chargeAng), k(this.cwind));
       if (this.charges > 1) {
@@ -804,8 +1066,8 @@ class Ashfang {
       rig: this.rig, ...this.lit, size: ASH.size, bulk: 1.3, spikes: true, fang: this.fang, mane: !this.parts.mane.broken,
       alpha: s === 'corpse' && this.corpseFade !== undefined ? this.corpseFade : 1, tint,
       eyeBright: this.down ? 0.4 : this.act >= 3 ? 1.8 : 1.2,
-      cue: s + (s === 'snap' ? Math.floor((this.t - this.bites[0].at + 0.09) / 0.1) : s === 'leap' || s === 'lunging' ? Math.floor(this.t / 0.06) : ''),
-      fast: ['snap', 'leap', 'lunging', 'rush'].includes(s) || ((s === 'down' || s === 'stun') && this.t < 0.4),
+      cue: s + (s === 'snap' ? Math.floor((this.t - this.bites[0].at + 0.09) / 0.1) : ['leap', 'lunging', 'cut', 'bound', 'skid', 'shake', 'wheel'].includes(s) ? Math.floor(this.t / 0.06) : ''),
+      fast: ['snap', 'leap', 'lunging', 'rush', 'stalk', 'cut', 'wheel', 'bound', 'skid', 'shake'].includes(s) || ((s === 'down' || s === 'stun') && this.t < 0.4),
       jolt: G.hitstop > 0 && this.flash > 0 ? 1.5 : 0,
     });
     // the Feeding's bar floats over him with its draining timer

@@ -223,6 +223,100 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   numbers, is in section 9 of `05-progression-gear-jobs.md`. That file also proposes gear and jobs for
   v0.16.0 to v0.19.0. **They aren't approved, so ask the user before building either them or milestone 7.**
 
+- **As built (v0.15.1): the kennel's rooms.** Not one of the milestones. Gear stays at v0.16.0.
+  - *Rooms.* Four before Ashfang (was two), from eight layouts in `js/world/layouts.js`: yard, columns,
+    pens, run, broken, bridges, cross and den. `picks` in `ROOMS` says which ones each room can be. No
+    layout repeats in a run, or in the same place two runs in a row. Until Ashfang has been beaten, the
+    first room is always the open yard. `mixes` only split the same enemies into different waves, so the
+    road always gives 425 XP (was 304).
+  - *Blocks.* Pits and low walls stop everyone on foot. Leaps and Shade Step go over them. Gaps are at
+    least 100 units wide. `Nav` finds the way round. Nothing starts an attack across a block, except a
+    Howler's shriek. A shadow using a signature across one first appears on its target's side.
+  - *Try Again.* In every gate, dying to the boss restarts at the boss, with full health and potions.
+  - *Checks.* 419 rules (76 for the rooms), the playthrough, every screen, 64 long fights and 136
+    signature checks passed. In 26 full bot runs, no bot got stuck and all eight layouts came up. 25 beat
+    Ashfang; a bot that started at level 1 lost. The road took 49 to 79 s. Bots that started at level 2 or
+    higher lost little health on it, so it may be too easy. Ask the user. Every layout averaged 4.5 to 6.7 ms a frame, with no slow
+    frames. With random rooms off, six bot fights across the three gates matched v0.15.0 exactly.
+  - *Not checked.* Sound.
+
+- **As built (v0.15.2): goals, doors, and one champion or a pack.** Not one of the milestones. Gear stays
+  at v0.16.0. Code: `js/world/goals.js`, `js/pixel/goal-art.js`, `js/shadows/bond.js`.
+  - *Goals.* Slaughter (kill everything), Gatestones (break three), The Marked (kill one named enemy), Three
+    Seals (stand in each), The Burning Road (outrun a wall of fire), Iron Floor (a fight on spikes) and A
+    Quiet Fire (one gift and no fight). The doors explain the goals, so nothing is explained during fights.
+    A small picture near the screen's edge points to a goal that is out of sight.
+  - *Doors.* After the first room, there are two doors showing what's behind them and what it pays: a
+    potion, healing, 50% more XP or a soul. Their rewards always differ. The kennel (four rooms) offers all
+    seven goals; the D-rank gates (three rooms) offer five. A goal is never offered twice in a run, or in
+    the same place two runs in a row. A quiet fire comes only in the last two rooms. Until Ashfang has been
+    beaten, the first room is a plain fight in the yard.
+  - *XP.* `payRoad` and `foeXp` make every room pay exactly its `xp`, whichever goal or enemies come up.
+    Totals haven't changed (425, 345 and 600), so three D-rank rooms pay what two did. Enemies a goal brings in
+    give no XP or souls, so they can't be farmed.
+  - *Marked enemies* have more health, deal 20% more damage, attack more often, can't be staggered for
+    3.2 s after a stagger, and have one trait. Bots found hunts too easy, so these numbers went up.
+  - *More enemies.* Seven monsters were only in the Bestiary: Spiderling, Leaper, Imp, Golem, Stormling,
+    Warden and Eel. They're now on the road, and all can be raised. **They will be less of a surprise when
+    their own gates arrive.**
+  - *One champion or a pack:* see sections 8.2 and 8.3 of `02-combat-and-skills.md`.
+  - *Bugs fixed.* Monsters crashed the game if they died as soon as they appeared. Shadows could warp
+    into the fire instead of ahead of the hunter.
+  - *Checks.* 730 rules pass: 126 for rooms, 152 for goals, 32 for monsters that die as they appear, and 77
+    for squads and bonds. Breaking eight of these rules on purpose made the tests fail each time. All 145
+    screens and all 166 playthrough checks passed, as did the long fights and every signature. Some screens
+    and fights were rerun, after the test server dropped scripts or a test used an impossible squad.
+  - *Full bot runs.* All 27 beat their boss: three per gate with no shadows, a champion and a pack. Nobody got
+    stuck. The road took 60 to 84 s in the kennel and 28 to 75 s in the D-rank gates. **Bots reached
+    the boss with most of their health, and 20 of 27 had four or five potions (a run starts with three).**
+    Ask whether the road is too easy or generous.
+  - *Squads.* Six boss fights for each squad, all won by bots:
+
+    | Gate | No shadows | Packs | Champions |
+    |---|---|---|---|
+    | Kennel, level 3 | 78.5 s | 68 to 74 s | 66 to 72 s |
+    | Hall, level 6 | 95.7 s | 80 to 85 s | 80 to 84 s |
+    | Chapel, level 5 | 91.1 s | 82 to 83 s | 81 to 89 s |
+
+    Champions are usually safer. In the hall, bots took 29 damage with the Bell Warden, 45 with the Ridgeback and
+    97 alone. Not always, though: in the chapel, Vael took as much as no shadows, and packs beat most champions.
+  - *Speed.* In a quiet spell, the new rooms averaged 3 to 8 ms a frame with no slow frames. When the computer
+    was busy, they averaged 5 to 12 ms, with a few slow frames. They took 0.1 to 0.4 s to build, or about
+    0.6 s for the first room loaded.
+  - *Not checked.* Sound (11 new sounds), and whether a person finds the rooms harder or easier than bots do.
+
+- **As built (v0.15.3): more moves for the bosses.** Not one of the milestones. Gear stays at v0.16.0. The
+  user asked for "a few more moves" in the fights, and I took that to mean the boss fights.
+  - *Moves.* Nine new ones, each listed under its boss in `03-bosses.md`, with 15 new sounds. Each
+    is introduced alone, then joins longer sets. The boss lab can start any of them.
+  - *Dropped.* A backward kick for Ashfang, because the Ridgeback already has one.
+  - *Repeating.* Bosses now mix their whole list. See section 2.1 of `03-bosses.md`.
+  - *Bugs fixed.* Two lists held the same set twice, so it could come up twice running. Embers still falling
+    when Ashfang died could have hurt the hunter. Longer lists would have put off every boss's enrage, so each
+    act now sets when it starts. The speed lines in full-circle slashes had corners. The timing
+    lint had crashed since v0.15.0.
+  - *Checks.* 935 rules pass, 205 of them new. In the new ones, a hunter stands in 18 places for each new
+    move. Every hit landed inside a warning, and the shortest wait for a hit was 0.64 s. Breaking 11 rules
+    on purpose made the tests fail each time. All 145 screens pass; two failed at first, because the longer
+    boss lab panel covered the version text. All 166 playthrough checks passed four times running, after
+    fixing a test that tried to kill the hunter while he couldn't be hurt. The long fights pass. All 15
+    new sounds play without errors, but nobody has heard them.
+  - *Full bot runs.* All 18 beat their boss: two per gate with no shadows, a champion and a pack.
+  - *Balance.* Bots won every fight on both versions, apart from one run where the test server dropped a
+    script. Ashfang and the Warden (10 fights a row, before enrage went back to its old start) took
+    between 5% less and 7% more time. Damage taken went from 46 to 36, 54 to 80, 34 to 38 and 13 to 15 for
+    Ashfang, and from 108 to 143, 137 to 136, 68 to 62 and 78 to 96 for the Warden. **Vael came out
+    easier at first:** damage taken alone fell from 111 to 88 over 24 fights. He now rests less after his
+    halo swords, they hit for 19, and his sidestep is quicker. That made it 102, and clumsier
+    bots took 121 against 122 (12 fights). With a Ridgeback it was still 40 against 54 (12 fights).
+    The Vael fights came out exactly the same after the enrage fix: bots win before it starts, so
+    only the rules test it. **Ask whether he feels easier.**
+  - *Speed.* The new moves averaged 4 to 6 ms a frame with one shadow out. Three of about 10,000
+    frames took longer than 16.7 ms.
+  - *Not checked.* Sound, and how the new moves feel to a person. **Bots win in 60 to 90 s, so they see
+    little of the later acts.** A person's fight should last 3 to 4 minutes. The rules play every new move
+    from 18 spots, in most of the acts that use it.
+
 For every boss milestone:
 
 - **Before building:** list the moves of every boss already built and confirm the new one shares no

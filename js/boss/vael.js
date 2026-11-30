@@ -39,22 +39,31 @@ const VAEL = {
     dash: { look: 'draw', tell: 1.25, next: 0.85, lock: 0.34, dash: true, rush: 0.1, dmg: 22, rec: 0.7, shapes: (v, x, y, a, f) => [Shape.lane(f.x, f.y, a, dist(f, { x, y }) + 60, 108)] },
     last: { look: 'draw', tell: 1.25, next: 1, lock: 0.34, dash: true, rush: 0.1, dmg: 30, rec: 1.2, blue: true, shapes: (v, x, y, a, f) => [Shape.lane(f.x, f.y, a, dist(f, { x, y }) + 60, 108)] },
     erupt: { look: 'erupt', tell: 1.25, next: 1.25, lock: 1.2, still: true, dmg: 26, rec: 0.9, under: true, shapes: (v, x, y) => [Shape.circle(x, y, 140)] },
+    // out of his chain to their flank, as the hunter can: it hits nothing, and keeps the swords that are lit
+    slip: { look: 'slip', tell: 0.44, next: 0.44, lock: 0.24, slip: 165, rush: 0.2, dmg: 0, rec: 0.3, shapes: () => [], warn: () => [] },
+    // two blades: thrown wide, with a gap between them, then shut on it
+    shearO: { look: 'shearO', tell: 1, next: 0.95, lock: 0.34, step: 60, rush: 0.14, turn: 1, dmg: 22, rec: 0.9, shapes: (v, x, y, a) => [-1, 1].map(s => Shape.cone(x, y, a + s * 1.3, 1.62, 255)) },
+    shearC: { look: 'shearC', tell: 0.9, next: 0.95, lock: 0.34, step: 130, rush: 0.14, turn: 0.35, dmg: 28, rec: 1.2, shapes: (v, x, y, a) => [Shape.lane(x, y, a, 300, 150)] },
     clash: { look: 'draw', tell: 1, next: 1, lock: 0.3, dash: true, rush: 0.1, dmg: 26, rec: 0.4, blue: true, shapes: (v, x, y, a, f) => [Shape.lane(f.x, f.y, a, dist(f, { x, y }) + 60, 120)] },
   },
   moves: {
     chain1: ['right', 'rise'], chain2: ['right', 'left', 'reap'], chain3: ['right', 'left', 'thrust', 'fall'],
     chain4: ['right', 'left', 'thrust', 'over', 'eclipse', 'cross'], chain5: ['right', 'left', 'thrust', 'over', 'crossed', 'eclipse', 'cross', 'cross2'],
     draw3: ['dash', 'dash', 'last'], draw4: ['dash', 'dash', 'dash', 'last'], draw5: ['dash', 'dash', 'dash', 'dash', 'last'],
+    slip1: ['slip', 'right', 'rise'], slip2: ['right', 'slip', 'left', 'reap'], slip3: ['right', 'slip', 'left', 'slip', 'thrust', 'fall'],
+    shears: ['shearO', 'shearC'], shears3: ['shearO', 'shearC', 'shearO'],
     fan: ['fan', 'gaps'], fan3: ['fan', 'gaps', 'fan'], wave: ['wave'], waveX: ['waveX'],
   },
   acts: [
-    { name: 'The Oathless', gate: 0.7, sets: [['chain1'], ['chain2'], ['guard'], ['wave'], ['chain3'], ['fan'], ['sink'], ['chain1', 'guard'], ['draw3']] },
-    { name: 'The Dead Sun', gate: 0.42, sets: [['chain4'], ['sink', 'chain1'], ['draw4'], ['guard'], ['waveX'], ['fan'], ['chain3'], ['wave', 'sink'], ['chain2', 'guard']] },
-    { name: 'Nothing Left to Guard', gate: 0, sets: [['chain5'], ['draw5'], ['waveX', 'sink'], ['guard'], ['fan3'], ['chain4'], ['draw3', 'chain1'], ['chain3', 'waveX']] },
+    { name: 'The Oathless', gate: 0.7, slow: 9, sets: [['chain1'], ['chain2'], ['guard'], ['slip2'], ['wave'], ['chain3'], ['fan'], ['sink'], ['slip1', 'guard'], ['draw3'], ['chain1', 'slip2']] },
+    { name: 'The Dead Sun', gate: 0.42, slow: 9, sets: [['chain4'], ['volley'], ['sink', 'slip1'], ['draw4'], ['guard'], ['slip3'], ['waveX'], ['fan'], ['chain3'], ['volley', 'chain1'], ['wave', 'sink'], ['chain2', 'guard']] },
+    { name: 'Nothing Left to Guard', gate: 0, slow: 8, sets: [['chain5'], ['shears'], ['draw5'], ['volley', 'sink'], ['guard'], ['shears3'], ['waveX', 'slip1'], ['fan3'], ['slip3'], ['chain4'], ['draw3', 'shears'], ['volley', 'chain3']] },
   ],
   gap: [0.8, 1.2],
   guard: { up: 0.45, hold: 1.9, more: 0.5, arc: 1.15 },
   under: { sink: 0.5, speed: 430, most: 1.5 },
+  // the swords of his halo, let go one after another. most: how many, by act
+  volley: { most: [3, 5, 7], light: 0.14, every: 0.46, tell: 1.25, lock: 0.46, speed: 1700, half: 30, dmg: 19, rec: 0.55 },
   vow: { time: 5.5 },
   clashAt: 0.08,
 };
@@ -132,6 +141,24 @@ const VP = {
     G: { crouch: 17, fwd: -2, lean: 0.56, twist: -0.5, side: -0.08, head: 0.3, turn: 0.35, hR: { f: 11, s: -7, u: -14 }, wy: 0, wp: 0, hL: { f: 4, s: -15, u: -16 }, gnd: [[13, 8], [-13, -9]], vy: 2.6, vp: -0.2 },
     S: [[-0.1, { crouch: 16, fwd: 10, lean: 0.8, twist: 0.1, head: 0.4, hR: { f: 20, s: 8, u: -5 }, wy: 0.4, wp: 0.35, hL: { f: -6, s: -17, u: -4 }, vy: -2.5, vp: 0, gnd: [[20, 7], [-18, -8]], k: 6 }],
       [-0.03, { crouch: 16, fwd: 9, lean: 0.74, twist: 0.65, head: 0.35, turn: -0.4, hR: { f: 5, s: 21, u: 1 }, wy: 1.6, wp: 0.1, hL: { f: -8, s: -18, u: 0 }, vy: -2.2, vp: 0.1, gnd: [[20, 7], [-18, -8]], k: 4 }]],
+  },
+  // folds at the waist and is dragged off sideways, feet trailing, Vigil left behind
+  slip: {
+    G: { crouch: 9, fwd: -3, lean: 0.5, twist: 0.5, side: -0.2, head: -0.2, turn: 0.4, hR: { f: -4, s: 17, u: -12 }, wy: 2.4, wp: -0.3, hL: { f: 9, s: -17, u: -10 }, gnd: [[-8, 8], [9, -11]] },
+    S: [[-0.2, { crouch: 13, fwd: 4, lean: 0.7, twist: 0.8, side: 0.42, head: 0.35, turn: -0.6, hR: { f: -9, s: 19, u: -8 }, wy: 2.7, wp: -0.15, hL: { f: 15, s: -15, u: -12 }, gnd: [[-13, 12], [13, -15]], k: 5 }],
+      [0.0, { crouch: 10, fwd: 2, lean: 0.4, twist: -0.4, side: -0.3, head: 0.1, turn: 0.4, hR: { f: 2, s: 20, u: -9 }, wy: 1.9, wp: -0.3, hL: { f: 2, s: -19, u: -9 }, gnd: [[10, 12], [-11, -12]], k: 3.4 }]],
+  },
+  // both blades crossed in front of him and the points at his shoulders, then flung wide
+  shearO: {
+    G: { crouch: 6, fwd: -2, lean: 0.34, head: 0.1, hR: { f: 15, s: -9, u: 5 }, wy: -1.9, wp: 0.75, hL: { f: 17, s: 9, u: 1 }, vy: 1.9, vp: 0.75, gnd: [[-9, 10], [10, -9]] },
+    S: [[-0.07, { crouch: 5, fwd: 5, lean: 0.26, hR: { f: 19, s: 8, u: 3 }, wy: -0.2, wp: 0.2, hL: { f: 19, s: -8, u: 2 }, vy: 0.2, vp: 0.2, gnd: [[10, 9], [-9, -10]], k: 5.5 }],
+      [-0.01, { crouch: 7, fwd: 8, lean: -0.04, head: 0.35, hR: { f: 5, s: 24, u: 1 }, wy: 1.6, wp: 0.06, hL: { f: 5, s: -24, u: 1 }, vy: -1.6, vp: 0.06, gnd: [[14, 10], [-12, -11]], k: 5.5 }]],
+  },
+  // arms right back, chest out; then the two of them meet
+  shearC: {
+    G: { crouch: 3, fwd: -6, lean: -0.16, head: 0.2, hR: { f: -9, s: 21, u: 4 }, wy: 1.5, wp: 0.12, hL: { f: -9, s: -21, u: 4 }, vy: -1.5, vp: 0.12, gnd: [[-12, 10], [11, -10]] },
+    S: [[-0.07, { crouch: 7, fwd: 6, lean: 0.36, hR: { f: 18, s: 15, u: 1 }, wy: 0.5, wp: 0.1, hL: { f: 18, s: -15, u: 1 }, vy: -0.5, vp: 0.1, gnd: [[13, 8], [-11, -9]], k: 5.5 }],
+      [-0.01, { crouch: 12, fwd: 12, lean: 0.74, head: 0.3, hR: { f: 25, s: 1, u: -1 }, wy: -0.1, wp: 0.3, hL: { f: 25, s: -1, u: 1 }, vy: 0.1, vp: 0.3, gnd: [[19, 7], [-15, -9]], k: 5.5 }]],
   },
   // straight up out of the floor behind the point of his sword
   erupt: {
@@ -263,6 +290,8 @@ function swingSlash(e, look, x, y, a, o = {}) {
   else if (look === 'over') go({ a0: 1.9, a1: -0.75, tilt: 1.45, z: base.z * 0.78, r: base.r * 0.96 });
   else if (look === 'crossed') for (const s of [1, -1]) go({ a0: s * 1.5, a1: -s * 1.1, tilt: s * 0.85 });
   else if (look === 'rise') go({ a0: -1, a1: 2.1, tilt: 1.35, z: base.z * 0.78, r: base.r * 1.22, w: 70 });
+  else if (look === 'shearO') for (const s of [1, -1]) go({ a0: s * 0.45, a1: s * 2.1, tilt: s * 0.12, r: base.r * 1.16 });
+  else if (look === 'shearC') { for (const s of [1, -1]) go({ a0: s * 1.5, a1: s * 0.05, tilt: s * 0.1, r: base.r * 1.1, w: 40 }); go({ thrust: true, z: base.z * 0.9, w: 34, len: 310, cols: o.cols || DUSK_STAB }); }
   else if (look === 'reap') go({ a0: 1.8, a1: 1.8 - TAU * 0.98, tilt: 0.05, r: base.r * 1.16, sweep: 0.2, life: 0.28 });
 }
 
@@ -353,6 +382,57 @@ class DuskWave {
   }
 }
 
+// One of the swords of his halo. It swings round to point at them, its lane follows, locks, and it goes.
+class HaloSword {
+  constructor(v, i, n) {
+    const a = v.ang + Math.PI / 2, s = (i - (n - 1) / 2) * 46, C = VAEL.volley;
+    Object.assign(this, { v, team: v.team, i, ox: Math.cos(a) * s - Math.cos(v.ang) * 34, oy: Math.sin(a) * s - Math.sin(v.ang) * 34, up: 168 - Math.abs(s) * 0.34, t: 0, dead: false, flying: false, hits: new Set(), light: [255, 200, 120], r: C.half });
+    this.sx = this.x = v.x + this.ox; this.sy = this.y = v.y + this.oy; this.z = this.up; this.went = 0;
+    this.aimAt();
+  }
+  aimAt() {
+    const q = this.v.target();
+    this.ang = angTo(this, q);
+    this.len = pitRay(this.x, this.y, this.ang, 0);
+  }
+  lane() { const g = Math.max(0, this.went - 40); return Shape.lane(this.sx + Math.cos(this.ang) * g, this.sy + Math.sin(this.ang) * g, this.ang, Math.max(1, this.len - g), this.r * 2); }
+  update(dt) {
+    const C = VAEL.volley, v = this.v;
+    this.t += dt;
+    if (!this.flying) {
+      // he has been stopped, so it drops
+      if (v.state !== 'volley' && !(v.state === 'recover' && v.volleyed)) { this.dead = true; G.room.things.push(new OathSword(this.x, this.y, { up: 1, life: 1.1 })); Sfx.play('clang', 1.2); return; }
+      if (this.t < C.tell - C.lock) this.aimAt(); else if (!this.locked) { this.locked = true; Sfx.play('vaelGlint'); }
+      if (this.t < C.tell) return;
+      this.flying = true; Sfx.play('vaelSword');
+      FX.slash({ x: this.x, y: this.y, ang: this.ang, z: 60, thrust: true, w: 16, len: 240, sweep: 0.05, life: 0.2, cols: DUSK_STAB });
+    }
+    const was = this.went, c = Math.cos(this.ang), n = Math.sin(this.ang);
+    this.went = Math.min(this.len, this.went + C.speed * dt);
+    this.x = this.sx + c * this.went; this.y = this.sy + n * this.went;
+    this.z = lerp(this.up, 26, clamp(this.went / 130, 0, 1));
+    const seg = Shape.lane(this.sx + c * was, this.sy + n * was, this.ang, this.went - was, this.r * 2);
+    for (const t of hostilesOf(this.team)) if (!t.dead && !this.hits.has(t) && Shape.hits(seg, t) && t.takeHit(C.dmg * v.dmgMult, v, { ang: this.ang })) this.hits.add(t);
+    if (Math.random() < dt * 90) FX.flame(this.x, this.y, { z: this.z - 10, h: 18, w: 6, life: 0.3, kind: 'dusk', rise: 8 });
+    if (this.went < this.len) return;
+    this.dead = true;
+    G.room.things.push(new OathSword(this.x - c * 12, this.y - n * 12, { up: 1, life: 1.4 }));
+    FX.bitBurst(this.x, this.y, 30, 10, { ang: this.ang + Math.PI, spread: 1.2, speed: 260, up: 220, cols: DUSK_BITS }); Sfx.play('thud', 1.2);
+  }
+  drawMark(ctx) { Shape.draw(ctx, this.lane(), this.flying ? 1 : clamp(this.t / VAEL.volley.tell, 0, 1)); }
+  draw(ctx) {
+    // a broken blade, burning, seen from wherever it points
+    const L = PixLayer.begin(ctx), c = Math.cos(this.ang), n = Math.sin(this.ang), out = this.flying ? 1 : smooth(clamp(this.t / 0.3, 0, 1)), len = 62 * out, dip = this.flying ? 0.04 : 0.42;
+    const at = (f, s) => [scrX(this.x + c * f - n * s, 0) * ART_S, scrY(0, this.y + n * f + c * s, this.z - f * dip) * ART_S];
+    for (const [g, col] of [[2.6, '#07040c'], [0.6, '#e8a840']]) L.poly([at(-12 - g, -5 - g), at(len * 0.8, -6 - g), at(len + g, 2), at(len * 0.72, 6 + g), at(-12 - g, 5 + g)], packRGB(...hexRGB(col)));
+    L.poly([at(-8, -2), at(len * 0.8, -2.5), at(len * 0.9, 1.5), at(-8, 2)], packRGB(...hexRGB('#fff6d0')));
+    for (const [g, col] of [[2.4, '#07040c'], [0, '#b88a4a']]) L.poly([at(-16 - g, -15 - g), at(-11 + g, -15 - g), at(-11 + g, 15 + g), at(-16 - g, 15 + g)], packRGB(...hexRGB(col)));
+    L.poly([at(-30, -3), at(-16, -3), at(-16, 3), at(-30, 3)], packRGB(...hexRGB('#2a1a1c')));
+    L.end();
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, scrX(this.x, this.y), scrY(this.x, this.y, this.z), this.locked && !this.flying ? 34 : 28, '#ffb050', this.locked ? 0.34 : 0.24); ctx.restore();
+  }
+}
+
 // ---------------------------------------------------------------- Vael
 
 class Vael {
@@ -391,9 +471,7 @@ class Vael {
   // ------------------------------------------------------------ choreography
 
   nextSet() {
-    const A = VAEL.acts[this.act - 1];
-    if (this.setIdx >= A.sets.length) { this.setIdx = Math.max(0, A.sets.length - 4); this.loops++; this.enrage++; }
-    this.queue = A.sets[this.setIdx++].slice();
+    this.queue = nextSetOf(this, VAEL.acts[this.act - 1], 4);
   }
 
   startMove(m) {
@@ -402,7 +480,7 @@ class Vael {
     if (this.log.length > 10) this.log.shift();
     // without his halo he can light only three swords
     if (this.parts.halo.broken && (m === 'chain4' || m === 'chain5')) m = 'chain3';
-    if (m === 'guard') { this.go('guard'); this.caught = false; Sfx.play('vaelGuard'); } else if (m === 'sink') { this.go('sink'); Sfx.play('vaelSink'); } else this.startPlan(VAEL.moves[m]);
+    if (m === 'volley') { this.go('volley'); this.shots = Math.min(VAEL.volley.most[this.act - 1], 7 - this.fallN); this.shot = 0; this.pips = 0; Sfx.play('vaelCall'); } else if (m === 'guard') { this.go('guard'); this.caught = false; Sfx.play('vaelGuard'); } else if (m === 'sink') { this.go('sink'); Sfx.play('vaelSink'); } else this.startPlan(VAEL.moves[m]);
   }
 
   startPlan(list) {
@@ -419,6 +497,7 @@ class Vael {
     if (S.blue) Sfx.play('counterTell');
     if (S.look === 'draw' && i) { this.sheath = true; Sfx.play('vaelSheathe'); }
     this.from = { x: this.x, y: this.y };
+    if (S.slip) this.slipWay = Math.random() < 0.5 ? -1 : 1;
     this.aimSwing();
   }
   // where the swing will take him, and what it will hit from there
@@ -435,7 +514,12 @@ class Vael {
   }
   landing(S, f, a, q) {
     const to = { x: f.x, y: f.y, r: this.r };
-    if (S.leap) { to.x = q.x; to.y = q.y; } else {
+    if (S.slip) {
+      // round to one side of them, near enough for the next cut. Near the wall, whichever side there is room on.
+      const spot = w => { const b = angTo(q, f) + w * 1.5, s = { x: q.x + Math.cos(b) * S.slip, y: q.y + Math.sin(b) * S.slip, r: this.r }; return { s, out: pitClamp(s, 6) }; }, one = spot(this.slipWay || 1), two = spot(-(this.slipWay || 1));
+      const best = one.out && !two.out ? two.s : one.s;
+      to.x = best.x; to.y = best.y;
+    } else if (S.leap) { to.x = q.x; to.y = q.y; } else {
       const d = dist(f, q), go = S.dash ? Math.min(Math.max(d + 240, 430), pitRay(f.x, f.y, a, this.r + 8)) : S.step ? clamp(d - this.r - 70, 0, S.step) : 0;
       to.x += Math.cos(a) * go; to.y += Math.sin(a) * go;
     }
@@ -450,7 +534,7 @@ class Vael {
     if (S.under) this.surface();
     if (S.shapes.length) this.hitAll(this.shapes, S.dmg * this.dmgMult, { ang: a, counterable: !!S.blue });
     this.landFx(S, x, y, a);
-    if (S.pip) { this.pips++; this.flare = 1; Sfx.play('oathLit', this.pips); } else if (!S.swords) this.pips = 0;
+    if (S.pip) { this.pips++; this.flare = 1; Sfx.play('oathLit', this.pips); } else if (!S.swords && !S.slip) this.pips = 0;
     if (this.clash) { this.nextBeat(); return; }
     if (this.state !== 'swing') return;      // something stopped him as it landed
     if (this.si + 1 < this.plan.length) this.swing(this.si + 1);
@@ -462,7 +546,11 @@ class Vael {
 
   landFx(S, x, y, a) {
     const c = Math.cos(a), n = Math.sin(a), bits = (d, k) => FX.bitBurst(x + c * d, y + n * d, 60, k, { ang: a, spread: 1, speed: 420, up: 220, cols: DUSK_BITS });
-    if (S.waves) {
+    if (S.slip) {
+      for (let i = 0; i < 8; i++) FX.flame(lerp(this.from.x, x, i / 8) + rand(-16, 16), lerp(this.from.y, y, i / 8) + rand(-10, 10), { h: rand(20, 46), w: 8, life: rand(0.3, 0.55), kind: 'dusk' });
+      FX.dust(x, y, 8, angTo(this.from, { x, y }), { speed: 220, size: 9 });
+      Sfx.play('armour');
+    } else if (S.waves) {
       for (const s of S.waves) { const q = this.slant(x, y, a, s); G.projectiles.push(new DuskWave(this, q.x, q.y, q.a, s ? 75 : 95)); }
       swingSlash(this, S.look, x, y, a); Sfx.play('vaelWave', 0); Cam.shake(8, 0.25);
     } else if (S.swords) {
@@ -490,6 +578,7 @@ class Vael {
     } else {
       swingSlash(this, S.look, x, y, a, S === VAEL.swings.answer ? { r: 225 } : {});
       bits(120, S.pip ? 12 : 22);
+      if (S.look === 'shearO' || S.look === 'shearC') Sfx.play('vaelShear', S.look === 'shearC' ? 1 : 0);
       Sfx.play('vaelCut', S.look === 'over' || S.look === 'rise' || S.look === 'reap' ? 2 : this.si % 2);
       Cam.shake(S.pip ? 6 : 12, 0.22);
       if (S.look === 'over' || S.look === 'crossed') { const p = { x: x + c * 130, y: y + n * 130 }; FX.crack(p.x, p.y, 80); FX.dust(p.x, p.y, 12, null, { speed: 240, size: 10 }); Sfx.play('thud', 1.6); }
@@ -505,7 +594,7 @@ class Vael {
     this.nextSet();
   }
   endMove() {
-    this.z = 0; this.pips = 0; this.sheath = false;
+    this.z = 0; this.pips = 0; this.sheath = false; this.volleyed = false;
     this.gapT = this.queue.length ? 0.2 : rand(VAEL.gap[0], VAEL.gap[1]) * (this.act === 3 ? 0.8 : 1);
     this.go('idle');
   }
@@ -547,16 +636,17 @@ class Vael {
         if (!this.locked) {
           this.lookAgain();
           this.aimSwing();
-          if (this.t >= T - S.lock) { this.locked = true; if (!S.under) this.glint(S.blue); }
+          if (this.t >= T - S.lock) { this.locked = true; if (!S.under && !S.slip) this.glint(S.blue); }
         }
         face = this.aim; rate = 11;
         const k = clamp((this.t - T + rush) / rush, 0, 1);
-        if (k > 0 && (S.step || S.leap || S.dash)) {
+        if (k > 0 && (S.step || S.leap || S.dash || S.slip)) {
           if (this.once('off')) {
+            if (S.slip) { Sfx.play('vaelSlip'); FX.dust(this.x, this.y, 8, angTo(this.to, this), { speed: 260, size: 9 }); }
             if (S.leap) { Sfx.play('vaelLeap'); FX.dust(this.x, this.y, 14, null, { speed: 260, size: 12 }); this.rig.squash(1.12); }
             if (S.dash) FX.dust(this.x, this.y, 10, this.aim + Math.PI, { speed: 320, size: 10 });
           }
-          const e = S.leap ? smooth(k) : easeIn(k);
+          const e = S.leap || S.slip ? smooth(k) : easeIn(k);
           this.x = lerp(this.from.x, this.to.x, e); this.y = lerp(this.from.y, this.to.y, e);
           if (S.leap) this.z = Math.sin(Math.PI * Math.pow(k, 0.85)) * S.leap;
         }
@@ -576,6 +666,19 @@ class Vael {
         face = angTo(this, this.target()); rate = 2.6;
         if (this.caught && this.t > C.up) { this.aim = angTo(this, G.player); this.tgt = null; this.startPlan(['answer']); break; }
         if (this.t > C.up + hold) { this.recoverT = 0.5; this.go('recover'); }
+        break;
+      }
+
+      case 'volley': {
+        // the swords light one by one, then leave him one by one
+        const C = VAEL.volley, n = this.shots, start = 0.35 + n * C.light;
+        face = angTo(this, this.target()); rate = 2.4;
+        if (this.t < start) { const on = clamp(Math.floor((this.t - 0.2) / C.light) + 1, 0, n); if (on > this.pips) { this.pips = on; this.flare = 1; Sfx.play('oathLit', on); } }
+        else if (this.shot < n && this.t >= start + this.shot * C.every) {
+          G.projectiles.push(new HaloSword(this, this.shot % 2 ? n - 1 - (this.shot >> 1) : this.shot >> 1, n));
+          this.shot++; this.pips = n - this.shot; this.flare = 0.6;
+        }
+        if (this.t > start + (n - 1) * C.every + 0.5) { this.pips = 0; this.was = null; this.volleyed = true; this.recoverT = C.rec + 0.3; this.go('recover'); }
         break;
       }
 
@@ -631,7 +734,7 @@ class Vael {
 
   knockDown(sec, kind = 'down') {
     this.surface();
-    this.z = 0; this.spinT = 0; this.downT = sec; this.downKind = kind; this.queue = []; this.plan = []; this.pips = 0; this.sheath = false;
+    this.z = 0; this.spinT = 0; this.downT = sec; this.downKind = kind; this.queue = []; this.plan = []; this.pips = 0; this.sheath = false; this.volleyed = false;
     this.go('down');
     Sfx.play('thud', 2.4); Sfx.play('vaelStep');
     FX.dust(this.x, this.y, 16, null, { speed: 220, size: 12, life: 0.9 });
@@ -1025,6 +1128,17 @@ class Vael {
           hR: hnd(16 - q * 5, 10, 2 + sy), hL: hnd(17 - q * 5, -12, 4 + sy), wy: -1.45 + sx * 0.07, wp: 0.08 + sy * 0.06, gnd: [[-7, 8], [10, -8]], ...(this.caught ? { k: 3 } : {}), ...(this.two ? { vy: 1.4, vp: 0.5 } : {}) };
         break;
       }
+      case 'volley': {
+        // the sword hangs; the other hand goes up, shaking, and points them out one after another
+        const up = ease(0.05, 0.4), [sx, sy] = vaelSway(now * 1.2), j = vaelFit(now), q = this.shot ? clamp((t - (0.35 + this.shots * VAEL.volley.light + (this.shot - 1) * VAEL.volley.every)) / 0.2, 0, 1) : 1, jab = this.shot && this.shot <= this.shots ? 1 - q : 0;
+        p = vaelJerk({ crouch: 1 + jab * 3, fwd: -2 + jab * 5, shift: -1.5 + sx * 2, hips: 0.1, lean: -0.12 * up + jab * 0.24 + sy * 0.05, twist: 0.42 * up - jab * 0.5, side: -0.1 + sx * 0.08, head: 0.22 + sy * 0.08, turn: -0.2, tilt: 0.3 + sx * 0.2, k: jab > 0.4 ? 4 : 1.6 }, j, now, 0.45);
+        p.hL = { f: lerp(6, 24, up) - 5 * (1 - jab) * up, s: -11 + sx, u: lerp(-14, 11, up) + Math.sin(now * 37) * 0.5 * up - jab * 4 };
+        p.hR = hang(p.lean, p.side, 1, -0.2, 0.16); [p.wy, p.wp] = tipDown(R, 1.3 + sx * 0.08, 60);
+        p.gnd = [[-9, 9], [10, -9]];
+        if (this.two) { p.vy = 0; p.vp = 0.7; }
+        hot = 0.5 + 0.5 * up;
+        break;
+      }
       case 'reel': p = keyPose(t, [[0, { crouch: 8, fwd: 6, lean: 0.7, twist: 0.5, head: -0.6, hR: hnd(8, 20, -4), wy: 1.6, wp: 0.2, hL: hnd(10, -18, 2), gnd: [[14, 9], [-8, -9]], k: 4 }], [0.5, { crouch: 18, fwd: 3, lean: 0.62 + br * 0.03, head: -0.5, hR: hnd(16, 8, -10), wy: 0.1, wp: -0.9, hL: hnd(9, -12, -14), gnd: [[12, 9], [-9, -9]], k: 1.4 }]]); break;
       case 'sink': p = { crouch: 17 * ease(0, 0.3), lean: 0.4, head: -0.3, hR: hnd(10, 5, -2), hL: hnd(10, -5, -2), wy: 0.1, wp: -1.4, k: 1.6 }; break;
       case 'under': p = VP.erupt.G; break;
@@ -1122,7 +1236,7 @@ class Vael {
       alpha: s === 'corpse' && this.corpseFade !== undefined ? this.corpseFade : 1, tint,
       eyeBright: this.dark > 0.5 ? 0 : this.down ? 0.5 : 1.1 + this.flare * 0.8 + (this.act - 1) * 0.15,
       cue: [s, this.si, this.pips, this.locked ? 1 : 0, this.sheath ? 1 : 0, this.fallN, this.runes, s === 'swing' && this.t > this.T - 0.12 ? 1 + Math.floor((this.t - this.T + 0.12) / 0.04) : this.wasT < 0.12 ? -1 - Math.floor(this.wasT / 0.04) : 0].join('.'),
-      fast: s === 'swing' || this.wasT < 0.35 || this.spinT > 0 || ((s === 'down' || s === 'reel') && this.t < 0.4) || s === 'sink',
+      fast: s === 'swing' || this.wasT < 0.35 || this.spinT > 0 || ((s === 'down' || s === 'reel') && this.t < 0.4) || s === 'sink' || s === 'volley',
       jolt: G.hitstop > 0 && this.flash > 0 ? 1.5 : 0,
     };
     if (this.depth > 0.02) {

@@ -77,7 +77,7 @@ class Wolf {
   command(target, boost) {
     if (!target || this.dead || this.state === 'spawn') return;
     this.forced = target; this.forcedT = 4;
-    if (this.state === 'chase') { this.boost = boost; this.glint = false; this.startWindup(target, 'lunge'); this.t = 0.2; }
+    if (this.state === 'chase' && !Nav.way(this, target)) { this.boost = boost; this.glint = false; this.startWindup(target, 'lunge'); this.t = 0.2; }
   }
 
   // Turns with some weight: it takes a moment to get going, and slows as it comes round. most: how fast
@@ -166,8 +166,11 @@ class Wolf {
         const goal = tg || (ally ? G.player : null);
         if (!goal) break;
         const dd = dist(this, goal), a = angTo(this, goal);
-        if (d.howler && !ally) { face = this.howlerMove(dt, goal, dd, a, spd); break; }
+        const way = Nav.way(this, goal);
+        if (d.howler && !ally) { face = this.howlerMove(dt, goal, dd, a, spd, way); break; }
         const ring = tg ? 190 + goal.r : 120;
+        // something is in the way: round it first
+        if (way && (tg || dd > ring + 40)) { face = this.run(angTo(this, way), spd, dt); break; }
         if (tg) {
           // straight in from far off, then it curves into a circle round its prey, waiting for a turn to attack
           if (ally) this.flank(tg);
@@ -277,7 +280,7 @@ class Wolf {
           const tone = ally ? '#8a6cff' : '#ff7a3a', lasts = ally ? SIGS.ashfang.t[+!!(this.sig && this.sig.hi)] : 6;
           this.howled = true;
           Sfx.play('packHowl');
-          if (ally) { Sfx.play('ashHowl'); Cam.shake(10, 0.5); }
+          if (ally) { Sfx.play('ashHowl'); Cam.shake(10, 0.5); G.player.howlT = G.simTime + lasts; shadeBurst(G.player.x, G.player.y, 12, 60); }
           FX.ring(this.x, this.y, 20, ally ? 700 : 520, tone, 0.9, ally ? 12 : 8);
           for (const o of ally ? G.allies : G.enemies) {
             if (o.dead || o.isBoss || (!ally && (o === this || dist(this, o) > 560))) continue;
@@ -338,18 +341,19 @@ class Wolf {
   }
 
   // Howlers keep their distance, run from a close hunter, and howl when the pack is fighting.
-  howlerMove(dt, goal, dd, a, spd) {
+  howlerMove(dt, goal, dd, a, spd, way) {
     const packAlive = G.enemies.some(o => o !== this && !o.dead && !o.isBoss);
     if (packAlive && this.howlCd <= 0 && dd > 220) {
       this.state = 'howl'; this.t = 0; this.howled = false;
       Sfx.play('growl', 1.2);
       return a;
     }
+    if (way && (!packAlive || dd > 440)) return this.run(angTo(this, way), spd * 0.8, dt);
     if (!packAlive && dd < 260) { this.startWindup(goal); return a; }
     if (packAlive && dd < 230 && G.tokens < 2 && this.wait <= 0) { this.startWindup(goal, 'shriek'); return a; }
     this.wait -= dt;
     // cornered against a wall: turn and fight
-    if (dd < 120) { this.startWindup(goal); return a; }
+    if (dd < 120 && !way) { this.startWindup(goal); return a; }
     if (dd < 300) return this.run(a + Math.PI, spd, dt);             // too close: away
     if (dd > 440) return this.run(a, spd * 0.7, dt);                 // too far: back in
     return this.run(a + Math.PI / 2 * this.strafe, spd * 0.35, dt);
@@ -466,8 +470,8 @@ class Wolf {
     const col = this.team === 'ally' ? '#6a4cff' : '#ff4a3a';
     FX.burst(this.x, this.y, 8 + this.r * 0.4, col, { speed: 260, life: 0.5, z: this.r });
     if (this.team === 'foe') {
-      gainXp(this.called ? 0 : this.def.xp);   // (nothing for the wolves Ashfang calls, so they can't be farmed)
-      dropSoul(this.type, this.x, this.y);
+      gainXp(foeXp(this));                     // (nothing for the wolves Ashfang calls, so they can't be farmed)
+      if (!this.brood) dropSoul(this.type, this.x, this.y);
     }
   }
 
@@ -617,7 +621,7 @@ class Wolf {
     renderQuad(ctx, J, G.settings.style, this.team === 'ally' ? 'shadow' : 'foe', {
       rig: this.rig, ...this.lit, size: d.s, bulk: d.armor ? 1.2 : 1, spikes: d.spikes, fang: d.fang, mane: d.mane, alpha: a,
       tint: this.flash > 0 ? { color: '#ffffff', a: this.flash > 0.5 ? 1 : Math.min(0.67, this.flash * 7) }
-        : this.shade ? { color: '#05030c', a: this.shade * 0.92 } : null,
+        : this.shade ? { color: '#05030c', a: this.shade * 0.92 } : this.mark ? { color: this.mark, a: 0.16 } : null,
       eyeBright: this.state === 'windup' && !this.dead ? 1 + clamp(this.t / this.windDur(), 0, 1) * 1.4 : this.state === 'spawn' ? 2.4 : this.buffed ? 1.6 : this.dead ? 0.3 : 1,
       // the moment it is in, so its sprite changes the instant it does
       cue: (this.dead ? 'dead' + (this.death.landed ? 1 : 0) : this.state + this.mv) + (this.state === 'act' ? Math.floor(this.t / this.move.dur * 6) + (this.snapped ? 's' : '') : this.state === 'lunge' ? Math.floor(this.t / this.lungeDur * 5) + (this.snapped ? 's' : '') : this.state === 'quake' ? Math.floor(this.t / 0.1) + (this.landed ? 'l' : '') : this.state === 'gnash' ? (this.hitDone ? 1 : 0) : ''),

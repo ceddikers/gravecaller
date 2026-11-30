@@ -151,16 +151,17 @@ class Monster extends Wolf {
     if (goal) {
       const dd = dist(this, goal) - (tg ? goal.r : 0);
       a = angTo(this, goal);
+      const way = Nav.way(this, goal);
       let { near, far } = tg ? R : { near: 60, far: 120 };
       // it has been waiting and nothing is in reach: close in
       if (tg && this.eager) { far = Math.min(far, Math.max(...Object.values(kit.moves).map(q => q.range[1])) - 12); near = Math.min(near, far * 0.5); }
       if (this.flairT <= 0) {
         const c = Math.cos(a), n = Math.sin(a);
-        if (dd > far) { wx = c; wy = n; } else if (dd < near && tg) { wx = -c * (R.back || 0.5); wy = -n * (R.back || 0.5); } else if (tg && R.circle) { wx = -n * this.strafe * R.circle; wy = c * this.strafe * R.circle; }
+        if (way && (tg || dd > far)) { const q = angTo(this, way); wx = Math.cos(q); wy = Math.sin(q); } else if (dd > far) { wx = c; wy = n; } else if (dd < near && tg) { wx = -c * (R.back || 0.5); wy = -n * (R.back || 0.5); } else if (tg && R.circle) { wx = -n * this.strafe * R.circle; wy = c * this.strafe * R.circle; }
       }
       if (tg) {
         this.wait -= dt; this.flairCd -= dt;
-        if (this.wait <= 0 && (ally || G.tokens < 2)) this.startWindup(tg);
+        if (this.wait <= 0 && !way && (ally || G.tokens < 2)) this.startWindup(tg);
         else if (this.flairCd <= 0 && this.wait > 0.7 && dd > near && dd < far + 160) this.flair();
       } else { this.flairCd -= dt; if (this.flairCd <= 0 && dd < far + 30) this.flair(); }
     }
@@ -201,6 +202,7 @@ class Monster extends Wolf {
   die(opts = {}) {
     if (this.dead) return;
     this.lungeAng = this.lungeAng === undefined ? this.ang : this.lungeAng;
+    if (!this.rig.J) this.animate(STEP, this.x, this.y, null);   // it has only just appeared, and has no pose yet
     const o = this.def.heavy || this.def.rooted ? { ...opts, launch: false, tier: 1 } : opts;
     if (this.def.rooted || this.def.heavy) this.state = 'stagger';
     super.die(o);
@@ -249,7 +251,7 @@ class Monster extends Wolf {
     if (this.dead && this.fade !== undefined) a = this.fade;
     pixMon(ctx, J, G.settings.style, kit, {
       rig: this.rig, m: this.m, shadow: this.team === 'ally', ...this.lit, alpha: a,
-      tint: this.flash > 0 ? { color: '#ffffff', a: this.flash > 0.5 ? 1 : Math.min(kit.flash || 0.6, this.flash * 7) } : this.shade ? { color: '#05030c', a: this.shade * 0.92 } : null,
+      tint: this.flash > 0 ? { color: '#ffffff', a: this.flash > 0.5 ? 1 : Math.min(kit.flash || 0.6, this.flash * 7) } : this.shade ? { color: '#05030c', a: this.shade * 0.92 } : this.mark ? { color: this.mark, a: 0.16 } : null,
       eyeBright: this.dead ? Math.max(0, 0.7 - this.death.t) : this.state === 'windup' ? 1 + clamp(this.t / this.windDur(), 0, 1) * 1.2 : this.buffed ? 1.5 : 1,
       cue: (this.dead ? 'dead' + (this.death.landed ? 1 : 0) : this.state + this.mv) + (this.state === 'windup' ? +this.glint : this.state === 'strike' ? Math.floor(this.t / (this.strikeDur || this.move.dur) * 6) : ''),
       fast: ['strike', 'stagger', 'stumble', 'air'].includes(this.state) || (this.dead && this.death.t < 0.8),

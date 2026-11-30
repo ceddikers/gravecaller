@@ -32,7 +32,7 @@ class Player {
     this.cd = { f: 0 };                             // and each skill, by name
     for (const id in SKILLS) this.cd[id] = 0;
     this.lightHeld = false; this.slipSet = new Set(); this.cutSet = new Set();
-    this.unseenT = 0; this.lastSeen = null; this.stepN = 0;
+    this.unseenT = 0; this.lastSeen = null; this.stepN = 0; this.howlT = 0;
     this.resetTalents();                            // (player/talents.js)
     this.potions = 3;
     this.dead = false; this.hurtFlash = 0; this.iframes = 0;
@@ -54,8 +54,8 @@ class Player {
     this.resetTalents();
   }
 
-  // How much faster he moves and attacks (Deadly Tempo).
-  get haste() { return 1 + this.tempo * TN.tempo.k; }
+  // How much faster he moves and attacks (Deadly Tempo, and Ashfang's howl).
+  get haste() { return 1 + this.tempo * TN.tempo.k + (this.howlT > G.simTime ? SIGS.ashfang.you : 0); }
   // Nothing can stand in his way.
   get passing() { return this.state === 'dash' || this.state === 'rush' || (this.state === 'attack' && !!this.atk.through && this.phase() === 'active'); }
 
@@ -165,7 +165,7 @@ class Player {
       this.x += (this.vx + this.fvx + this.kx) * dt;
       this.y += (this.vy + this.fvy + this.ky) * dt;
     }
-    keepInRoom(this);
+    keepInRoom(this, 0, 26);   // (coming down over a pit, he slides to its edge)
 
     // The real velocity drives the legs and coat; changes in it lean the body.
     const rvx = (this.x - ox - this.warped.x) / dt, rvy = (this.y - oy - this.warped.y) / dt;
@@ -350,6 +350,8 @@ class Player {
     if (ang !== undefined && Math.hypot(this.mv.x, this.mv.y) === 0) this.thU = ang;
   }
 
+  get aloft() { return !!(this.leap && this.leap.on && !this.leap.landed); }
+
   // Leaps are committed but steered: the landing point follows the cursor until the apex.
   updateLeap(ph, T) {
     const L = this.leap, a = this.atk;
@@ -358,6 +360,7 @@ class Player {
       const d = Math.min(a.leap, dist({ x: L.fx, y: L.fy }, this.aimPt));
       L.tx = clamp(L.fx + Math.cos(ang) * d, 30, G.room.W - 30);
       L.ty = clamp(L.fy + Math.sin(ang) * d, 40, G.room.H - 30);
+      if (Blocks.list.length) { const q = { x: L.tx, y: L.ty, r: this.r }; keepInRoom(q, 2); L.tx = q.x; L.ty = q.y; }
     };
     if (ph === 'wind' || ph === 'hold') { L.fx = this.x; L.fy = this.y; target(); return; }
     if (ph === 'air') {
@@ -410,7 +413,7 @@ class Player {
       for (const e of G.enemies) if (!e.dead && (e.z || 0) <= 70 && Shape.hits(shape, e)) hit(e);
       for (const c of G.room.cages || []) if (Shape.hits(shape, c)) c.hit(a, true);
       if (a.ring) this.ringT = 0.12;
-      if (first) { this.landFinisher(a); this.aftercut(shape, dmg, a); }
+      if (first) { this.landFinisher(a); this.aftercut(shape, dmg, a); this.bondFinisher(first, shape, dmg, a); }
       feel(a.tier, first);
       if (!first) { Cam.shake(10, 0.3); Cam.punch(0.03); }
       return;
@@ -419,7 +422,7 @@ class Player {
     const shape = full ? Shape.circle(this.x, this.y, a.range) : Shape.cone(this.x, this.y, this.atkAng, a.span, a.range);
     for (const e of G.enemies) if (!e.dead && (e.z || 0) <= 70 && Shape.hits(shape, e)) hit(e);
     for (const c of G.room.cages || []) if (Shape.hits(shape, c)) c.hit(a, smash);
-    if (first && smash) this.landFinisher(a);
+    if (first && smash) { this.landFinisher(a); this.bondFinisher(first, shape, dmg, a); }
     if (first && this.kind === 'riposte' && tal('rMirror')) G.projectiles.push(new Echo(shape, dmg * TN.mirror.k[gradeOf('vael')], { id: 'ECHO', back: true, stagger: a.stagger * TN.mirror.k[gradeOf('vael')], kb: 120, tier: 3 }, TN.mirror.delay));
     if (first) feel(a.tier, first);
   }
@@ -556,6 +559,9 @@ class Player {
     if (this.dashI > 0) return opts.hazard ? null : 'dodge';
     if (this.iframes > 0) return null;
     if (G.lab && G.lab.god) dmg = 0;
+    const left = this.bondGuard(dmg, src, opts);
+    if (left === null) return 'dodge';
+    dmg = left;
     this.hp -= dmg; this.tempo = 0;
     this.iframes = 0.5; this.hurtFlash = 0.25;
     this.rig.flinch = 1;
@@ -567,7 +573,7 @@ class Player {
     Sfx.play('hurt'); Cam.shake(10, 0.3);
     FX.burst(this.x, this.y, 12, '#ff5a4a', { z: 50 });
     FX.text(this.x, this.y, '-' + Math.round(dmg), '#ff6a5a', 16, 110);
-    if (this.hp <= 0) { this.hp = 0; this.dead = true; this.deadT = 0; this.state = 'dead'; this.z = 0; onPlayerDeath(); }
+    if (this.hp <= 0 && !this.bondStay()) { this.hp = 0; this.dead = true; this.deadT = 0; this.state = 'dead'; this.z = 0; onPlayerDeath(); }
     return 'hit';
   }
 
@@ -581,6 +587,7 @@ class Player {
     if (G.boss) G.run.perfects++;
     this.gainAuth(AUTH.dodge);
     this.armStep(src);
+    this.bondDodge(src);
     this.dodgeTalents();
     Sfx.play('perfect');
     // shown by the slow motion, the ring and a bright afterimage, not a word

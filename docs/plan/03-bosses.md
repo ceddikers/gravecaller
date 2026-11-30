@@ -37,7 +37,7 @@ These come from the user's feedback on Chalice, Emberfall and The Seven Flames, 
 14. **Difficulty climbs to the last boss of each rank and of the game.** Red Gates add moves, never
     just numbers, and never remove telegraphs.
 15. **Skill, not stats, is tested.** No enrage timer that only gear can beat. A slow kill meets a soft
-    enrage (the closing set repeats, +10% damage each pass) and scores low Dominance; it is not a wall.
+    enrage (+10% damage each time, see 2.1) and scores low Dominance; it is not a wall.
 16. **Works with or without shadows.** Every mechanic has a way through for a player fielding none.
 
 ---
@@ -49,8 +49,12 @@ These come from the user's feedback on Chalice, Emberfall and The Seven Flames, 
 - A fight is two to four **acts**, each with a name used only in the code and this document.
 - An act is a fixed list of **sets** (one to three moves each). When its health gate is reached, the act
   ends at the next seam between sets (8 seconds at most). Health gates are never drawn on the bar.
-- If the player is slow, the act's closing sets repeat with +10% boss damage per pass; the stack halves
-  at the next act.
+- **After the list** (changed in v0.15.3). The first time through, sets come in order, so each idea is
+  introduced alone. After that the whole list comes round again, shuffled, and never the same set twice
+  running. Before, only the last three or four sets repeated, so a slow fight got dull. Sets that call
+  for help come only the first time. The code is `nextSetOf` in `js/boss/framework.js`.
+- If the player is slow, the boss gains +10% damage every three or four sets. Each act says when that
+  starts (`slow`), so adding sets to a list doesn't put it off. The stack halves at the next act.
 - Each act turn is a staged 3–4 second beat that adds no more than about 5 seconds.
 - Recipe that works: introduce A alone; introduce B alone; A and B together; change the arena; return
   A and B in a changed form; finale.
@@ -84,7 +88,7 @@ These come from the user's feedback on Chalice, Emberfall and The Seven Flames, 
 | Break parts | Two or three per boss, each with its own health. They take Break damage at any time and all damage while the boss is down. Breaking one always changes the fight and drops forge material |
 | Grab | Deeper red with a hooked outline; cannot be countered; mash to escape; shadows hitting the grabber shorten it |
 | Clash | When a player smash and a clash-enabled boss strike land within 0.1 s: a short timing contest. Used sparingly, by bosses whose design calls for it |
-| Attention | A boss faces whoever holds its attention. Vanguard shadows hold it more strongly than the player; every boss has at least one move that punishes shadows left unattended |
+| Attention | A boss faces whoever holds its attention. Champions hold it more strongly than the player; every boss has at least one move that punishes shadows left unattended |
 | Dominance | 0–100, shown only afterwards. Perfect dodges (to 25), counters (to 15), staggers (to 15), parts broken (to 15), speed (to 10), no potions (5), few hits taken (to 15), plus up to 10 for the boss's own trick |
 | Mastery feats | Five per boss. Four are standard (no potions; under par time; every part broken; untouched). The fifth is that boss's own trick. Each feat gives a stat point; all five give a talent point and a title |
 
@@ -143,12 +147,12 @@ Signature shapes are owned. Do not reuse one on another boss.
 
 | Boss | Owns |
 |---|---|
-| Ashfang | cage doors along the wall; a charge that can be baited into the wall |
-| Bell Warden | expanding rings on water; the swinging pendulum line; inside/outside by chain length |
+| Ashfang | cage doors along the wall; a charge that can be baited into the wall; a leap off the wall that slides on past where it lands; circling the player before he strikes; rings of falling embers |
+| Bell Warden | expanding rings on water; the swinging pendulum line; inside/outside by chain length, now in three widths; a throw that is dragged back along its lane; the bell rolling round a circle |
 | Matron Silk | persistent web lines; the tracked ceiling shadow; the thread tether |
 | Hale and Hollow | hook-into-cleave; the bond line between two bodies; weapon exchange |
 | Forge Colossus | channels of molten metal running in order; hand sweeps with cover behind anvils; the arm climb |
-| Vael | a boss with readable pips; the guard stance; sword rain |
+| Vael | a boss with readable pips; the guard stance; sword rain; swords that each aim, lock and fly in turn; a harmless sidestep in mid-chain; a wide pair of cuts that closes on its gap |
 | Ixa | strafing lanes from off-screen; the carried charge; wind pushing toward an edge |
 | Ysolde | a sweeping light with real cast shadows; lamps going out; stillness in the dark |
 | Nhal | the tightening ring of coils; being swallowed; a draining arena |
@@ -164,7 +168,7 @@ Signature shapes are owned. Do not reuse one on another boss.
   keeps the rest caged and feeds first.
 - **Question.** "Where is he about to be?"
 - **Rule.** He always commits in a straight line or a single leap; the wind-up shows where it ends.
-- **Road.** Three rooms of collapsed kennels. Enemies: Fanglings (lunge), Ridgebacks (armoured elite),
+- **Road.** Three rooms of collapsed kennels (four since v0.15.1; goals, doors, Spiderlings, Slag Imps, Stormlings and Leapers since v0.15.2). Enemies: Fanglings (lunge), Ridgebacks (armoured elite),
   Howlers (stand back and buff the pack; kill first).
 - **Arena.** A round pit with six cage doors in the wall and torches between them.
 - **Entrance.** The last cage on the far wall is already bent open. He drops from the ledge above it
@@ -199,6 +203,14 @@ Signature shapes are owned. Do not reuse one on another boss.
 delayed third bite and two charges in a row. He also calls his pack earlier. See section 9 of
 `05-progression-gear-jobs.md`.
 
+**Added in v0.15.3**
+
+| Move | Tell | Shape | Answer | Twist |
+|---|---|---|---|---|
+| Circling Run (`stalk`) | gallops round the player; a lane turns with him, then he digs in and it stops | a lane straight through them, 1.3 s | sidestep once it locks | he rears up and rakes back (0.85 s), so stay out of his way back. Act II: twice, or once on a broken leg |
+| Cage Leap (`rebound`) | runs to a door that still has bars (or any door, if none do) and hangs off it for 1 s | a circle where they stand, then a lane where he slides on, 1.6 s | go to the side, not straight back | from Act II the slide burns, unless his mane is broken |
+| Ember Shake (`shake`, Act II on) | plants his feet and shakes like a wet dog | rings of embers 180 and 335 out, 1.25 s each, which leave burning ground | stand right beside him, then hit him while he's dizzy | Act III: a third ring. With his mane broken, he pounces instead |
+
 ### 2 · The Bell Warden (D)
 
 - **Premise.** The warden of a drowned chapel still rings the hours for a congregation long under water.
@@ -231,13 +243,13 @@ delayed third bite and two charges in a row. He also calls his pack earlier. See
   the Gauntlet Three and step around during the delayed third.
 - **Ending.** He sets the bell down gently before falling. Arise: the shadow lifts the bell and it
   rings without sound.
-- **Rewards.** Shadow: Vanguard, cost 5; basic mace swing; signature Toll (taunts everything it hits).
+- **Rewards.** Shadow: champion (bond: Sanctuary); basic mace swing; signature Toll (taunts everything it hits).
   Link: Toll. Socket: Resonance. Forge: Clapper (greatblade: smashes send a short ring); Warden's
   Plate (armour: standing in water or shade restores a little health). Own feat: counter the Overhead
   Peal three times in one fight.
 
 **As built (v0.14.0).** The gate between Ashfang and Vael: D-rank, level 4 and up (7 in
-v0.14.0), opened by the D-rank exam. Two road rooms, then the nave. The rank and level were my choice, following this order. **Still to
+v0.14.0), opened by the D-rank exam. Two road rooms, then the nave (three since v0.15.2, with goals, doors, Spiderlings, Eels and Leapers). The rank and level were my choice, following this order. **Still to
 ask the user:** whether to keep Vael's hall at D-rank or move it later. Where it differs from the design:
 
 - *Numbers.* 12,000 health and 85% damage since v0.15.0 (13,000 and 100% before). He can't go below 40% before
@@ -255,10 +267,18 @@ ask the user:** whether to keep Vael's hall at D-rank or move it later. Where it
   big hand bell and a long snuffer. He has four moves: Ring (the Warden's ring, small and slow), Clout,
   Snuff and Wax. Wax puts his candles out, and they relight one by one. His candles light the room
   around him. He can be raised (cost 2, up to 2) and has a Bestiary page.
-- *Rewards built.* His shadow (cost 5, Vanguard, signature Toll). Its trait, Moored, means 35% less
+- *Rewards built.* His shadow (a champion since v0.15.2: bond Sanctuary, signature Toll). Its trait, Moored, means 35% less
   damage from the front. Also five feats, the Resonance socket, and the Toll link skill, learned by
   cracking his bell.
 - *Not built yet.* Forge items (Clapper, Warden's Plate) and the rest point.
+
+**Added in v0.15.3**
+
+| Move | Tell | Shape | Answer | Twist |
+|---|---|---|---|---|
+| Cast and Haul (`cast`) | swings the bell low behind him with both hands | a circle at the player, 1.35 s; then its lane home, 1 s | step out of the circle to one side, off the line to him | without his drum, a small Toll |
+| Three Rings (`out3`, `in3`) | the bell circles over his head on more or less chain | three rings, near to far or far to near: 1.3 s, then 0.95 s each | step into the ring that has just been hit | without his drum, a Short Sweep |
+| Rolling Bell (`roll`, Act II) | lays the bell on its side and draws back a foot, 1.35 s | a whole circle through the player, 2.7 s to go round | cross behind it, or stay clear | his front is open until it comes back. He fights on without it, can't start the pendulum, and won't begin anything staged |
 
 ### 3 · Matron Silk (D)
 
@@ -328,11 +348,11 @@ ask the user:** whether to keep Vael's hall at D-rank or move it later. Where it
   strings chain between the posts and fights from the lines.
 - **Showpieces.** Baiting Headsman's Drop onto Hollow's taut chain cuts it (player-caused). The
   Exchange. The survivor kneeling over the fallen twin before the last stand.
-- **Shadows and alone.** A Vanguard holding one twin breaks the Bond. Alone: posts break the Bond, since
+- **Shadows and alone.** A champion holding one twin breaks the Bond. Alone: posts break the Bond, since
   a hook caught on a post pins Hollow to it for a few seconds.
 - **Ending.** Arise is offered only for the last one standing. Owning both needs a second clear with
   the other left for last.
-- **Rewards.** Hale: Vanguard, cost 4; signature Headsman. Hollow: Controller, cost 4; signature Hook
+- **Rewards.** (Both are champions, and each needs a bond.) Hale: signature Headsman. Hollow: signature Hook
   and Hold. With both deployed, their signatures combine into the Sentence. Links: Headsman, Gallows
   Hook. Sockets: Sentence, Tether. Forge: Headsman's Axe (greatblade: finishers on downed enemies
   strike twice); Executioner's Hood (armour: killing an enemy during a grab frees the player). Own
@@ -421,7 +441,8 @@ ask the user:** whether to keep Vael's hall at D-rank or move it later. Where it
 
 **As built (v0.12.0).** Built early, at the user's request for an "Igris-tier" death knight, as the
 second gate: D-rank, level 9 and up, opened by the first Ashfang kill. (Since v0.14.0 it needs the D-rank
-exam, and since v0.15.0 its suggested level is 5.) Two road rooms, then the hall.
+exam, and since v0.15.0 its suggested level is 5.) Two road rooms, then the hall (three since v0.15.2,
+with goals, doors, Stormlings, Wardens and a Golem).
 Where it differs from the design above:
 
 - *Him.* Redesigned darker at the user's request, before they had played him. Tall, long in the leg and
@@ -454,6 +475,14 @@ Where it differs from the design above:
 - *Not built yet.* The Oathless Draw link skill, forge items, the B-rank exam, the second
   act's banners, the arena closing in, shadow duels, clashes outside the last stand, and his shadow's
   trait.
+
+**Added in v0.15.3**
+
+| Move | Tell | Shape | Answer | Twist |
+|---|---|---|---|---|
+| Sidestep (`slip`) | folds at the waist and is dragged off to the player's flank, 0.44 s | none | turn with him; the next cut comes from there | his lit swords stay lit, so count them, not the cuts |
+| Halo Volley (`volley`, Act II on) | his swords light, then each swings round to aim | 5 lanes, or 7 in Act III. Each has a 1.25 s warning and locks 0.46 s before it flies. They launch 0.46 s apart | keep moving across them | fewer if his halo is broken. Knock him down and the rest drop |
+| Shears (`shears`, Act III) | both blades crossed, then thrown wide | both sides with a gap in front, 1 s; then the gap, 0.95 s | step into the gap, then out of it | the longer one opens again at the end |
 
 ### 7 · Ixa, the Stormcaller (B)
 
@@ -593,7 +622,7 @@ Where it differs from the design above:
 | Cursor | a thin line pivots on the floor | a rotating beam; an arrow shows which way | walk with it | it can reverse once: the arrow flips first |
 | Revoke | chains appear on one skill icon | that slot is sealed | strike the pylon bearing the same sigil | broken halo segments remove Revokes for good |
 | Quest | a window with an icon, a count and a ring timer | a task inside the fight: constructs to kill, a zone to hold | finish it for a short, strong buff | fail: a Penalty, 15 s of lane hazards under the sand that fills the floor |
-| Seize | lines of light rise toward the Vanguard | the player's strongest deployed shadow turns on them | break the node above it (a stagger check), or beat it down | it fights at its own grade: a better shadow is a worse enemy |
+| Seize | lines of light rise toward the champion, or the strongest of the pack | the player's strongest deployed shadow turns on them | break the node above it (a stagger check), or beat it down | it fights at its own grade: a better shadow is a worse enemy |
 | Demote | a hand passes through the player | the level number on the HUD ticks down; at five ticks, 10 s with no skills | each perfect dodge or counter restores a tick | |
 | Reload | the floor flickers back to an earlier state | a pale echo of the boss repeats its last three moves from where it stood, while it acts anew | the echoes are drawn as outlines | |
 | Pointer | **blue flash** | a darting lane | counter | |
@@ -609,7 +638,7 @@ Where it differs from the design above:
   its own geometry. III Seizure (to ~20%): Seize and Reload. IV Architect: the plates fall away from a
   figure of cracked blue light the player's size, which fights with chain, dash and counter, the things
   it could not take. Then Delete.
-- **Showpieces.** The window stepping out. The Vanguard turning. The army holding the edge
+- **Showpieces.** The window stepping out. The champion turning. The army holding the edge
   (player-caused). The last act's duel.
 - **Shadows and alone.** Who to bring is the fight's planning question, since the best shadow is the
   one that will be turned. Alone: Seize has nothing to take and conjures a copy of the player instead.
@@ -617,7 +646,7 @@ Where it differs from the design above:
 - **Rewards.** Shadow: cost 8; rearranges its plates into copies of other shadows' signatures. Link:
   Override. No socket. Forge: Root Key (any weapon: a skill sealed, on cooldown or unaffordable can be
   used once per fight); Admin Mantle (armour: one debuff per fight is refused). Own feat: finish the
-  fight without the Vanguard ever being seized for more than five seconds.
+  fight without a shadow ever being seized for more than five seconds.
 
 ---
 

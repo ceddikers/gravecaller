@@ -190,18 +190,19 @@ function updateCamera(rdt, alpha) {
 
 // ------------------------------------------------------------------ run flow
 
-function startRun() {
+// at: which room he starts in
+function startRun(at = 0) {
   G.run = { xp: 0, time: 0, hits: 0, potions: 0, perfects: 0, staggers: 0, fang: false };
   G.player = new Player();
   G.state = 'run'; G.sub = 'play';
   G.results = null; G.toast = null; G.trans = null; G.cine = null; G.lvlBanner = 0;
   Hub.leave();
-  enterRoom(G.trial ? 1 : 0);
+  enterRoom(G.trial ? 1 : at);
 }
 
 function enterRoom(i) {
-  const def = G.trial ? G.trial.def : G.exam ? EXAM_ROOM : gateNow().rooms[i], round = !!(def.boss || def.pit);
-  G.room = { i, W: def.W, H: def.H, def, wave: -1, cleared: false, portal: null, arena: round ? buildPit(def.W, def.H) : buildArena(def.W, def.H, false) };
+  const def = G.trial ? G.trial.def : G.exam ? EXAM_ROOM : runRooms()[i], round = !!(def.boss || def.pit);
+  G.room = { i, W: def.W, H: def.H, def, wave: -1, cleared: false, portal: null, blocks: def.blocks || NO_BLOCKS, arena: round ? buildPit(def.W, def.H) : buildArena(def.W, def.H, def.blocks || NO_BLOCKS) };
   G.enemies = []; G.allies = []; G.projectiles = []; G.hazards = []; G.souls = []; G.corpses = [];
   G.decoys = []; G.phantoms = []; G.pools = []; G.wheel = null; G.fKey = null;
   G.tokens = 0; G.boss = null; G.hitstop = 0; G.slowT = 0; G.lockInput = false; G.impact = null;
@@ -231,18 +232,21 @@ function enterRoom(i) {
   } else {
     G.waveDelay = 0.9;
     Sfx.intensity(false);
+    if (def.goal) setupGoal(G.room);
+    if (def.goal === 'rest') { G.room.cleared = true; openDoors(G.room); }
   }
 }
 
 function nextWave() {
   const r = G.room, p = G.player;
   r.wave++;
+  const [x0, y0, x1, y1] = (r.def.zones && r.def.zones[r.wave]) || [80, 80, r.W - 80, r.H - 80];
   for (const [type, n] of r.def.waves[r.wave]) {
     for (let i = 0; i < n; i++) {
       let x = 0, y = 0;
-      for (let tries = 0; tries < 30; tries++) {
-        x = rand(80, r.W - 80); y = rand(80, r.H - 80);
-        if (Math.hypot(x - p.x, y - p.y) > 380) break;
+      for (let tries = 0; tries < 30 || (tries < 300 && Blocks.at(x, y, 50)); tries++) {
+        x = rand(x0, x1); y = rand(y0, y1);
+        if (Math.hypot(x - p.x, y - p.y) > 380 && !Blocks.at(x, y, 50)) break;
       }
       spawnWolf(type, x, y, 'foe');
     }
@@ -276,7 +280,8 @@ function raiseSoul(soul) {
     sh.deployed = true;
     spawnWolf(soul.type, soul.x, soul.y, 'ally', 0, sh);
   } else {
-    G.toast = { text: SHADOW_DEFS[soul.type].name.toUpperCase() + ' STORED - NOT ENOUGH COMMAND POINTS TO DEPLOY', t: 4 };
+    const why = isChampion(soul.type) ? 'A CHAMPION FIGHTS ALONE. CHOOSE IN THE HUB' : championOf(G.save.shadows) ? 'YOUR CHAMPION FIGHTS ALONE' : 'YOUR PACK IS FULL';
+    G.toast = { text: `${SHADOW_DEFS[soul.type].name.toUpperCase()} STORED - ${why}`, t: 4 };
   }
   writeSave();
   Sfx.play('soul');
@@ -338,11 +343,11 @@ function onBossDead() {
 function drawLab() {
   const b = G.boss;
   if (!b) return;
-  const x = VW - 210, y = 120, B = BOSSES[b.type], my = y + Math.ceil(B.lab.length / 2) * 32 + 8;
+  const x = VW - 210, y = 120, B = BOSSES[b.type], my = y + Math.ceil(B.lab.length / 2) * 28 + 8;
   slab(x - 10, y - 30, 210, my - y + 300);
   txt(`BOSS LAB   ACT ${b.act}`, x, y - 10, 11, '#cfeaff', 'left', 700, 1);
   B.lab.forEach((m, i) => {
-    if (btn(x + (i % 2) * 96, y + Math.floor(i / 2) * 32, 90, 26, m.toUpperCase(), { size: 10 }) && ['idle', 'recover'].includes(b.state)) { b.queue = []; b.startMove(m); }
+    if (btn(x + (i % 2) * 96, y + Math.floor(i / 2) * 28, 90, 26, m.toUpperCase(), { size: 10 }) && ['idle', 'recover'].includes(b.state)) { b.queue = []; b.startMove(m); }
   });
   [1, 2, 3].forEach((a, i) => { if (btn(x + i * 64, my, 58, 26, 'ACT ' + a, { size: 10, active: b.act === a })) { b.act = a; b.setIdx = 0; b.queue = []; B.labAct(b, a); } });
   if (btn(x, my + 32, 186, 26, B.labCheck[0], { size: 10 }) && ['idle', 'recover'].includes(b.state)) B.labCheck[1](b);
@@ -354,17 +359,19 @@ function drawLab() {
 
 function roomLogic(dt) {
   const r = G.room, p = G.player;
-  if (!r.def.boss && !r.cleared && G.enemies.length === 0) {
-    if (r.wave < r.def.waves.length - 1) {
-      G.waveDelay -= dt;
-      if (G.waveDelay <= 0) { nextWave(); G.waveDelay = 1; }
-    } else {
-      r.cleared = true;
-      r.portal = { x: r.W / 2, y: 95 };   // before the gate in the back wall
-      Sfx.play('soul');
+  if (!r.def.boss && !r.cleared) {
+    const goal = r.goal;
+    if (goal) goal.update(dt);
+    if (p.dead) return;
+    if (goal && !goal.waves) { if (goal.done) clearRoom(); } else if (G.enemies.length === 0) {
+      if (r.wave < r.def.waves.length - 1) {
+        G.waveDelay -= dt;
+        if (G.waveDelay <= 0) { nextWave(); G.waveDelay = 1; }
+      } else clearRoom();
     }
   }
-  if (r.portal && !G.trans && dist(p, r.portal) < 70) G.trans = { t: 0, to: r.i + 1 };
+  const door = G.trans ? null : doorAt(r, p);
+  if (door) { G.trans = { t: 0, to: r.i + 1 }; if (door.def) G.run.rooms[r.i + 1] = door.def; }
   if (G.trans) {
     G.trans.t += dt;
     G.fade = Math.min(1, G.trans.t / 0.35);
@@ -469,6 +476,7 @@ function drawWorld(alpha) {
     if (r.pit) for (const c of r.cages) c.drawEyes(ctx);
 
     if (G.exam) drawExamSeals(ctx);
+    if (r.goal && r.goal.ground) r.goal.ground(ctx);
     FX.drawGround(ctx);   // solid pixels, so it goes under everything that can hurt: burning floor, then warnings
 
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -480,6 +488,8 @@ function drawWorld(alpha) {
     drawBurning(ctx, G.hazards);
     drawFoePools(ctx, list.filter(e => e !== p && e.team !== 'ally' && e.state !== 'intro').map(e => [e.x, e.y, e.r * (e.isBoss ? 1.9 : 2.1), e.isBoss ? '#ff5a2a' : '#ff3a2a']));
 
+    if (r.goal && r.goal.marks) r.goal.marks(ctx);
+    for (const d of r.doors || []) { drawPortal(ctx, scrX(d.x, d.y), scrY(d.x, d.y, 58), 62, roadNow().glow, G.time); drawSign(ctx, d); }
     if (r.portal) drawPortal(ctx, scrX(r.portal.x, r.portal.y), scrY(r.portal.x, r.portal.y, 58), 62, r.portal.glow || gateNow().glow || '#4a9cff', G.time);
 
     for (const e of G.corpses) if (e.kit && e.kit.ground) e.kit.ground(e, ctx);
@@ -499,15 +509,19 @@ function drawWorld(alpha) {
     items.sort((a, c) => depthOf(a) - depthOf(c));
     for (const e of items) {
       if (!e.st) { e.draw(ctx, alpha); if (r.water && r.water.level > 0.04) Water.drawOver(ctx, e); continue; }
+      if (e.flat && (Math.abs(e.x - Cam.x) > VW / 2 / Cam.zoom + 90 || Math.abs(scrY(0, e.y) - Cam.y) > VH / 2 / Cam.zoom + 90)) continue;
       const li = Light.at(e.x, e.y + 20);
+      if (e.flat) { sprDraw(ctx, e.st, scrX(e.x, e.y), scrY(e.x, e.y), { shade: li.shade }); continue; }
       sprDraw(ctx, e.st, scrX(e.x, e.y), scrY(e.x, e.y, e.z), { shade: li.shade, rimL: li.L, rimR: li.R });
-      if (e.fire !== undefined) { const t = fires[e.fire]; pixFlame(ctx, t.x, t.y, t.z, t.lit, r.art.flame, e.fire * 3.7, true); }
+      if (e.camp) drawCampFlames(ctx, fires[e.fire], r.art.flame);
+      else if (e.fire !== undefined) { const t = fires[e.fire]; pixFlame(ctx, t.x, t.y, t.z, t.lit, r.art.flame, e.fire * 3.7, true); }
     }
+    if (r.goal && r.goal.over) r.goal.over(ctx);
     Lens.chunky(g => { FX.drawFlames(g); if (!p.absent) p.drawFront(g); FX.drawSlashes(g, G.settings.style); });
     for (const pr of G.projectiles) pr.draw(ctx);
     drawAir(ctx, r);
     FX.draw(ctx);
-    if (!p.absent) { p.drawExposed(ctx); p.drawStepMark(ctx); }
+    if (!p.absent) { p.drawBond(ctx); p.drawExposed(ctx); p.drawStepMark(ctx); }
     drawMotes(ctx, r);
   });
 
@@ -518,6 +532,17 @@ function drawWorldText() {
   const r = G.room, p = G.player;
   withCam(() => {
     if (r.portal) txt(G.trial ? 'LEAVE' : 'ENTER', scrX(r.portal.x, r.portal.y), scrY(r.portal.x, r.portal.y) + 34, 13, '#d4ecff', 'center', 700, 4, 'line');
+    // what is through each door, and what it pays
+    for (const d of r.doors || []) {
+      const x = scrX(d.x, d.y), y = scrY(d.x, d.y) + 34, g = GOALS[d.def.goal], pay = REWARDS[d.def.reward];
+      txt(g.name, x, y, 13, '#ffffff', 'center', 700, 2, 'line');
+      txt(g.say, x, y + 18, 11, '#b8ccec', 'center', 600, 0, 'line');
+      txt(pay ? pay.say : 'NO XP', x, y + 38, 12, pay ? pay.color : '#8a9abc', 'center', 700, 2, 'line');
+    }
+    if (!G.wheel) for (const q of r.gifts || []) if (!q.used && dist(p, q) < 90) {
+      txt(`HOLD [F]  ${GIFTS[q.id].name}`, scrX(q.x, q.y), scrY(q.x, q.y, 146), 13, GIFT_LIGHT[q.id], 'center', 700, 2, 'line');
+      txt(GIFTS[q.id].say(r), scrX(q.x, q.y), scrY(q.x, q.y, 126), 11, '#e4ecff', 'center', 600, 0, 'line');
+    }
     if (!G.wheel) for (const s of G.souls) {
       if (dist(p, s) < 90) txt('HOLD [F]  ARISE', scrX(s.x, s.y), scrY(s.x, s.y, 78), 13, '#d8ccff', 'center', 700, 2, 'line');
     }

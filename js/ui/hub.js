@@ -16,9 +16,10 @@ const Hub = {
     G.hubTab = tab || G.hubTab || 'status';
     const W = 1400, H = 1300;
     G.run = { xp: 0, time: 0, hits: 0, potions: 0, perfects: 0, staggers: 0 };
-    this.room = G.room = { i: 1, W, H, def: { waves: [] }, wave: 0, cleared: true, portal: { x: W / 2, y: 95 }, arena: buildArena(W, H, false) };
+    this.room = G.room = { i: 1, W, H, def: { waves: [] }, wave: 0, cleared: true, portal: { x: W / 2, y: 95 }, arena: buildArena(W, H) };
     Object.assign(G, { enemies: [], allies: [], projectiles: [], hazards: [], souls: [], corpses: [], decoys: [], phantoms: [], pools: [], wheel: null, fKey: null, boss: null, cine: null, lab: null, impact: null, toast: null, trans: null, tokens: 0, hitstop: 0, slowT: 0, lvlBanner: 0, hold: 0, fade: 0, lockInput: false });
     FX.clear(); Stage.reset(); Sfx.intensity(false);
+    if (G.save.news === 'squad') { delete G.save.news; G.toast = { text: 'NOW IT IS ONE CHAMPION OR A PACK. CHOOSE UNDER SHADOWS', t: 7 }; }
     const p = G.player = new Player();
     p.place(W / 2, 236, Math.PI / 2);
     this.acc = 0; this.shadow = null;
@@ -211,11 +212,17 @@ function skillTip(id) {
 function drawShadowsPanel(x, y, w, h) {
   const s = G.save;
   panel(x, y, w, h, 'SHADOWS');
-  const used = deployedCost(s.shadows);
-  txt('COMMAND', x + 40, y + 88, 13, '#8fb4e8', 'left', 700, 2);
-  for (let i = 0; i < s.command; i++) diamond(x + 150 + i * 22, y + 83, 4, '#8a6cff', '#04050f', i < used ? 1 : 0, '#1c1448');
-  txt(`${used} / ${s.command}`, x + 156 + s.command * 22, y + 88, 14, '#ffffff', 'left', 800, 1);
-  tipFor(x + 40, y + 70, 300, 26, () => [['Command', 'title'], ['How many shadows you can have out at once. Your most expensive one is the Vanguard and costs only 1. The Vanguard holds a boss\'s attention best.']]);
+  // which way he is going: one champion, or a pack
+  const champ = championOf(s.shadows), used = packCost(s.shadows);
+  if (champ) {
+    txt('CHAMPION', x + 40, y + 88, 13, '#ffd88a', 'left', 700, 2);
+    txt(`${SHADOW_DEFS[champ.type].name.toUpperCase()}   BOND: ${BONDS[champ.type].name.toUpperCase()}`, x + 152, y + 88, 13, '#ffffff', 'left', 700, 1);
+  } else {
+    txt('PACK', x + 40, y + 88, 13, '#b49cff', 'left', 700, 2);
+    for (let i = 0; i < s.command; i++) diamond(x + 110 + i * 22, y + 83, 4, '#8a6cff', '#04050f', i < used ? 1 : 0, '#1c1448');
+    txt(`${used} / ${s.command} COMMAND`, x + 116 + s.command * 22, y + 88, 13, '#ffffff', 'left', 800, 1);
+  }
+  tipFor(x + 30, y + 70, w - 60, 26, () => [['One champion or a pack', 'title'], [`A champion fights alone. It has ${Math.round((CHAMPION - 1) * 100)}% more health and damage, and while it stands, its bond changes how you fight.`], [`A pack is as many small shadows as your Command allows. While one stands, the fallen come back ${PACK_REFORM} times as fast.`], ['Deploying one kind sends the other back.']]);
 
   if (!s.shadows.length) {
     txt('NO SHADOWS YET', x + w / 2, y + 270, 18, '#8a9cc0', 'center', 700, 4);
@@ -223,16 +230,24 @@ function drawShadowsPanel(x, y, w, h) {
     txt('After that, fallen wolves sometimes leave a soul you can raise too.', x + w / 2, y + 324, 13, '#8a9cc0', 'center');
     return;
   }
-  const van = vanguardOf(s.shadows), list = [...s.shadows].sort((a, b) => SHADOW_DEFS[b.type].cost - SHADOW_DEFS[a.type].cost);
+  const list = [...s.shadows].sort((a, b) => isChampion(b.type) - isChampion(a.type) || SHADOW_DEFS[b.type].cost - SHADOW_DEFS[a.type].cost);
   if (!list.includes(Hub.shadow)) Hub.shadow = list[0];
-  const step = Math.min(60, Math.floor((h - 130) / list.length / 2) * 2);
-  list.forEach((sh, i) => {
+  // nine fit. With more, there are pages, and the one with the chosen shadow is shown
+  const many = list.length > 9, per = many ? 8 : 9, page = Math.floor(list.indexOf(Hub.shadow) / per), pages = Math.ceil(list.length / per);
+  const step = Math.min(60, Math.floor((h - (many ? 176 : 130)) / (many ? per : list.length) / 2) * 2);
+  if (many) {
+    const py = y + h - 62;
+    if (btn(x + 30, py, 40, 30, '<', { size: 13, disabled: page === 0 })) Hub.shadow = list[(page - 1) * per];
+    txt(`${page + 1} / ${pages}`, x + 161, py + 20, 12, '#c8b4ff', 'center', 700, 1);
+    if (btn(x + 252, py, 40, 30, '>', { size: 13, disabled: page >= pages - 1 })) Hub.shadow = list[(page + 1) * per];
+  }
+  list.slice(page * per, (page + 1) * per).forEach((sh, i) => {
     const yy = y + 108 + i * step, def = SHADOW_DEFS[sh.type], on = Hub.shadow === sh;
     if (btn(x + 30, yy, 262, step - 6, '', { active: on })) Hub.shadow = sh;
     const mid = yy + (step - 6) / 2;
-    diamond(x + 48, Math.round(mid / 2) * 2, 4, '#b49cff', '#04050f', sh.deployed ? 1 : 0, '#141a38');
-    txt(def.name.toUpperCase(), x + 66, mid + (step > 44 ? -2 : 6), 13, '#ffffff', 'left', 700, 1);
-    if (step > 44) txt(`${GRADES[sh.grade].toUpperCase()}${sh === van ? '  VANGUARD' : ''}`, x + 66, mid + 16, 10, on ? '#f4ecff' : GRADE_COL[sh.grade], 'left', 700, 1);
+    diamond(x + 48, Math.round(mid / 2) * 2, 4, isChampion(sh.type) ? '#ffd88a' : '#b49cff', '#04050f', sh.deployed ? 1 : 0, '#141a38');
+    txt(def.name.toUpperCase(), x + 66, mid + (step > 44 ? -2 : 6), 13, isChampion(sh.type) && !on ? '#ffe2a0' : '#ffffff', 'left', 700, 1);
+    if (step > 44) txt(`${GRADES[sh.grade].toUpperCase()}${isChampion(sh.type) ? '  CHAMPION' : ''}`, x + 66, mid + 16, 10, on ? '#f4ecff' : GRADE_COL[sh.grade], 'left', 700, 1);
     txt('LV ' + sh.level, x + 280, mid + (step > 44 ? -2 : 6), 12, on ? '#ffffff' : '#c8b4ff', 'right', 800);
   });
 
@@ -240,31 +255,34 @@ function drawShadowsPanel(x, y, w, h) {
   rowPlate(cx, y + 108, cw, h - 138, 'violet');
   drawPortrait(sh.type, cx + 14, y + 120);
   txt(def.name.toUpperCase(), cx + 102, y + 142, 19, '#ffffff', 'left', 800, 2);
-  txt(`${GRADES[sh.grade].toUpperCase()}${sh === van ? '   VANGUARD' : ROLES[sh.type] ? '   ' + ROLES[sh.type].toUpperCase() : ''}`, cx + 102, y + 162, 11, GRADE_COL[sh.grade], 'left', 700, 1);
+  txt(`${GRADES[sh.grade].toUpperCase()}   ${isChampion(sh.type) ? 'CHAMPION' : 'PACK'}`, cx + 102, y + 162, 11, GRADE_COL[sh.grade], 'left', 700, 1);
   const top = sh.level >= s.level, need = shadowXpNeed(sh.level);
   txt('LEVEL ' + sh.level, cx + 102, y + 188, 13, '#e4d8ff', 'left', 800, 1);
   bar(cx + 196, y + 180, cw - 214, 6, sh.xp / need, top ? '#6a6490' : '#b49cff');
   tipFor(cx + 100, y + 172, cw - 110, 24, () => [['Shadow levels', 'title'], [top ? 'As high as your own level. It can\'t go past you.' : `${Math.floor(sh.xp)} / ${need} experience`, top ? 'text' : 'num'], [`Deployed shadows earn everything you do. The rest earn ${STORED_XP * 100}%.`], ['Each level adds 8% of the starting health and damage.', 'num']]);
 
-  const mult = `grade × ${GRADE_MULT[sh.grade]}, level × ${shadowLvlMult(sh.level).toFixed(2)}`, T = TRAITS[sh.type], lv = n => sh.level >= n;
+  const big = isChampion(sh.type), B = BONDS[sh.type];
+  const mult = `grade × ${GRADE_MULT[sh.grade]}, level × ${shadowLvlMult(sh.level).toFixed(2)}${big ? `, champion × ${CHAMPION}` : ''}`, T = TRAITS[sh.type], lv = n => sh.level >= n;
   const rows = [
     ['HEALTH', `${Math.round(q.hp)}`, true, () => [['Health', 'title'], [`${base.hp} × ${SHADOW_HP} as a shadow, ${mult} = ${Math.round(q.hp)}`, 'num'], ['Your own stats never change it.']]],
     ['DAMAGE', `${Math.round(q.dmg * 10) / 10}`, true, () => [['Damage', 'title'], [`${base.dmg}, ${mult} = ${Math.round(q.dmg * 10) / 10}`, 'num'], ['Doubled when you tap F to order a strike. Your own stats never change it.']]],
+    ...(big ? [['BOND', `${B.name}: ${B.say(B, sh.grade)}`, true, () => [[B.name, 'title'], ...GRADES.map((g, i) => [`${g}: ${B.by(B, i)}`, i === sh.grade ? 'num' : 'text'])]]] : []),
     ['SIGNATURE', `${SIGS[sh.type].name}: ${sigSay(sh.type, lv(15))}`, true],
     ...(T ? [['LEVEL 5', `${T.name}: ${T.say(T)}`, lv(5)]] : []),
     ...(T && WOLF[sh.type] ? [['LEVEL 10', `Second Bite: after a lunge, bites whatever is in reach for × ${GNASH.mult} damage`, lv(10)]] : []),
-    ...(SIGS[sh.type].say && sigSay(sh.type, true) !== sigSay(sh.type) ? [['LEVEL 15', `${SIGS[sh.type].name} grows: ${sigSay(sh.type, true)}`, lv(15)]] : []),
+    ...(SIGS[sh.type].say && sigSay(sh.type, true) !== sigSay(sh.type) ? [['LEVEL 15', SIGS[sh.type].grow ? `${SIGS[sh.type].name} ${SIGS[sh.type].grow(SIGS[sh.type])}` : `${SIGS[sh.type].name} grows: ${sigSay(sh.type, true)}`, lv(15)]] : []),
     ...(def.boss ? [] : [['LEVEL 20', 'rises one grade', lv(20)]]),
   ];
   let yy = y + 226;
   for (const [k, v, on, tip] of rows) {
-    txt(k, cx + 16, yy, 11, on ? '#b49cff' : '#6c6690', 'left', 700, 0);
+    txt(k, cx + 16, yy, 11, k === 'BOND' ? '#ffd88a' : on ? '#b49cff' : '#6c6690', 'left', 700, 0);
     const n = txtWrap(v, cx + 122, yy, cw - 136, 12, on ? '#ffffff' : '#8480a4', 'left', 0, 17);
     if (tip) tipFor(cx + 10, yy - 14, cw - 20, 22, tip);
     yy += n * 17 + 6;
   }
 
   const by = y + h - 76;
-  txt(sh === van ? `COST 1  (NORMALLY ${def.cost})` : `COST ${def.cost}`, cx + 16, by + 23, 12, '#c8b4ff', 'left', 700, 0);
-  if (sh.deployed) { if (btn(cx + cw - 156, by, 140, 34, 'RECALL', { size: 13 })) { sh.deployed = false; writeSave(); } } else if (btn(cx + cw - 156, by, 140, 34, 'DEPLOY', { size: 13, disabled: !canDeploy(s, sh) })) { sh.deployed = true; writeSave(); }
+  const full = !big && !packFits(s, sh);
+  txt(big ? 'FIGHTS ALONE' : full && !sh.deployed ? `COSTS ${def.cost}. THE PACK IS FULL` : `COSTS ${def.cost} COMMAND`, cx + 16, by + 23, 12, '#c8b4ff', 'left', 700, 0);
+  if (sh.deployed) { if (btn(cx + cw - 156, by, 140, 34, 'RECALL', { size: 13 })) { sh.deployed = false; writeSave(); } } else if (btn(cx + cw - 156, by, 140, 34, 'DEPLOY', { size: 13, disabled: full })) { deployShadow(s, sh); writeSave(); }
 }

@@ -2,15 +2,48 @@
 // The gates, and what is different about each boss outside its own fight: how its room is set up,
 // its names, feats, records, part of Dominance, its chance to rise (will) and lab moves. Adding a boss means adding it here.
 
+// The road to each is explained in world/layouts.js.
 const HALL_ROOMS = [
-  { W: 1400, H: 1300, art: 'vigil', waves: [[['oathblade', 2]], [['oathblade', 2], ['oathlance', 1]]] },
-  { W: 1400, H: 1300, art: 'vigil', waves: [[['oathblade', 2], ['oathlance', 1]], [['oathblade', 2], ['oathlance', 2]]] },
+  { art: 'vigil', xp: 184, picks: ['yard', 'columns'], mixes: [
+    [[['oathblade', 2]], [['oathblade', 2]]],
+    [[['oathblade', 1], ['oathlance', 1]], [['oathblade', 2]]],
+    [[['stormling', 2]], [['oathblade', 2]]],
+    [[['warden', 1]], [['oathblade', 2]]],
+  ] },
+  { art: 'vigil', xp: 196, picks: ['columns', 'broken', 'cross', 'yard'], mixes: [
+    [[['oathblade', 1], ['oathlance', 1]], [['oathblade', 2]]],
+    [[['oathlance', 1]], [['oathblade', 2], ['oathlance', 1]]],
+    [[['stormling', 2]], [['oathblade', 1], ['oathlance', 1]]],
+    [[['warden', 1]], [['oathblade', 1], ['oathlance', 1]]],
+  ] },
+  { art: 'vigil', xp: 220, picks: ['cross', 'broken', 'yard', 'columns'], mixes: [
+    [[['oathblade', 1], ['oathlance', 1]], [['oathlance', 2]]],
+    [[['warden', 1], ['oathblade', 1]], [['oathblade', 1], ['oathlance', 1]]],
+    [[['stormling', 2], ['oathblade', 1]], [['oathblade', 1], ['oathlance', 1]]],
+    [[['golem', 1]], [['oathblade', 1], ['oathlance', 1]]],
+  ] },
   { W: 1600, H: 1500, art: 'hall', boss: 'vael' },
 ];
 
 const CHAPEL_ROOMS = [
-  { W: 1400, H: 1300, art: 'cloister', water: true, waves: [[['thrall', 3]], [['thrall', 2], ['acolyte', 1]]] },
-  { W: 1400, H: 1300, art: 'cloister', water: true, waves: [[['thrall', 2], ['toller', 1]], [['thrall', 2], ['acolyte', 1], ['toller', 1]]] },
+  { art: 'cloister', water: true, xp: 100, picks: ['yard', 'columns'], mixes: [
+    [[['thrall', 2]], [['thrall', 2]]],
+    [[['thrall', 2]], [['thrall', 1], ['acolyte', 1]]],
+    [[['spiderling', 5]], [['thrall', 2]]],
+    [[['eel', 1]], [['thrall', 2]]],
+  ] },
+  { art: 'cloister', water: true, xp: 103, picks: ['columns', 'pens', 'run', 'yard'], mixes: [
+    [[['thrall', 2]], [['thrall', 1], ['acolyte', 1]]],
+    [[['thrall', 1], ['acolyte', 1]], [['thrall', 2]]],
+    [[['thrall', 1], ['eel', 1]], [['thrall', 1], ['acolyte', 1]]],
+    [[['spiderling', 5]], [['thrall', 1], ['toller', 1]]],
+  ] },
+  { art: 'cloister', water: true, xp: 142, picks: ['pens', 'yard', 'run', 'columns'], mixes: [
+    [[['thrall', 1], ['toller', 1]], [['thrall', 1], ['acolyte', 1], ['toller', 1]]],
+    [[['thrall', 2], ['toller', 1]], [['acolyte', 1], ['toller', 1]]],
+    [[['eel', 1], ['acolyte', 1]], [['thrall', 1], ['toller', 1]]],
+    [[['spiderling', 4], ['acolyte', 1]], [['thrall', 1], ['toller', 1]]],
+  ] },
   { W: 1600, H: 1500, art: 'nave', water: true, boss: 'bell' },
 ];
 
@@ -29,7 +62,7 @@ const BOSSES = {
     name: 'Ashfang', title: 'THE KENNEL ALPHA', bar: 'ASHFANG, THE KENNEL ALPHA', size: 66,
     tones: ['#ff5a28', '#ffb48a', '#2a0808', '#ff9a6a'],
     act2: ['#ffb070', '#ff7a2a'],
-    xp: 300, will: 25, par: [150, 210], role: 'VANGUARD', him: 'him',
+    xp: 300, will: 25, par: [150, 210], him: 'him',
     trick: run => ['Kennel breaker', Math.min(Math.round((run.cages || 0) * 3.4), 10)],
     earned: run => ({ nopot: run.potions === 0, fast: run.time < 150, parts: (run.parts || 0) >= 3, nohit: run.hits === 0, cages: (run.cages || 0) >= 3 }),
     record: s => ({ clears: s.clears, best: s.bestTime }),
@@ -42,7 +75,7 @@ const BOSSES = {
       return new Ashfang(below.x - 20, below.y - 30);
     },
     rise(b) { Sfx.play('roar'); Sfx.play('howl'); },
-    lab: ['snap', 'snap3', 'pounce', 'pounce3', 'charge', 'charge2', 'charge5', 'lunge', 'call', 'call2'],
+    lab: ['snap', 'snap3', 'pounce', 'pounce3', 'charge', 'charge2', 'charge5', 'lunge', 'call', 'call2', 'stalk', 'stalk2', 'rebound', 'shake'],
     labAct(b, a) { if (a === 3) { G.room.torches.forEach(t => { t.out = true; }); Stage.darken(0.82); } },
     labCheck: ['FEEDING CHECK', b => { if (b.act === 1) { b.queue = []; b.go('feedGo'); } }],
   },
@@ -50,7 +83,7 @@ const BOSSES = {
     name: 'Vael', title: 'THE OATHLESS', bar: 'VAEL, THE OATHLESS', size: 66,
     tones: ['#e8b860', '#fff0c4', '#120c08', '#f0d498'],
     act2: ['#ffe0a0', '#e0a040'],
-    xp: 900, will: 15, par: [240, 330], role: 'STRIKER',
+    xp: 900, will: 15, par: [240, 330],
     trick: run => ['Never read', Math.max(0, 10 - 4 * (run.read || 0))],
     earned: run => ({ vNopot: run.potions === 0, vFast: run.time < 240, vParts: (run.parts || 0) >= 3, vRead: !run.read, vClash: run.clash === 3 }),
     record: s => ({ clears: (s.bosses.vael || {}).clears || 0, best: (s.bosses.vael || {}).best || null }),
@@ -61,7 +94,7 @@ const BOSSES = {
       return new Vael(PIT.cx, PIT.cy - 120);
     },
     rise() { Sfx.play('vaelHorn'); Sfx.play('oathLit', 7); },
-    lab: ['chain1', 'chain2', 'chain3', 'chain4', 'chain5', 'guard', 'draw3', 'draw5', 'sink', 'fan', 'fan3', 'wave', 'waveX'],
+    lab: ['chain1', 'chain2', 'chain3', 'chain4', 'chain5', 'guard', 'draw3', 'draw5', 'sink', 'fan', 'fan3', 'wave', 'waveX', 'slip1', 'slip2', 'slip3', 'volley', 'shears', 'shears3'],
     labAct(b, a) { b.two = a === 3; Stage.darken([0.06, 0.26, 0.54][a - 1]); },
     labCheck: ['VOW', b => { b.queue = []; b.go('vowGo'); }],
   },
@@ -70,7 +103,7 @@ BOSSES.bell = {
   name: 'The Bell Warden', title: 'HE STILL RINGS THE HOURS', bar: 'THE BELL WARDEN', size: 58,
   tones: ['#3cf0c0', '#eafff8', '#04181a', '#a8ffe4'],
   act2: ['#a8ffe4', '#3cf0c0'],
-  xp: 620, will: 20, par: [210, 290], role: 'VANGUARD',
+  xp: 620, will: 20, par: [210, 290],
   trick: run => ['His own bell', Math.min((run.belled || 0) * 5, 10)],
   earned: run => ({ bNopot: run.potions === 0, bFast: run.time < 210, bParts: (run.parts || 0) >= 3, bNohit: run.hits === 0, bPeal: (run.belled || 0) >= 3 }),
   record: s => ({ clears: (s.bosses.bell || {}).clears || 0, best: (s.bosses.bell || {}).best || null }),
@@ -83,7 +116,7 @@ BOSSES.bell = {
     return b;
   },
   rise() {},                       // his shadow's bell makes no sound
-  lab: ['toll1', 'toll3', 'long', 'short', 'ls', 'lsl', 'punch', 'rush', 'peal', 'hurl', 'fetch', 'mace', 'sweep', 'bash', 'dong3', 'midnight'],
+  lab: ['toll1', 'toll3', 'long', 'short', 'ls', 'lsl', 'punch', 'rush', 'peal', 'hurl', 'fetch', 'cast', 'out3', 'in3', 'roll', 'mace', 'sweep', 'bash', 'dong3', 'midnight'],
   labAct(b, a) { b.act = Math.min(2, a); },
   labCheck: ['REQUIEM', b => { if (b.act === 1) { b.queue = []; b.go('requiemGo'); } }],
 };

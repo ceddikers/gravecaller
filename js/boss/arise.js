@@ -39,7 +39,7 @@ function settleArise(s, type, dom) {
   return { odds, won, gift };
 }
 
-// Gives him a shadow he is owed. A boss's takes the Vanguard slot, whatever has to make room for it.
+// Gives him a shadow he is owed. A boss's becomes his champion, and everyone else goes back.
 function claimShadow(s, o) {
   const boss = !!SHADOW_DEFS[o.type].boss;
   s.owed = s.owed.filter(q => q.type !== o.type);
@@ -48,8 +48,7 @@ function claimShadow(s, o) {
   else { sh = { type: o.type, grade: o.grade, deployed: false, level: 1, xp: 0 }; s.shadows.push(sh); }
   if (boss) delete s.grudge[o.type];
   if (!sh.deployed) {
-    if (boss && !canDeploy(s, sh)) s.shadows.forEach(x => { x.deployed = false; });
-    sh.deployed = canDeploy(s, sh);
+    if (boss) deployShadow(s, sh); else sh.deployed = canDeploy(s, sh);
   }
   return sh;
 }
@@ -355,7 +354,7 @@ function drawCine() {
     ctx.globalAlpha = clamp((k - 4.2) / 0.4, 0, 1);
     panel(VW / 2 - 290, 520, 580, 96);
     txt(`${bossInfo().name.toUpperCase()} HAS BECOME YOUR SHADOW`, VW / 2, 558, 17, '#cfeaff', 'center', 700, 4);
-    txt(`${GRADES[g].toUpperCase()} GRADE   -   COST ${SHADOW_DEFS[G.boss.type].cost}   -   ${bossInfo().role}`, VW / 2, 590, 14, GRADE_COL[g], 'center', 800, 3);
+    txt(`${GRADES[g].toUpperCase()} GRADE CHAMPION   -   BOND: ${BONDS[G.boss.type].name.toUpperCase()}`, VW / 2, 590, 14, GRADE_COL[g], 'center', 800, 3);
     ctx.globalAlpha = 1;
   }
 }

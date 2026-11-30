@@ -2,13 +2,13 @@
 // Game state, save data, and the numbers that define progression.
 
 const SAVE_KEY = 'gravecaller_save_v1';
-const SAVE_VERSION = 6;
+const SAVE_VERSION = 7;
 const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.15.0';
-const BUILD_NAME = 'Grudge';
+const GAME_VERSION = '0.15.3';
+const BUILD_NAME = 'New Tricks';
 
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander'];
 const GRADE_MULT = [1, 1.3, 1.7, 2.2];
@@ -16,25 +16,26 @@ const GRADE_COL = ['#9aa4b8', '#5fd0ff', '#b48cff', '#ffcf5a'];
 const GRADE_MIN = [0, 30, 55, 80]; // Dominance score needed for each grade
 
 // Shadows you can own. `max` is how many of that type the roster holds.
+// big: a champion, which fights alone. The rest fight in a pack, and cost Command. (See deployShadow)
 const SHADOW_DEFS = {
   fangling: { name: 'Fangling', cost: 1, max: 4 },
-  ridgeback: { name: 'Ridgeback', cost: 2, max: 2 },
-  ashfang: { name: 'Ashfang', cost: 5, max: 1, boss: true },
-  bell: { name: 'Bell Warden', cost: 5, max: 1, boss: true },
-  vael: { name: 'Vael', cost: 5, max: 1, boss: true },
+  ridgeback: { name: 'Ridgeback', cost: 2, max: 1, big: true },
+  ashfang: { name: 'Ashfang', cost: 5, max: 1, boss: true, big: true },
+  bell: { name: 'Bell Warden', cost: 5, max: 1, boss: true, big: true },
+  vael: { name: 'Vael', cost: 5, max: 1, boss: true, big: true },
   oathblade: { name: 'Oathblade', cost: 2, max: 2 },
   oathlance: { name: 'Oathlance', cost: 2, max: 2 },
   thrall: { name: 'Thrall', cost: 1, max: 3 },
   acolyte: { name: 'Acolyte', cost: 2, max: 2 },
   toller: { name: 'Toller', cost: 2, max: 2 },
-  // met only in the bestiary's trials so far
+  // strays on the road, from gates that haven't opened yet
   spiderling: { name: 'Spiderling', cost: 1, max: 6 },
-  leaper: { name: 'Leaper', cost: 3, max: 1 },
-  warden: { name: 'Warden', cost: 3, max: 2 },
+  leaper: { name: 'Leaper', cost: 3, max: 1, big: true },
+  warden: { name: 'Warden', cost: 3, max: 1, big: true },
   imp: { name: 'Slag Imp', cost: 1, max: 4 },
-  golem: { name: 'Golem', cost: 4, max: 1 },
+  golem: { name: 'Golem', cost: 4, max: 1, big: true },
   stormling: { name: 'Stormling', cost: 2, max: 3 },
-  eel: { name: 'Eel', cost: 3, max: 2 },
+  eel: { name: 'Eel', cost: 3, max: 1, big: true },
 };
 
 // boss: whose they are (Ashfang's if it isn't said). What earns them is in boss/gates.js.
@@ -67,9 +68,38 @@ const STAT_INFO = [
 ];
 
 // Room sizes are ground units (see space/ground.js).
+// The road to each boss is different every run: picks, mixes and xp are explained in world/layouts.js.
+// (In the kennel, the first two rooms are the upper kennels and the next two the lower ones.) A gate's
+// own enemies come most often. The rest are strays from gates that haven't opened yet.
 const ROOMS = [
-  { W: 1400, H: 1300, waves: [[['fangling', 3]], [['fangling', 3], ['howler', 1]]] },
-  { W: 1400, H: 1300, waves: [[['fangling', 3], ['ridgeback', 1]], [['fangling', 3], ['ridgeback', 1], ['howler', 1]]] },
+  { art: 'kennel', xp: 72, picks: ['yard', 'columns', 'pens'], mixes: [
+    [[['fangling', 3]], [['fangling', 3]]],
+    [[['fangling', 2]], [['fangling', 4]]],
+    [[['spiderling', 4]], [['fangling', 3]]],
+    [[['fangling', 2]], [['spiderling', 3], ['fangling', 1]]],
+    [[['imp', 1], ['fangling', 1]], [['fangling', 3]]],
+  ] },
+  { art: 'kennel', xp: 85, picks: ['columns', 'pens', 'run', 'bridges'], mixes: [
+    [[['fangling', 3]], [['fangling', 2], ['howler', 1]]],
+    [[['fangling', 2], ['howler', 1]], [['fangling', 3]]],
+    [[['imp', 2]], [['fangling', 2], ['imp', 1]]],
+    [[['spiderling', 4]], [['fangling', 2], ['howler', 1]]],
+    [[['fangling', 2], ['imp', 1]], [['spiderling', 4]]],
+  ] },
+  { art: 'deep', xp: 115, picks: ['broken', 'cross', 'bridges', 'run'], mixes: [
+    [[['fangling', 3]], [['fangling', 2], ['ridgeback', 1]]],
+    [[['fangling', 1], ['ridgeback', 1]], [['fangling', 4]]],
+    [[['imp', 2], ['fangling', 1]], [['ridgeback', 1], ['imp', 1]]],
+    [[['spiderling', 4], ['imp', 1]], [['ridgeback', 1], ['fangling', 1]]],
+    [[['spiderling', 5]], [['stormling', 1], ['fangling', 2]]],
+  ] },
+  { art: 'deep', xp: 153, picks: ['den', 'broken', 'cross', 'columns'], mixes: [
+    [[['fangling', 2], ['howler', 1]], [['fangling', 2], ['ridgeback', 1], ['howler', 1]]],
+    [[['fangling', 2], ['ridgeback', 1]], [['fangling', 2], ['howler', 2]]],
+    [[['imp', 2], ['howler', 1]], [['ridgeback', 1], ['spiderling', 4]]],
+    [[['fangling', 2], ['imp', 2]], [['ridgeback', 1], ['imp', 1], ['howler', 1]]],
+    [[['stormling', 1], ['fangling', 2]], [['ridgeback', 1], ['howler', 1], ['spiderling', 2]]],
+  ] },
   { W: 1600, H: 1500, boss: 'ashfang' },
 ];
 
@@ -114,6 +144,9 @@ const MIGRATIONS = {
     for (const [id, was] of [['vital', 6], ['cyclone', 9]]) if (s.level >= SKILLS[id].lvl && s.level < was) equipNew(s, id);
     s.version = 6; return s;
   },
+  // Version 7: one champion or a pack, where there could be both. Nothing is lost: the rest are sent back,
+  // and the hub says so.
+  6: s => { if (fixSquad(s)) s.news = 'squad'; s.version = 7; return s; },
 };
 
 function loadSave() {
@@ -126,6 +159,7 @@ function loadSave() {
       if (!s.bosses || typeof s.bosses !== 'object') s.bosses = {};
       for (const sh of s.shadows) { sh.level = sh.level || 1; sh.xp = sh.xp || 0; }
       fixArise(s);
+      fixSquad(s);
       fixTalents(s);
       return s;
     }
@@ -148,21 +182,37 @@ function writeSettings() {
 
 const xpNeed = level => 2 * (Math.floor(50 * Math.pow(level, 1.6)) + 30);
 
-// Command points in use. The most expensive deployed shadow is the Vanguard and costs 1.
-function deployedCost(shadows) {
-  const costs = shadows.filter(s => s.deployed).map(s => SHADOW_DEFS[s.type].cost);
-  if (!costs.length) return 0;
-  return costs.reduce((a, b) => a + b, 0) - Math.max(...costs) + 1;
+// Who fights beside him: one champion, alone, or a pack of small shadows within his Command. Never both.
+const isChampion = type => !!SHADOW_DEFS[type]?.big;
+const championOf = shadows => shadows.find(s => s.deployed && isChampion(s.type)) || null;
+const packCost = shadows => shadows.reduce((sum, s) => sum + (s.deployed && !isChampion(s.type) ? SHADOW_DEFS[s.type].cost : 0), 0);
+// Whether the pack has room for another.
+const packFits = (save, sh) => packCost(save.shadows.filter(s => s !== sh)) + SHADOW_DEFS[sh.type].cost <= save.command;
+
+// Whether it can come out without sending anyone back.
+function canDeploy(save, sh) {
+  if (isChampion(sh.type)) return !save.shadows.some(s => s !== sh && s.deployed);
+  return !championOf(save.shadows) && packFits(save, sh);
+}
+// Brings it out. A champion sends everyone else back, and one of the pack sends the champion back.
+// Returns false if the pack is full.
+function deployShadow(save, sh) {
+  if (!isChampion(sh.type) && !packFits(save, sh)) return false;
+  for (const s of save.shadows) if (s !== sh && (isChampion(sh.type) || isChampion(s.type))) s.deployed = false;
+  return (sh.deployed = true);
+}
+// Makes sure those out can be. If a champion is out with others, the biggest champion stays.
+function fixSquad(save) {
+  const by = [...save.shadows].filter(s => s.deployed).sort((a, b) => SHADOW_DEFS[b.type].cost - SHADOW_DEFS[a.type].cost || b.grade - a.grade), top = by.find(s => isChampion(s.type));
+  let left = save.command, sent = 0;
+  for (const s of by) {
+    const stays = top ? s === top : SHADOW_DEFS[s.type].cost <= left;
+    if (stays) left -= SHADOW_DEFS[s.type].cost; else { s.deployed = false; sent++; }
+  }
+  return sent;
 }
 
-function canDeploy(save, shadow) {
-  const was = shadow.deployed;
-  shadow.deployed = true;
-  const ok = deployedCost(save.shadows) <= save.command;
-  shadow.deployed = was;
-  return ok;
-}
-
+// The one a boss watches most.
 function vanguardOf(shadows) {
   let best = null;
   for (const s of shadows) {

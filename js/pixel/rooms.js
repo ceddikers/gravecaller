@@ -213,6 +213,10 @@ function kennelPillars(W) {
   return xs.sort((a, b) => a - b);
 }
 
+// Where fires and columns stand down the two sides. A long room has more of them.
+const kennelSpots = (H, at) => (H > 1800 ? Array.from({ length: at.length + 2 }, (_, i) => H * (at.length > 2 ? i + 0.5 : i + 1) / 5) : at.map(k => H * k));
+const WOOD = ['#1a1110', '#38251a', '#5a3f2a', '#80623f', '#a88656'];
+
 function bakeKennel(room, A) {
   const W = room.W, H = room.H, S = ART_S, seed = room.i * 13 + 5;
   const K = bakeCanvas(-KB.side - 190, -KB.ledgeD * TILT - KB.ledgeH - KB.wallH - 90, W + KB.side + 190, H * TILT + KB.lip + 70);
@@ -223,26 +227,98 @@ function bakeKennel(room, A) {
   const bays = []; for (let i = 0; i < pil.length - 1; i++) bays.push((pil[i] + pil[i + 1]) / 2);
   const rng = seeded(seed);
 
+  // what its layout puts in it
+  const def = room.def || {}, blocks = room.blocks || NO_BLOCKS, rune = !def.layout || def.rune, worn = !def.layout || def.path;
+  const box = (b, j = 0) => ({ x0: X(b.x) - j, x1: X(b.x + b.w) + j, y0: X(b.y * TILT) - j, y1: X((b.y + b.h) * TILT) + j });
+  const pits = blocks.filter(b => b.k === 'pit').map(b => box(b)), boards = (def.planks || []).map(([bx, by, w, h]) => box({ x: bx, y: by - 20, w, h: h + 40 }));
+  const feet = blocks.filter(b => b.k !== 'pit').map(b => (b.r ? { cx: X(b.x), cy: X(b.y * TILT), r: X(b.r) } : box(b)));
+  // What is at each pixel, worked out once: 1 in a pit, 2 near one. And how dark it is round what
+  // stands on the floor. A pit's edge is broken off a little differently every few pixels, except
+  // where it meets a wall.
+  const what = pits.length ? new Uint8Array(K.w * K.h) : null, shade = feet.length ? new Uint8Array(K.w * K.h) : null;
+  const each = (x0, y0, x1, y1, fn) => { for (let y = Math.max(y0, K.oy); y < Math.min(y1, K.oy + K.h); y++) for (let x = Math.max(x0, K.ox); x < Math.min(x1, K.ox + K.w); x++) fn(x, y, (y - K.oy) * K.w + x - K.ox); };
+  const jag = (k, n) => Math.round((hash2(k >> 3, n, seed) - 0.5) * 7 + (hash2(k >> 1, n + 40, seed) - 0.5) * 3);
+  for (const p of pits) each(p.x0 - 10, p.y0 - 10, p.x1 + 10, p.y1 + 10, (x, y, i) => { what[i] = 2; });
+  pits.forEach((p, n) => {
+    const L = {}, R = {}, T = {}, B = {};
+    for (let y = p.y0 - 6; y < p.y1 + 6; y++) { L[y] = p.x0 + (p.x0 > 0 ? jag(y, n * 4) : 0); R[y] = p.x1 + (p.x1 < aW ? jag(y, n * 4 + 1) : 0); }
+    for (let x = p.x0 - 6; x < p.x1 + 6; x++) { T[x] = p.y0 + (p.y0 > 0 ? jag(x, n * 4 + 2) : 0); B[x] = p.y1 + (p.y1 < aF ? jag(x, n * 4 + 3) : 0); }
+    each(Math.max(0, p.x0 - 6), Math.max(0, p.y0 - 6), Math.min(aW, p.x1 + 6), Math.min(aF, p.y1 + 6), (x, y, i) => { if (x >= L[y] && x < R[y] && y >= T[x] && y < B[x]) what[i] = 1; });
+  });
+  const inPit = (x, y) => what[(y - K.oy) * K.w + x - K.ox] === 1;
+  for (const q of feet) {
+    const [x0, y0, x1, y1] = q.r ? [q.cx - q.r, q.cy - q.r, q.cx + q.r, q.cy + q.r] : [q.x0, q.y0, q.x1, q.y1];
+    each(x0 - 10, y0 - 10, x1 + 10, y1 + 10, (x, y, i) => {
+      const d = q.r ? Math.hypot(x - q.cx, (y - q.cy) / TILT) - q.r : Math.hypot(Math.max(x0 - x, 0, x - x1 + 1), Math.max(y0 - y, 0, y - y1 + 1) / TILT);
+      if (d < 9) shade[i] = Math.max(shade[i], Math.round((9 - Math.max(0, d)) / 9 * 250));
+    });
+  }
+  const from = new Int32Array(K.w).fill(-1), last = new Int32Array(K.w).fill(-99), deepest = X(96), WD = packRamp(WOOD);
+  const fog = packRGB(...mixRGB([8, 6, 16], hexRGB(A.mist), 0.2)), fog2 = packRGB(...mixRGB([8, 6, 16], hexRGB(A.mist), 0.09));
+  // d: how far down the screen from the pit's far edge
+  const pitCol = (x, d, px, py) => {
+    if (d < deepest) {
+      const k = 1 - d / deepest, v = d < 1 ? 0.9 : d < 6 ? 0.5 + (hash2(x >> 2, d >> 1, seed) - 0.5) * 0.2 : d < 8 ? 0.04 : coursed(x, 900 - d, seed + 70, 12, 26) * 0.95;
+      if (BAYER4[(py & 3) * 4 + (px & 3)] / 16 > k * 2.4) return dark;        // (it fades out into the dark)
+      return toneAt(WR, d < 8 ? v : v * k * k - (1 - k) * 0.06, px, py, 0.5);
+    }
+    // a little mist a long way down
+    const b = BAYER4[(py & 3) * 4 + (px & 3)] / 16, m = clamp((d - deepest) / 70, 0, 1) * (0.55 + 0.45 * Math.sin(x * 0.035 + d * 0.02) * Math.sin(x * 0.013 - d * 0.05));
+    return b < m * 0.5 ? fog : b < m * 1.1 ? fog2 : dark;
+  };
+
   for (let py = 0; py < K.h; py++) {
     const y = py + K.oy;
     for (let px = 0; px < K.w; px++) {
       const x = px + K.ox, inX = x >= 0 && x < aW;
       let col = dark;
-      if (inX && y >= 0 && y < aF) {
+      const board = inX && boards.length ? boards.find(q => x >= q.x0 - 3 && x < q.x1 + 3 && y >= q.y0 && y < q.y1) : null;
+      if (board) {
+        // boards laid across two beams, each cut and split a little differently
+        const n = Math.floor((y - board.y0) / 8), fy = modp(y - board.y0, 8), l = board.x0 + Math.round((hash2(n, 1, seed) - 0.5) * 5), r = board.x1 + Math.round((hash2(n, 2, seed) - 0.5) * 5);
+        if (x < l || x >= r || fy === 7) col = x > board.x0 + 12 && x < board.x1 - 12 ? packRGB(14, 9, 12) : dark;
+        else {
+          const grain = hash2(x >> 3, n * 5 + (fy >> 1), seed + 6), beam = Math.min(Math.abs(x - board.x0 - 16), Math.abs(x - board.x1 + 16));
+          let v = 0.5 + (hash2(n, 3, seed) - 0.5) * 0.34 + (grain > 0.8 ? -0.16 : grain < 0.16 ? 0.12 : 0) + (fy === 0 ? 0.26 : fy === 6 ? -0.24 : 0);
+          if (x === l || x === r - 1) v -= 0.2;
+          if (beam < 1 && (fy === 2 || fy === 3)) v = 0.02;                  // nails
+          if (hash2(n, 8, seed) > 0.7 && Math.abs(x - (l + r) / 2 - (hash2(n, 9, seed) - 0.5) * 40 - Math.sin(fy) * 2) < 0.8) v = 0.04;   // a split board
+          if (y < board.y0 + 2 || y >= board.y1 - 2) v *= 0.6;
+          col = toneAt(WD, v, px, py, 0.4);
+        }
+      } else if (pits.length && inX && y >= 0 && y < aF && inPit(x, y)) {
+        if (from[px] < 0) from[px] = y;
+        last[px] = y;
+        col = pitCol(x, y - from[px], px, py);
+      } else if (pits.length && inX && y >= aF && last[px] >= aF - 1) {
+        col = pitCol(x, y - from[px], px, py);                               // a pit that runs out past the near edge
+      } else if (inX && y >= 0 && y < aF) {
         // the floor
+        from[px] = -1;
         const f = flagstone(x, y, seed);
         let v = f.v;
         // a worn path of paler stone up the middle to the gate
-        const path = Math.abs(x - mid + Math.sin(y * 0.05) * 4);
-        if (path < 40 && !f.joint) v += 0.14 * (1 - path / 40);
+        const path = Math.abs(x - mid + Math.sin(y * 0.05) * 4), gx = (x + 0.5) / S, gy = (y + 0.5) / S / TILT;
+        const plate = def.plates && def.plates.find(q => gx >= q[0] && gx < q[0] + q[2] && gy >= q[1] && gy < q[1] + q[3]);
+        if (plate) { K.px[py * K.w + px] = plateAt(plate, gx, gy, px, py); continue; }
+        if (worn && path < 40 && !f.joint) v += 0.14 * (1 - path / 40);
         // the rune circle, cut into the stone
         const ex = x - cxR, ey = (y - cyR) / TILT, rr = Math.hypot(ex, ey), ang = Math.atan2(ey, ex);
         const spoke = rr > 66 && rr < 98 && Math.abs(modp(ang / TAU * 12, 1) - 0.5) > 0.485;
-        if (Math.abs(rr - 106) < 1.3 || Math.abs(rr - 98) < 0.8 || Math.abs(rr - 66) < 1 || spoke) v = 0.12;
+        if (!rune) ; else if (Math.abs(rr - 106) < 1.3 || Math.abs(rr - 98) < 0.8 || Math.abs(rr - 66) < 1 || spoke) v = 0.12;
         else if (Math.abs(rr - 108) < 0.8 || Math.abs(rr - 67.8) < 0.8) v += 0.16;
         // soft shade where the floor meets the ledges
         const wd = Math.min(x, aW - 1 - x, y * 1.6);
         if (wd < 14) v *= 0.55 + 0.45 * wd / 14;
+        // the broken edge of a pit: lit where the floor begins again, and cracked on its other sides
+        const here = py * K.w + px;
+        if (what && what[here]) {
+          const n = y - last[px];
+          if (n === 1) v = 0.96; else if (n === 2) v = 0.72; else if (n < 6) v += 0.08;
+          if (inPit(x, y + 2)) v *= 0.5; else if (inPit(x + 2, y) || inPit(x - 2, y)) v *= 0.62; else if (hash2(x >> 2, y >> 1, seed + 11) > 0.82) v -= 0.12;
+        }
+        // and the shade round whatever stands on it
+        if (shade && shade[here]) v *= 1 - shade[here] / 500;
         if (A.wet) v = wet(v, px, py);
         col = toneAt(FRS[A.wet ? 0 : f.tint], v, px, py);
       } else if (inX && y < 0 && y >= -step) {
@@ -319,11 +395,13 @@ function bakeKennel(room, A) {
       const edge = kind === 'candle' || kind === 'straw' || kind === 'tuft' || kind === 'moss' || kind === 'rubble' || kind === 'skull';
       let x = 30 + rng() * (W - 60), y = 20 + rng() * (H - 40);
       if (edge && rng() < 0.8) { if (rng() < 0.5) x = rng() < 0.5 ? 14 + rng() * 120 : W - 14 - rng() * 120; else y = rng() < 0.6 ? 14 + rng() * 90 : H - 20 - rng() * 80; }
-      if (Math.hypot(x - W / 2, y - H * 0.52) > 230 && Math.abs(x - W / 2) > 70) return { x, y };
+      if (def.plates && kind !== 'blood' && def.plates.some(([bx, by, w, h]) => x > bx - 24 && x < bx + w + 24 && y > by - 24 && y < by + h + 24)) continue;
+      if (blocks.length && (Blocks.at(x, y, 26, blocks) || (def.planks || []).some(([bx, by, w, h]) => x > bx - 30 && x < bx + w + 30 && y > by - 50 && y < by + h + 50))) continue;
+      if ((!rune || Math.hypot(x - W / 2, y - H * 0.52) > 230) && (!worn || Math.abs(x - W / 2) > 70)) return { x, y };
     }
     return null;
   };
-  scatter(K, A, rng, A.wet ? { pick, kinds: [['moss', 34], ['crack', 22], ['weed', 46], ['rubble', 16], ['bone', 10], ['skull', 5], ['candle', 34]] } : { pick, kinds: [['puddle', 6], ['moss', 44], ['crack', 26], ['blood', 6], ['straw', 12], ['rubble', 16], ['bone', 12], ['skull', 4], ['tuft', 70]] });
+  scatter(K, A, rng, def.litter ? { pick, kinds: def.litter } : A.wet ? { pick, kinds: [['moss', 34], ['crack', 22], ['weed', 46], ['rubble', 16], ['bone', 10], ['skull', 5], ['candle', 34]] } : { pick, kinds: [['puddle', 6], ['moss', 44], ['crack', 26], ['blood', 6], ['straw', 12], ['rubble', 16], ['bone', 12], ['skull', 4], ['tuft', 70]] });
 
   // torn banners on the wall, beside the gate
   const g = K.g;
@@ -352,10 +430,128 @@ function bakeKennel(room, A) {
 
   // props, as sprites that sort with the bodies
   const props = [];
-  const ys = [H * 0.16, H * 0.5, H * 0.84];
+  const ys = kennelSpots(H, [0.16, 0.5, 0.84]);
   ys.forEach((y, i) => { for (const s of [0, 1]) props.push({ st: columnSprite(WR, A, seed + i * 3 + s, (i + s) % 3 === 1 ? 44 : 100), x: s ? W + 44 : -44, y, z: KB.ledgeH }); });
-  room.arena.torches.forEach((t, i) => { if (t.stand) props.push({ st: brazierSprite(A), x: t.x, y: t.y, z: t.base || 0, fire: i }); });
+  room.arena.torches.forEach((t, i) => { if (t.stand) props.push({ st: t.camp ? campSprite(A) : brazierSprite(A), x: t.x, y: t.y, z: t.base || 0, fire: i, camp: t.camp }); });
+  props.push(...blockProps(blocks, WR, A, seed));
   return { K, props };
+}
+
+// Everything low that stands on the floor. A wall is many loose stones, each lit and sorted on its
+// own, so a body can stand in front of one end of it and behind the other.
+function blockProps(blocks, WR, A, seed) {
+  const out = [], X = v => Math.round(v * ART_S), kept = {};
+  const put = (key, make, px, py) => out.push({ st: kept[key] = kept[key] || make(), x: px / ART_S, y: py / ART_S / TILT, z: 0, flat: true });
+  blocks.forEach((b, n) => {
+    if (b.k === 'bones') { put(`b${n}`, () => bonesSprite(A, X(b.r), seed + n * 7), X(b.x), X(b.y * TILT)); return; }
+    if (b.k !== 'pen' && b.k !== 'stub') return;
+    const x0 = X(b.x), x1 = X(b.x + b.w), y0 = X(b.y * TILT), y1 = X((b.y + b.h) * TILT);
+    if (b.k === 'stub') { put(`s${n}`, () => stubSprite(WR, A, seed + n * 5, x1 - x0, y1 - y0, 15 + (n * 5) % 9), x0, y1); return; }
+    const nx = Math.max(1, Math.round((x1 - x0) / 24)), ny = Math.max(1, Math.round((y1 - y0) / 13));
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const xa = Math.round(lerp(x0, x1, i / nx)), xb = Math.round(lerp(x0, x1, (i + 1) / nx)), ya = Math.round(lerp(y0, y1, j / ny)), yb = Math.round(lerp(y0, y1, (j + 1) / ny));
+      const v = Math.floor(hash2(i + n * 31, j + 7, seed) * 7), stake = (j === ny >> 1) && (nx > 2 ? i % 2 === 1 : true) && hash2(i, n + j, seed + 3) > 0.25;
+      put(`p${xb - xa},${yb - ya},${v},${stake}`, () => stoneSprite(WR, A, v + 1, xb - xa, yb - ya, 14 + (v % 4) - (v === 5 ? 5 : 0), stake), xa, yb);
+    }
+  });
+  return out;
+}
+
+// One stone of a pen's wall, w across, d deep and h high, from its near left corner.
+function stoneSprite(WR, A, seed, w, d, h, stake) {
+  const st = {};
+  prBegin(-3, -h - d - 30, w + 3, 3);
+  prPart();
+  for (let x = 0; x < w; x++) {
+    for (let y = 1; y <= h + d; y++) {
+      let v;
+      if (y > h) {
+        // its top
+        const t = y - h;
+        v = 0.66 + (hash2(x >> 1, t >> 1, seed) - 0.5) * 0.2 + (t === 1 ? 0.28 : t === d ? -0.12 : 0) + (x === 0 ? -0.28 : x === 1 ? 0.12 : x === w - 1 ? -0.16 : 0);
+      } else {
+        v = 0.36 + (hash2(x >> 1, y >> 1, seed + 9) - 0.5) * 0.2 + (y === h ? 0.1 : 0) + (x === 0 ? -0.3 : x === 1 ? 0.12 : x === w - 1 ? -0.14 : 0);
+        if (y === 7 + seed % 3) v -= 0.22;
+        if (y < 5) v *= 0.55 + y * 0.08;
+        if (y < 8 && hash2(x, y, seed + 4) > 0.5 + y * 0.06) { prDot({ x, y: -y }, PK(A.moss[y % 3 === 0 ? 1 : 0])); continue; }
+      }
+      prDot({ x, y: -y }, toneAt(WR, v, x + 64, 128 - y, 0.5));
+    }
+  }
+  if (stake) {
+    // an iron bar, cut off or bent over
+    const sx = (w >> 1) - 1, foot = -h - (d >> 1), tall = 17 + (seed * 5) % 10, bend = seed % 3 === 0 ? (seed % 2 ? 1 : -1) : 0, line = [PK('#1c161e'), PK('#b0a2a6'), PK('#74656e'), PK('#1c161e')];
+    prPart();
+    for (const q of [-2, -1, 0, 1, 2, 3]) { prDot({ x: sx + q + 1, y: foot + 1 }, line[0]); prDot({ x: sx + q, y: foot }, PK('#5a4c52')); }
+    for (let i = 1; i <= tall; i++) {
+      const u = i / tall, q = bend ? Math.round(Math.max(0, u - 0.45) ** 1.5 * 22) * bend : 0;
+      line.forEach((c, j) => prDot({ x: sx - 1 + j + q, y: foot - i }, i === tall && (j === 1 || j === 2) ? PK('#e8dcd8') : i % 8 === 5 && j === 1 ? PK('#8c5a40') : c));   // (a little rust)
+    }
+  }
+  return sprKeep(st, true, null, A.rim);
+}
+
+// What is left of a column: the square foot it stood on, and a little of the round shaft, snapped
+// off at a slant. Its near left corner is at the origin.
+function stubSprite(WR, A, seed, w, d, h) {
+  const st = {}, foot = 6, cx = w / 2, rx = w / 2 - 3, ry = rx * TILT, cy = -foot - d / 2, tip = seed % 2 ? 1 : -1;
+  const tone = (v, x, y) => toneAt(WR, v, x + 64, 128 + y, 0.5);
+  prBegin(-4, -h - d - 24, w + 4, 3);
+  prPart();
+  for (let x = 0; x < w; x++) for (let y = 1; y <= foot + d; y++) {
+    const t = y - foot, v = (t > 0 ? 0.6 + (t === 1 ? 0.3 : t === d ? -0.1 : 0) : 0.32 + (y < 3 ? -0.14 : 0) + (y === foot ? 0.12 : 0)) + (x === 0 || x === w - 1 ? -0.2 : 0) + (hash2(x >> 1, y >> 1, seed) - 0.5) * 0.16;
+    // its shade on the foot
+    const e = Math.hypot((x - cx) / (rx + 3), (-y - cy - 1) / (ry + 2));
+    prDot({ x, y: -y }, tone(t > 0 && e < 1 ? v * 0.5 : v, x, -y));
+  }
+  prPart();
+  const high = a => h + tip * Math.cos(a) * 6 + (hash2(Math.floor(a * 2.2 + 20), seed) - 0.5) * 5;   // how much of it is left, round the rim
+  for (let x = Math.ceil(cx - rx); x < cx + rx; x++) {
+    const u = clamp((x + 0.5 - cx) / rx, -1, 1), s = Math.sqrt(1 - u * u), near = Math.round(cy + ry * s), af = Math.acos(u), front = Math.round(high(af)), back = Math.round(high(-af));
+    const rimNear = near - front, rimFar = Math.round(cy - ry * s) - back;
+    // the broken top: rough and pale, lower in the middle
+    for (let y = Math.min(rimFar, rimNear); y <= Math.max(rimNear, rimFar); y++) {
+      const k = (y - rimFar) / Math.max(1, rimNear - rimFar);
+      prDot({ x, y }, tone(0.6 + (hash2(x >> 1, y >> 1, seed + 2) - 0.5) * 0.4 + (y === rimFar ? 0.3 : y >= rimNear - 1 ? 0.26 : 0) - (k > 0.1 && k < 0.45 ? 0.16 : 0), x, y));
+    }
+    // the side, fluted
+    const flute = modp(af * 5.4, 1);
+    for (let y = rimNear + 1; y <= near; y++) {
+      const z = near - y;
+      let v = 0.66 - Math.abs(u + 0.25) ** 2 * 0.44 + (flute < 0.22 ? -0.22 : flute > 0.8 ? 0.1 : 0) + (z < 2 ? -0.26 : z === 3 ? 0.14 : 0) + (y === rimNear + 1 ? -0.14 : 0);
+      if (hash2(x >> 1, y >> 1, seed + 5) > 0.94) v -= 0.2;
+      prDot({ x, y }, z > 2 && z < 11 && hash2(x, y, seed + 8) > 0.45 + z * 0.05 ? PK(A.moss[y % 3 === 0 ? 1 : 0]) : tone(v, x, y));
+    }
+  }
+  return sprKeep(st, true, null, A.rim);
+}
+
+// A heap of bones, r across (half of it), from its middle.
+function bonesSprite(A, r, seed) {
+  const st = {}, rng = seeded(seed + 3), ry = r * TILT, earth = ramp('#30242a', 0.4, 0.5), BONE = ['#6c5a50', '#a8967e', '#d8ccb4', '#f4ead4'].map(PK), ink = PK('#1c1218');
+  prBegin(-r - 6, -ry - 26, r + 6, ry + 6);
+  prPart();
+  for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + seed, q = 0.5 + rng() * 0.14; prEll({ x: Math.cos(a) * r * q, y: Math.sin(a) * ry * q }, r * 0.4, ry * 0.42, earth); }
+  prEll({ x: 0, y: -5 }, r * 0.78, ry * 0.8, earth); prEll({ x: 1, y: -10 }, r * 0.54, ry * 0.56, earth);
+  const spot = k => { const a = rng() * TAU, q = Math.sqrt(rng()) * k; return { x: Math.cos(a) * q * r, y: Math.sin(a) * q * ry - 11 * (1 - q) - 1 }; };
+  const list = [];
+  for (let i = 0; i < r * 3.4; i++) list.push(spot(1));
+  list.sort((a, b) => a.y - b.y);
+  prPart();
+  for (const p of list) {
+    const a = rng() * Math.PI, l = 2.5 + rng() * 4, dx = Math.cos(a) * l, dy = Math.sin(a) * l * 0.6;
+    prLine({ x: p.x - dx, y: p.y - dy + 1 }, { x: p.x + dx, y: p.y + dy + 1 }, ink);
+    prLine({ x: p.x - dx, y: p.y - dy }, { x: p.x + dx, y: p.y + dy }, BONE[rng() < 0.3 ? 1 : 2]);
+    for (const s of [-1, 1]) { prDot({ x: p.x + dx * s, y: p.y + dy * s }, BONE[3]); prDot({ x: p.x + dx * s, y: p.y + dy * s + 1 }, BONE[1]); }
+  }
+  // a rib cage standing out of the top, and skulls
+  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) for (let k = 0; k <= 7; k++) { const q = k / 7; prDot({ x: i * 4 - 6 + s * Math.sin(q * 2.6) * 5, y: -12 - Math.sin(q * Math.PI * 0.62) * 9 + i * 0.4 }, BONE[k > 5 ? 3 : s > 0 ? 1 : 2]); }
+  for (const p of [spot(0.5), spot(0.75), { x: -r * 0.55, y: ry * 0.3 }, { x: r * 0.5, y: ry * 0.36 }]) {
+    const x = Math.round(p.x), y = Math.round(p.y);
+    ['.222233.', '22333332', '2kk33kk2', '2kk23kk2', '.222222.', '..2121..'].forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.') prDot({ x: x + i - 4, y: y + j - 4 }, c === 'k' ? ink : BONE[+c]); }));
+    for (let i = -3; i < 3; i++) prDot({ x: x + i, y: y + 2 }, ink);
+  }
+  return sprKeep(st, true, null, A.rim);
 }
 
 // A square column, whole or broken off at a height.
@@ -707,6 +903,14 @@ function drawRoomPix(g, room) {
   g.restore();
   if (room.pit) for (const c of room.cages) c.draw(g);
   else {
+    // eyes a long way down the pits
+    (room.blocks || NO_BLOCKS).forEach((b, n) => {
+      if (b.k !== 'pit' || b.h < 240 || room.art.empty) return;
+      for (let i = 0; i < 3; i++) {
+        const ph = G.time * 0.3 + n * 1.7 + i * 2.3;
+        if (Math.sin(ph) > 0.3 && Math.sin(G.time * 1.3 + i * 3 + n) > -0.92) (room.cellEyes = room.cellEyes || []).push({ x: b.x + b.w * (0.22 + 0.28 * i) + Math.sin(ph * 2) * 8, y: b.y, z: -100 - (b.h * TILT - 110) * (0.25 + 0.5 * hash2(i, n)) });
+      }
+    });
     // eyes in the cells, opening and closing
     const W = room.W;
     if (!room.art.empty) for (let k = 1; k < 4; k++) for (const s of [-1, 1]) {
@@ -734,7 +938,7 @@ function drawRoomFires(g, room) {
   }
   g.restore();
   if (room.cellEyes) {
-    drawEyeDots(g, room.cellEyes.flatMap(e => [-4, 4].map(o => [scrX(e.x, 0) + o, scrY(0, -KB.ledgeD, e.z)])), 7, '#ff5a2a', '#ffd890');
+    drawEyeDots(g, room.cellEyes.flatMap(e => [-4, 4].map(o => [scrX(e.x, 0) + o, scrY(0, e.y === undefined ? -KB.ledgeD : e.y, e.z)])), 7, '#ff5a2a', '#ffd890');
     room.cellEyes.length = 0;
   }
   const src = room.pit ? room.torches : room.arena.torches;

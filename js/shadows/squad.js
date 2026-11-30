@@ -5,9 +5,10 @@
 
 // ---------------------------------------------------------------- growth
 
-// Fixed by type, grade and level. Nothing about the hunter changes them.
+// Fixed by type, grade and level, and more for a champion, which fights alone. Nothing about the hunter
+// changes them.
 function shadowStats(type, grade, level) {
-  const d = mobDef(type), m = GRADE_MULT[grade] * shadowLvlMult(level);
+  const d = mobDef(type), m = GRADE_MULT[grade] * shadowLvlMult(level) * (isChampion(type) ? CHAMPION : 1);
   return { hp: d.hp * SHADOW_HP * m, dmg: d.dmg * m };
 }
 function bindShadow(w, sh) {
@@ -55,11 +56,11 @@ function reform(q, byHand) {
   Sfx.play('reform');
 }
 
-// The soul or fallen shadow that holding F would raise.
+// The soul or fallen shadow that holding F would raise, or the gift it would take (world/goals.js).
 function holdTarget() {
   const p = G.player;
   let near = null, nd = 90;
-  for (const s of [...G.souls, ...G.pools]) {
+  for (const s of [...G.souls, ...G.pools, ...(G.room.gifts || []).filter(q => !q.used)]) {
     const d = dist(p, s);
     if (d < nd && (!s.sh || p.mp >= REFORM.cost)) { nd = d; near = s; }
   }
@@ -68,9 +69,11 @@ function holdTarget() {
 function updateHolds(dt) {
   const near = G.wheel ? null : holdTarget(), holding = near && Input.keys.KeyF && !(G.fKey && G.fKey.on);
   for (const s of G.souls) { s.life -= dt; if (s !== near) s.hold = 0; }
-  for (const q of G.pools) { q.t += dt; if (q !== near) q.hold = 0; }
+  const pack = G.allies.some(a => a.sh && !a.dead && !isChampion(a.type));
+  for (const q of G.pools) { q.t += dt * (pack && !isChampion(q.type) ? PACK_REFORM : 1); if (q !== near) q.hold = 0; }
+  for (const q of G.room.gifts || []) if (q !== near) q.hold = 0;
   if (near) near.hold = holding ? near.hold + dt : 0;
-  if (near && near.hold >= REFORM.hold) { if (near.sh) reform(near, true); else raiseSoul(near); }
+  if (near && near.hold >= REFORM.hold) { if (near.gift) takeGift(near); else if (near.sh) reform(near, true); else raiseSoul(near); }
   for (const q of G.pools) if (!q.done && q.t >= REFORM.time) reform(q, false);
   G.pools = G.pools.filter(q => !q.done);
 }
@@ -168,7 +171,7 @@ function trySignature(w) {
   FX.ring(w.x, w.y, 10, 90 + w.r, '#8a6cff', 0.45, 8);
   shadeRing(w.x, w.y, w.r * 1.5 + 18, 9, 22);
   // too far away: it goes through the dark to get there
-  const near = (lo, hi2) => { const d = dist(w, tg) - tg.r; if (d > hi2 || d < lo) sigWarp(w, tg, tg.r + (lo + Math.min(hi2, lo + 260)) / 2); };
+  const near = (lo, hi2) => { const d = dist(w, tg) - tg.r; if (d > hi2 || d < lo || Nav.way(w, tg)) sigWarp(w, tg, tg.r + (lo + Math.min(hi2, lo + 260)) / 2); };
   if (w.type === 'ashfang') { w.state = 'howl'; w.t = 0; w.z = 0; w.howled = false; Sfx.play('growl', w.def.s); } else if (w.type === 'fangling') {
     near(60, 300);
     w.sig.left = S.n[+hi]; w.boost = S.mult; w.z = 0;
@@ -187,8 +190,13 @@ function trySignature(w) {
 
 // Into the floor, and up beside its mark.
 function sigWarp(w, tg, d) {
-  const a = angTo(tg, w), from = { x: w.x, y: w.y }, q = { x: tg.x + Math.cos(a) * d, y: tg.y + Math.sin(a) * d, r: w.r };
-  keepInRoom(q);
+  const a = angTo(tg, w), from = { x: w.x, y: w.y }, q = { r: w.r };
+  // (round to another side, if there is something in the way)
+  for (const off of Blocks.list.length ? [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6, Math.PI] : [0]) {
+    const x = q.x = tg.x + Math.cos(a + off) * d, y = q.y = tg.y + Math.sin(a + off) * d;
+    keepInRoom(q);
+    if (Math.hypot(q.x - x, q.y - y) < 20 && Blocks.clear(q, tg, 6)) break;
+  }
   w.x = w.px = w.lx = q.x; w.y = w.py = w.ly = q.y;
   w.kx = w.ky = 0;
   w.ang = angTo(w, tg);

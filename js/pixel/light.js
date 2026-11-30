@@ -17,6 +17,8 @@ const Light = {
     for (const t of torchList(room)) add(t.x, t.y, t.z, (t.r || 460) * (0.94 + flicker(G.time, t.x + t.y) * 0.08), A.light, t.lit * flicker(G.time, t.x + t.y), true);
     for (const s of shaftList(room)) add(s.x, s.y, 0, 300, hexRGB(A.shaft), 0.42 * s.a * k);
     if (room.portal) add(room.portal.x, room.portal.y, 60, 320, [90, 160, 255], 0.85, true);
+    for (const d of room.doors || []) add(d.x, d.y, 60, 300, hexRGB(roadNow().glow), 0.8, true);
+    if (room.goal && room.goal.lights && (!room.cleared || room.def.goal === 'rest' || room.def.goal === 'chase' || room.def.goal === 'hold')) room.goal.lights(add);
     if (p && !p.dead) add(p.x, p.y, (p.z || 0) + 30, 230, [190, 200, 255], 0.34 + dim * 0.4);
     if (b && b.state !== 'corpse') { const q = b.light(); add(b.x, b.y, 60, q.r, q.col, q.a); }
     for (const a of G.allies) add(a.x, a.y, 20, 110, [120, 90, 255], 0.4);

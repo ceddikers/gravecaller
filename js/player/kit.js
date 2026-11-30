@@ -122,6 +122,7 @@ Object.assign(Player.prototype, {
     this.mp -= S.cost;
     if (twin) this.shadeN--;
     if (this.cd[id] <= 0) this.cd[id] = S.cd;
+    this.bondSkill();
     this.gest = null; this.brakeT = 0; this.skidT = 0;
     if (id === 'rend') this.startAttack(REND, 'skill', moving);
     else if (id === 'vital') this.startAttack(VITAL, 'skill', moving);

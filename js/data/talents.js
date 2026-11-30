@@ -75,7 +75,7 @@ const BRANCHES = {
     T_('exchange', 'Shadow Exchange', 2, 'The wheel can also swap your place with a shadow.'),
     { ...S_('sLink2', 'link', 'any link skill', 2), name: 'Link Socket' },
     T_('first', 'First Command', 3, 'The first signature in each fight is free, and signatures add 20 Stagger.'),
-    T_('legion', 'Legion', 4, 'The Vanguard discount applies to your two most expensive shadows.'),
+    T_('legion', 'Legion', 4, 'Your pack holds two more points of Command.'),
   ] },
   phantom: { name: 'Phantom', line: 'Dodging, position and crits', col: '#8ff0ff', open: true, nodes: [
     T_('keen', 'Keen', 0, () => `+${Math.round(TN.keen * 100)}% crit chance from behind, on top of the usual ${BACK.crit * 100}%.`),

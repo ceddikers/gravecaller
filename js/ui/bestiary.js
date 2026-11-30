@@ -30,7 +30,7 @@ const Bestiary = {
     Hub.leave();
     G.run = { xp: 0, time: 0, hits: 0, potions: 0, perfects: 0, staggers: 0 };
     const W = 1400, H = 1300;
-    G.room = { i: 1, W, H, def: { waves: [] }, wave: 0, cleared: true, portal: null, arena: buildArena(W, H, false) };
+    G.room = { i: 1, W, H, def: { waves: [] }, wave: 0, cleared: true, portal: null, arena: buildArena(W, H) };
     G.boss = null; G.cine = null; G.lab = null; G.impact = null; G.lvlBanner = 0; G.hold = 0; G.sub = 'view';
     G.player = new Player();
     Stage.reset(); Sfx.intensity(false);
