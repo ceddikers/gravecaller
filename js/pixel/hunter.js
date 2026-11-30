@@ -99,6 +99,46 @@ function carried(mem, key, v) {
   return mem.held;
 }
 
+// How far the head tips with the body, in degrees (forward is +): most of it from the shoulders, and
+// more if the pose pushes the head further on. It follows the spine but never as far, so he keeps his
+// eyes up. reach: how many pixels above its base his face is. `tilt` scales it (0 is the old, upright head).
+// Past 16 degrees, or 1 pixel of nod, the small face falls apart: tools/head.html shows every tilt.
+const NOD = { tilt: 1, body: 2, neck: 4, max: 16, step: 8, row: 10, reach: 5 };
+// The rows a nod repeats and drops in each view: [crown, jaw or nape]. The eyes and fringe are never cut.
+const NOD_ROWS = { S: [6, 16], SE: [6, 16], E: [6, 16], NE: [6, 11], N: [6, 11] };
+const HEAD_PAD = 6, HEAD_PIVOT = [7.5, 15.5];
+
+// The head of a view, tipped. roll: degrees clockwise on screen. nod: 1 if the crown tips toward
+// the viewer, -1 if away (from in front that tucks the chin; from behind it tips his head back). It turns
+// by sliding whole rows and columns (three shears), so the hand-drawn pixels are kept, with no gaps
+// and no blur. Returns the rows, already mirrored, with HEAD_PAD empty pixels on every side.
+function hunterHead(view, flip, roll, nod) {
+  const cache = hunterHead.kept = hunterHead.kept || {}, key = view + flip + roll + '/' + nod;
+  if (cache[key]) return cache[key];
+  let rows = HUNTER_HEAD[view].slice();
+  if (nod) {
+    const [crown, low] = NOD_ROWS[view], more = nod > 0 ? crown : low, less = nod > 0 ? low : crown;
+    rows = rows.flatMap((r, i) => (i === less ? [] : i === more ? [r, r] : [r]));
+  }
+  const P = HEAD_PAD, W = rows[0].length + P * 2, H = rows.length + P * 2;
+  let px = [];
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') px.push([x, y, ch]); }));
+  // turned in the art's own frame and mirrored afterwards, so left and right match exactly
+  const a = (flip ? -roll : roll) * Math.PI / 180, kx = -Math.tan(a / 2), ky = Math.sin(a), [cx, cy] = HEAD_PIVOT;
+  if (a) {
+    px = px.map(([x, y, ch]) => {
+      x += Math.round(kx * (y - cy)); y += Math.round(ky * (x - cx)); x += Math.round(kx * (y - cy));
+      return [x, y, ch];
+    });
+    // a speck of skin left hanging off the chin
+    const near = ([x, y]) => px.filter(q => Math.abs(q[0] - x) < 2 && Math.abs(q[1] - y) < 2).length - 1;
+    px = px.filter(q => !'asS'.includes(q[2]) || q[1] < 16 || near(q) > 2);
+  }
+  const out = [...Array(H)].map(() => Array(W).fill('.'));
+  for (const [x, y, ch] of px) { const X = flip ? W - 1 - (x + P) : x + P; if (out[y + P] && X >= 0 && X < W) out[y + P][X] = ch; }
+  return (cache[key] = out.map(r => r.join('')));
+}
+
 // Rasterises one frame into st. f: { dS (the way he faces: his feet and his lean), dB (chest and
 // arms: the same, or one step round as he winds up a heavy attack), dH (head), dL (drawn legs), stance (stand, lunge,
 // run; or pose: the action's own, from J.st), gait (0..7), back (running backwards), rest (0..1: the sword going up onto his shoulder),
@@ -138,11 +178,17 @@ function hunterFrame(st, J, P, f, opts) {
   const breath = !run && f.stance === 'stand' && f.tick % 16 < 8 ? 1 : 0;
   // the hips move over the feet, the shoulders tip past them, and it all comes down as it tips. The
   // head is placed from the shoulders, never on its own. (Glancing about, his shoulders go with it.)
-  const x0 = Math.round(cS * pf), y0 = Math.round(nS * pf * TILT), far = pt * 0.35 + pd;
+  const x0 = Math.round(cS * pf), y0 = Math.round(nS * pf * TILT);
+  // tipping carries the face forward, so the neck doesn't have to slide as far
+  const deg = clamp(pt * NOD.body + pd * NOD.neck, -NOD.max, NOD.max) * NOD.tilt, far = pt * 0.35 + pd - Math.sin(deg * Math.PI / 180) * NOD.reach;
   const bx = Math.round(cS * pt) - Math.round(n * (f.look || 0)), by = Math.round(nS * pt * TILT + Math.abs(pt) * 0.16);
   // The neck only bends in a frame where the shoulders move too (or if it is far out).
   const at = [f.stance, f.dS, f.dB, x0 + bx, y0 + by - hip].join(), nx = Math.round(cS * far), ny = Math.round(nS * far * TILT + Math.abs(pt + far) * 0.12);
-  if (!st.neck || st.neck.at !== at || Math.abs(nx - st.neck.x) > 1 || Math.abs(ny - st.neck.y) > 1) st.neck = { at, x: nx, y: ny };
+  if (!st.neck || st.neck.at !== at || Math.abs(nx - st.neck.x) > 1 || Math.abs(ny - st.neck.y) > 1) st.neck = { at, x: nx, y: ny, tip: 0 };
+  // The head tips with the spine, from the same held numbers, and only in a frame where the neck moves
+  if (st.neck.tip === 0) {
+    Object.assign(st.neck, { tip: 1, roll: Math.round(deg * cS / NOD.step) * NOD.step + 0, nod: clamp(Math.round(deg * nS / NOD.row), -1, 1) + 0 });
+  }
   const hx = x0 + bx + st.neck.x, hy = y0 + by + st.neck.y;
   const P0 = { x: x0, g: y0 / TILT, u: 0 };
 
@@ -273,8 +319,9 @@ function hunterFrame(st, J, P, f, opts) {
     });
   };
   const headY = -(hip + 24) + hy + breath, headX = hx - 8;
-  st.at = { hx: headX, hy: headY, cx: x0 + bx, cy: y0 + by - hip + breath, b: f.dB, h: f.dH, l: f.dL, st: f.stance };   // for tools/sync.html
-  const head = () => { prPart(); prArt(HUNTER_HEAD[hv], chars, headX, headY, hf); };
+  st.at = { hx: headX, hy: headY, cx: x0 + bx, cy: y0 + by - hip + breath, b: f.dB, h: f.dH, l: f.dL, st: f.stance, roll: st.neck.roll, nod: st.neck.nod };   // for tools/sync.html
+  const headArt = hunterHead(hv, hf, st.neck.roll, st.neck.nod);
+  const head = () => { prPart(); prArt(headArt, chars, headX - HEAD_PAD, headY - HEAD_PAD); };
   // two ragged ends of scarf streaming from the knot behind his neck
   const scarf = () => {
     const root = add(add({ x: x0 + bx, g: (y0 + by) / TILT, u: hip + 6 - breath }, loc(-2.2, 0, 0)), { x: 0, g: 0, u: 0 });
@@ -356,14 +403,14 @@ function hunterFrame(st, J, P, f, opts) {
   }
   // when he fights his eyes catch the fire, and it trails behind them for a moment
   if (f.hot && !f.blink && n > -0.3) {
-    const rows = HUNTER_HEAD[hv], y = rows.findIndex(r => r.includes('i')), hc = Math.cos(f.dH * DIR_ANG);
-    // (a head turned away shows no eyes)
-    [...(rows[y] || '')].forEach((ch0, x) => {
+    const hc = Math.cos(f.dH * DIR_ANG);
+    // (a head turned away shows no eyes; a tipped head may have them on two rows)
+    headArt.forEach((row, y) => [...row].forEach((ch0, x) => {
       if (ch0 !== 'i') return;
-      const ex = headX + (hf ? 15 - x : x), ey = headY + y;
+      const ex = headX - HEAD_PAD + x, ey = headY - HEAD_PAD + y;
       ember(ex, ey, 1, 0.8);
       if (Math.abs(hc) > 0.5) ember(ex - Math.sign(hc), ey - 1, 0, 0.45);
-    });
+    }));
   }
   return sprKeep(st, true, opts.tint, opts.rim);
 }
