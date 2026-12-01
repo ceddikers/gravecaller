@@ -226,10 +226,9 @@ and sound. Put the exact numbers in the tooltips, and use the same values in the
 | Skill | **Last Order.** One shadow rushes in and bursts, then has to re-form. Without a shadow, a small grave spirit does it |
 | X, **Open Graves** | For 8 s, up to six ghosts of enemies from this run fight beside you. Early in a run, a few plain grave spirits fill in |
 
-**Check this against v0.15.2 first.** It was planned when the hunter could lead a mixed squad. Now it's one
-champion or a pack, and Gravebinder would favour a pack. Its names, Last Order and "two shadows still
-standing" deed must work with one champion too. Open Graves would also bring back a mixed army for 8 s,
-which the user may not want. **Ask them.**
+**Check this against v0.16.0 first.** Mixed squads are back, so this design fits again. **But Gravecall now
+does most of what Open Graves was for:** it raises up to 12 of the nearby dead for 10 s. Before building Gravebinder, either
+give it a different X, or make Open Graves change Gravecall. **Ask the user.**
 
 Grave spirits and ghosts have fixed health and damage. They never use the hunter's stats. Don't let
 Gravebinder copy Shadow Exchange, Formations or other Sovereign talents.
@@ -269,11 +268,12 @@ Sovereign branch moves to the Gravebinder build.
 |---|---|---|---|
 | First | | The user plays v0.14.0 | Is this fun enough to build on? |
 | v0.15.0 | M | Slower levels, the Ashfang buff, Arise chance, its failed ending, and retuning the Warden and Vael | Does a failed Arise feel exciting or annoying? |
-| v0.16.0 | L | Three gear slots, ten items, their looks, Mastery chances and the gear screen | Does each item change how you play? |
-| v0.17.0 | L | The Hall of Altars, the quest system and the first job with its master | Does it feel like a new way to play? |
-| v0.18.0 | L | The second job, its quest and its master | Does it feel different from the first? |
-| v0.19.0 | L | The third job, its quest and its master. Gravebinder's build adds the Sovereign branch | Which one do you want to main? |
-| Then | | Matron Silk and the rest of `04-build-order.md` | |
+| v0.16.0 | L | **Built:** mixed squads, stronger bosses, Matron Silk, hordes and Gravecall (the user's requests; see `04-build-order.md`) | Do the hordes feel good? Are Silk and Vael hard enough? |
+| v0.17.0 | L | Three gear slots, ten items, their looks, Mastery chances and the gear screen | Does each item change how you play? |
+| v0.18.0 | L | The Hall of Altars, the quest system and the first job with its master | Does it feel like a new way to play? |
+| v0.19.0 | L | The second job, its quest and its master | Does it feel different from the first? |
+| v0.20.0 | L | The third job, its quest and its master. Gravebinder's build adds the Sovereign branch | Which one do you want to main? |
+| Then | | The rest of `04-build-order.md` | |
 
 Each of these builds changes the save, so it needs its own save update and tests with old saves.
 
@@ -288,8 +288,8 @@ Each of these builds changes the save, so it needs its own save update and tests
 1. **Arise:** approved and built. The question now is how it feels: exciting or annoying?
 2. **Jobs:** swap freely after earning them, or lock the choice? This plan recommends free swaps.
 3. **First job:** Stillblade, Nightfang or Gravebinder? This plan recommended **Gravebinder**, because
-   commanding shadows is the heart of the game. Since v0.15.2's champion-or-pack choice, its design
-   needs another look first (see section 6).
+   commanding shadows is the heart of the game. Since Gravecall, its X needs another look first (see
+   section 6).
 
 ---
 

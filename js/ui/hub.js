@@ -19,7 +19,13 @@ const Hub = {
     this.room = G.room = { i: 1, W, H, def: { waves: [] }, wave: 0, cleared: true, portal: { x: W / 2, y: 95 }, arena: buildArena(W, H) };
     Object.assign(G, { enemies: [], allies: [], projectiles: [], hazards: [], souls: [], corpses: [], decoys: [], phantoms: [], pools: [], wheel: null, fKey: null, boss: null, cine: null, lab: null, impact: null, toast: null, trans: null, tokens: 0, hitstop: 0, slowT: 0, lvlBanner: 0, hold: 0, fade: 0, lockInput: false });
     FX.clear(); Stage.reset(); Sfx.intensity(false);
-    if (G.save.news === 'squad') { delete G.save.news; G.toast = { text: 'NOW IT IS ONE CHAMPION OR A PACK. CHOOSE UNDER SHADOWS', t: 7 }; }
+    if (Array.isArray(G.save.news) && G.save.news.length) {
+      const id = G.save.news.shift();
+      if (!G.save.news.length) delete G.save.news;
+      const key = SLOT_KEYS[slotOf(G.save, 'grave')];
+      if (id === 'squad') G.toast = { text: 'YOUR LEAD COSTS 1 COMMAND, SO OTHERS CAN JOIN IT. SEE SHADOWS', t: 7 };
+      if (id === 'grave') G.toast = { text: `NEW SKILL: GRAVECALL  ${key ? `[${key}]` : '-  PUT IT ON A KEY IN SKILLS'}`, t: 7 };
+    }
     const p = G.player = new Player();
     p.place(W / 2, 236, Math.PI / 2);
     this.acc = 0; this.shadow = null;
@@ -130,7 +136,7 @@ const Hub = {
 // Everything else worth an exact number, listed under the skills.
 const TECHS = {
   finishers: {
-    name: 'Finishers', icon: 'smash', line: 'Right click. The more lights before it, the bigger it is.',
+    name: 'Finishers', label: 'SMASH', icon: 'smash', line: 'Right click. The more lights before it, the bigger it is.',
     say: p => LONGSWORD.smashes.slice(0, chainMax() + 1).map((a, i) => [`${i} ${i === 1 ? 'LIGHT' : 'LIGHTS'}`, `${a.name[0] + a.name.slice(1).toLowerCase()}: ${p.atkP} attack × ${a.mult} = ${Math.round(p.atkP * a.mult)}, ${a.stagger} Stagger${a.counter ? ', can counter' : ''}`]),
   },
   riposte: {
@@ -139,15 +145,15 @@ const TECHS = {
     say: p => [['READY FOR', `${RIPOSTE.window} s after the dodge`], ['DAMAGE', `${p.atkP} attack × ${RIPOSTE.mult} × ${BACK.dmg} from behind = ${Math.round(p.atkP * RIPOSTE.mult * BACK.dmg)}, then the bonus for a perfect dodge`], ['STAGGER', `${RIPOSTE.stagger}`], ['YOUR CHAIN', 'is kept'], ['UNTOUCHABLE', '0.4 s'], ...(tal('twin') ? [['TWICE', 'one perfect dodge readies two (Twin Riposte)']] : []), ...(tal('rMirror') ? [['SECOND HIT', `${Math.round(TN.mirror.k[gradeOf('vael')] * 100)}% of its damage (Mirror)`]] : [])],
   },
   counter: {
-    name: 'Counters', icon: 'counter', line: 'A blue flash on the body means that attack can be countered from the front.',
+    name: 'Counters', label: 'COUNTER', icon: 'counter', line: 'A blue flash on the body means that attack can be countered from the front.',
     say: () => [['WORKS WITH', 'Rising Fang (one light, then right click) and Vital Thrust. Both show a blue diamond'], ['DAMAGE', `× ${DODGE_BONUS}`], ['KNOCKS DOWN', '2.5 s'], ['AUTHORITY', `+${AUTH.counter}`]],
   },
   position: {
-    name: 'Position', icon: 'position', line: 'Where you stand when you hit matters. Most enemies face whoever they are fighting.',
+    name: 'Position', label: 'FLANK', icon: 'position', line: 'Where you stand when you hit matters. Most enemies face whoever they are fighting.',
     say: p => [['FROM BEHIND', `× ${BACK.dmg} damage and +${BACK.crit * 100}% crit chance, within 60° of its back. Shown in pale blue${tal('keen') ? `. Keen adds ${Math.round(TN.keen * 100)}% more crit chance` : ''}`], ['FACE TO FACE', `× ${HEAD.stagger} Stagger, within 60° of its front`], ['CRITS', `${Math.round(p.crit * 1000) / 10}% chance, × ${CRIT} damage`], ['PERFECT DODGE', `for 1.8 s every hit crits and deals × ${DODGE_BONUS}. Also +10 mana and +${AUTH.dodge} Authority`], ['A DOWNED BOSS', 'takes × 1.3 damage']],
   },
   crown: {
-    name: 'Authority', icon: 'crown', owned: hasCrown, how: 'Raise your first shadow',
+    name: 'Authority', label: 'CROWN', icon: 'crown', owned: hasCrown, how: 'Raise your first shadow',
     line: 'The crown beside your skills. Each full piece pays for one shadow\'s signature.',
     say: () => [['ONE PIECE', `${AUTH.seg} Authority. Hold F to spend it`], ['FINISHERS', `+${AUTH.smash.slice(0, chainMax() + 1).join(', ')} with 0 to ${chainMax()} lights, when they hit`], ['PERFECT DODGE', `+${AUTH.dodge}`], ['COUNTER', `+${AUTH.counter}`], ['BREAKING', `+${AUTH.stagger} for a stagger, +${AUTH.part} for a part`], ['SHADOW HITS', `+${AUTH.shadow} each, up to ${AUTH.shadowCap} every ${AUTH.shadowTime} s`]],
   },
@@ -166,18 +172,17 @@ function drawSkillsPanel(x, y, w, h) {
   });
 
   // what there is to look at
-  const row = (id, def, i, owned) => {
-    const yy = y + 134 + i * 43, on = Hub.skill === id;
-    if (btn(x + 30, yy, 262, 39, '', { active: on })) Hub.skill = id;
-    stamp(iconArt(def.icon || id, !owned), x + 38, yy + 1);
-    txt(def.name.toUpperCase(), x + 84, yy + 25, 12, owned ? '#ffffff' : on ? '#c4d0ec' : '#7886a8', 'left', 700, 1);
-    const key = slotOf(s, id);
-    if (key >= 0) txt(SLOT_KEYS[key], x + 280, yy + 25, 12, '#ffe08a', 'right', 800);
-    else if (!owned && def.lvl) txt('LV ' + def.lvl, x + 280, yy + 25, 11, on ? '#c4d0ec' : '#7886a8', 'right', 700);
+  const tile = (id, def, i, top, owned) => {
+    const xx = x + 30 + i % 3 * 89, yy = top + Math.floor(i / 3) * 68, on = Hub.skill === id, dim = on ? '#c4d0ec' : '#7886a8', key = slotOf(s, id);
+    if (btn(xx, yy, 84, 63, '', { active: on })) Hub.skill = id;
+    stamp(iconArt(def.icon || id, !owned), xx + 24, yy + 5);
+    txt((def.label || def.name).toUpperCase(), xx + 42, yy + 56, 10, owned ? '#ffffff' : dim, 'center', 700, 0);
+    if (key >= 0) txt(SLOT_KEYS[key], xx + 77, yy + 17, 12, '#ffe08a', 'right', 800);
+    else if (!owned && def.lvl) txt(String(def.lvl), xx + 77, yy + 16, 10, dim, 'right', 700);
   };
-  const ids = Object.keys(SKILLS), techs = Object.keys(TECHS);
-  ids.forEach((id, i) => row(id, SKILLS[id], i, ownsSkill(s, id)));
-  techs.forEach((id, i) => row(id, TECHS[id], i + ids.length, !TECHS[id].owned || TECHS[id].owned(s)));
+  const ids = Object.keys(SKILLS), techs = Object.keys(TECHS), mid = y + 150 + Math.ceil(ids.length / 3) * 68;
+  ids.forEach((id, i) => tile(id, SKILLS[id], i, y + 134, ownsSkill(s, id)));
+  techs.forEach((id, i) => tile(id, TECHS[id], i, mid, !TECHS[id].owned || TECHS[id].owned(s)));
 
   // the one picked
   const id = Hub.skill, S = SKILLS[id], D = S || TECHS[id] || SKILLS.rend, cx = x + 308, cw = w - 338, owned = S ? ownsSkill(s, id) : !D.owned || D.owned(s);
@@ -212,17 +217,13 @@ function skillTip(id) {
 function drawShadowsPanel(x, y, w, h) {
   const s = G.save;
   panel(x, y, w, h, 'SHADOWS');
-  // which way he is going: one champion, or a pack
-  const champ = championOf(s.shadows), used = packCost(s.shadows);
-  if (champ) {
-    txt('CHAMPION', x + 40, y + 88, 13, '#ffd88a', 'left', 700, 2);
-    txt(`${SHADOW_DEFS[champ.type].name.toUpperCase()}   BOND: ${BONDS[champ.type].name.toUpperCase()}`, x + 152, y + 88, 13, '#ffffff', 'left', 700, 1);
-  } else {
-    txt('PACK', x + 40, y + 88, 13, '#b49cff', 'left', 700, 2);
-    for (let i = 0; i < s.command; i++) diamond(x + 110 + i * 22, y + 83, 4, '#8a6cff', '#04050f', i < used ? 1 : 0, '#1c1448');
-    txt(`${used} / ${s.command} COMMAND`, x + 116 + s.command * 22, y + 88, 13, '#ffffff', 'left', 800, 1);
-  }
-  tipFor(x + 30, y + 70, w - 60, 26, () => [['One champion or a pack', 'title'], [`A champion fights alone. It has ${Math.round((CHAMPION - 1) * 100)}% more health and damage, and while it stands, its bond changes how you fight.`], [`A pack is as many small shadows as your Command allows. While one stands, the fallen come back ${PACK_REFORM} times as fast.`], ['Deploying one kind sends the other back.']]);
+  // his Command, and who leads
+  const lead = leadOf(s.shadows), used = squadCost(s.shadows), bond = lead && BONDS[lead.type];
+  txt('COMMAND', x + 40, y + 88, 13, '#8fb4e8', 'left', 700, 2);
+  for (let i = 0; i < s.command; i++) diamond(x + 142 + i * 20, y + 83, 4, '#8a6cff', '#04050f', i < used ? 1 : 0, '#1c1448');
+  txt(`${used} / ${s.command}`, x + 144 + s.command * 20, y + 88, 13, '#ffffff', 'left', 800, 1);
+  if (lead) txt(`LEAD: ${SHADOW_DEFS[lead.type].name.toUpperCase()}`, x + w - 40, y + 88, 13, '#ffd88a', 'right', 700, 1);
+  tipFor(x + 30, y + 70, w - 60, 26, () => [['Your squad', 'title'], [`One shadow leads, and costs ${LEAD_COST} Command whatever its type costs. The rest cost what they cost, so add small ones, or another champion when you have enough.`], [bond ? `Now: ${SHADOW_DEFS[lead.type].name} leads, with ${bond.name}.` : 'If a champion leads, its bond changes how you fight while it stands.'], [`With no champion out, the fallen come back ${PACK_REFORM} times as fast while another stands.`], ['Each rank exam you pass gives 1 more Command.', 'num']]);
 
   if (!s.shadows.length) {
     txt('NO SHADOWS YET', x + w / 2, y + 270, 18, '#8a9cc0', 'center', 700, 4);
@@ -247,7 +248,7 @@ function drawShadowsPanel(x, y, w, h) {
     const mid = yy + (step - 6) / 2;
     diamond(x + 48, Math.round(mid / 2) * 2, 4, isChampion(sh.type) ? '#ffd88a' : '#b49cff', '#04050f', sh.deployed ? 1 : 0, '#141a38');
     txt(def.name.toUpperCase(), x + 66, mid + (step > 44 ? -2 : 6), 13, isChampion(sh.type) && !on ? '#ffe2a0' : '#ffffff', 'left', 700, 1);
-    if (step > 44) txt(`${GRADES[sh.grade].toUpperCase()}${isChampion(sh.type) ? '  CHAMPION' : ''}`, x + 66, mid + 16, 10, on ? '#f4ecff' : GRADE_COL[sh.grade], 'left', 700, 1);
+    if (step > 44) txt(`${GRADES[sh.grade].toUpperCase()}${sh === lead ? '  LEADS' : isChampion(sh.type) ? '  CHAMPION' : ''}`, x + 66, mid + 16, 10, on ? '#f4ecff' : GRADE_COL[sh.grade], 'left', 700, 1);
     txt('LV ' + sh.level, x + 280, mid + (step > 44 ? -2 : 6), 12, on ? '#ffffff' : '#c8b4ff', 'right', 800);
   });
 
@@ -255,18 +256,18 @@ function drawShadowsPanel(x, y, w, h) {
   rowPlate(cx, y + 108, cw, h - 138, 'violet');
   drawPortrait(sh.type, cx + 14, y + 120);
   txt(def.name.toUpperCase(), cx + 102, y + 142, 19, '#ffffff', 'left', 800, 2);
-  txt(`${GRADES[sh.grade].toUpperCase()}   ${isChampion(sh.type) ? 'CHAMPION' : 'PACK'}`, cx + 102, y + 162, 11, GRADE_COL[sh.grade], 'left', 700, 1);
+  txt(`${GRADES[sh.grade].toUpperCase()}${isChampion(sh.type) ? '   CHAMPION' : ''}`, cx + 102, y + 162, 11, GRADE_COL[sh.grade], 'left', 700, 1);
   const top = sh.level >= s.level, need = shadowXpNeed(sh.level);
   txt('LEVEL ' + sh.level, cx + 102, y + 188, 13, '#e4d8ff', 'left', 800, 1);
   bar(cx + 196, y + 180, cw - 214, 6, sh.xp / need, top ? '#6a6490' : '#b49cff');
   tipFor(cx + 100, y + 172, cw - 110, 24, () => [['Shadow levels', 'title'], [top ? 'As high as your own level. It can\'t go past you.' : `${Math.floor(sh.xp)} / ${need} experience`, top ? 'text' : 'num'], [`Deployed shadows earn everything you do. The rest earn ${STORED_XP * 100}%.`], ['Each level adds 8% of the starting health and damage.', 'num']]);
 
   const big = isChampion(sh.type), B = BONDS[sh.type];
-  const mult = `grade × ${GRADE_MULT[sh.grade]}, level × ${shadowLvlMult(sh.level).toFixed(2)}${big ? `, champion × ${CHAMPION}` : ''}`, T = TRAITS[sh.type], lv = n => sh.level >= n;
+  const mult = `grade × ${GRADE_MULT[sh.grade]}, level × ${shadowLvlMult(sh.level).toFixed(2)}`, T = TRAITS[sh.type], lv = n => sh.level >= n;
   const rows = [
     ['HEALTH', `${Math.round(q.hp)}`, true, () => [['Health', 'title'], [`${base.hp} × ${SHADOW_HP} as a shadow, ${mult} = ${Math.round(q.hp)}`, 'num'], ['Your own stats never change it.']]],
     ['DAMAGE', `${Math.round(q.dmg * 10) / 10}`, true, () => [['Damage', 'title'], [`${base.dmg}, ${mult} = ${Math.round(q.dmg * 10) / 10}`, 'num'], ['Doubled when you tap F to order a strike. Your own stats never change it.']]],
-    ...(big ? [['BOND', `${B.name}: ${B.say(B, sh.grade)}`, true, () => [[B.name, 'title'], ...GRADES.map((g, i) => [`${g}: ${B.by(B, i)}`, i === sh.grade ? 'num' : 'text'])]]] : []),
+    ...(big ? [['BOND', `${B.name}: ${B.say(B, sh.grade)}`, !sh.deployed || sh === lead, () => [[B.name, 'title'], ['Only the bond of whoever leads is on.'], ...GRADES.map((g, i) => [`${g}: ${B.by(B, i)}`, i === sh.grade ? 'num' : 'text'])]]] : []),
     ['SIGNATURE', `${SIGS[sh.type].name}: ${sigSay(sh.type, lv(15))}`, true],
     ...(T ? [['LEVEL 5', `${T.name}: ${T.say(T)}`, lv(5)]] : []),
     ...(T && WOLF[sh.type] ? [['LEVEL 10', `Second Bite: after a lunge, bites whatever is in reach for × ${GNASH.mult} damage`, lv(10)]] : []),
@@ -275,14 +276,22 @@ function drawShadowsPanel(x, y, w, h) {
   ];
   let yy = y + 226;
   for (const [k, v, on, tip] of rows) {
-    txt(k, cx + 16, yy, 11, k === 'BOND' ? '#ffd88a' : on ? '#b49cff' : '#6c6690', 'left', 700, 0);
+    txt(k, cx + 16, yy, 11, k === 'BOND' && on ? '#ffd88a' : on ? '#b49cff' : '#6c6690', 'left', 700, 0);
     const n = txtWrap(v, cx + 122, yy, cw - 136, 12, on ? '#ffffff' : '#8480a4', 'left', 0, 17);
     if (tip) tipFor(cx + 10, yy - 14, cw - 20, 22, tip);
     yy += n * 17 + 6;
   }
 
   const by = y + h - 76;
-  const full = !big && !packFits(s, sh);
-  txt(big ? 'FIGHTS ALONE' : full && !sh.deployed ? `COSTS ${def.cost}. THE PACK IS FULL` : `COSTS ${def.cost} COMMAND`, cx + 16, by + 23, 12, '#c8b4ff', 'left', 700, 0);
-  if (sh.deployed) { if (btn(cx + cw - 156, by, 140, 34, 'RECALL', { size: 13 })) { sh.deployed = false; writeSave(); } } else if (btn(cx + cw - 156, by, 140, 34, 'DEPLOY', { size: 13, disabled: full })) { deployShadow(s, sh); writeSave(); }
+  if (sh.deployed) {
+    const leads = sh === lead, can = canLead(s, sh);
+    txt(leads ? `LEADS: COSTS ${LEAD_COST}` : `COSTS ${def.cost} COMMAND`, cx + 16, by + 23, 12, leads ? '#ffd88a' : '#c8b4ff', 'left', 700, 0);
+    if (btn(cx + cw - 126, by, 110, 34, 'RECALL', { size: 13 })) { recallShadow(s, sh); writeSave(); }
+    if (!leads && btn(cx + cw - 246, by, 112, 34, 'MAKE LEAD', { size: 12, disabled: !can })) { setLead(s, sh); writeSave(); }
+    if (!leads && !can) tipFor(cx + cw - 246, by, 112, 34, () => [['Make lead', 'title'], [`With it leading, your squad would cost ${squadCost(s.shadows, sh)}. You have ${s.command}.`]]);
+  } else {
+    const next = leadWith(s, sh);
+    txt(!next ? `COSTS ${def.cost}. NOT ENOUGH COMMAND` : next === sh ? `COSTS ${LEAD_COST}, AS LEAD` : `COSTS ${def.cost} COMMAND`, cx + 16, by + 23, 12, next === sh ? '#ffd88a' : '#c8b4ff', 'left', 700, 0);
+    if (btn(cx + cw - 156, by, 140, 34, 'DEPLOY', { size: 13, disabled: !next })) { deployShadow(s, sh); writeSave(); }
+  }
 }

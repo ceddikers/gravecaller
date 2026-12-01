@@ -85,6 +85,7 @@ Object.assign(Player.prototype, {
   // After a perfect dodge.
   dodgeTalents() {
     if (tal('tempo')) { this.tempo = Math.min(TN.tempo.most, this.tempo + 1); Sfx.play('tempo', this.tempo); }
+    if (tal('rSilk')) { const S = TN.silk, g = gradeOf('matron'); G.projectiles.push(new ShadeWeb(this.x, this.y, S.r, S.life, { slow: S.slow[g], stagger: S.stagger[g] })); Sfx.play('thread'); }
     if (tal('ghost')) {
       this.seen();
       this.unseenT = TN.ghost;
@@ -101,7 +102,7 @@ Object.assign(Player.prototype, {
   },
   // Who a boss goes for while it can't find him.
   lure() {
-    const live = G.allies.filter(a => !a.dead && !a.hidden), lead = vanguardOf(G.save.shadows);
+    const live = G.allies.filter(a => !a.dead && !a.hidden), lead = leadOf(G.save.shadows);
     return live.find(a => a.sh === lead) || live[0] || this.lastSeen || this;
   },
 
@@ -235,7 +236,7 @@ class Echo {
     const P = G.player, s = this.shape, main = !!this.a.finisher;
     let first = null;
     if (!P.dead) for (const e of G.enemies) if (!e.dead && (e.z || 0) <= 70 && Shape.hits(s, e) && P.strike(e, this.dmg, main ? this.a : { ...this.a, echo: true }, !main)) first = first || e;
-    if (main) for (const c of G.room.cages || []) if (Shape.hits(s, c)) c.hit(this.a, true);
+    if (main) P.strikeRoom(s, this.a);
     this.show(main);
     if (first) { feel(main ? this.a.tier : 2, first); if (this.then) this.then(first); } else if (main) Cam.shake(8, 0.25);
   }

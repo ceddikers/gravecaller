@@ -130,9 +130,9 @@ function rollRooms(rooms) {
     const first = i === 0 && !G.save.clears, gifts = rollRewards(goals[i]);
     const made = goals[i].map((goal, n) => {
       const own = GOALS[goal].layouts, k = own ? from(own) : G.onlyLayout || (first && def.picks.includes('yard') ? (used.push('yard'), 'yard') : from(def.picks));   // (onlyLayout: for tests)
-      const { litter, ...lay } = LAYOUTS[k], kennel = !def.water && def.art !== 'vigil';
+      const { litter, ...lay } = LAYOUTS[k], kennel = !def.water && !def.web && def.art !== 'vigil';
       if (def.water) lay.blocks = lay.blocks.map(b => (b.k === 'pit' ? penAt(b.x, b.y, b.w, 50) : b));   // a hole wouldn't stay dry
-      return { ...lay, ...(kennel && litter ? { litter } : {}), ...def, layout: k, goal, ...(goal === 'rest' && def.art === 'deep' ? { art: 'kennel' } : {}), reward: i ? gifts[n] : null, waves: GOALS[goal].fight ? (first || G.onlyLayout ? def.mixes[0] : pick(def.mixes)) : [] };
+      return { ...lay, ...(kennel && litter ? { litter } : {}), ...def, layout: k, goal, ...(goal === 'rest' && def.art === 'deep' ? { art: 'kennel' } : {}), reward: i ? gifts[n] : null, waves: GOALS[goal].fight ? swell(first || G.onlyLayout ? def.mixes[0] : pick(def.mixes), first) : [] };
     });
     layouts.push(made.map(r => r.layout));
     if (made[1]) made[0].other = made[1];

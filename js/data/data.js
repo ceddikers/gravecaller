@@ -2,13 +2,13 @@
 // Game state, save data, and the numbers that define progression.
 
 const SAVE_KEY = 'gravecaller_save_v1';
-const SAVE_VERSION = 7;
+const SAVE_VERSION = 8;
 const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.15.3';
-const BUILD_NAME = 'New Tricks';
+const GAME_VERSION = '0.16.0';
+const BUILD_NAME = 'Grave Tide';
 
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander'];
 const GRADE_MULT = [1, 1.3, 1.7, 2.2];
@@ -16,18 +16,20 @@ const GRADE_COL = ['#9aa4b8', '#5fd0ff', '#b48cff', '#ffcf5a'];
 const GRADE_MIN = [0, 30, 55, 80]; // Dominance score needed for each grade
 
 // Shadows you can own. `max` is how many of that type the roster holds.
-// big: a champion, which fights alone. The rest fight in a pack, and cost Command. (See deployShadow)
+// cost: in Command, or 1 for whoever leads (see leadOf). big: a champion, which has a bond
 const SHADOW_DEFS = {
   fangling: { name: 'Fangling', cost: 1, max: 4 },
   ridgeback: { name: 'Ridgeback', cost: 2, max: 1, big: true },
   ashfang: { name: 'Ashfang', cost: 5, max: 1, boss: true, big: true },
   bell: { name: 'Bell Warden', cost: 5, max: 1, boss: true, big: true },
+  matron: { name: 'Matron Silk', cost: 5, max: 1, boss: true, big: true },
   vael: { name: 'Vael', cost: 5, max: 1, boss: true, big: true },
   oathblade: { name: 'Oathblade', cost: 2, max: 2 },
   oathlance: { name: 'Oathlance', cost: 2, max: 2 },
   thrall: { name: 'Thrall', cost: 1, max: 3 },
   acolyte: { name: 'Acolyte', cost: 2, max: 2 },
   toller: { name: 'Toller', cost: 2, max: 2 },
+  weaver: { name: 'Weaver', cost: 2, max: 2 },
   // strays on the road, from gates that haven't opened yet
   spiderling: { name: 'Spiderling', cost: 1, max: 6 },
   leaper: { name: 'Leaper', cost: 3, max: 1, big: true },
@@ -50,6 +52,11 @@ const FEATS = [
   { id: 'bParts', boss: 'bell', name: 'Scrap Metal', desc: 'Break his helm, drum and bell in one fight' },
   { id: 'bNohit', boss: 'bell', name: 'Unrung', desc: 'Defeat the Bell Warden without being hit' },
   { id: 'bPeal', boss: 'bell', name: 'For Whom', desc: 'Counter his Overhead Peal three times in one fight' },
+  { id: 'mNopot', boss: 'matron', name: 'Unfed', desc: 'Defeat Matron Silk without using a potion' },
+  { id: 'mFast', boss: 'matron', name: 'Short Thread', desc: 'Defeat Matron Silk in under 4:00' },
+  { id: 'mParts', boss: 'matron', name: 'Loose Ends', desc: 'Break both her front legs and her spinnerets in one fight' },
+  { id: 'mNohit', boss: 'matron', name: 'Untouched Lace', desc: 'Defeat Matron Silk without being hit' },
+  { id: 'mStone', boss: 'matron', name: 'Cold Floor', desc: 'Make her drop onto bare stone three times in one fight' },
   { id: 'vNopot', boss: 'vael', name: 'Clear Eyes', desc: 'Defeat Vael without using a potion' },
   { id: 'vFast', boss: 'vael', name: 'Short Vigil', desc: 'Defeat Vael in under 4:00' },
   { id: 'vParts', boss: 'vael', name: 'Nothing Left', desc: 'Break his visor, gauntlet and halo in one fight' },
@@ -113,7 +120,7 @@ function newSave() {
     feats: {}, shadows: [], command: 3,
     loadout: ['rend', null, null, null],   // the skills on Q, E, R and T (data/skills.js)
     rank: 0,               // 0 for E, 1 for D: raised by exams (boss/exam.js)
-    bellSkill: false,
+    bellSkill: false, silkSkill: false,
     grudge: {},            // how many times each boss has refused to rise (boss/arise.js)
     owed: [],              // shadows won but not raised yet, kept in case the game is closed first
     talents: {}, muts: {},                 // learned talents, and which version of each skill is used (data/talents.js)
@@ -144,10 +151,24 @@ const MIGRATIONS = {
     for (const [id, was] of [['vital', 6], ['cyclone', 9]]) if (s.level >= SKILLS[id].lvl && s.level < was) equipNew(s, id);
     s.version = 6; return s;
   },
-  // Version 7: one champion or a pack, where there could be both. Nothing is lost: the rest are sent back,
-  // and the hub says so.
-  6: s => { if (fixSquad(s)) s.news = 'squad'; s.version = 7; return s; },
+  // Version 7 allowed one champion or a pack, never both. Version 8 went back to a mix, where one leads and
+  // costs 1. Version 6 had that already, so only a save from version 7 is told.
+  6: s => { s.news = []; return gainGrave(s); },
+  // It also added Gravecall, for anyone who can raise the dead.
+  7: s => {
+    s.news = s.shadows.length > 1 ? ['squad'] : [];
+    return gainGrave(s);
+  },
 };
+
+function gainGrave(s) {
+  if (s.ariseUnlocked) { equipNew(s, 'grave'); addNews(s, 'grave'); }
+  if (!s.news.length) delete s.news;
+  s.version = 8;
+  return s;
+}
+// Something to tell him in the hub, one thing a visit (ui/hub.js).
+function addNews(s, id) { if (!Array.isArray(s.news)) s.news = []; if (!s.news.includes(id)) s.news.push(id); }
 
 function loadSave() {
   try {
@@ -182,43 +203,49 @@ function writeSettings() {
 
 const xpNeed = level => 2 * (Math.floor(50 * Math.pow(level, 1.6)) + 30);
 
-// Who fights beside him: one champion, alone, or a pack of small shadows within his Command. Never both.
+// Who fights beside him: as many as his Command allows. One of them leads. It costs 1, whatever its type
+// costs, and if it's a champion its bond is on. The rest cost what they cost, so a second champion is dear.
+const LEAD_COST = 1;
 const isChampion = type => !!SHADOW_DEFS[type]?.big;
-const championOf = shadows => shadows.find(s => s.deployed && isChampion(s.type)) || null;
-const packCost = shadows => shadows.reduce((sum, s) => sum + (s.deployed && !isChampion(s.type) ? SHADOW_DEFS[s.type].cost : 0), 0);
-// Whether the pack has room for another.
-const packFits = (save, sh) => packCost(save.shadows.filter(s => s !== sh)) + SHADOW_DEFS[sh.type].cost <= save.command;
+const costOf = sh => SHADOW_DEFS[sh.type].cost;
+const dearest = list => list.reduce((best, s) => (!best || costOf(s) > costOf(best) || (costOf(s) === costOf(best) && s.grade > best.grade) ? s : best), null);
+// The one leading, or null with nobody out. It is also the one a boss watches most.
+const leadOf = shadows => shadows.find(s => s.deployed && s.lead) || dearest(shadows.filter(s => s.deployed));
+// What those out cost, with this one leading.
+const squadCost = (shadows, lead = leadOf(shadows)) => shadows.reduce((sum, s) => sum + (!s.deployed ? 0 : s === lead ? LEAD_COST : costOf(s)), 0);
+function setLead(save, lead) { for (const s of save.shadows) if (s === lead) s.lead = true; else delete s.lead; }
 
-// Whether it can come out without sending anyone back.
-function canDeploy(save, sh) {
-  if (isChampion(sh.type)) return !save.shadows.some(s => s !== sh && s.deployed);
-  return !championOf(save.shadows) && packFits(save, sh);
+// Whether it could lead those out now.
+const canLead = (save, sh) => sh.deployed && squadCost(save.shadows, sh) <= save.command;
+// Who would lead if it came out, or null if it can't: whoever leads now, unless it is the first champion
+// out, or it only fits if somebody else does.
+function leadWith(save, sh) {
+  const out = save.shadows.filter(s => s.deployed && s !== sh), now = leadOf(out), all = [...out, sh];
+  const fits = l => l && all.reduce((sum, s) => sum + (s === l ? LEAD_COST : costOf(s)), 0) <= save.command;
+  return (isChampion(sh.type) && !(now && isChampion(now.type)) ? [sh, now] : [now, sh]).concat(dearest(all)).find(fits) || null;
 }
-// Brings it out. A champion sends everyone else back, and one of the pack sends the champion back.
-// Returns false if the pack is full.
+const canDeploy = (save, sh) => !!leadWith(save, sh);
+// Brings it out. Returns false if his Command won't stretch to it.
 function deployShadow(save, sh) {
-  if (!isChampion(sh.type) && !packFits(save, sh)) return false;
-  for (const s of save.shadows) if (s !== sh && (isChampion(sh.type) || isChampion(s.type))) s.deployed = false;
-  return (sh.deployed = true);
+  const lead = leadWith(save, sh);
+  if (!lead) return false;
+  sh.deployed = true;
+  setLead(save, lead);
+  return true;
 }
-// Makes sure those out can be. If a champion is out with others, the biggest champion stays.
-function fixSquad(save) {
-  const by = [...save.shadows].filter(s => s.deployed).sort((a, b) => SHADOW_DEFS[b.type].cost - SHADOW_DEFS[a.type].cost || b.grade - a.grade), top = by.find(s => isChampion(s.type));
-  let left = save.command, sent = 0;
-  for (const s of by) {
-    const stays = top ? s === top : SHADOW_DEFS[s.type].cost <= left;
-    if (stays) left -= SHADOW_DEFS[s.type].cost; else { s.deployed = false; sent++; }
+function recallShadow(save, sh) {
+  sh.deployed = false;
+  setLead(save, leadOf(save.shadows.filter(s => s !== sh)));
+}
+// Makes sure those out can be, and that one of them leads: this one, if it's given. Small ones stay before
+// big ones. Returns how many were sent back.
+function fixSquad(save, lead = leadOf(save.shadows)) {
+  let left = save.command - LEAD_COST, sent = 0;
+  for (const s of [...save.shadows].filter(q => q.deployed && q !== lead).sort((a, b) => costOf(a) - costOf(b) || b.grade - a.grade)) {
+    if (costOf(s) <= left) left -= costOf(s); else { s.deployed = false; sent++; }
   }
+  setLead(save, lead);
   return sent;
-}
-
-// The one a boss watches most.
-function vanguardOf(shadows) {
-  let best = null;
-  for (const s of shadows) {
-    if (s.deployed && (!best || SHADOW_DEFS[s.type].cost > SHADOW_DEFS[best.type].cost)) best = s;
-  }
-  return best;
 }
 
 // Dominance decides the grade of a raised boss. It rewards a clean, aggressive kill.

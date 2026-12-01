@@ -5,10 +5,9 @@
 
 // ---------------------------------------------------------------- growth
 
-// Fixed by type, grade and level, and more for a champion, which fights alone. Nothing about the hunter
-// changes them.
+// Fixed by type, grade and level. Nothing about the hunter changes them.
 function shadowStats(type, grade, level) {
-  const d = mobDef(type), m = GRADE_MULT[grade] * shadowLvlMult(level) * (isChampion(type) ? CHAMPION : 1);
+  const d = mobDef(type), m = GRADE_MULT[grade] * shadowLvlMult(level);
   return { hp: d.hp * SHADOW_HP * m, dmg: d.dmg * m };
 }
 function bindShadow(w, sh) {
@@ -69,8 +68,8 @@ function holdTarget() {
 function updateHolds(dt) {
   const near = G.wheel ? null : holdTarget(), holding = near && Input.keys.KeyF && !(G.fKey && G.fKey.on);
   for (const s of G.souls) { s.life -= dt; if (s !== near) s.hold = 0; }
-  const pack = G.allies.some(a => a.sh && !a.dead && !isChampion(a.type));
-  for (const q of G.pools) { q.t += dt * (pack && !isChampion(q.type) ? PACK_REFORM : 1); if (q !== near) q.hold = 0; }
+  const pack = packOnly(G.save.shadows) && G.allies.some(a => a.sh && !a.dead);
+  for (const q of G.pools) { q.t += dt * (pack ? PACK_REFORM : 1); if (q !== near) q.hold = 0; }
   for (const q of G.room.gifts || []) if (q !== near) q.hold = 0;
   if (near) near.hold = holding ? near.hold + dt : 0;
   if (near && near.hold >= REFORM.hold) { if (near.gift) takeGift(near); else if (near.sh) reform(near, true); else raiseSoul(near); }
@@ -94,7 +93,7 @@ function updateCommand(rdt) {
   const K = G.fKey;
   if (!K) return;
   K.t += rdt;
-  if (K.on && down && !G.wheel && K.t > WHEEL.open && hasCrown(G.save) && (G.allies.length || G.pools.length)) openWheel();
+  if (K.on && down && !G.wheel && K.t > WHEEL.open && hasCrown(G.save) && (G.allies.some(a => !a.temp) || G.pools.length)) openWheel();
   if (G.wheel) aimWheel(rdt);
   if (down) return;
   if (G.wheel) closeWheel(); else if (K.on) orderStrike();
@@ -125,7 +124,7 @@ function orderStrike() {
 }
 
 function openWheel() {
-  const m = Input.mouse, list = [...G.allies.filter(a => !a.dead && SIGS[a.type]).map(w => ({ type: w.type, w })), ...G.pools.map(pool => ({ type: pool.type, pool }))];
+  const m = Input.mouse, list = [...G.allies.filter(a => !a.dead && !a.temp && SIGS[a.type]).map(w => ({ type: w.type, w })), ...G.pools.map(pool => ({ type: pool.type, pool }))];
   if (!list.length) return;
   const R = 104 + Math.max(0, list.length - 6) * 15;
   G.wheel = { t: 0, ox: m.x, oy: m.y, cx: clamp(m.x, R + 60, VW - R - 60), cy: clamp(m.y, R + 70, VH - R - 70), R, list, sel: -1, target: enemyNear(G.mouseWorld) };
@@ -214,6 +213,7 @@ Object.assign(Wolf.prototype, {
     const T = TRAITS[this.type];
     if (!T || !this.sh || this.sh.level < 5) return 1;
     if (this.type === 'fangling') return 1 + T.k * Math.min(T.most, G.allies.filter(a => a !== this && !a.dead && a.type === 'fangling').length);
+    if (this.type === 'matron') return t && (t.down || G.projectiles.some(q => q instanceof Snare && q.e === t && !q.dead)) ? T.k : 1;
     if (this.type === 'ashfang') return t && t.ang !== undefined && Math.abs(angDiff(t.ang, angTo(t, this))) > BACK.arc ? T.k : 1;
     return 1;
   },

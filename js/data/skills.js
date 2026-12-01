@@ -9,6 +9,11 @@ const VITAL = { id: 'VITAL', wind: 0.16, hold: 0.05, active: 0.07, rec: 0.26, sp
 const CYCLONE = { id: 'CYCLONE', hits: 6, every: 0.2, mult: 0.6, range: 128, stagger: 2, kb: 60, tier: 2, moveK: 0.8, upkeep: 12, out: 0.22, cost: 25, cd: 8 };
 // the Warden's own ring, borrowed. speed: how fast it runs out
 const KNELL = { id: 'KNELL', wind: 0.26, active: 0.08, rec: 0.26, mult: 2.4, stagger: 16, kb: 260, tier: 3, r: 340, speed: 900, his: 1, moveK: 0.4, cost: 30, cd: 10 };
+// a web thrown on the floor. reach: how far. life: how long it waits. bind: how long it holds something small
+const TRAP = { id: 'TRAP', wind: 0.16, active: 0.06, rec: 0.24, mult: 1.6, stagger: 18, kb: 40, tier: 2, r: 100, reach: 330, fly: 0.28, life: 6, bind: 2, moveK: 0.6, cost: 20, cd: 12 };
+// the dead get up. r: how near to him. since: how long ago they can have died. most, least: how many get
+// up. life: how long for, and gutter: how much of that they flicker for. speed: how fast the call runs out
+const GRAVE = { id: 'CALL', wind: 0.4, active: 0.12, rec: 0.34, hitAt: 0.2, moveK: 0.15, r: 520, since: 20, most: 12, least: 4, life: 10, gutter: 1.8, speed: 950, cost: 40, cd: 28 };
 const BLINK = { range: 300, sink: 0.06, rise: 0.24, life: 2, safe: 0.3, cost: 15, cd: 7 };
 // the answer to a perfect dodge: he steps through the dark to the attacker's back
 const RIPOSTE = { id: 'RIPOSTE', wind: 0.1, hold: 0.04, active: 0.09, rec: 0.3, span: 2.2, range: 160, mult: 3, stagger: 18, kb: 260, tier: 4, plant: true, back: true, window: 1.2, reach: 420 };
@@ -57,6 +62,18 @@ SKILLS.toll = {
   say: p => [['DAMAGE', sum1(p, KNELL.mult)], ['REACH', `${KNELL.r} units, through every enemy`], ['STAGGER', `${KNELL.stagger}`], ['BELL WARDEN', `rings too, for ${Math.round(KNELL.his * 100)}% of his damage, and everything he hits turns to him`], ['MOVING', '40% speed']],
 };
 
+SKILLS.trap = {
+  name: 'Web Trap', label: 'TRAP', owned: s => !!s.silkSkill, how: "Break Matron Silk's spinnerets", cost: TRAP.cost, cd: TRAP.cd,
+  line: "Throw a web on the floor toward the cursor. It catches whatever walks into it. If Matron Silk's shadow is out, she comes for the first thing it catches.",
+  say: p => [['DAMAGE', sum1(p, TRAP.mult)], ['WIDTH', `${TRAP.r * 2} units, for ${TRAP.life} s`], ['SMALL ENEMIES', `held for ${TRAP.bind} s`], ['THE REST', `${TRAP.stagger} Stagger`], ['CATCHES', 'each enemy once']],
+};
+
+SKILLS.grave = {
+  name: 'Gravecall', label: 'GRAVE', owned: s => !!s.ariseUnlocked, how: 'Defeat Ashfang', cost: GRAVE.cost, cd: GRAVE.cd,
+  line: 'Every small enemy that just died near you gets up and fights for you. They come back at full strength, not as weak as the ones you killed.',
+  say: p => [['RAISES', `up to ${GRAVE.most}, for ${GRAVE.life} s`], ['REACH', `${GRAVE.r} units`], ['THE DEAD', `for ${GRAVE.since} s after they fall. A low flame burns on each`], ['TOO FEW', `this gate's own dead make up ${GRAVE.least}`], ['COMMAND', 'none']],
+};
+
 const ownsSkill = (s, id) => !!SKILLS[id] && (SKILLS[id].owned ? !!SKILLS[id].owned(s) : s.level >= SKILLS[id].lvl);
 const slotOf = (s, id) => s.loadout.indexOf(id);
 
@@ -97,7 +114,6 @@ const AUTH = {
 
 const REFORM = { time: 20, cost: 15, hold: 0.6 };
 const SHADOW_HP = 1.6;                                  // a shadow's health against the living enemy's
-const CHAMPION = 1.25;                                  // a champion's health and damage, for fighting alone
 const shadowLvlMult = lv => 1 + 0.08 * (lv - 1);
 const shadowXpNeed = lv => Math.round(xpNeed(lv) * 0.6);
 const STORED_XP = 0.25;
@@ -109,6 +125,7 @@ const TRAITS = {
   ashfang: { name: 'From the Dark', k: 1.3, say: T => `+${Math.round((T.k - 1) * 100)}% damage from behind` },
 };
 TRAITS.bell = { name: 'Moored', k: 0.65, arc: 1.4, say: T => `takes ${Math.round((1 - T.k) * 100)}% less damage from the front` };
+TRAITS.matron = { name: 'Larder', k: 1.3, say: T => `+${Math.round((T.k - 1) * 100)}% damage to what is held in silk, and to a fallen boss` };
 const GNASH = { mult: 0.9, span: 1.9, reach: 78, wind: 0.2, dur: 0.56, stagger: 1.5 };
 
 // One signature each, for one segment of Authority. up: what changes at level 15.
@@ -120,7 +137,9 @@ const SIGS = {
   ashfang: { name: 'Pack Howl', t: [6, 9], you: 0.2, grow: S => `lasts ${S.t[1]} s`, say: (S, hi) => `for ${S.t[+hi]} s he is faster and hits 30% harder, and you attack and run ${S.you * 100}% faster` },
   vael: { name: 'Oathless Draw', move: 'draw', say: () => `cuts straight through everything in his way: ${SIG_MULT} times his draw, adding ${SIG_STAGGER} Stagger to the first enemy he hits` },
   bell: { name: 'Toll', move: 'toll', say: () => `rings his bell: ${SIG_MULT} times his damage within 260 units, and ${SIG_STAGGER} Stagger to the first enemy. All turn to him for ${TAUNT} s` },
+  matron: { name: 'Her Net', move: 'net', say: () => `throws her net, ${MS.r * 2} units wide: ${SIG_MULT} times its damage, and ${SIG_STAGGER} Stagger to the first enemy. Small ones are held for ${MS.hold} s` },
   toller: { name: 'Small Hours', move: 'ring' },
+  weaver: { name: 'Last Stitch', move: 'cast' },
   oathblade: { name: 'Kept Word', move: 'fell' },
   oathlance: { name: 'Long Watch', move: 'charge' },
   thrall: { name: 'Last Rites', move: 'slam' },

@@ -24,6 +24,7 @@ const GLYPHS = {
   after: ['.ww....c.', '.ww...c.c', 'www...c.c', '.www.c...', '.ww.c.c.c', '.www...c.', '.w.w..c.c', 'ww.w.c..c', 'w..ww.c.c'],
   rWolf: ['w.......w', 'ww.....ww', 'wcwwwwwcw', 'wwwwwwwww', 'wwcwwwcww', '.wwwwwww.', '..wwdww..', '..wdddw..', '...www...'],
   rMirror: ['w...w...w', '.w..w..w.', '..wcccw..', '..c.d.c..', 'wwcd.dcww', '..c.d.c..', '..wcccw..', '.w..w..w.', 'w...w...w'],
+  rSilk: ['w...w...w', '.w..w..w.', '..wcwcw..', '..c.w.c..', 'wwwwcwwww', '..c.w.c..', '..wcwcw..', '.w..w..w.', 'w...w...w'],
   rResonance: ['....w....', '...www...', '..wwcww..', '..wccww..', '.wwcwwww.', 'wwwwwwwww', '....d....', 'c.ccccc.c', '.cc...cc.'],
   // sockets, and what is still sealed
   rend: ['..www....', '....ww...', '.....ww..', '......wc.', '......wc.', '......wc.', '.....ww..', '....ww...', '..www....'],

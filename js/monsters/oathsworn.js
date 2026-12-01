@@ -179,7 +179,7 @@ function oathSwing(look, t, T, now) {
 
 // A patient swordsman: closes in behind his shield, and swings when he has an opening.
 Object.assign(KITS.oathblade, OATH, {
-  def: { hp: 230, r: 23, s: 1.35, speed: 150, dmg: 14, xp: 46, soul: 0.5, grit: 3 },
+  def: { hp: 230, r: 23, s: 1.35, speed: 150, dmg: 14, xp: 46, soul: 0.06, grit: 3 },
   roam: { near: 78, far: 150, circle: 0.5, back: 0.45, face: true }, turn: 5, turnAim: 8,
   // the shield stops light blows from in front while he isn't doing anything else
   guard(m, dmg, src, opts) {
@@ -273,7 +273,7 @@ Object.assign(KITS.oathblade, OATH, {
 // ---- the lance: keeps his distance, and has an answer at every one
 const LANCE_REST = { crouch: 0, lean: 0.1, twist: 0.25, hR: { f: 6, s: 9, u: -8 }, hL: { f: 10, s: -2, u: -4 }, wy: -0.5, wp: 0.5 };
 Object.assign(KITS.oathlance, OATH, {
-  def: { hp: 260, r: 24, s: 1.5, speed: 165, dmg: 15, xp: 58, soul: 0.5, grit: 3 },
+  def: { hp: 260, r: 24, s: 1.5, speed: 165, dmg: 15, xp: 58, soul: 0.16, grit: 3 },
   roam: { near: 130, far: 215, circle: 0.7, back: 0.7, face: true }, turn: 5.5, turnAim: 8,
   init(m) { Object.assign(m.m, { hot: 0 }); },
   moves: {

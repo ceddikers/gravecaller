@@ -45,6 +45,14 @@ const ICONS = {
     '.......yy.......', '......y..y......', '.......yy.......', '......pwvv......', '.....pwvvvV.....', '.....pwvvvV.....', '....pwvvvvVV....', '....pwvvvvVV....',
     '....pwvvvvVV....', '...pwvvvvvvVV...', '..pwwvvvvvvVVV..', '..yyyyyyyyyyYY..', '.......yY.......', 'c..bb......bb..c', '.cc..bbbbbb..cc.', '...ccc....ccc...',
   ],
+  trap: [
+    '.......w........', '..w....w....w...', '...w...w...w....', '....wwwwwww.....', '...ww..w..ww....', '..w.w.www.w.w...', '..w..wwvww..w...', 'wwwwwwvvvwwwwww.',
+    '..w..wwvww..w...', '..w.w.www.w.w...', '...ww..w..ww....', '....wwwwwww..vv.', '...w...w...wvVVv', '..w....w....VkkV', '.......w....vVVv', '.............vv.',
+  ],
+  grave: [
+    '................', '...v........v...', '...V..v....VV...', '..vV..V..v.vV...', '..vk.vk..Vv.k...', '..kk.kk.vk.kk.v.', '..kkvkkvkk.kkvk.', '..kkkkkkkk.kkkk.',
+    'v.kkkkkkkkkkkkk.', 'V..kkkkkkkkkkk..', '.V..kkpkkkpkk..v', '.vVvkkkkkkkkkvV.', '..vVVkkkkkkkVVv.', 'SSssSvVVkkVVvSss', '.SSsSSvvVVvvSsSS', '...SS..SSSS.SS..',
+  ],
   order: [
     '.......v........', '..v....vv....v..', '..vv..vVvv..vv..', '..vVv.vkVv.vVv..', '.vvkVvvkkVvVkvv.', '.vVkkVVkkkVkkVv.', '.vkkkkkkkkkkkkv.', 'vVkkkkkkkkkkkkVv',
     'vVkkppkkkkppkkVv', 'vVkkkwpkkpwkkkVv', '.vkkkkkkkkkkkkv.', '.vVkkkkkkkkkkVv.', '..vVkkkkkkkkVv..', '...vVVkkkkVVv...', '.....vvvvvv.....', '................',
@@ -154,7 +162,7 @@ function drawCrown(x, y, auth, pulse) {
 // Where each face is on its sprite: across and down, 0 to 1.
 const PORTRAIT_AT = {
   toller: [0.5, 0.34], fangling: [0.5, 0.42], ridgeback: [0.5, 0.4], ashfang: [0.5, 0.48], oathblade: [0.5, 0.3], oathlance: [0.5, 0.3], thrall: [0.5, 0.3], acolyte: [0.5, 0.26], warden: [0.5, 0.32],
-  spiderling: [0.5, 0.52], leaper: [0.5, 0.56], imp: [0.5, 0.48], golem: [0.5, 0.5], stormling: [0.5, 0.42], eel: [0.5, 0.3],
+  weaver: [0.5, 0.5], matron: [0.5, 0.67], spiderling: [0.5, 0.52], leaper: [0.5, 0.56], imp: [0.5, 0.48], golem: [0.5, 0.5], stormling: [0.5, 0.42], eel: [0.5, 0.3],
 };
 const portraits = {}, portraitSprites = {};
 function portraitSprite(type) {

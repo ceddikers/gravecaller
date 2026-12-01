@@ -181,7 +181,7 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
 |---|---|---|---|---|
 | M6 | L | Bell Warden, Drowned Chapel | heavy biped | Water floor; the D-rank exam and Command point |
 | M7 | M | (job trial) | | Twin Fangs; raising ordinary enemies; Sovereign branch |
-| M8 | L | Matron Silk, the Silk Hollow | spider | Persistent floor state (web); tethers |
+| M8 | L | Matron Silk, the Silk Hollow (**built in v0.16.0**) | spider | Persistent floor state (web); tethers |
 | M9 | M | (Red Gates for bosses 1–3) | | Red Gate rules; C-rank exam; forging the first gear |
 | M10 | L | Hale and Hollow, Gallows Yard | lean and heavy biped builds | Two-body bosses; formations; Umbra branch |
 | M11 | L | Forge Colossus, Sunken Forge | colossus parts | Cover; guided climb; Vessel branch; Charged Edge |
@@ -221,7 +221,7 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
 - **As built (v0.15.0): progression, Ashfang and Arise.** This isn't one of the milestones above. The
   user asked for these changes after v0.14.0, so they come before milestone 7. What was built, with the
   numbers, is in section 9 of `05-progression-gear-jobs.md`. That file also proposes gear and jobs for
-  v0.16.0 to v0.19.0. **They aren't approved, so ask the user before building either them or milestone 7.**
+  v0.17.0 to v0.20.0 (moved by v0.16.0). **They aren't approved, so ask the user before building either them or milestone 7.**
 
 - **As built (v0.15.1): the kennel's rooms.** Not one of the milestones. Gear stays at v0.16.0.
   - *Rooms.* Four before Ashfang (was two), from eight layouts in `js/world/layouts.js`: yard, columns,
@@ -316,6 +316,46 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Not checked.* Sound, and how the new moves feel to a person. **Bots win in 60 to 90 s, so they see
     little of the later acts.** A person's fight should last 3 to 4 minutes. The rules play every new move
     from 18 spots, in most of the acts that use it.
+
+- **As built (v0.16.0): squads, stronger bosses, Matron Silk, hordes and Gravecall.** This has milestone 8's boss,
+  built early, plus requests from the user. **Gear moves to v0.17.0, and jobs to v0.18.0 to v0.20.0.**
+  - *Squads and bosses.* See section 8 of `02-combat-and-skills.md`, and each boss in `03-bosses.md`.
+  - *Hordes* (`js/world/horde.js`). Fanglings, Spiderlings, Slag Imps, Thralls and Oathblades are **horde
+    enemies**. As enemies in a gate, they have 40% health and deal 70% damage. Shadows, the dead raised by
+    Gravecall, bestiary trials and marked enemies keep their full strength.
+  - *Waves.* A fight room has three waves. The first and last keep their bigger enemies and have four
+    times as many small ones (up to six times as many, to reach 12). The one between is 15 or 16 small ones.
+    The very first room has two waves of six. **A room still pays the same XP, so levelling isn't faster.**
+  - *Arriving.* At most 14 at once, in packs of about five. Bigger enemies arrive with packs round them.
+    Another pack comes when nine are left. Everything arrives well away from the player. Goals send small enemies
+    in threes, each three counting as one toward the goal's limit. A Packlord doesn't call into a full room.
+  - *Attacks.* Two enemies can attack at once, or up to six in a crowd. Only two of those can be bigger
+    ones, and only two can be Slag Imps.
+  - *Flames and Gravecall.* See sections 7.1 and 8.1 of `02-combat-and-skills.md`. The first Ashfang kill
+    gives Gravecall. Older saves with Arise get it on a free key, or the hub says where to put it.
+  - *Skills page.* Now a grid of icons, because the old list ran off the screen. It has room for more skills.
+  - *Bugs found by the checks.* Web Trap froze the hunter for two seconds before the throw, because its
+    `hold` was also read as a wind-up. Silk's failed Arise scene crashed. A raised Oathblade could have crashed
+    if it was hit on the frame it got up. **The live showcase page has crashed on every finisher since v0.15.2**,
+    because it never loaded `bond.js`. This build fixes it.
+  - *Checks.* All 1,365 rules pass. Breaking 22 rules on purpose was caught each time. Three were missed at
+    first, so three checks were added. The playthrough passes in all four gates with no failures. The
+    screens were checked in two rounds; those that failed and the new ones passed when rerun. The long fights
+    found nothing stuck, and every clip on the showcase plays.
+  - *Full bot runs.* All 18 beat their boss: two at level 1 in the kennel, and at each gate's level two
+    without shadows and two with a mixed squad.
+  - *Balance* (6 fights each, better bots alone): Ashfang at level 3 took 95 s and did 63 damage, the
+    Warden at level 5 109 s and 164, Silk at level 6 136 s and 181, and Vael at level 7 152 s and 240. Bots won
+    6, 6, 6 and 5. Silk at level 7 with the Warden and two Spiderlings took 106 s and did 34.
+    These fights ran before the leg stab fix.
+  - *Rooms.* Before hordes they took 13 to 17 s. Now they take 24 to 35 s, and weaker bots lose up to 15%
+    of their health in each.
+  - *Speed.* Goal rooms average 3 to 9 ms a frame. **The worst case is heavier:** 15 enemies, 12 raised dead,
+    two or three shadows and three kills a second average 10 to 13 ms. Up to 5% of frames go over
+    16.7 ms, or 16% in the flooded chapel. In big crowds, small bodies redraw a little less often, and
+    horde bodies burn away sooner with fewer flames.
+  - *Not checked.* Nobody has heard the new sounds. **Nobody has played any of it, so ask how the hordes feel,
+    and whether Vael and Silk are hard enough.**
 
 For every boss milestone:
 

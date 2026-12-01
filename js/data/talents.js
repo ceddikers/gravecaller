@@ -24,6 +24,7 @@ const TN = {
   // by the shadow's grade
   wolf: { k: [0.4, 0.5, 0.6, 0.75], speed: 1250, reach: 440 },
   mirror: { k: [0.4, 0.5, 0.6, 0.75], delay: 0.17 },
+  silk: { slow: [0.7, 0.64, 0.58, 0.5], stagger: [3, 4, 5, 6], r: 125, life: 4 },
   res: { every: 4, stagger: [10, 13, 16, 20], mult: 0.6, r: 300, speed: 760, kb: 120, tier: 2 },
 };
 
@@ -75,7 +76,7 @@ const BRANCHES = {
     T_('exchange', 'Shadow Exchange', 2, 'The wheel can also swap your place with a shadow.'),
     { ...S_('sLink2', 'link', 'any link skill', 2), name: 'Link Socket' },
     T_('first', 'First Command', 3, 'The first signature in each fight is free, and signatures add 20 Stagger.'),
-    T_('legion', 'Legion', 4, 'Your pack holds two more points of Command.'),
+    T_('legion', 'Legion', 4, 'You have two more points of Command.'),
   ] },
   phantom: { name: 'Phantom', line: 'Dodging, position and crits', col: '#8ff0ff', open: true, nodes: [
     T_('keen', 'Keen', 0, () => `+${Math.round(TN.keen * 100)}% crit chance from behind, on top of the usual ${BACK.crit * 100}%.`),
@@ -142,7 +143,8 @@ const RING = [
   { id: 'rWolf', boss: 'ashfang', name: 'Pack Hunter', say: () => { const k = TN.wolf.k[gradeOf('ashfang')]; return `Your dash sends a wolf of shade ahead, which bites the first enemy it reaches for ${Math.round(k * 100)}% of Ashfang's damage${owned_('ashfang') ? `: ${Math.round(wolfBite() * 10) / 10}` : ''}. A higher grade makes it stronger.`; } },
   { id: 'r0' },
   { id: 'rResonance', boss: 'bell', name: 'Resonance', say: p => { const R = TN.res, k = R.stagger[gradeOf('bell')]; return `Every fourth finisher that lands sends out a ring: ${k} Stagger and ${Math.round(p.atkP * R.mult)} damage to everything within ${R.r} units. A higher grade adds more Stagger.`; } },
-  ...Array(3).fill(0).map((q, i) => ({ id: 'r' + (i + 1) })),
+  { id: 'rSilk', boss: 'matron', name: 'Silkstep', say: () => { const S = TN.silk, g = gradeOf('matron'); return `A perfect dodge leaves a web where you were for ${S.life} s. Small and heavy enemies on it are ${Math.round((1 - S.slow[g]) * 100)}% slower, attacks and all. A boss on it takes ${S.stagger[g]} Stagger a second instead. A higher grade makes both stronger.`; } },
+  ...Array(2).fill(0).map((q, i) => ({ id: 'r' + (i + 2) })),
   { id: 'rMirror', boss: 'vael', name: 'Mirror', say: p => { const k = TN.mirror.k[gradeOf('vael')]; return `Your Riposte hits twice. The second hit deals ${Math.round(k * 100)}% of its damage: ${Math.round(p.atkP * RIPOSTE.mult * BACK.dmg * k)}, plus any perfect dodge bonus. A higher grade makes it stronger.`; } },
   ...Array(3).fill(0).map((q, i) => ({ id: 'r' + (i + 5) })),
 ].map(n => ({ ring: 0, kind: 'shadow', ...n }));

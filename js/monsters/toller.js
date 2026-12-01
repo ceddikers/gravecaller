@@ -153,7 +153,7 @@ const tollLight = m => (m.team === 'ally' ? { c: '#a88cff', dark: '#140a3c' } : 
 // hits you with the bell.
 Object.assign(KITS.toller, {
   body: 'brute',
-  def: { hp: 165, r: 21, s: 1.4, speed: 104, dmg: 12, xp: 32, soul: 0.5, grit: 2 },
+  def: { hp: 165, r: 21, s: 1.4, speed: 104, dmg: 12, xp: 32, soul: 0.16, grit: 2 },
   roam: { near: 170, far: 290, circle: 0.3, back: 0.6, face: true }, turn: 3.8, turnAim: 8, spawnT: 1.05, fallT: 1.05, flairT: 2.1,
   gore: ['#fff0c8', '#c08a5c', '#3c1c28'], hue: ['#ffc060', '#fff0c0', '#2c1408'],
   voice: { tell: 'bellTap', attack: 'poke', yelp: 'groan', die: 'groan' },

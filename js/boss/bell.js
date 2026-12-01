@@ -26,9 +26,8 @@ const WHIRL = [[0, 185, 125], [185, 325, 255], [325, 470, 395]];
 const whirl = (i, next = 0.95) => ({ look: 'whirl', ring3: i, tell: 1.3, next, lock: 0.3, still: true, dmg: 20, rec: 1.15, free: true, shapes: (b, x, y) => [i ? Shape.band(x, y, 0, TAU, WHIRL[i][0], WHIRL[i][1]) : Shape.circle(x, y, WHIRL[0][1])] });
 
 const BELL = {
-  // might: how hard everything he does hits. (A hunter gets here at about level 4, with less health than
-  // when his numbers were first set.)
-  hp: 12000, r: 60, speed: 125, might: 0.85,
+  // might: how hard everything he does hits
+  hp: 15500, r: 60, speed: 125, might: 1,
   // As in VAEL.swings. Also: ring: sends out a ring at this speed. arc: the bell sweeps across, hitting
   // as it passes. free: the bell is off his arm (in his second act, so nothing guards his front).
   strikes: {
@@ -51,7 +50,7 @@ const BELL = {
     // with the clapper in his hand and the bell on his arm
     maceR: { look: 'maceR', tell: 0.8, next: 0.8, lock: 0.28, step: 110, rush: 0.16, turn: 1, dmg: 20, rec: 0.8, shapes: (b, x, y, a) => [Shape.cone(x, y, a, 2.2, 240)] },
     maceL: { look: 'maceL', tell: 0.8, next: 0.78, lock: 0.28, step: 100, rush: 0.16, turn: 1, dmg: 20, rec: 0.8, shapes: (b, x, y, a) => [Shape.cone(x, y, a, 2.2, 240)] },
-    maceO: { look: 'maceO', tell: 1, next: 1.05, lock: 0.34, step: 110, rush: 0.18, turn: 0.8, dmg: 28, rec: 1.4, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 150, y + Math.sin(a) * 150, 112)] },
+    maceO: { look: 'maceO', tell: 1, next: 1.05, lock: 0.34, step: 110, rush: 0.18, turn: 0.8, dmg: 28, rec: 1.4, ring: 300, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 150, y + Math.sin(a) * 150, 112)] },
     spin: { look: 'spin', tell: 1, next: 1, lock: 0.3, spin: true, dmg: 24, rec: 1, shapes: (b, x, y) => [Shape.circle(x, y, 240)] },
     bash: { look: 'bash', tell: 1.15, next: 1.15, lock: 0.34, dash: 300, rush: 0.2, dmg: 26, rec: 1.1, blue: true, shove: 700, shapes: (b, x, y, a, f) => [Shape.lane(f.x, f.y, a, dist(f, { x, y }) + 110, 150)] },
     dong: { look: 'dong', tell: 1, next: 1.15, lock: 0.3, still: true, dmg: 18, rec: 0.9, ring: 340, shapes: (b, x, y) => [Shape.circle(x, y, 118)] },
@@ -62,16 +61,16 @@ const BELL = {
     toll1: ['toll'], toll2: ['toll', 'tollF'], toll3: ['tollS', 'tollF', 'toll'],
     long: ['long'], short: ['short'], ls: ['long', 'short'], sl: ['short', 'long'], lsl: ['long', 'short', 'long'],
     punch: ['jabR', 'jabL', 'hammer'], rush: ['rush'], peal: ['peal'],
-    cast: ['cast', 'haul'], out3: ['near3', 'mid3', 'far3'], in3: ['far3', 'mid3', 'near3'],
+    cast: ['cast', 'haul'], castS: ['cast', 'haul', 'short'], rushS: ['rush', 'short'], out3: ['near3', 'mid3', 'far3'], in3: ['far3', 'mid3', 'near3'],
     mace: ['maceR', 'maceL', 'maceO'], sweep: ['maceR', 'spin'], bash: ['bash'],
     dong1: ['dong'], dong2: ['dongS', 'dongF'], dong3: ['dong', 'dongF', 'dongS'],
     midnight: ['dongS', 'dong', 'dongF', 'dongS', 'dongF', 'dong'],
   },
   acts: [
-    { name: 'The Hours', gate: 0.52, slow: 13, sets: [['toll1'], ['short'], ['cast'], ['punch'], ['long'], ['peal'], ['out3'], ['toll2'], ['ls'], ['hurl', 'punch', 'rush', 'punch', 'fetch'], ['cast', 'short'], ['peal'], ['in3'], ['toll3'], ['sl'], ['rush', 'cast'], ['peal', 'toll2']] },
-    { name: 'The Clapper', gate: 0, slow: 12, sets: [['mace'], ['bash'], ['roll', 'mace'], ['dong2'], ['sweep'], ['in3'], ['peal'], ['mace', 'dong1'], ['cast', 'bash'], ['hurl', 'sweep', 'rush', 'mace', 'fetch'], ['lsl'], ['dong3'], ['roll', 'sweep', 'rush'], ['bash', 'sweep'], ['peal'], ['out3', 'dong1'], ['sl', 'dong2']] },
+    { name: 'The Hours', gate: 0.52, slow: 13, sets: [['toll1'], ['short'], ['cast'], ['punch'], ['long'], ['peal'], ['out3'], ['rushS'], ['toll2', 'short'], ['ls'], ['hurl', 'punch', 'rush', 'punch', 'fetch'], ['castS'], ['peal'], ['in3'], ['toll3'], ['sl', 'punch'], ['rush', 'cast'], ['peal', 'toll2']] },
+    { name: 'The Clapper', gate: 0, slow: 12, sets: [['mace'], ['bash'], ['roll', 'mace'], ['dong2', 'bash'], ['sweep'], ['in3'], ['peal'], ['mace', 'dong1'], ['cast', 'bash'], ['hurl', 'sweep', 'rush', 'mace', 'fetch'], ['lsl'], ['dong3'], ['roll', 'sweep', 'rush'], ['bash', 'sweep'], ['peal'], ['out3', 'dong1'], ['sl', 'dong2']] },
   ],
-  gap: [0.7, 1.1],
+  gap: [[0.6, 0.95], [0.45, 0.75]],     // by act
   check: { time: 6.6, tolls: [0.35, 1.95, 3.55, 5.15], flood: 15 },
   floor: 0.4,      // he can't be brought lower than this before his second act
   last: 0.2,
@@ -252,7 +251,7 @@ class BellWarden {
     this.state = 'intro'; this.t = 0; this.did = {};
     this.act = 1; this.setIdx = 0; this.queue = []; this.loops = 0; this.enrage = 0; this.gapT = 1;
     this.stagger = 0; this.flash = 0; this.stutter = 0; this.downT = 0; this.hurtT = 0; this.hitS = 0; this.hitF = 0; this.hurtG = 0;
-    this.parts = { helm: { hp: 700, max: 700, broken: false }, reel: { hp: 600, max: 600, broken: false }, bell: { hp: 800, max: 800, broken: false } };
+    this.parts = { helm: { hp: 880, max: 880, broken: false }, reel: { hp: 760, max: 760, broken: false }, bell: { hp: 1000, max: 1000, broken: false } };
     this.plan = []; this.si = 0; this.S = null; this.T = 1; this.shapes = []; this.was = null; this.wasT = 9; this.sweep = null;
     this.pend = null; this.roll = null; this.orb = 0; this.castTo = null; this.hood = false; this.behindT = 0; this.tide = 0; this.rang = 0; this.hot = 0; this.dark = 0.9; this.turn = 0; this.spinT = 0; this.struck = false; this.gone = false;
     this.check = null; this.tgt = null; this.dead = false; this.log = [];
@@ -404,6 +403,7 @@ class BellWarden {
       FX.dust(x, y, 18, null, { speed: 420, size: 10, up: 120 }); Sfx.play('bellSwing', 0); Cam.shake(13, 0.35);
     } else if (S.look === 'hammer' || S.look === 'maceO') {
       FX.ring(q.x, q.y, 20, q.r * 1.15, '#a8dcd8', 0.4, 10); FX.crack(q.x, q.y, q.r * 0.9); FX.dust(q.x, q.y, 16, null, { speed: 420, size: 13, life: 0.9, up: 230 });
+      if (S.ring) this.ring(q.x, q.y, S.ring, 16, q.r);
       if (S.look === 'maceO') { slash({ a0: 1.9, a1: -0.8, tilt: 1.45, z: 66, r: 215 }); Sfx.play('bellMace', 1); }
       Sfx.play('slam'); Cam.shake(17, 0.4); this.rig.squash(0.86);
     } else if (S.look === 'rush' || S.look === 'bash') {
@@ -432,7 +432,7 @@ class BellWarden {
     this.nextSet();
   }
   endMove() {
-    this.gapT = this.queue.length ? 0.25 : rand(BELL.gap[0], BELL.gap[1]);
+    this.gapT = this.queue.length ? 0.25 : rand(...BELL.gap[this.act - 1]);
     this.S = null; this.sweep = null; this.castTo = null; this.kick = false;
     this.go('idle');
   }
@@ -821,11 +821,14 @@ class BellWarden {
     }
   }
   raiseThrall() {
-    if (G.enemies.length > 5) return;
-    const a = angTo(this, G.player) + pick([-1, 1]) * rand(0.9, 2), q = { x: PIT.cx + Math.cos(a) * 420, y: PIT.cy + Math.sin(a) * 420, r: 30 };
-    pitClamp(q, 20);
-    spawnWolf('thrall', q.x, q.y, 'foe');
-    FX.dust(q.x, q.y, 14, null, { speed: 240, up: 200 });
+    if (G.enemies.length > 9) return;
+    const a0 = angTo(this, G.player) + pick([-1, 1]) * rand(0.9, 2);
+    for (let i = 0; i < 2; i++) {
+      const a = a0 + i * 0.24, q = { x: PIT.cx + Math.cos(a) * 420, y: PIT.cy + Math.sin(a) * 420, r: 30 };
+      pitClamp(q, 20);
+      spawnWolf('thrall', q.x, q.y, 'foe');
+      FX.dust(q.x, q.y, 14, null, { speed: 240, up: 200 });
+    }
   }
 
   // Act II: he sets the bell mouth up, reaches down into it, and tears the clapper out. Then the bell

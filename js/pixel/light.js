@@ -21,7 +21,8 @@ const Light = {
     if (room.goal && room.goal.lights && (!room.cleared || room.def.goal === 'rest' || room.def.goal === 'chase' || room.def.goal === 'hold')) room.goal.lights(add);
     if (p && !p.dead) add(p.x, p.y, (p.z || 0) + 30, 230, [190, 200, 255], 0.34 + dim * 0.4);
     if (b && b.state !== 'corpse') { const q = b.light(); add(b.x, b.y, 60, q.r, q.col, q.a); }
-    for (const a of G.allies) add(a.x, a.y, 20, 110, [120, 90, 255], 0.4);
+    for (const a of G.allies) if (!a.temp) add(a.x, a.y, 20, 110, [120, 90, 255], 0.4);
+    for (const v of Grave.waves) add(v.x, v.y, 20, 160 + v.t * GRAVE.speed, [120, 90, 255], 0.5);
     // some monsters carry their own light
     for (const e of G.enemies) if (e.kit && e.kit.lamp && !e.hidden) { const q = e.kit.lamp(e); add(e.x, e.y, 46, q.r, q.col, q.a, true); }
     for (const h of G.hazards) add(h.x, h.y, 8, h.r * 2.6, [255, 120, 40], Math.min(1, h.life) * (0.75 + Math.sin(G.time * 13 + h.x) * 0.12));

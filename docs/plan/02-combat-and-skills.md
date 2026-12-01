@@ -243,13 +243,26 @@ Every skill has two **mutations**, unlocked in the talent tree. A skill uses one
 | 26 | Mirror Veil | 20 / 15 s | 60% | 1.2 s stance: the next hit taken is negated and answered with a 3× ATK slash. Does not stop grabs | Counter | **Long Veil**: 2.5 s, answers twice | **Veil Break**: on success, the attacker's next move is slowed 40% |
 | 30 | Quicksilver | 30 / 25 s | 100% | 8 s: +30% move and attack speed, dash cooldown halved | | **Overdrive**: 5 s, but also +30% damage | **Slipstream**: every dash in the window is a perfect dodge once |
 
+**Gravecall (built in v0.16.0)** comes with Arise instead of a level. It costs 40 mana and has a 28 s cooldown.
+Every small enemy that died within 520 units in the last 20 s gets up and fights for 10 s, up to 12 of them
+(`GRAVE` in `js/data/skills.js`, code in `js/player/grave.js`).
+
+- **Strength.** They use their normal numbers, not the weak horde ones they died with. Nothing about the
+  hunter changes them. They have no level, cost no Command and are never saved.
+- **Too few bodies.** The gate's own dead make up the numbers to four, so it also works on bosses.
+- **Rules.** Champions don't answer, and nobody gets up twice. Bosses don't choose them as targets but
+  can hit them. They take orders but don't appear on the signature wheel. They burn away harmlessly, leave
+  nothing to re-form, and don't follow the hunter to the next room. It can't be used in exams.
+- **On screen.** A low flame burns on each body that would get up, and the key shows how many will. In
+  their last 1.8 s they flicker.
+
 ### 7.2 Link skills (one per boss; details of each boss are in `03-bosses.md`)
 
 | Boss | Link skill | Cost / CD | What it does | Joint attack when the shadow is out |
 |---|---|---|---|---|
 | Ashfang | Alpha Lunge | 25 / 6 s | Dash-strike through enemies, 3.2× ATK | The shadow lunges the same lane a beat later |
 | Bell Warden | Toll (**built**) | 30 / 10 s | A ring that runs out 340 units: 2.4× ATK, Stagger 16; enemies hit turn to the nearest shadow for 5 s | The Warden tolls too, with a ring of his own |
-| Matron Silk | Web Trap | 20 / 12 s | Lay a 180 px web for 6 s: small enemies are rooted; a boss turns 50% slower | She spits a second web under the target |
+| Matron Silk | Web Trap (**built**) | 20 / 12 s | Throw a web 200 units wide that lasts 6 s. It hits each enemy once (1.6× ATK, Stagger 18) and holds small ones for 2 s | She comes for the first enemy it catches |
 | Hale | Headsman | 30 / 11 s | Charged overhead cleave, 5× ATK, heavy Break | Hale cleaves from the other side |
 | Hollow | Gallows Hook | 20 / 8 s | Hook line, 480 px: pulls a small enemy in, or pulls the player to a boss | Hollow hooks the same target and holds it 1.5 s |
 | Forge Colossus | Forge Fist | 35 / 16 s | A giant shadow hand slams at the cursor, 6× ATK in 170 px, Break, Stagger 24 | Both hands clap instead |
@@ -269,8 +282,9 @@ Every skill has two **mutations**, unlocked in the talent tree. A skill uses one
   see `05-progression-gear-jobs.md`, section 4). After that, a better grade never fails. The grade comes from the **Dominance** score of that
   fight (clean dodges, counters, staggers, part breaks, speed, no potions). A better kill later upgrades
   the same shadow; it never downgrades.
-- **Ordinary enemies.** Once Arise is unlocked, the dead sometimes leave a soul; hold F on it. Elites
-  always leave one. These join at Common grade and rise in grade by levelling.
+- **Ordinary enemies.** Once Arise is unlocked, the dead sometimes leave a flame; hold F on it. **Since
+  v0.16.0 this is rare:** 5 to 6% for horde enemies, and 16 to 20% for other small ones. Champions always leave
+  one, and a marked enemy does at least half the time. A flame lasts 45 s (14 s before). These join at Common grade and rise in grade by levelling.
 - **Roster.** One of each champion, and two to six of each pack type (`max` in `SHADOW_DEFS`). Older saves
   keep any extras.
 
@@ -282,25 +296,30 @@ Every skill has two **mutations**, unlocked in the talent tree. A skill uses one
 | Commander | 80 | ×2.2 | |
 | Marshal | 90 on the Red Gate version | ×2.8 | Changes the shadow's look (crown of black flame) |
 
-### 8.2 One champion, or a pack (changed in v0.15.2)
+### 8.2 A lead, and whoever else fits (v0.16.0)
 
-The user asked for this: "keeping it to one summon is better and giving it nice bonuses to go with the
-player", with a few small ones as the other choice. **The two never mix.** Deploying one kind sends the
-other back. This replaces the Vanguard discount and the old roles.
+The user asked for this: "go back to the old shadow system where you can choose one for 1 cost no matter
+their cost and then stack little guys to fill out remainder or even later two big guys when you have
+enough". It replaces v0.15.2's choice between one champion and a pack. **Any mix can fight together.**
 
-- **Champion.** One big shadow, at no cost. It has 25% more health and damage (`CHAMPION`), and gives the
-  player its **bond**. Champions are every boss, plus the Ridgeback, Leaper, Warden, Golem and Eel.
-- **Pack.** Small shadows (1 or 2 Command each), limited by Command, with no bond. A fallen one comes back
-  twice as fast while another stands (`PACK_REFORM`: 10 s instead of 20 s).
+- **Lead.** One deployed shadow leads, and costs 1 Command whatever its type (`LEAD_COST`). Any shadow can
+  lead. If it's a champion, its **bond** is on. Bosses watch the lead more than other shadows.
+- **The rest** cost their full price: 1 for Fanglings, Spiderlings, Slag Imps and Thralls, 2 for other small
+  ones and the Ridgeback, 3 to 4 for other champions, and 5 for bosses. With two bosses out, only the lead's
+  bond works, and they need 6 Command.
+- **Choosing.** The first champion deployed takes the lead. If a squad only fits when its dearest shadow
+  leads, that one leads. MAKE LEAD changes it, unless the squad would then cost too much.
+- **No champion out:** a fallen shadow comes back twice as fast while another stands (`PACK_REFORM`: 10 s
+  instead of 20 s). The old 25% bonus for a champion fighting alone is gone.
 - **Command** starts at 3, with +1 at each rank exam (D, C, B, A, S) and +3 from the Sovereign branch: 11
-  at most. It only limits packs.
-- **Saves.** Save version 7 keeps every shadow. If a champion and others were out, the strongest champion
-  stays and the rest go back. The hub says so once.
+  at most. Players can reach 4 today. **Two bosses need 6, which nobody can reach yet.**
+- **Saves.** Save version 8. A squad from before v0.15.2 is kept. One from v0.15.2 or later keeps its champion
+  as lead. The hub explains the change once.
 - Shadows are chosen in the hub. Changing them at a rest isn't built.
 
 ### 8.3 Bonds
 
-A bond works only while its champion is standing, never in an exam, and grows with its grade (Common to
+A bond works only while its champion leads and is standing, never in an exam, and grows with its grade (Common to
 Commander). **Every new boss needs one.** It should suit that boss, change how the player fights, and not
 repeat another. The HUD shows its name and whether it's ready.
 
@@ -310,6 +329,7 @@ repeat another. The HUD shows its name and whether it's ready.
 | Ashfang | Blood Scent | Pounces at a finisher's target for 1.5 times its damage, at most every 3.2 to 2 s |
 | Bell Warden | Sanctuary | Blocks one whole hit and adds Stagger, every 18 to 12 s. The hit still counts for feats and Dominance |
 | Vael | Second Blade | Every third finisher strikes again for 45 to 85% of its damage |
+| Matron Silk | Common Thread | Lights tie enemies together for 5 s. A finisher on one shares 30 to 65% of its damage with the others, or adds 3 to 6 Stagger if there are none |
 | Leaper | Snare | A perfect dodge holds the attacker for 1.4 to 2.6 s. Bosses, and heavy or rooted enemies, take Stagger instead |
 | Warden | Stay of Execution | Once a room, a hit that would kill leaves 15 to 35% health |
 | Golem | Furnace Heart | Every skill sets off a burst of 1.6 to 3 times the player's attack |
@@ -318,8 +338,8 @@ repeat another. The HUD shows its name and whether it's ready.
 Burning floors don't use up Broad Back or Sanctuary. Stay of Execution and Iron Will (the Vessel branch)
 do nearly the same thing, so change one before building that branch.
 
-**Attention.** A boss turns to whoever holds its attention, and a champion holds it more strongly than
-the player. That is what gives the player back attacks. Bosses answer with cleaves and tail moves that
+**Attention.** A boss turns to whoever holds its attention, and the lead holds it more strongly than
+other shadows. That is what gives the player back attacks. Bosses answer with cleaves and tail moves that
 punish shadows left alone. Every mechanic also works with no shadows, so Lone Monarch stays possible.
 
 **Formations** (G, unlocked in the Sovereign branch): Spearhead (all attack the player's target),

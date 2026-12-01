@@ -138,7 +138,9 @@ not a test: an answer may be loose or deliberately broken.
 | 9 | A | Nhal, the Coiled Deep | The Cistern | serpent | The arena is its body | Fighting inside and outside |
 | 10 | S | The Architect | The Index | construct | The System turns on you | Everything |
 
-Vael was built second, as a D-rank gate. Each later boss still needs its own place in the order and a
+Vael was built second and Silk fourth, both as D-rank gates. The order in the game is Ashfang, the Bell
+Warden, Silk (level 6), then Vael (level 7). Silk's gate opens once the Warden has been beaten; Vael's only needs
+rank D, as before. Each later boss still needs its own place in the order and a
 rank that fits. Decide both with the user before building the next one.
 
 ## 5. Shape ledger
@@ -149,10 +151,10 @@ Signature shapes are owned. Do not reuse one on another boss.
 |---|---|
 | Ashfang | cage doors along the wall; a charge that can be baited into the wall; a leap off the wall that slides on past where it lands; circling the player before he strikes; rings of falling embers |
 | Bell Warden | expanding rings on water; the swinging pendulum line; inside/outside by chain length, now in three widths; a throw that is dragged back along its lane; the bell rolling round a circle |
-| Matron Silk | persistent web lines; the tracked ceiling shadow; the thread tether |
+| Matron Silk | webs that stay on the floor and can be plucked all at once; the tracked ceiling shadow; the thread tether |
 | Hale and Hollow | hook-into-cleave; the bond line between two bodies; weapon exchange |
 | Forge Colossus | channels of molten metal running in order; hand sweeps with cover behind anvils; the arm climb |
-| Vael | a boss with readable pips; the guard stance; sword rain; swords that each aim, lock and fly in turn; a harmless sidestep in mid-chain; a wide pair of cuts that closes on its gap |
+| Vael | a boss with readable pips; the guard stance; sword rain; swords that each aim, lock and fly in turn, and fly by themselves while he keeps fighting; a cut held far too long; a harmless sidestep in mid-chain; a wide pair of cuts that closes on its gap |
 | Ixa | strafing lanes from off-screen; the carried charge; wind pushing toward an edge |
 | Ysolde | a sweeping light with real cast shadows; lamps going out; stillness in the dark |
 | Nhal | the tightening ring of coils; being swallowed; a draining arena |
@@ -198,6 +200,9 @@ Signature shapes are owned. Do not reuse one on another boss.
   6 s). Link: Alpha Lunge. Socket: Pack Hunter. Forge: Alpha's Tooth (longsword: finishers bleed);
   Kennel Hide (armour: the first hit after a dash is weakened). Own feat: collapse three cages on him
   in one fight.
+
+**Changed in v0.16.0.** 10,600 health and `might` 1.2. From Act II, landing a Pounce throws a ring of embers
+until his mane breaks. His sets are longer, and each cage holds five weak Fanglings.
 
 **As built (v0.15.0).** 8,400 health, and 15% more damage. He has shorter openings from Act II, and a
 delayed third bite and two charges in a row. He also calls his pack earlier. See section 9 of
@@ -252,6 +257,9 @@ delayed third bite and two charges in a row. He also calls his pack earlier. See
 v0.14.0), opened by the D-rank exam. Two road rooms, then the nave (three since v0.15.2, with goals, doors, Spiderlings, Eels and Leapers). The rank and level were my choice, following this order. **Still to
 ask the user:** whether to keep Vael's hall at D-rank or move it later. Where it differs from the design:
 
+- *Changed in v0.16.0.* 15,500 health and full damage again (`might` 1), with shorter gaps and stronger
+  parts. He has two new combinations (a haul or a charge, each straight into a short blow), and his mace
+  now sends out a ring. He calls two weak Thralls at a time.
 - *Numbers.* 12,000 health and 85% damage since v0.15.0 (13,000 and 100% before). He can't go below 40% before
   Act II, which starts at 52%, and his closing sequence starts at 20%. Dominance is timed at 3:30 and
   4:50, and also scores the bell landing on him.
@@ -316,6 +324,38 @@ ask the user:** whether to keep Vael's hall at D-rank or move it later. Where it
   boss's turning). Link: Web Trap. Socket: Silkstep. Forge: Matron's Needles (Twin Fangs: back
   attacks slow); Silk Wrap (armour: the first tether, grab or root each fight fails). Own feat:
   never be reeled in.
+
+**As built (v0.16.0).** The gate between the Bell Warden and Vael: D-rank, level 6, and open once the
+Warden has been beaten. Three road rooms, then her larder. Code: `js/boss/matron.js` and
+`matron-model.js` (her), `js/world/web.js` (webs), `js/monsters/weaver.js` (Weavers).
+
+- *Numbers.* 21,000 health, speed 250 and `might` 1.75. She has three acts, which change at 62% and 26%.
+- *Webs.* Up to 120 knots stay where they're laid. Running over them is half speed, but dashing is normal.
+  Three lights cut a knot. Finishers, Rend and Toll go straight through. Roads have webs too, but
+  never where the player comes in.
+- *Moves, with their numbers in `MATRON.moves`.* Leg Stabs (four to six, then both legs), Web Spit (one or a fan
+  of three), Thread Pull (toward her bite: run on stone, or cut it), Ceiling Drop (two to four; on silk she's
+  straight back up, and on bare stone her legs splay for 2.4 s), the blue Cocoon Lunge (caught: wound in silk, so press to
+  break free), and Brood. **New since the plan:** Pluck hits everything on a web, Net leaves a big
+  patch, Barbs punish staying behind her, and she bites after a pull.
+- *Egg sacs.* A finisher or three lights burst one before it hatches. They hold five, six, then seven weak
+  Spiderlings, and none hatch with more than nine enemies in the room.
+- *Changed from the plan.* There's no cocooned shadow to rescue, floor collapse or stalagmites. The
+  stagger check, act changes and ending were redesigned around her webs, and are in the code rather
+  than here to avoid spoiling them.
+- *Parts.* Two front legs (1,300 each): each broken one takes a stab off her chain. Spinnerets (1,500):
+  breaking them teaches Web Trap.
+- *Rewards.* Her shadow costs 5: **bond Common Thread**, signature Her Net, and Larder at level 5
+  (30% more damage to anything held in silk or a fallen boss). Her talent is **Silkstep**: a perfect dodge
+  leaves a web that slows small and heavy enemies and adds Stagger to a boss. She also has five feats
+  ("Bare stone" adds Dominance).
+- *The Weaver.* A new small enemy that costs 2 Command. It holds a net between its front legs. It throws the net,
+  spits a line of web, or stabs.
+- *Fairness.* A hunter stood in 18 places, on stone and on silk, for her ten attack moves. Every hit was
+  marked first. The shortest mark was 0.54 s, for a leg stab: it was 0.43 s until she stopped stepping
+  closer half a second before each one.
+- *Not in the moves test.* Her staged moments. Both Arise endings were filmed after the playthrough found a crash
+  in the failed one.
 
 ### 4 · Hale and Hollow, the Twin Executioners (C)
 
@@ -441,7 +481,9 @@ ask the user:** whether to keep Vael's hall at D-rank or move it later. Where it
 
 **As built (v0.12.0).** Built early, at the user's request for an "Igris-tier" death knight, as the
 second gate: D-rank, level 9 and up, opened by the first Ashfang kill. (Since v0.14.0 it needs the D-rank
-exam, and since v0.15.0 its suggested level is 5.) Two road rooms, then the hall (three since v0.15.2,
+exam. Its suggested level was 5 from v0.15.0, and is 7 since v0.16.0, with 23,000 health and `might` 1.6. In v0.16.0 he also
+got a cut he holds far too long, swords that fly while he keeps fighting, longer chains, shorter gaps, and
+closes in if the player keeps away.) Two road rooms, then the hall (three since v0.15.2,
 with goals, doors, Stormlings, Wardens and a Golem).
 Where it differs from the design above:
 

@@ -35,6 +35,7 @@ class Player {
     this.unseenT = 0; this.lastSeen = null; this.stepN = 0; this.howlT = 0;
     this.resetTalents();                            // (player/talents.js)
     this.potions = 3;
+    this.wrap = null;                               // wound up in silk (player/kit.js)
     this.dead = false; this.hurtFlash = 0; this.iframes = 0;
     this.accLean = 0; this.pvx = 0; this.pvy = 0;
     this.smear = []; this.slashed = false; this.brakeT = 0; this.gest = null; this.deadT = 0; this.hurtFwd = false;
@@ -48,7 +49,7 @@ class Player {
     this.x = x; this.y = y; this.z = 0;
     this.vx = this.vy = this.kx = this.ky = 0;
     this.thU = this.aim = ang;
-    this.state = 'move'; this.buf = null; this.leap = null;
+    this.state = 'move'; this.buf = null; this.leap = null; this.wrap = null;
     this.rig.reset(x, y, ang);
     this.smear = [];
     this.resetTalents();
@@ -77,13 +78,14 @@ class Player {
     this.aimPt = ctrl.aim;
     this.lightHeld = !this.dead && !G.lockInput && !!(ctrl.lightHeld || ctrl.light);
     if (this.dead || G.lockInput) { this.buf = null; return; }
+    if (ctrl.potion) this.usePotion();
+    if (this.wrap) { this.buf = null; if (ctrl.light || ctrl.smash || ctrl.dash || SLOT_KEYS.some(k => ctrl[k.toLowerCase()])) this.struggle(); return; }
     if (ctrl.light) this.buf = { type: 'light', t: 0.25 };
     else if (ctrl.lightHeld && !this.buf) this.buf = { type: 'light', t: 0.03 }; // hold to keep chaining
     if (ctrl.smash) this.buf = { type: 'smash', t: 0.25 };
     if (ctrl.dash) this.buf = { type: 'dash', t: 0.25 };
     SLOT_KEYS.forEach((k, i) => { if (ctrl[k.toLowerCase()]) this.buf = { type: 'skill', slot: i, t: 0.25 }; });
     this.heldSkill = ctrl.held || [];
-    if (ctrl.potion) this.usePotion();
   }
 
   // ------------------------------------------------------------------ update
@@ -92,6 +94,7 @@ class Player {
     for (const k in this.cd) this.cd[k] = Math.max(0, this.cd[k] - dt);
     this.dashCd -= dt; this.dashI -= dt; this.iframes -= dt;
     this.perfectLock -= dt; this.counterT -= dt; this.hurtFlash -= dt;
+    if (this.wrap && this.wrap.q.dead) this.freed();
     this.tickKit(dt);
     this.tickTalents(dt);
     this.hpLag = Math.max(this.hp, this.hpLag - 40 * dt);
@@ -117,7 +120,7 @@ class Player {
     const ml = Math.hypot(mx, my);
     if (ml > 0) { mx /= ml; my /= ml; }
     const lock = G.lockInput;
-    const mult = lock ? 0 : this.moveMult() * this.haste * Water.drag;
+    const mult = lock || this.wrap ? 0 : this.moveMult() * this.haste * Water.drag * Web.drag(this);
     const tx = mx * RUN_SPEED * mult, ty = my * RUN_SPEED * mult;
     const dvx = tx - this.vx, dvy = ty - this.vy, dl = Math.hypot(dvx, dvy);
     const acc = (Math.hypot(tx, ty) > Math.hypot(this.vx, this.vy) ? ACCEL : DECEL) * dt;
@@ -327,9 +330,9 @@ class Player {
       if (a.through) { this.from = { x: this.x, y: this.y }; this.dashI = Math.max(this.dashI, a.active / this.aspd / this.haste + 0.06); Sfx.play('sever'); FX.dust(this.x, this.y, 10, this.atkAng + Math.PI, { speed: 240 }); } else if (this.kind === 'smash') Sfx.play('swingHeavy');
       else if (this.kind === 'riposte') Sfx.play('riposte');
       else if (a === VITAL) Sfx.play('vital');
-      else if (a === KNELL) Sfx.play('poke');
+      else if (a === KNELL || a === TRAP) Sfx.play('poke');
       else if (this.kind === 'light') Sfx.play('swing', a.id.charCodeAt(1) - 49);
-      else Sfx.play('skill');
+      else if (a !== GRAVE) Sfx.play('skill');
     }
     if (!this.hitDone && this.t >= T.air + a.active * (a.hitAt || 0)) { this.hitDone = true; this.doHit(a); }
     if (this.ringT >= 0) { this.ringT -= dt; if (this.ringT < 0) this.doRing(a); }
@@ -391,6 +394,8 @@ class Player {
 
   doHit(a) {
     if (a === KNELL) { this.toll(); return; }
+    if (a === TRAP) { this.throwTrap(); return; }
+    if (a === GRAVE) { Grave.call(this); return; }
     if (a.proj) {
       this.throwRend(this.atkP * REND.mult * this.skillP);
       return;
@@ -411,7 +416,7 @@ class Player {
       Sfx.play('slam');
       const shape = Shape.circle(this.x, this.y, a.aoe);
       for (const e of G.enemies) if (!e.dead && (e.z || 0) <= 70 && Shape.hits(shape, e)) hit(e);
-      for (const c of G.room.cages || []) if (Shape.hits(shape, c)) c.hit(a, true);
+      this.strikeRoom(shape, a);
       if (a.ring) this.ringT = 0.12;
       if (first) { this.landFinisher(a); this.aftercut(shape, dmg, a); this.bondFinisher(first, shape, dmg, a); }
       feel(a.tier, first);
@@ -421,7 +426,7 @@ class Player {
     const full = a.span >= TAU - 0.01;
     const shape = full ? Shape.circle(this.x, this.y, a.range) : Shape.cone(this.x, this.y, this.atkAng, a.span, a.range);
     for (const e of G.enemies) if (!e.dead && (e.z || 0) <= 70 && Shape.hits(shape, e)) hit(e);
-    for (const c of G.room.cages || []) if (Shape.hits(shape, c)) c.hit(a, smash);
+    this.strikeRoom(shape, a, smash, this.kind !== 'light');
     if (first && smash) { this.landFinisher(a); this.bondFinisher(first, shape, dmg, a); }
     if (first && this.kind === 'riposte' && tal('rMirror')) G.projectiles.push(new Echo(shape, dmg * TN.mirror.k[gradeOf('vael')], { id: 'ECHO', back: true, stagger: a.stagger * TN.mirror.k[gradeOf('vael')], kb: 120, tier: 3 }, TN.mirror.delay));
     if (first) feel(a.tier, first);
@@ -460,6 +465,7 @@ class Player {
     if (!res) return false;
     if (res === 'block') { FX.text(e.x, e.y, Math.round(dmg * 0.15), 'rgba(160,170,190,0.8)', 12, e.r * 1.8 + 40); return true; }
     if (slip) e.slipT = 0;
+    if (this.kind === 'light' && !isSkill && !a.echo && !fin) this.bondLight(e);
     if (spot && !a.echo) this.stalk(e, spot);
     if (fin && e.dead && tal('reach')) this.reaper(e, ang);
     if (a.vital && back && crit && mutOf('vital') === 'A') { this.cd.vital = 0; Sfx.play('slip'); }
@@ -725,6 +731,7 @@ class Rend {
     if (this.back) { this.ang = angTo(this, P); if (dist(this, P) < 46) { this.dead = true; return; } }
     this.x += Math.cos(this.ang) * o.speed * dt; this.y += Math.sin(this.ang) * o.speed * dt;
     FX.spark(this.x + rand(-20, 20), this.y + rand(-20, 20), { z: 30, life: 0.3, size: 9, color: o.glow });
+    if (Web.on) Web.cut(Shape.circle(this.x, this.y, 58));
     for (const e of G.enemies) {
       if (e.dead || this.hit.has(e) || (e.z || 0) > 70) continue;
       if (dist(this, e) < 52 + e.r) {

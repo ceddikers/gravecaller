@@ -170,7 +170,7 @@ class Haze extends Loose {
 // Runs in bursts, stops dead, runs again. One is nothing; they are never one.
 Object.assign(KITS.spiderling, {
   body: 'arach',
-  def: { hp: 38, r: 16, s: 1, speed: 265, dmg: 6, xp: 8, soul: 0.35 },
+  def: { hp: 38, r: 16, s: 1, speed: 265, dmg: 6, xp: 8, soul: 0.05 },
   roam: { near: 90, far: 150, circle: 0.8, back: 0.8, face: true }, turn: 13, turnAim: 16, acc: 18, spawnT: 0.7, flairT: 0.9,
   gore: ['#fff6e0', '#c8d06a', '#5a3048'],
   voice: { tell: 'skitter', attack: 'hiss', yelp: 'screech', die: 'screech' },

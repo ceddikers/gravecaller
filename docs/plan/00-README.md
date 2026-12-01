@@ -45,6 +45,13 @@ characters, names, story or art.
 
 ### Where it stands today
 
+- **v0.16.0 "Grave Tide":** built from two messages. In the first, the user said the bosses should be "a bit
+  stronger or do a bit more" and that Vael is "pretty easy". They also asked for the mixed squads back and
+  said "content still feels small". The second asked for PoE- or Diablo-like mobs of small enemies that
+  rarely leave a flame, flames that last longer, and a skill that raises every small enemy nearby for 10 s.
+  The build adds tougher bosses, **mixed squads led by one shadow that costs 1**, **Matron Silk and the Silk
+  Hollow**, **hordes**, and **Gravecall**. See "As built (v0.16.0)" in `04-build-order.md`. **Not pushed, and
+  not yet played by the user.**
 - **v0.15.3 "New Tricks":** the user called the fights "really cool so far" and asked for a few more moves.
   Ashfang, the Bell Warden and Vael have three new ones each. Once an act's list runs out, bosses now mix
   all of it instead of repeating its last few sets. See "As built (v0.15.3)" in `04-build-order.md`. Not
@@ -52,13 +59,13 @@ characters, names, story or art.
 - **v0.15.2 "Forked Road":** the user said the game is "sick", but the early stages are "just stage stage
   boss". They asked for more kinds of enemies, and for a choice between one big summon with a bonus for
   the player and a few small ones. Rooms now have goals and a choice of doors, seven more monsters are on
-  the road, and shadows fight as **one champion with a bond, or a pack**. See "As built (v0.15.2)" in
+  the road, and shadows fought as **one champion with a bond, or a pack** (v0.16.0 replaced that rule). See "As built (v0.15.2)" in
   `04-build-order.md` and section 8 of `02-combat-and-skills.md`. Not yet played by the user.
 - **v0.15.1 "Broken Kennels":** the user asked for varied layouts and a few more rooms in the E gate. It
   now has four fight rooms before Ashfang, picked from eight layouts. See "As built (v0.15.1)" in
   `04-build-order.md`. Not yet played by the user.
 - **v0.15.0 "Grudge":** the first build of `05-progression-gear-jobs.md`: slower levels, a tougher
-  Ashfang, and Arise as a chance. The user approved it. Gear (v0.16.0) and jobs (v0.17.0 to v0.19.0) are
+  Ashfang, and Arise as a chance. The user approved it. Gear and jobs (now v0.17.0 to v0.20.0) are
   still proposals. Not yet played by the user.
 - **v0.14.0 "The Drowned Chapel":** milestone 6 is built: the Bell Warden and his gate, flooded rooms,
   the Toller, hunter ranks and the D-rank exam. What differs from the design is under "As built
@@ -178,7 +185,7 @@ What reviewers disliked in the official game, and the answer here:
 | Chores, time gates, gacha | None |
 
 Other games' summon budgets were compared; Path of Exile 2's reserved pool is the closest relative of
-Command points. Since v0.15.2, Command only limits a pack. A champion fights alone, at no cost.
+Command points. Since v0.16.0, one shadow leads and costs 1, and the rest cost their full price.
 
 ---
 

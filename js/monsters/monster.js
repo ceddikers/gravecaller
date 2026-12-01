@@ -161,7 +161,7 @@ class Monster extends Wolf {
       }
       if (tg) {
         this.wait -= dt; this.flairCd -= dt;
-        if (this.wait <= 0 && !way && (ally || G.tokens < 2)) this.startWindup(tg);
+        if (this.wait <= 0 && !way && (ally || mayAttack(this))) this.startWindup(tg);
         else if (this.flairCd <= 0 && this.wait > 0.7 && dd > near && dd < far + 160) this.flair();
       } else { this.flairCd -= dt; if (this.flairCd <= 0 && dd < far + 30) this.flair(); }
     }
@@ -249,6 +249,7 @@ class Monster extends Wolf {
     const kit = this.kit;
     let a = this.state === 'spawn' ? clamp(this.t / 0.3, 0, 1) : 1;
     if (this.dead && this.fade !== undefined) a = this.fade;
+    a *= tempAlpha(this);
     pixMon(ctx, J, G.settings.style, kit, {
       rig: this.rig, m: this.m, shadow: this.team === 'ally', ...this.lit, alpha: a,
       tint: this.flash > 0 ? { color: '#ffffff', a: this.flash > 0.5 ? 1 : Math.min(kit.flash || 0.6, this.flash * 7) } : this.shade ? { color: '#05030c', a: this.shade * 0.92 } : this.mark ? { color: this.mark, a: 0.16 } : null,

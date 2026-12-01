@@ -258,7 +258,7 @@ function paintFire(ctx, x, y, t, stop, al, o) {
 // are standing; the floor burns there for a while.
 Object.assign(KITS.imp, {
   body: 'brute',
-  def: { hp: 75, r: 18, s: 1.15, speed: 205, dmg: 9, xp: 16, soul: 0.4 },
+  def: { hp: 75, r: 18, s: 1.15, speed: 205, dmg: 9, xp: 16, soul: 0.05 },
   roam: { near: 170, far: 310, circle: 0.7, back: 1, face: true }, turn: 10, turnAim: 13, acc: 13, spawnT: 0.8, flairT: 1.4,
   gore: EMBERS,
   voice: { tell: 'cackle', attack: 'hiss', yelp: 'cackle', die: 'screech' },

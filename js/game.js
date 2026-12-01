@@ -19,7 +19,7 @@ function boot() {
   G.settings = loadSettings();
   Title.enter();
   if (/[?&]run\b/.test(location.search)) startRun();
-  if (/[?&]lab\b/.test(location.search)) { G.lab = { god: true }; if (/lab=vael/.test(location.search)) G.gate = 'hall'; if (/lab=bell/.test(location.search)) G.gate = 'chapel'; startRun(); enterRoom(gateNow().rooms.length - 1); }
+  if (/[?&]lab\b/.test(location.search)) { G.lab = { god: true }; if (/lab=vael/.test(location.search)) G.gate = 'hall'; if (/lab=bell/.test(location.search)) G.gate = 'chapel'; if (/lab=matron/.test(location.search)) G.gate = 'silk'; startRun(); enterRoom(gateNow().rooms.length - 1); }
   // ?step: drive the loop from a timer, for automated checks in a hidden browser pane
   const stepMode = /[?&]step\b/.test(location.search);
   let last = performance.now();
@@ -121,14 +121,17 @@ function stepWorld(dt) {
   const slow = G.slowT > 0;
   const edt = dt * (slow ? 0.25 : 1);
   p.update(dt * (slow ? 0.85 : 1));
-  for (const e of G.enemies) e.update(edt);
+  for (const e of G.enemies) e.update(e.webT > G.simTime ? edt * e.webK : edt);   // (slower on a web of his)
   for (const a of G.allies) a.update(edt);
+  Grave.step(dt);
   for (const q of G.decoys) q.update(dt);
   for (const q of G.phantoms) q.update(dt);
   for (const pr of G.projectiles) pr.update(dt);
-  for (const c of G.corpses) c.update(edt);
+  // (in a massacre, the oldest bodies of the crowd burn away sooner)
+  G.corpses.forEach((c, i) => c.update((c.horde || c.temp) && i < G.corpses.length - 10 ? edt * 2.5 : edt));
   G.corpses = G.corpses.filter(c => !c.gone);
   if (G.room.water) Water.step(dt);
+  if (G.room.web) Web.step(edt);
   if (G.room.things) {
     for (const q of G.room.things) q.update(edt);
     G.room.things = G.room.things.filter(q => !q.gone);
@@ -205,16 +208,19 @@ function enterRoom(i) {
   G.room = { i, W: def.W, H: def.H, def, wave: -1, cleared: false, portal: null, blocks: def.blocks || NO_BLOCKS, arena: round ? buildPit(def.W, def.H) : buildArena(def.W, def.H, def.blocks || NO_BLOCKS) };
   G.enemies = []; G.allies = []; G.projectiles = []; G.hazards = []; G.souls = []; G.corpses = [];
   G.decoys = []; G.phantoms = []; G.pools = []; G.wheel = null; G.fKey = null;
+  Grave.clear();
   G.tokens = 0; G.boss = null; G.hitstop = 0; G.slowT = 0; G.lockInput = false; G.impact = null;
   FX.clear(); Stage.reset();
   const p = G.player;
   G.room.things = [];
   if (def.water) G.room.water = Water.make();
+  if (def.web !== undefined) G.room.web = Web.make();
   if (round) G.room.pit = true;
   if (def.boss) G.boss = BOSSES[bossOf(def)].place(G.room);
   // the hunter comes in at the near side of the room, the bottom of the screen
   if (round) { const s = pitPoint(Math.PI / 2, 170); p.place(s.x, s.y, -Math.PI / 2); }
   else p.place(def.W / 2, def.H - 150, -Math.PI / 2);
+  if (def.web) Web.strew(def.web);
   p.px = p.x; p.py = p.y;
   Cam.snap(scrX(p.x, p.y), scrY(p.x, p.y, 45));
   G.fade = 1;
@@ -227,7 +233,7 @@ function enterRoom(i) {
   if (def.boss) {
     G.enemies.push(G.boss);
     G.lockInput = true;
-    Object.assign(G.run, { time: 0, hits: 0, potions: 0, perfects: 0, staggers: 0, fang: false, counters: 0, parts: 0, cages: 0, read: 0, parried: 0, clash: 0, belled: 0 });
+    Object.assign(G.run, { time: 0, hits: 0, potions: 0, perfects: 0, staggers: 0, fang: false, counters: 0, parts: 0, cages: 0, read: 0, parried: 0, clash: 0, belled: 0, stone: 0, reeled: 0 });
     Sfx.intensity(true);
   } else {
     G.waveDelay = 0.9;
@@ -237,38 +243,24 @@ function enterRoom(i) {
   }
 }
 
-function nextWave() {
-  const r = G.room, p = G.player;
-  r.wave++;
-  const [x0, y0, x1, y1] = (r.def.zones && r.def.zones[r.wave]) || [80, 80, r.W - 80, r.H - 80];
-  for (const [type, n] of r.def.waves[r.wave]) {
-    for (let i = 0; i < n; i++) {
-      let x = 0, y = 0;
-      for (let tries = 0; tries < 30 || (tries < 300 && Blocks.at(x, y, 50)); tries++) {
-        x = rand(x0, x1); y = rand(y0, y1);
-        if (Math.hypot(x - p.x, y - p.y) > 380 && !Blocks.at(x, y, 50)) break;
-      }
-      spawnWolf(type, x, y, 'foe');
-    }
-  }
-}
-
 // sh: for a shadow, its entry in the save
 function spawnWolf(type, x, y, team, grade, sh) {
   const w = makeMob(type, x, y, team, grade || 0);
   if (sh) bindShadow(w, sh);
+  thinOut(w);
   (team === 'ally' ? G.allies : G.enemies).push(w);
   FX.ring(x, y, 10, 60 + w.r, team === 'ally' ? '#7a5cff' : '#ff4a3a', 0.5, 5);
   return w;
 }
 
-function dropSoul(type, x, y) {
+const SOUL_LIFE = 45;   // how long a flame waits for him, in seconds
+function dropSoul(type, x, y, least = 0) {
   const def = SHADOW_DEFS[type];
   if (!G.save.ariseUnlocked || !def || def.boss || G.state === 'bestiary') return;
   const owned = G.save.shadows.filter(s => s.type === type).length;
   const pending = G.souls.filter(s => s.type === type).length;
-  if (owned + pending >= def.max || (!G.trial && Math.random() > mobDef(type).soul)) return;
-  G.souls.push({ x, y, type, life: 14, hold: 0 });
+  if (owned + pending >= def.max || (!G.trial && Math.random() > Math.max(least, mobDef(type).soul))) return;
+  G.souls.push({ x, y, type, life: SOUL_LIFE, hold: 0 });
 }
 
 function raiseSoul(soul) {
@@ -276,12 +268,10 @@ function raiseSoul(soul) {
   soul.life = 0;
   const sh = { type: soul.type, grade: 0, deployed: false, level: 1, xp: 0 };
   G.save.shadows.push(sh);
-  if (canDeploy(G.save, sh)) {
-    sh.deployed = true;
+  if (deployShadow(G.save, sh)) {
     spawnWolf(soul.type, soul.x, soul.y, 'ally', 0, sh);
   } else {
-    const why = isChampion(soul.type) ? 'A CHAMPION FIGHTS ALONE. CHOOSE IN THE HUB' : championOf(G.save.shadows) ? 'YOUR CHAMPION FIGHTS ALONE' : 'YOUR PACK IS FULL';
-    G.toast = { text: `${SHADOW_DEFS[soul.type].name.toUpperCase()} STORED - ${why}`, t: 4 };
+    G.toast = { text: `${SHADOW_DEFS[soul.type].name.toUpperCase()} STORED - IT NEEDS ${squadCost(G.save.shadows) + costOf(sh)} COMMAND`, t: 4 };
   }
   writeSave();
   Sfx.play('soul');
@@ -343,11 +333,11 @@ function onBossDead() {
 function drawLab() {
   const b = G.boss;
   if (!b) return;
-  const x = VW - 210, y = 120, B = BOSSES[b.type], my = y + Math.ceil(B.lab.length / 2) * 28 + 8;
+  const x = VW - 210, y = 120, B = BOSSES[b.type], step = B.lab.length > 20 ? 24 : 28, my = y + Math.ceil(B.lab.length / 2) * step + 8;
   slab(x - 10, y - 30, 210, my - y + 300);
   txt(`BOSS LAB   ACT ${b.act}`, x, y - 10, 11, '#cfeaff', 'left', 700, 1);
   B.lab.forEach((m, i) => {
-    if (btn(x + (i % 2) * 96, y + Math.floor(i / 2) * 28, 90, 26, m.toUpperCase(), { size: 10 }) && ['idle', 'recover'].includes(b.state)) { b.queue = []; b.startMove(m); }
+    if (btn(x + (i % 2) * 96, y + Math.floor(i / 2) * step, 90, step - 2, m.toUpperCase(), { size: 10 }) && ['idle', 'recover'].includes(b.state)) { b.queue = []; b.startMove(m); }
   });
   [1, 2, 3].forEach((a, i) => { if (btn(x + i * 64, my, 58, 26, 'ACT ' + a, { size: 10, active: b.act === a })) { b.act = a; b.setIdx = 0; b.queue = []; B.labAct(b, a); } });
   if (btn(x, my + 32, 186, 26, B.labCheck[0], { size: 10 }) && ['idle', 'recover'].includes(b.state)) B.labCheck[1](b);
@@ -363,6 +353,7 @@ function roomLogic(dt) {
     const goal = r.goal;
     if (goal) goal.update(dt);
     if (p.dead) return;
+    hordeStep();
     if (goal && !goal.waves) { if (goal.done) clearRoom(); } else if (G.enemies.length === 0) {
       if (r.wave < r.def.waves.length - 1) {
         G.waveDelay -= dt;
@@ -383,7 +374,7 @@ function roomLogic(dt) {
 
 function render(alpha) {
   if (view.s * Math.min(VW, VH) < 1) return;   // opened in a hidden pane: no size yet, and drawing at size 0 is an error that would stop the loop for good
-  sprFrame();
+  sprFrame(G.enemies.length + G.allies.length + G.corpses.length);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(view.s, 0, 0, view.s, view.ox, view.oy);
@@ -456,6 +447,7 @@ function drawWorld(alpha) {
 
   inScene(() => {
     drawRoomPix(ctx, r);
+    if (r.web) Web.draw(ctx, r);
 
     // shadows: one thrown by the strongest light, and one underfoot
     for (const e of all) {

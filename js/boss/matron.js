@@ -1,0 +1,1056 @@
+'use strict';
+// Matron Silk: the third gate's boss (docs/plan/03-bosses.md section 6).
+//
+// The floor is hers. Webs stay where she lays them: the hunter runs slower on one, her thread drags
+// harder, and she can pluck them all at once. Whatever she does, she does better on silk and worse on
+// stone, so every fight with her is about which of the two is under each of you. The webs themselves
+// are in world/web.js, and her body is in boss/matron-model.js.
+
+const MATRON = {
+  hp: 21000, r: 60, speed: 250, might: 1.75,
+  moves: {
+    // her front legs, one after the other, then both. n: how many, by act (a broken leg
+    // takes one off). plant: she stops coming closer this long before each, so its mark is never late
+    stabs: { tell: 0.8, next: 0.82, last: 1.15, lock: 0.3, plant: 0.5, n: [4, 5, 6], step: 270, reach: [95, 240], r: 66, rBig: 108, dmg: 17, dmgBig: 25, rec: 0.95 },
+    // a line of silk that stays
+    spit: { tell: 1.25, next: 0.95, lock: 0.38, w: 66, dmg: 15, rec: 0.8, fan: 0.52 },
+    // a thread, and whoever it sticks to is reeled in. slow, fast: on stone, on silk. far: it snaps
+    pull: { tell: 1.25, lock: 0.34, len: 640, w: 48, dmg: 8, hp: 3, slow: 105, fast: 225, most: 4.6, far: 560, near: 165, rec: 1.2 },
+    bite: { tell: 0.65, lock: 0.24, span: 1.35, r: 225, dmg: 27, rec: 0.9 },
+    // the blue flash
+    lunge: { tell: 0.85, lock: 0.3, len: 540, w: 104, dur: 0.3, dmg: 21, rec: 1 },
+    // up out of sight; her shadow follows; and down. On silk she is up again at once
+    drop: { climb: 0.8, again: 0.42, track: 1.3, lock: 0.55, speed: 560, fall: 0.16, r: 150, dmg: 29, n: [2, 3, 4], silk: 0.4, spring: 0.5, splay: 2.4, rec: 0.9 },
+    pluck: { tell: 1.7, dmg: 22, rec: 1, least: 5 },
+    net: { tell: 1.6, lock: 0.6, r: 160, far: 620, dmg: 11, patch: 130, rec: 0.9 },
+    // behind her
+    barbs: { tell: 0.95, span: 2.3, r: 290, dmg: 18, rec: 0.7 },
+    brood: { tell: 2.1, n: [5, 6, 7], most: 9 },
+  },
+  acts: [
+    { name: 'The Larder', gate: 0.62, slow: 9, sets: [['stabs'], ['spit'], ['drop'], ['lunge'], ['spit', 'stabs'], ['pull'], ['spit3'], ['pluck'], ['net'], ['drop', 'lunge'], ['brood', 'stabs'], ['spit', 'pull'], ['net', 'pluck'], ['stabs', 'drop']] },
+    { name: 'The Net', gate: 0.26, slow: 9, sets: [['drop'], ['net', 'stabs'], ['pluck'], ['spit3', 'pull'], ['lunge', 'stabs'], ['brood', 'drop'], ['spit', 'pluck'], ['stabs', 'lunge'], ['net', 'drop'], ['pull', 'stabs'], ['spit3', 'pluck', 'lunge'], ['drop', 'spit']] },
+    { name: 'The Hunt', gate: 0, slow: 7, sets: [['stabs', 'lunge'], ['drop', 'stabs'], ['lunge', 'lunge', 'bite'], ['pluck', 'stabs'], ['drop', 'lunge'], ['bite', 'stabs'], ['pull', 'lunge'], ['lunge', 'drop']] },
+  ],
+  gap: [[0.5, 0.8], [0.4, 0.65], [0.3, 0.5]],
+  // the great web, drawn in round you. from, to: where its edge starts and how far it gets.
+  // torn, shut: where it stays afterwards, if she was stopped or wasn't
+  weave: { time: 7.5, to: 190, torn: 480, shut: 410, tell: 1.5, dmg: 36, hang: 44 },
+};
+const MAT_COLS = { edge: '#ff5c96', pale: '#ffe4ee', dark: '#1a0814', gore: ['#ffd4e4', '#ff5c96', '#701038'] };
+
+// An egg sac hung in the wall. Three blows or one finisher burst it before it can hatch.
+class EggSac {
+  constructor(ang, up) {
+    this.ang = ang; this.up = up;
+    const p = pitPoint(ang, 24);
+    this.x = p.x; this.y = p.y; this.r = 44;
+    this.state = 'shut'; this.t = 0; this.hp = 3; this.shake = 0; this.warm = 0;
+  }
+  get usable() { return this.state === 'shut'; }
+  rattle() { this.state = 'stir'; this.t = 0; }
+  update(dt) {
+    this.t += dt;
+    this.warm = chase(this.warm, this.state === 'stir' ? 1 : 0, 4, dt);
+    this.shake = this.state === 'stir' ? Math.sin(this.t * 46) * 2.6 : chase(this.shake, 0, 10, dt);
+    if (this.state === 'stir' && Math.random() < dt * 9) Sfx.play('skitter');
+  }
+  hit(a, smash) {
+    if (this.state !== 'shut' && this.state !== 'stir') return false;
+    this.hp -= smash ? 3 : 1; this.shake = 6;
+    Sfx.play('webCut', 1);
+    FX.bitBurst(this.x, this.y, this.up, 8, { speed: 200, up: 160, cols: SILK_BITS });
+    if (this.hp <= 0) this.burst();
+    return true;
+  }
+  burst() {
+    this.state = 'gone'; this.t = 0; this.shake = 0;
+    Sfx.play('sacBurst');
+    FX.bitBurst(this.x, this.y, this.up, 26, { speed: 340, up: 260, life: 0.8, cols: MAT_COLS.gore });
+    FX.bitBurst(this.x, this.y, this.up, 14, { speed: 220, up: 220, cols: SILK_BITS });
+  }
+  draw(g) {
+    const key = this.state + Math.round(this.shake) + '|' + Math.round(this.warm * 4) + (this.warm > 0.5 ? Math.floor(G.time * 8) % 2 : 0), st = this.spr = this.spr || {};
+    if (st.key !== key) { st.key = key; this.paint(st); }
+    const p = pitPoint(this.ang, 1);
+    sprDraw(g, st, scrX(p.x, p.y) + this.shake, scrY(p.x, p.y, 0));
+  }
+  drawEyes(g) {
+    if (this.warm < 0.05) return;
+    const p = pitPoint(this.ang, 4), x = scrX(p.x, p.y), y = scrY(p.x, p.y, this.up);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    glow(g, x, y, 70, MAT_COLS.edge, 0.5 * this.warm * (0.8 + Math.sin(G.time * 16) * 0.2));
+    g.restore();
+  }
+  paint(st) {
+    const U = Math.round(this.up * ART_S), gone = this.state === 'gone', hot = this.warm > 0.15, beat = this.warm > 0.5 && Math.floor(G.time * 8) % 2;
+    prBegin(-30, -U - 44, 30, 8);
+    const C = ['#1c1022', '#3c2c46', '#64526e', '#8e7c98', '#c4b4cc'].map(PK), E = (hot ? ['#4c0c30', '#8c1c54', '#d83c84', '#ff8cb8'] : ['#2a1830', '#4c3450', '#745470', '#a88098']).map(PK), arc = v => Math.sqrt(Math.max(0, 1 - v * v));
+    // the threads it hangs in
+    for (const [x, z] of [[-24, 30], [-15, 38], [0, 42], [14, 37], [24, 27], [-22, -14], [21, -16]]) { prPart(); prLine({ x: x * 0.2, y: -U - z * 0.2 }, { x, y: -U - z }, C[Math.abs(x) > 18 ? 2 : 3]); }
+    prPart();
+    if (gone) {
+      // what is left of it: rags, and the dark inside
+      for (let y = -15; y <= 19; y++) {
+        const w = Math.round((y < 2 ? arc((y - 2) / 18) * 12 : 12 - (y - 2) * 0.5) - (hash2(y, 3) > 0.6 ? 2 : 0));
+        for (let x = -w; x <= w; x++) if (y < 4 || hash2((x + 40) >> 2, 9) > (y - 4) / 17) prDot({ x, y: y - U }, C[Math.abs(x) > w - 2 || y < -12 || (y >= 4 && modp(x, 4) === 0) ? 3 : y < 4 ? 0 : 1]);
+      }
+    } else {
+      // a net full of eggs, hung from the wall: each one round, and packed against the next
+      const big = beat ? 1 : 0, edge = y => arc((y - 2) / (19 + big)) * (13.5 + big) * (1 + y * 0.006);
+      for (let y = -18 - big; y <= 21 + big; y++) { const w = Math.round(edge(y)); for (let x = -w; x <= w; x++) prDot({ x, y: y - U }, C[Math.abs(x) >= w - 1 || y > 19 ? 1 : 0]); }
+      for (let j = -3; j <= 4; j++) for (let i = -3; i <= 3; i++) {
+        const ex = i * 5.4 + (j & 1) * 2.7 + (hash2(i, j, 3) - 0.5) * 1.2, ey = j * 4.8 + (hash2(i, j, 4) - 0.5) * 1.2, r = 2.5 + hash2(i, j, 5) * 0.7;
+        if (Math.abs(ex) > edge(ey) - 2.4 || Math.abs(ey - 2) > 17) continue;
+        for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) if (Math.hypot(x, y) <= r) prDot({ x: Math.round(ex) + x, y: Math.round(ey) + y - U }, E[clamp(Math.round(1.8 - x * 0.45 - y * 0.6 - Math.abs(ex / 13) * 1.2 - (hash2(i, j, 6) > 0.7 ? 1 : 0)), 0, 3)]);
+      }
+      // the net, drawn tight over them
+      for (let y = -18; y <= 21; y++) { const w = Math.round(edge(y)); for (let x = -w; x <= w; x++) if (modp(x * 0.8 + y * 0.6, 9) < 0.8 || modp(x * 0.8 - y * 0.6, 9) < 0.8) prDot({ x, y: y - U }, C[x < -w * 0.1 ? 4 : 3]); }
+      for (let i = -2; i <= 2; i++) prLine({ x: i * 2, y: -U - 16 }, { x: i * 5, y: -U - 24 }, C[4]);
+    }
+    sprKeep(st, true, null);
+  }
+}
+
+class Matron {
+  constructor(x, y) {
+    this.isBoss = true; this.team = 'foe'; this.type = 'matron'; this.name = 'MATRON SILK'; this.nameAt = 2.6;
+    this.x = x; this.y = y; this.z = 0; this.r = MATRON.r;
+    this.maxHp = this.hp = MATRON.hp;
+    this.ang = Math.PI / 2; this.aim = this.ang;
+    this.state = 'intro'; this.t = 0; this.did = {};
+    this.act = 1; this.setIdx = 0; this.queue = []; this.loops = 0; this.enrage = 0; this.gapT = 1;
+    this.stagger = 0; this.flash = 0; this.stutter = 0; this.downT = 0; this.hurtT = 0; this.hitS = 0; this.hitF = 0;
+    this.parts = {
+      legR: { hp: 1300, max: 1300, broken: false },
+      legL: { hp: 1300, max: 1300, broken: false },
+      spin: { hp: 1500, max: 1500, broken: false },
+    };
+    this.shapes = []; this.next = null; this.n = 0; this.N = 0; this.T = 1; this.locked = false; this.drops = 0; this.behindT = 0;
+    this.thread = null; this.check = null; this.bare = false; this.heat = 1; this.dark = 0; this.full = 1; this.hidden = false; this.planted = {};
+    this.tgt = null; this.dead = false; this.log = [];
+    this.rig = KITS.matron.rig(x, y, this.ang);
+    this.rig.onStep = (ft, sp) => { if (this.hidden || this.z > 10) return; if (Math.random() < 0.6) Sfx.play('matStep'); if (Math.random() < 0.4) FX.dust(ft.x, ft.y, 1, null, { speed: 50, size: 5, life: 0.3 }); };
+    this.lx = x; this.ly = y;
+  }
+
+  get down() { return ['down', 'splay', 'dying', 'corpse'].includes(this.state); }
+  get head() { const J = this.rig.J; return J ? { x: J.O.x + J.bF.x * 46, y: J.O.y + J.bF.y * 46 } : { x: this.x, y: this.y }; }
+  get dmgMult() { return MATRON.might * (1 + this.enrage * 0.1); }
+  get staged() { return ['intro', 'weaveGo', 'weave', 'turn3', 'dying', 'corpse'].includes(this.state); }
+  light() { return { col: [255, 110, 160], a: (this.hidden ? 0 : 0.28 + this.heat * 0.07) * (1 - this.dark), r: 300 }; }
+
+  // ------------------------------------------------------------ choreography
+
+  nextSet() { this.queue = nextSetOf(this, MATRON.acts[this.act - 1], 4); }
+  legs() { return (this.parts.legR.broken ? 0 : 1) + (this.parts.legL.broken ? 0 : 1); }
+
+  startMove(m) {
+    this.choose();
+    this.log.push({ m, t: G.run.time });
+    if (this.log.length > 10) this.log.shift();
+    const M0 = MATRON.moves, spin = this.parts.spin.broken;
+    // what she can't do without her spinnerets, or with nothing to do it with
+    if (spin && ['spit', 'spit3', 'net'].includes(m)) m = 'stabs';
+    if (spin && m === 'pull') m = 'lunge';
+    if (m === 'pluck' && Web.w && Web.w.knots.length < M0.pluck.least && Web.w.rim >= PIT.R) m = spin ? 'bite' : 'spit3';
+    if (m === 'net' && dist(this, this.target()) > M0.net.far) m = 'drop';
+    if (m === 'brood') {
+      this.sac = G.room.cages.filter(c => c.usable).sort((a, b) => dist(a, this) - dist(b, this))[0];
+      if (!this.sac || G.enemies.length > M0.brood.most) m = 'drop'; else { this.go('brood'); this.sac.rattle(); Sfx.play('matCall'); return; }
+    }
+    if (m === 'stabs' && !this.legs()) m = 'bite';
+    this.begin(m);
+  }
+  begin(m) {
+    const M0 = MATRON.moves;
+    this.n = 0; this.N = 1; this.locked = false; this.next = null; this.planted = {};
+    switch (m) {
+      case 'stabs': this.N = Math.max(2, M0.stabs.n[this.act - 1] - (2 - this.legs())); this.side = this.parts.legR.broken ? -1 : this.parts.legL.broken ? 1 : pick([-1, 1]); this.T = M0.stabs.tell; Sfx.play('matHiss'); break;
+      case 'spit': case 'spit3': this.N = m === 'spit3' ? 3 : 1; this.order = m === 'spit3' ? shuffled([-1, 0, 1]) : [0]; this.base = angTo(this, this.target()); this.T = M0.spit.tell; Sfx.play('matGather'); m = 'spit'; break;
+      case 'drop': this.drops = M0.drop.n[this.act - 1]; this.climbT = M0.drop.climb; this.go('climb'); Sfx.play('matClimb'); return;
+      case 'pluck': this.T = M0.pluck.tell; this.cut = M0.pluck.dmg; Web.strum(this.x, this.y, this.T); Sfx.play('matStrum'); break;
+      case 'lunge': this.T = M0.lunge.tell; Sfx.play('counterTell'); Sfx.play('matHiss'); break;
+      case 'net': this.T = M0.net.tell; Sfx.play('matGather'); break;
+      case 'pull': this.T = M0.pull.tell; Sfx.play('matGather'); break;
+      case 'bite': this.T = M0.bite.tell; Sfx.play('matHiss'); break;
+      case 'barbs': this.T = M0.barbs.tell; Sfx.play('matRustle'); break;
+    }
+    this.go(m);
+    this.aimNow();
+  }
+  // Where her blow will land, until her aim locks.
+  aimNow() {
+    const M0 = MATRON.moves, q = this.target(), a = angTo(this, q), d = dist(this, q), c = Math.cos, s = Math.sin;
+    switch (this.state) {
+      case 'stabs': { this.aim = a; this.shapes = [this.spot(this.n)]; break; }
+      case 'spit': { const k = this.order[this.n]; this.aim = this.N > 1 ? this.base + k * M0.spit.fan : a; this.shapes = [this.strand(this.aim)]; this.next = this.n + 1 < this.N ? this.strand(this.base + this.order[this.n + 1] * M0.spit.fan) : null; break; }
+      case 'pull': { this.aim = a; this.shapes = [Shape.lane(this.x + c(a) * 50, this.y + s(a) * 50, a, Math.min(M0.pull.len, pitRay(this.x, this.y, a, 0)) - 50, M0.pull.w)]; break; }
+      case 'bite': this.aim = a; this.shapes = [Shape.cone(this.x, this.y, a, M0.bite.span, M0.bite.r)]; break;
+      case 'lunge': { this.aim = a; const len = Math.min(M0.lunge.len, Math.max(160, pitRay(this.x, this.y, a, this.r * 0.5))); this.shapes = [Shape.lane(this.x, this.y, a, len, M0.lunge.w)]; break; }
+      case 'net': { this.aim = a; const k = Math.min(d, M0.net.far); const p = { x: this.x + c(a) * k, y: this.y + s(a) * k, r: 10 }; pitClamp(p); this.shapes = [Shape.circle(p.x, p.y, M0.net.r)]; break; }
+      case 'barbs': this.shapes = [Shape.cone(this.x, this.y, this.ang + Math.PI, M0.barbs.span, M0.barbs.r)]; break;
+      default: this.shapes = [];
+    }
+  }
+  strand(a) { const x = this.x + Math.cos(a) * 60, y = this.y + Math.sin(a) * 60; return Shape.lane(x, y, a, pitRay(x, y, a, 0), MATRON.moves.spit.w); }
+  // Each leg comes down a little to its own side; the last time, both do.
+  spot(n) {
+    const S = MATRON.moves.stabs, q = this.target(), a = angTo(this, q), big = n === this.N - 1 && this.legs() === 2, sd = big ? 0 : this.side * (n % 2 && this.legs() === 2 ? -1 : 1) * 20;
+    const d = clamp(dist(this, q), S.reach[0], S.reach[1]);
+    return Shape.circle(this.x + Math.cos(a) * d - Math.sin(a) * sd, this.y + Math.sin(a) * d + Math.cos(a) * sd, big ? S.rBig : S.r);
+  }
+
+  hitAll(shapes, dmg, opts = {}) {
+    let got = null;
+    for (const t of hostilesOf('foe')) if (!t.dead && shapes.some(s => Shape.hits(s, t)) && t.takeHit(dmg * this.dmgMult, this, { ang: angTo(this, t), ...opts }) === 'hit' && (!got || t === G.player)) got = t;
+    return got;
+  }
+
+  // At a seam between sets: health gates turn the act; otherwise the next set.
+  seam() {
+    const A = MATRON.acts[this.act - 1], k = this.hp / this.maxHp;
+    if (this.act === 1 && k <= A.gate) { this.go('weaveGo'); return; }
+    if (this.act === 2 && k <= A.gate) { this.go('turn3'); return; }
+    if (this.behindT > 2) { this.behindT = 0; this.queue = ['barbs']; return; }
+    this.nextSet();
+  }
+  endMove() {
+    this.z = 0; this.hidden = false; this.shapes = []; this.next = null; this.thread = null; this.planted = {};
+    if (this.toAct) { this.act = this.toAct; this.toAct = 0; this.setIdx = 0; this.enrage = Math.floor(this.enrage / 2); this.queue = []; }
+    this.gapT = this.queue.length ? 0.22 : rand(...MATRON.gap[this.act - 1]);
+    this.go('idle');
+  }
+  rest(sec) { this.shapes = []; this.next = null; this.recoverT = sec; this.go('recover'); }
+
+  // ------------------------------------------------------------ update
+
+  update(dt) {
+    this.flash -= dt; this.hurtT -= dt;
+    if (this.state === 'corpse') { this.animate(dt); return; }
+    if (this.stutter > 0) { this.stutter -= dt; this.animate(dt); return; }
+    this.t += dt;
+    if (!this.down) this.stagger = Math.max(0, this.stagger - 2.5 * dt);
+    const M0 = MATRON.moves, P = G.player;
+    let face = null, rate = 6;
+    this.heat = chase(this.heat, this.dark ? 0 : ['idle', 'recover', 'down', 'splay', 'intro'].includes(this.state) ? this.act : Math.min(5, this.act + 2), 5, dt);
+
+    switch (this.state) {
+      case 'intro': this.updateIntro(dt); face = Math.PI / 2; break;
+
+      case 'idle': {
+        // sidles in with her front legs up, never quite straight at you
+        this.lookAgain();
+        const q = this.target(), d = dist(this, q), a = angTo(this, q), far = d > 235 ? 1 : d < 150 ? -0.6 : 0;
+        face = a; rate = 4.2;
+        const sway = Math.sin(this.rig.time * 0.9) * 0.6, v = MATRON.speed * (this.act === 3 ? 1.2 : 1), burst = Math.sin(this.rig.time * 3.1) > -0.45 ? 1.15 : 0.1;
+        this.x += (Math.cos(a) * far - Math.sin(a) * sway) * v * burst * dt; this.y += (Math.sin(a) * far + Math.cos(a) * sway) * v * burst * dt;
+        this.behindT = Math.abs(angDiff(this.ang, angTo(this, P))) > 1.9 && dist(this, P) < 280 ? this.behindT + dt * 2 : Math.max(0, this.behindT - dt * 0.5);
+        this.gapT -= dt;
+        if (this.gapT <= 0) {
+          if (!this.queue.length) { this.seam(); if (this.state !== 'idle') break; }
+          this.startMove(this.queue.shift());
+        }
+        break;
+      }
+
+      case 'stabs': {
+        const S = M0.stabs, q = this.target();
+        if (!this.locked) {
+          this.lookAgain();
+          if (this.t < this.T - S.plant && dist(this, q) > S.reach[1] - 30) { const a = angTo(this, q); this.x += Math.cos(a) * S.step * dt; this.y += Math.sin(a) * S.step * dt; }
+          this.aimNow();
+          if (this.t >= this.T - S.lock) { this.locked = true; Sfx.play('matGlint'); this.glint(); }
+        }
+        face = this.aim; rate = 9;
+        if (this.t < this.T) break;
+        const big = this.n === this.N - 1 && this.legs() === 2, c = this.shapes[0];
+        this.hitAll(this.shapes, big ? S.dmgBig : S.dmg);
+        this.stabFx(c, big);
+        const right = this.side * (this.n % 2 && this.legs() === 2 ? -1 : 1) > 0;
+        this.planted = big ? { 0: [c.x, c.y], 4: [c.x, c.y] } : { [right ? 0 : 4]: [c.x, c.y] };
+        if (++this.n >= this.N) { this.rest(S.rec); break; }
+        this.locked = false; this.T = this.n === this.N - 1 && this.legs() === 2 ? S.last : S.next;
+        this.t = 0; this.did = {};
+        this.aimNow();
+        break;
+      }
+
+      case 'spit': {
+        const S = M0.spit;
+        if (!this.locked) { if (this.N === 1) this.lookAgain(); if (this.n === 0 && this.N > 1) this.base = angTo(this, this.target()); this.aimNow(); if (this.t >= this.T - S.lock) { this.locked = true; Sfx.play('matGlint'); } }
+        face = this.aim; rate = 8;
+        if (this.t < this.T) break;
+        const s = this.shapes[0];
+        this.hitAll(this.shapes, S.dmg);
+        Web.line(s.x, s.y, s.ang, s.len - 30);
+        this.silkShot(s.ang, s.len);
+        if (++this.n >= this.N) { this.rest(S.rec); break; }
+        this.locked = false; this.T = S.next; this.t = 0; this.did = {};
+        this.aimNow();
+        break;
+      }
+
+      case 'pull': {
+        const S = M0.pull;
+        if (!this.locked) { this.lookAgain(); this.aimNow(); if (this.t >= this.T - S.lock) { this.locked = true; Sfx.play('matGlint'); this.glint(); } }
+        face = this.aim; rate = 9;
+        if (this.t < this.T) break;
+        const s = this.shapes[0], got = this.hitAll(this.shapes, S.dmg);
+        Sfx.play('matThread'); this.silkShot(s.ang, got === P ? dist(this, P) : s.len);
+        if (got === P && !P.dead) { this.shapes = []; this.thread = { hp: S.hp, k: 0 }; this.go('reel'); } else { Web.patch(s.x + Math.cos(s.ang) * (s.len - 70), s.y + Math.sin(s.ang) * (s.len - 70), 100); this.rest(S.rec * 0.8); }
+        break;
+      }
+      case 'reel': {
+        // hand over hand. On stone he can outrun it, and on silk he can't
+        const S = M0.pull, d = dist(this, P), a = angTo(P, this), v = Web.under(P.x, P.y) ? S.fast : S.slow, Q = this.thread;
+        face = angTo(this, P); rate = 8;
+        this.aim = face;
+        if (!Q || P.dead) { this.rest(0.5); break; }
+        Q.k = Math.min(1, Q.k + dt * 6);
+        if (P.state !== 'dash' && P.z < 20) { P.x += Math.cos(a) * v * dt; P.y += Math.sin(a) * v * dt; }
+        if (Math.floor(this.t / 0.42) !== Math.floor((this.t - dt) / 0.42)) Sfx.play('matReel');
+        if (d > S.far && this.t > 0.4) this.cutThread(9);
+        else if (d < S.near) { G.run.reeled = (G.run.reeled || 0) + 1; this.thread = null; this.begin('bite'); } else if (this.t > S.most) {
+          // she has had enough of this, and hauls with everything she has
+          P.kx = Math.cos(a) * 1500; P.ky = Math.sin(a) * 1500;
+          Sfx.play('matThread'); Cam.shake(8, 0.25);
+          G.run.reeled = (G.run.reeled || 0) + 1;
+          this.thread = null; this.begin('bite');
+        }
+        break;
+      }
+
+      case 'bite': {
+        const S = M0.bite;
+        if (!this.locked) { this.lookAgain(); this.aimNow(); if (this.t >= this.T - S.lock) { this.locked = true; Sfx.play('matGlint'); } }
+        face = this.aim; rate = 10;
+        if (this.t < this.T) break;
+        this.hitAll(this.shapes, S.dmg);
+        const p = { x: this.x + Math.cos(this.aim) * 130, y: this.y + Math.sin(this.aim) * 130 };
+        FX.bite(p.x, p.y, 46, 60, MAT_COLS.edge); FX.bitBurst(p.x, p.y, 30, 16, { ang: this.aim, speed: 300, up: 180, cols: MAT_COLS.gore });
+        Sfx.play('matBite'); Cam.shake(9, 0.25);
+        this.rest(S.rec);
+        break;
+      }
+
+      case 'lunge': {
+        const S = M0.lunge;
+        if (!this.locked) { this.lookAgain(); this.aimNow(); if (this.t >= this.T - S.lock) { this.locked = true; this.glint(true); } }
+        face = this.aim; rate = 11;
+        if (Math.random() < dt * 34) FX.bit(this.x + rand(-60, 60), this.y + rand(-40, 40), { z: rand(10, 90), vz: 130, cols: ['#ffffff', '#6ab8ff', '#1c4fa0'] });
+        if (this.t < this.T) break;
+        this.from = { x: this.x, y: this.y }; this.run = this.shapes[0]; this.hits = new Set();
+        this.go('dart'); Sfx.play('matDart'); FX.dust(this.x, this.y, 16, this.aim + Math.PI, { speed: 340, size: 10 });
+        break;
+      }
+      case 'dart': {
+        const S = M0.lunge, k = clamp(this.t / S.dur, 0, 1), L = this.run, was = this.was || 0, at = (L.len - this.r * 0.6) * easeOut(k);
+        this.x = this.from.x + Math.cos(L.ang) * at; this.y = this.from.y + Math.sin(L.ang) * at;
+        face = L.ang; rate = 20;
+        const seg = Shape.lane(this.from.x, this.from.y, L.ang, Math.min(L.len, at + this.r * 0.6), L.w);
+        for (const t of hostilesOf('foe')) {
+          if (t.dead || this.hits.has(t) || !Shape.hits(seg, t)) continue;
+          const r = t.takeHit(S.dmg * this.dmgMult, this, { ang: L.ang, counterable: true, shove: 160 });
+          if (r) this.hits.add(t);
+          if (r === 'hit' && t === P && !P.dead) { P.snagged(4); this.caught = true; }
+        }
+        this.was = at;
+        if (Math.random() < dt * 60) FX.dust(this.x, this.y, 1, L.ang + Math.PI, { speed: 200, size: 8 });
+        if (k < 1 || this.state !== 'dart') break;
+        this.was = 0;
+        FX.dust(this.x, this.y, 12, L.ang, { speed: 260, size: 9 });
+        if (this.caught) { this.caught = false; this.begin('bite'); this.T = 1.15; } else this.rest(S.rec);
+        break;
+      }
+
+      case 'climb': {
+        const k = clamp(this.t / this.climbT, 0, 1), up = clamp((k - 0.35) / 0.65, 0, 1);
+        if (up > 0 && this.once('off')) { FX.dust(this.x, this.y, 18, null, { speed: 300, size: 11 }); FX.ring(this.x, this.y, 20, 160, MAT_COLS.edge, 0.4, 8); Sfx.play('matLeap'); this.rig.squash(1.12); this.thread = null; }
+        this.z = 980 * up * up;
+        this.hidden = this.z > 640;
+        if (k < 1) break;
+        this.hidden = true; this.locked = false;
+        this.T = M0.drop.track + M0.drop.lock;
+        this.go('above');
+        break;
+      }
+      case 'above': {
+        // all there is of her is the shadow
+        const S = M0.drop, q = this.target();
+        this.lookAgain();
+        if (this.t < S.track) {
+          const d = dist(this, q), v = Math.min(S.speed * Math.min(1, 0.3 + this.t * 1.6), d * 9), a = angTo(this, q);
+          if (d > 2) { this.x += Math.cos(a) * v * dt; this.y += Math.sin(a) * v * dt; }
+          pitClamp(this, 4);
+        } else if (!this.locked) { this.locked = true; Sfx.play('matGlint'); }
+        this.shapes = [Shape.circle(this.x, this.y, S.r)];
+        const left = this.T - this.t;
+        if (left < S.fall) { this.hidden = false; this.z = 980 * Math.pow(Math.max(0, left) / S.fall, 1.2); if (this.once('fall')) Sfx.play('matFall'); }
+        if (left > 0) break;
+        this.z = 0; this.hidden = false;
+        this.landed(S);
+        break;
+      }
+      case 'spring':
+        // the web takes her weight, and throws it back
+        if (this.t < MATRON.moves.drop.spring) break;
+        this.climbT = M0.drop.again;
+        this.go('climb');
+        break;
+      case 'splay':
+        if (this.t > this.downT) { if (this.once('up')) Sfx.play('matHiss'); this.endMove(); }
+        break;
+
+      case 'pluck': {
+        face = angTo(this, this.target()); rate = 2;
+        if (Math.random() < dt * 26) { const w = Web.w.knots; if (w.length) { const k = pick(w); FX.bit(k.x, k.y, { z: 3, vz: rand(40, 120), cols: MAT_COLS.gore }); } }
+        if (this.t > this.T * 0.45) Web.w.shiver = 0.3;
+        if (this.t < this.T) break;
+        this.cutAll(this.cut);
+        this.rest(M0.pluck.rec);
+        break;
+      }
+
+      case 'net': {
+        const S = M0.net;
+        if (!this.locked) { this.lookAgain(); this.aimNow(); if (this.t >= this.T - S.lock) { this.locked = true; Sfx.play('matNet'); G.projectiles.push(new SilkNet(this, this.shapes[0], S.lock)); } }
+        face = this.aim; rate = 8;
+        if (this.t < this.T) break;
+        const c = this.shapes[0], got = this.hitAll(this.shapes, S.dmg, { shove: 60 });
+        Web.patch(c.x, c.y, S.patch);
+        FX.bitBurst(c.x, c.y, 10, 24, { speed: 300, up: 160, cols: SILK_BITS }); FX.ring(c.x, c.y, 30, S.r, '#e6dcf0', 0.35, 8);
+        Sfx.play('webCut', 2);
+        if (got === P && !P.dead) P.snagged(4);
+        this.rest(S.rec);
+        break;
+      }
+
+      case 'barbs': {
+        const S = M0.barbs;
+        if (this.t < this.T) { if (Math.random() < dt * 40 && this.rig.J) { const A = this.rig.J.abd; FX.bit(A.x, A.y, { z: A.u + 20, vx: rand(-80, 80), vy: rand(-80, 80), vz: rand(40, 140), grav: 160, life: 0.5, cols: SILK_BITS }); } break; }
+        this.hitAll(this.shapes, S.dmg);
+        const s = this.shapes[0];
+        for (let i = 0; i < 18; i++) { const a = s.ang + (i / 17 - 0.5) * S.span; FX.cut(this.x + Math.cos(a) * rand(120, 200), this.y + Math.sin(a) * rand(120, 200), rand(10, 60), Math.atan2(Math.sin(a) * TILT, Math.cos(a)), rand(60, 120), 2, { c: '#f4ecff', dark: '#2a1422', life: 0.22 }); }
+        Sfx.play('matBarbs'); Cam.shake(6, 0.2);
+        this.rest(S.rec);
+        break;
+      }
+
+      case 'brood': {
+        const S = M0.brood, sac = this.sac;
+        face = angTo(this, sac); rate = 5;
+        if (sac.state !== 'stir') { this.rest(0.7); break; }
+        if (this.t < S.tell) break;
+        for (let i = 0; i < S.n[this.act - 1]; i++) {
+          const p = pitPoint(sac.ang + (i - (S.n[this.act - 1] - 1) / 2) * 0.06, 70 + (i % 2) * 40), w = spawnWolf('spiderling', p.x, p.y, 'foe');
+          w.z = 90;
+        }
+        sac.burst();
+        this.rest(0.4);
+        break;
+      }
+
+      case 'recover': if (this.t > this.recoverT) this.endMove(); break;
+
+      case 'weaveGo': case 'weave': this.updateWeave(dt); face = angTo(this, P); rate = 2; break;
+      case 'turn3': this.updateTurn(dt); face = angTo(this, P); rate = 3; break;
+
+      case 'down':
+        if (this.t > this.downT) {
+          this.stagger = 0;
+          this.endMove();
+        }
+        break;
+      case 'dying': this.updateDying(dt); break;
+    }
+
+    if (face !== null) this.ang = turnToward(this.ang, face, rate * dt);
+    if (this.state !== 'intro') pitClamp(this, 2);
+    this.animate(dt);
+  }
+
+  stabFx(c, big) {
+    Sfx.play('matStab', big ? 1 : 0); Cam.shake(big ? 13 : 5, big ? 0.35 : 0.18);
+    for (const s of big ? [-1, 1] : [0]) {
+      const x = c.x - Math.sin(this.aim) * s * 30, y = c.y + Math.cos(this.aim) * s * 30;
+      FX.crack(x, y, big ? 80 : 56, 1.2); FX.dust(x, y, 8, null, { speed: 220, size: 9 });
+      FX.bitBurst(x, y, 4, 12, { speed: 260, up: 320, life: 0.7, cols: ['#e0d0dc', '#7e6a84', '#3a2c44'] });
+      FX.cut(x, y, 60, -Math.PI / 2, 130, 3.4, { c: MAT_COLS.pale, dark: MAT_COLS.dark, life: 0.16 });
+    }
+    if (big) { FX.ring(c.x, c.y, 20, c.r * 1.1, MAT_COLS.edge, 0.4, 10); this.rig.squash(0.9); }
+  }
+  silkShot(a, len) {
+    const J = this.rig.J, o = J ? J.abd : this;
+    FX.cut(this.x + Math.cos(a) * len * 0.5, this.y + Math.sin(a) * len * 0.5, 22, Math.atan2(Math.sin(a) * TILT, Math.cos(a)), len, 3, { c: '#ffffff', dark: '#3a2c48', life: 0.22 });
+    FX.bitBurst(o.x, o.y, (o.u || 60) + 10, 12, { ang: a, spread: 0.5, speed: 420, up: 80, cols: SILK_BITS });
+    Sfx.play('matSpit'); Cam.shake(4, 0.15);
+  }
+  glint(blue) {
+    const J = this.rig.J;
+    if (!J) return;
+    const o = blue ? { c: '#6ab8ff', dark: '#0a1030', life: 0.26 } : { c: '#ff9ac0', dark: MAT_COLS.dark, life: 0.24 }, h = this.head;
+    FX.cut(h.x, h.y, J.O.u + 12, 0, 110, 3, o); FX.cut(h.x, h.y, J.O.u + 12, Math.PI / 2, 50, 2.4, o);
+  }
+
+  // Down she comes. Silk throws her straight back up; stone doesn't.
+  landed(S) {
+    this.hitAll([Shape.circle(this.x, this.y, S.r)], S.dmg, { shove: 520 });
+    const silk = Web.cover(this.x, this.y, 80) >= S.silk;
+    this.drops--; this.shapes = [];
+    this.rig.squash(0.6); Sfx.play('matLand', silk ? 0 : 1); Cam.shake(silk ? 12 : 20, 0.4);
+    FX.ring(this.x, this.y, 30, S.r * 1.2, silk ? '#e6dcf0' : MAT_COLS.edge, 0.45, 12);
+    FX.dust(this.x, this.y, 22, null, { speed: 340, size: 12, up: 130 });
+    if (!silk) {
+      FX.crack(this.x, this.y, 150, 1.4);
+      G.run.stone = (G.run.stone || 0) + 1;
+      Sfx.play('matSplay'); feel(3, this);
+      this.queue = []; this.downT = S.splay; this.go('splay');
+    } else if (this.drops > 0) { Web.w.shiver = 0.5; this.go('spring'); Sfx.play('matSpring'); } else this.rest(S.rec);
+  }
+
+  // Every web at once.
+  cutAll(dmg) {
+    const w = Web.w;
+    for (const t of hostilesOf('foe')) if (!t.dead && (t.z || 0) < 30 && Web.touches(t)) t.takeHit(dmg * this.dmgMult, this, { ang: angTo(this, t), shove: 260 });
+    w.pluck = null; w.shiver = 0.6;
+    w.knots.forEach((k, i) => { if (i % 2 === 0) FX.cut(k.x, k.y, 10, rand(TAU), rand(60, 120), 2, { c: i % 4 ? '#ff9ac0' : '#ffffff', dark: MAT_COLS.dark, life: 0.22 }); });
+    if (w.rim < PIT.R) for (let i = 0; i < 26; i++) { const q = i / 26 * TAU, d = lerp(w.rim, PIT.R, Math.random()); FX.cut(PIT.cx + Math.cos(q) * d, PIT.cy + Math.sin(q) * d, 8, rand(TAU), rand(80, 150), 2.2, { c: i % 3 ? '#ff9ac0' : '#ffffff', dark: MAT_COLS.dark, life: 0.24 }); }
+    Sfx.play('matPluck'); Cam.shake(14, 0.35);
+  }
+
+  // The hunter's blow lands on the thread. A finisher or a skill goes straight through it.
+  cutThread(n) {
+    if (this.state !== 'reel' || !this.thread) return;
+    const P = G.player;
+    this.thread.hp -= n;
+    Sfx.play('webCut', 1);
+    FX.bitBurst((P.x * 2 + this.x) / 3, (P.y * 2 + this.y) / 3, 50, 8, { speed: 200, up: 120, cols: SILK_BITS });
+    if (this.thread.hp > 0) return;
+    this.thread = null;
+    Sfx.play('matSnap'); Cam.shake(7, 0.2);
+    this.addStagger(14);
+    if (this.state === 'reel') this.rest(MATRON.moves.pull.rec);
+  }
+
+  knockDown(sec, kind = 'down') {
+    this.z = 0; this.hidden = false; this.downT = sec; this.downKind = kind; this.queue = []; this.shapes = []; this.next = null; this.thread = null; this.planted = {}; this.caught = false; this.was = 0;
+    if (Web.w) Web.w.pluck = null;
+    if (this.sac && this.sac.state === 'stir') this.sac.state = 'shut';
+    this.go('down');
+    Sfx.play('matLand', 1); this.rig.squash(0.7);
+    FX.dust(this.x, this.y, 18, null, { speed: 260, size: 12, life: 0.9 });
+  }
+
+  // ------------------------------------------------------------ being hit
+
+  onPerfectDodged(opts) { this.addStagger(opts.counterable ? 45 : 15); }
+
+  addStagger(v) {
+    if (this.down || this.staged || this.hidden || ['climb', 'above', 'dart'].includes(this.state)) return;
+    this.stagger += v;
+    if (this.stagger >= 100) {
+      this.stagger = 100;
+      G.run.staggers++; G.player.gainAuth(AUTH.stagger);
+      Sfx.play('stagger'); feel(5, this);
+      FX.ring(this.x, this.y, 30, 260, '#ffe07a', 0.5, 8);
+      this.knockDown(4, 'stagger');
+    }
+  }
+
+  // A blow from behind is on her spinnerets; from in front or the side, on that front leg.
+  partFor(src) {
+    const rel = angDiff(this.ang, angTo(this, src));
+    return Math.abs(rel) > 2 ? 'spin' : rel > 0 ? 'legR' : 'legL';
+  }
+
+  takeHit(dmg, src, opts = {}) {
+    if (['dying', 'corpse', 'intro', 'weaveGo', 'turn3'].includes(this.state) || this.hidden || this.z > 70) return null;
+    const P = G.player, mine = src === P, front = Math.abs(angDiff(this.ang, angTo(this, src || P)));
+    if ((this.state === 'lunge' || (this.state === 'dart' && this.t < 0.14)) && mine && opts.counter && front < 1.3) {
+      G.run.counters = (G.run.counters || 0) + 1;
+      Sfx.play('counter'); Sfx.play('matScream', 1.2); feel(5, this);
+      FX.ring(this.x, this.y, 20, 280, '#6ab8ff', 0.5, 10);
+      FX.burst(this.head.x, this.head.y, 26, '#9fd0ff', { z: 70, speed: 480, life: 0.6 });
+      P.gainAuth(AUTH.counter);
+      this.hp -= dmg * 1.5;
+      if (this.hp <= 0) this.die(); else this.knockDown(2.5, 'countered');
+      return 'hit';
+    }
+    if (this.down) dmg *= 1.3;
+    if (this.check && mine) this.check.v -= (opts.stagger || 1.5) * 1.6 + dmg / 38;
+    const name = this.partFor(src || P), part = this.parts[name];
+    if (!part.broken && mine) {
+      part.hp -= dmg * (this.down ? 1 : P.kind === 'smash' ? 0.8 : 0.4);
+      if (part.hp <= 0) this.breakPart(name);
+    }
+    this.hp -= dmg; this.flash = 0.07; this.hurtT = 0.16;
+    const rel = angDiff(this.ang, opts.ang || 0);
+    this.hitS = Math.sin(rel); this.hitF = Math.cos(rel);
+    if ((opts.tier || 1) >= 2) FX.bitBurst(this.x - Math.cos(opts.ang || 0) * this.r * 0.7, this.y - Math.sin(opts.ang || 0) * this.r * 0.7, 50, 3 + (opts.tier || 1) * 2, { ang: opts.ang || 0, speed: 260, up: 200, cols: MAT_COLS.gore });
+    this.rig.flinch(opts.ang || 0, 24);
+    this.addStagger(mine ? opts.stagger || 1.5 : opts.stagger || 1);
+    if (this.hp <= 0) this.die();
+    return 'hit';
+  }
+
+  breakPart(name) {
+    const part = this.parts[name], J = this.rig.J;
+    part.broken = true; part.hp = 0;
+    G.run.parts = (G.run.parts || 0) + 1;
+    G.player.gainAuth(AUTH.part);
+    Sfx.play('break'); Sfx.play('matScream', 1.1); feel(5, this);
+    const at = name === 'spin' ? J.abd : J[name === 'legR' ? 'l0' : 'l4'][2];
+    FX.burst(at.x, at.y, 30, name === 'spin' ? '#ffe4ee' : '#e6d6cc', { speed: 520, life: 0.9, size: 9, up: 380, grav: 800, z: (at.u || 0) + 20 });
+    FX.bitBurst(at.x, at.y, (at.u || 0) + 20, 24, { speed: 400, up: 380, life: 0.9, cols: name === 'spin' ? MAT_COLS.gore : ['#fffaf0', '#b29fa4', '#3c2c40'] });
+    if (name === 'spin' && !G.save.silkSkill && !G.trial) { G.save.silkSkill = true; learned('trap', 'LINK SKILL ACQUIRED'); writeSave(); }
+    // with neither front leg to stand on, over she goes
+    if (name !== 'spin' && !this.legs() && !this.staged && !['climb', 'above'].includes(this.state) && this.hp > 0) this.knockDown(4.5, 'toppled');
+  }
+
+  // ------------------------------------------------------------ staged moments
+
+  // There is nothing there. Then a shadow crosses the floor, stops in the middle, and grows.
+  updateIntro(dt) {
+    const t = this.t, home = { x: PIT.cx, y: PIT.cy - 130 };
+    if (this.once('setup')) { Stage.letterbox(true); Stage.dim = 0.2; Stage.darken(0.16); this.hidden = true; this.z = 980; this.gloom = { x: PIT.cx + 520, y: PIT.cy + 60, r: 0 }; Sfx.play('matSkitter'); }
+    const g = this.gloom, k = smooth(clamp((t - 0.4) / 1.5, 0, 1));
+    if (g) { g.x = lerp(PIT.cx + 520, home.x, k); g.y = lerp(PIT.cy + 60, home.y, k) + Math.sin(k * Math.PI) * 120; g.r = lerp(50, 120, smooth(clamp((t - 1.5) / 1.6, 0, 1))) * clamp(t / 0.4, 0, 1); }
+    if (t > 1.1 && this.once('run')) Sfx.play('matSkitter');
+    this.x = home.x; this.y = home.y;
+    if (t > 2) {
+      if (this.once('thread')) Sfx.play('matThread');
+      this.hidden = false;
+      const q = clamp((t - 2) / 1.75, 0, 1);
+      this.z = 760 * (1 - smooth(q));
+    }
+    if (t > 2.4) Stage.darken(0.06);
+    if (t > 3.75 && this.once('land')) { this.gloom = null; this.z = 0; this.rig.squash(0.85); Sfx.play('matLand', 0); Cam.shake(8, 0.3); FX.dust(this.x, this.y, 14, null, { speed: 220, size: 11 }); }
+    if (t > 4.3 && this.once('scream')) { Sfx.play('matScream'); Cam.shake(16, 0.7); FX.ring(this.x, this.y, 40, 620, MAT_COLS.edge, 0.9, 12); this.heat = 5; }
+    if (t > 5.4) { Stage.letterbox(false); G.lockInput = false; this.gapT = 0.5; this.nextSet(); this.go('idle'); }
+  }
+
+  // She hangs herself over the middle and draws the great web in round the two of you. Whatever it
+  // reaches, she plucks. Stopped in time, it springs back.
+  updateWeave(dt) {
+    const W = MATRON.weave, mid = { x: PIT.cx, y: PIT.cy };
+    if (this.state === 'weaveGo') {
+      if (this.once('start')) { Stage.letterbox(true); this.queue = []; Sfx.play('matClimb'); Sfx.play('matScream', 0.8); Web.clear(); }
+      const t = this.t;
+      if (t < 0.9) { const u = clamp((t - 0.25) / 0.65, 0, 1); this.z = 980 * u * u; this.hidden = this.z > 640; } else {
+        this.x = mid.x; this.y = mid.y;
+        this.hidden = t < 1.15;
+        this.z = lerp(760, W.hang, smooth(clamp((t - 1.15) / 0.9, 0, 1)));
+      }
+      if (t > 1.5 && this.once('web')) { Sfx.play('matWeave'); Web.pull(PIT.R - 40, 200); Cam.shake(8, 0.4); }
+      if (t > 2.3) {
+        Stage.letterbox(false); this.go('weave');
+        this.check = { v: 100, max: 100, time: W.time, left: W.time };
+        Web.pull(W.to, (PIT.R - 40 - W.to) / W.time);
+      }
+      return;
+    }
+    const C = this.check;
+    this.z = W.hang + Math.sin(this.rig.time * 2) * 4;
+    if (!C) return;
+    C.left -= dt;
+    if (Math.floor(this.t / 0.9) !== Math.floor((this.t - dt) / 0.9)) Sfx.play('matReel');
+    if (Math.random() < dt * 30) { const q = rand(TAU), r = Web.w.rim; FX.bit(PIT.cx + Math.cos(q) * r, PIT.cy + Math.sin(q) * r, { z: 4, vx: -Math.cos(q) * 80, vy: -Math.sin(q) * 80, vz: 60, cols: SILK_BITS }); }
+    if (C.v <= 0) {
+      this.check = null;
+      G.run.staggers++; G.player.gainAuth(AUTH.stagger);
+      Sfx.play('stagger'); Sfx.play('matSnap'); Sfx.play('matScream', 0.9); feel(5, this);
+      for (let i = 0; i < 30; i++) { const q = i / 30 * TAU, d = rand(Web.w.rim, PIT.R - 30); FX.cut(PIT.cx + Math.cos(q) * d, PIT.cy + Math.sin(q) * d, 10, q, rand(90, 190), 2.4, { c: '#ffffff', dark: '#2a2032', life: 0.4 }); }
+      Web.pull(W.torn, 700);
+      this.toAct = 2;
+      this.knockDown(3.6, 'torn');
+    } else if (C.left <= 0) {
+      this.check = null;
+      this.z = 0; this.rig.squash(0.8); Sfx.play('matLand', 0); Cam.shake(10, 0.3);
+      this.toAct = 2; this.shutting = true;
+      this.begin('pluck'); this.T = W.tell; this.cut = W.dmg;
+      Web.strum(this.x, this.y, this.T);
+    }
+  }
+
+  // The veil comes off.
+  updateTurn() {
+    const t = this.t;
+    if (this.once('start')) { Stage.letterbox(true); this.queue = []; Sfx.play('matHiss'); Stage.darken(0.34); }
+    if (t > 1 && this.once('tear')) {
+      this.bare = true; this.full = 0; this.heat = 5;
+      const J = this.rig.J;
+      Sfx.play('matTear'); Sfx.play('matScream', 0.7); Cam.shake(22, 0.9); feel(4, this);
+      FX.ring(this.x, this.y, 40, 700, MAT_COLS.edge, 0.9, 14);
+      for (const p of J ? [J.O, J.abd] : [this]) FX.bitBurst(p.x, p.y, (p.u || 60) + 40, 46, { speed: 520, up: 420, life: 1.2, cols: ['#ffffff', '#e6dcf0', '#9a8ab0'] });
+    }
+    if (t > 2.8) { Stage.letterbox(false); this.toAct = 3; this.endMove(); this.gapT = 0.3; }
+  }
+
+  die() {
+    this.hp = 0; this.check = null; this.thread = null; this.shapes = []; this.next = null; this.planted = {};
+    this.z = 0; this.hidden = false;
+    G.lockInput = true;
+    feel(6, this); Sfx.play('matScream', 0.6);
+    FX.ring(this.x, this.y, 40, 600, '#ffffff', 0.8, 12);
+    for (const e of G.enemies) if (e !== this && !e.dead) e.die({ tier: 3, ang: angTo(this, e) });
+    G.hazards = []; G.projectiles = G.projectiles.filter(q => q.team !== 'foe');
+    G.player.freed();
+    for (const c of G.room.cages) if (c.state === 'stir') c.state = 'shut';
+    Web.clear(); if (Web.w.rim < PIT.R) Web.pull(PIT.R + 1, 420);
+    this.rollSide = pick([-1, 1]);
+    this.go('dying');
+  }
+  // Over on her back, kicking; then every leg folds in, one after another.
+  updateDying() {
+    const t = this.t;
+    if (t > 0.75 && this.once('over')) { Sfx.play('matLand', 1); Cam.shake(14, 0.4); FX.dust(this.x, this.y, 22, null, { speed: 300, size: 13, life: 1 }); }
+    if (t > 1.9) { const n = Math.floor((t - 1.9) / 0.13); if (n < 8 && this.once('leg' + n)) Sfx.play('matStep'); }
+    this.dark = smooth(clamp((t - 2.6) / 0.9, 0, 1));
+    if (t > 2.8 && this.once('dark')) Sfx.play('matSigh');
+    if (t > 4) { this.state = 'corpse'; onBossDead(); }
+  }
+
+  // ------------------------------------------------------------ Arise
+
+  // Black flame climbs the curled body, and what comes out of it opens one leg at a time.
+  ariseStep(t, dt) {
+    const J = this.rig.J;
+    if (!J) return;
+    if (t > 0.3 && t < 2.4) {
+      const h = clamp((t - 0.3) / 1.8, 0, 1);
+      this.lick = (this.lick || 0) + dt * 50;
+      for (; this.lick > 1; this.lick--) {
+        const a = rand(TAU), R = rand(60, 96), back = Math.sin(a) < 0;
+        FX.flame(this.x + Math.cos(a) * R, this.y + Math.sin(a) * R, { h: lerp(26, back ? 130 : 54, h) * rand(0.7, 1.2), w: rand(9, 15), life: rand(0.5, 0.9), rise: 30 + h * (back ? 90 : 30) });
+      }
+    }
+    if (!this.shade) { this.shade = KITS.matron.rig(this.x, this.y, this.ang); }
+    const S = this.shade, up = smooth(clamp((t - 2.9) / 0.9, 0, 1)), rear = smooth(clamp((t - 3.7) / 0.3, 0, 1)) * (1 - smooth(clamp((t - 4.6) / 0.5, 0, 1)));
+    S.x = this.x; S.y = this.y; S.ang = this.ang; S.vx = S.vy = 0;
+    const hold = {}, order = [3, 7, 2, 6, 1, 5, 0, 4];
+    order.forEach((leg, i) => { if (t < 2.75 + i * 0.13) { const a = S.angs[leg]; hold[leg] = [Math.cos(a) * 24, Math.sin(a) * 24, -10]; } });
+    if (rear > 0.3) { hold[0] = [44, 30, 40]; hold[4] = [44, -30, 40]; }
+    S.t = S.pose({ crouch: lerp(20, 0, up) - rear * 2, abd: 0.4 * (1 - up) - rear * 0.25, tip: -0.2 * (1 - up) + rear * 0.42, jaw: rear, palp: up * 0.5 + rear * 0.5, a: up, hold: Object.keys(hold).length ? hold : null, k: 1.6 });
+    S.update(dt);
+  }
+  drawArise(ctx, t) {
+    const a = clamp((t - 2.2) / 0.5, 0, 1);
+    this.corpseFade = 1 - a;
+    if (this.shade && this.shade.J && a > 0) pixMon(ctx, this.shade.J, G.settings.style, KITS.matron, { rig: this.shade, m: { lit: 4, full: 1 }, shadow: true, alpha: a, eyeBright: 1.5 + a, light: this.lit && this.lit.light, fast: true });
+  }
+
+  // ------------------------------------------------------------ animation
+
+  // Where a spot on the floor is, measured from her body, for a leg to be held there.
+  reachFor(x, y, u = 3) {
+    const J = this.rig.J;
+    if (!J) return [58, 0, -30];
+    const v = { x: x - J.O.x, y: y - J.O.y, u: u - J.O.u }, on = w => (v.x * w.x + v.y * w.y + v.u * w.u) * ART_S;
+    return [on(J.bF), on(J.bS), on(J.bU)];
+  }
+
+  animate(dt) {
+    const R = this.rig, st = this.state, t = this.t, n = R.time, jump = this.hidden || Math.hypot(this.x - this.lx, this.y - this.ly) > 60;
+    const vx = jump ? 0 : (this.x - this.lx) / dt, vy = jump ? 0 : (this.y - this.ly) / dt;
+    this.lx = this.x; this.ly = this.y;
+    R.x = this.x; R.y = this.y; R.z = this.z; R.vx = vx; R.vy = vy; R.ang = this.ang;
+    const ease = (a, b) => smooth(clamp((t - a) / (b - a), 0, 1)), fe = R.feet, k = clamp(t / this.T, 0, 1), lock = this.locked ? Math.sin(n * 70) * 0.02 : 0;
+    const whole = i => !(i === 0 && this.parts.legR.broken) && !(i === 4 && this.parts.legL.broken);
+    const up = s => [50, s * 48, 56 + lock * 60], cocked = s => [30, s * 36, 62 + lock * 90];
+    let p;
+    switch (st) {
+      case 'intro':
+        p = t < 3.7 ? { legs: 'drop', tip: -1.05 + Math.sin(t * 2.2) * 0.06, yaw: Math.sin(t * 1.3) * 0.35, abd: 0.45, palp: 0.6, jaw: 0.1, a: 0.3, k: 1.4 }
+          : t < 4.25 ? { crouch: 9, abd: -0.1, jaw: 0.2, k: 2.4 }
+            : { tip: 0.46 + Math.sin(n * 40) * 0.02, fwd: -8, crouch: -3, jaw: 1, palp: 1, a: 1, abd: -0.26, hold: { 0: up(1), 4: up(-1) }, k: t < 4.5 ? 3 : 1.4 };
+        break;
+      case 'stabs': {
+        const S = MATRON.moves.stabs, big = this.n === this.N - 1 && this.legs() === 2, sd = this.side * (this.n % 2 && this.legs() === 2 ? -1 : 1), leg = sd > 0 ? 0 : 4, q = t - this.T, c = this.shapes[0], go = q > -0.09, hold = {};
+        // the one that struck last stays in the floor until she needs it
+        if (t < this.T * 0.42) for (const i in this.planted) hold[i] = this.reachFor(...this.planted[i]);
+        if (big) { hold[0] = go ? this.reachFor(c.x - Math.sin(this.aim) * -30, c.y + Math.cos(this.aim) * -30) : t > 0.2 ? cocked(1) : hold[0] || up(1); hold[4] = go ? this.reachFor(c.x - Math.sin(this.aim) * 30, c.y + Math.cos(this.aim) * 30) : t > 0.2 ? cocked(-1) : hold[4] || up(-1); } else hold[leg] = go ? this.reachFor(c.x, c.y) : t > 0.14 ? cocked(sd) : up(sd);
+        if (!whole(0)) delete hold[0]; if (!whole(4)) delete hold[4];
+        p = go ? { tip: -0.2, roll: big ? 0 : -sd * 0.14, fwd: 14, crouch: 8, jaw: 0.6, abd: 0.35, a: 1, hold, k: 4.6 }
+          : { tip: (big ? 0.5 : 0.24) + lock, roll: big ? 0 : sd * 0.2, yaw: big ? 0 : -sd * 0.12, fwd: big ? -12 : -5, crouch: big ? -5 : 0, jaw: 0.4 + k * 0.6, palp: 1, a: 1, abd: -0.2, abs: big ? 0 : sd * 0.12, hold, k: t < 0.12 ? 2.6 : 1.5 };
+        break;
+      }
+      case 'spit': {
+        // the abdomen swings right over her back and points down the line
+        const q = t - this.T;
+        p = q > -0.07 ? { crouch: 4, fwd: 4, tip: -0.42, abd: 2.3, jaw: 0.8, a: 1, k: 4.4 } : { crouch: 5 - k * 4, fwd: -4, tip: -0.2 - k * 0.2 + lock, abd: 0.5 + smooth(Math.min(1, k * 1.6)) * 1.35 + lock * 3, abs: Math.sin(n * 18) * 0.05 * k, jaw: 0.3, a: 1, k: 1.3 };
+        break;
+      }
+      case 'pull': p = t > this.T - 0.07 ? { tip: 0.05, fwd: 12, crouch: 3, jaw: 1, palp: 1, hold: { 0: [66, 10, 8], 4: [66, -10, 8] }, k: 4 } : { tip: 0.2 + lock, fwd: -8 * k, crouch: 4, jaw: 0.5 + k * 0.5, palp: 0.4 + Math.sin(n * 30) * 0.4, abd: -0.3, a: 0.6, hold: { 0: [40, 8 + Math.sin(n * 16) * 6, 16 + Math.cos(n * 16) * 6], 4: [40, -8 + Math.sin(n * 16) * 6, 16 - Math.cos(n * 16) * 6] }, k: 1.4 }; break;
+      case 'reel': {
+        // hand over hand
+        const q = t / 0.42 * Math.PI, a = Math.sin(q), b = -a;
+        p = { tip: 0.22 + Math.abs(a) * 0.08, fwd: -8, crouch: 4, jaw: 0.5 + Math.abs(a) * 0.5, palp: 0.6, abd: -0.2, a: 1, hold: { 0: [54 + a * 16, 12, 14 + Math.max(0, -Math.cos(q)) * 10], 4: [54 + b * 16, -12, 14 + Math.max(0, Math.cos(q)) * 10] }, k: 2 };
+        break;
+      }
+      case 'bite': p = t > this.T - 0.08 ? { tip: -0.36, fwd: 24, crouch: 9, jaw: t > this.T - 0.03 ? 0 : 1, abd: 0.4, a: 1, hold: { 0: [70, 38, -24], 4: [70, -38, -24] }, k: 4.6 } : { tip: 0.5 * Math.min(1, k * 1.8) + lock, fwd: -13 * Math.min(1, k * 1.6), crouch: -2, jaw: Math.min(1, k * 1.6), palp: 1, a: 1, abd: -0.3, hold: { 0: [34, 22, 64], 4: [34, -22, 64] }, k: 1.6 }; break;
+      case 'lunge': p = { tip: -0.1 + lock, fwd: -16 * smooth(k), crouch: 15 * smooth(Math.min(1, k * 1.5)), jaw: 0.4 + 0.6 * k, palp: 0.1, abd: 0.12, abs: Math.sin(n * 26) * 0.06, a: 1, k: 1.5 }; break;
+      case 'dart': p = { tip: -0.12, fwd: 16, crouch: 10, jaw: 1, palp: 0, abd: 0.5, a: 1, hold: { 0: [78, 26, -8], 4: [78, -26, -8] }, k: 5 }; break;
+      case 'climb': p = t < this.climbT * 0.35 ? { crouch: 17, abd: -0.3, tip: 0.1, jaw: 0.6, a: 1, k: 2.2 } : { legs: 'leap', tip: 0.9, abd: 0.2, jaw: 0.5, a: 1, k: 3.6 }; break;
+      case 'above': p = { legs: 'drop', tip: -0.1, abd: 0.35, jaw: 1, palp: 1, a: 1, k: 5 }; break;
+      case 'spring': p = { crouch: 20 * (1 - ease(0.32, 0.5)), abd: -0.35, tip: 0.06, jaw: 0.8, a: 1, k: t < 0.12 ? 5 : 2 }; break;
+      case 'splay': {
+        // every leg has shot out from under her, and it takes her a while to find them
+        const e = ease(this.downT - 0.55, this.downT), tr = Math.sin(n * 24) * 0.04, hold = {};
+        if (e < 0.5) R.angs.forEach((a, i) => { const w = t < 0.5 ? 0 : Math.sin(n * 9 + i * 2.1) * 5; hold[i] = [Math.cos(a) * (76 + w), Math.sin(a) * (76 + w), -12 + Math.max(0, w) * 1.4]; });
+        p = { crouch: 24 * (1 - e), tip: -0.14 * (1 - e) + tr, roll: t < 0.5 ? 0.12 : Math.sin(n * 5) * 0.05, abd: -0.12, abs: tr * 3, jaw: 0.6 + Math.sin(n * 14) * 0.3, palp: 0.2, hold: e < 0.5 ? hold : null, k: t < 0.12 ? 5 : 1.6 };
+        break;
+      }
+      case 'pluck': {
+        // both front legs on the threads, drawn slowly back; then let go
+        const q = t - this.T, back = smooth(Math.min(1, k * 1.2));
+        p = q > -0.07 ? { tip: 0.5, fwd: -10, crouch: -4, jaw: 1, palp: 1, a: 1, abd: -0.3, hold: { 0: up(1), 4: up(-1) }, k: 5 } : { tip: -0.12 + lock, fwd: 8 - back * 12, crouch: 7, jaw: 0.3 + k * 0.5, palp: 0.3, a: 1, abd: 0.15 + back * 0.2, hold: { 0: [76 - back * 24, 24 - back * 8, -22], 4: [76 - back * 24, -24 + back * 8, -22] }, k: 1.3 };
+        break;
+      }
+      case 'net': {
+        const q = t - (this.T - MATRON.moves.net.lock), w = Math.sin(n * 12) * 8;
+        p = q > -0.08 ? { tip: 0.06, fwd: q < 0.2 ? 14 : 0, crouch: 4, jaw: 1, palp: 0.6, a: 1, hold: q < 0.3 ? { 0: [80, 34, 24], 4: [80, -34, 24] } : null, k: q < 0.2 ? 4.4 : 1.2 }
+          : { tip: 0.34 + lock, fwd: -9, crouch: -1, jaw: 0.5, palp: 0.8 + Math.sin(n * 34) * 0.2, abd: 1 - k * 0.4, a: 0.8, hold: { 0: [42, 26 + w, 38 - w], 4: [42, -26 + w, 38 + w] }, k: 1.6 };
+        break;
+      }
+      case 'barbs': { const r = Math.sin(n * 40) * 9; p = t > this.T - 0.06 ? { crouch: 2, tip: 0.14, abd: 0.1, jaw: 1, a: 2, hold: { 3: [-70, 34, 24], 7: [-70, -34, 24] }, k: 4.6 } : { crouch: 10, fwd: 2, tip: -0.3, abd: 0.8, abs: Math.sin(n * 20) * 0.12, jaw: 0.7, palp: 0.2, a: 1 + k, hold: { 3: [-52 + r, 22, 40], 7: [-52 - r, -22, 40] }, k: 1.6 }; break; }
+      case 'brood': p = { tip: 0.4, fwd: -6, crouch: -3, jaw: 0.6 + Math.sin(n * 30) * 0.4, palp: 1, a: 1, abd: 0.3 + Math.sin(n * 34) * 0.1, hold: { 0: [40, 34, 34 + Math.sin(n * 26) * 12], 4: [40, -34, 34 - Math.sin(n * 26) * 12] }, k: 1.8 }; break;
+      case 'weaveGo': p = t < 0.9 ? { legs: t < 0.25 ? 'walk' : 'leap', crouch: t < 0.25 ? 16 : 0, tip: 0.6, a: 1, jaw: 0.6, k: 3 } : { legs: 'drop', tip: -1.15, abd: 0.4, a: 0.6, jaw: 0.4, k: 2 }; break;
+      case 'weave': {
+        // head down on her thread, pulling it in with four of her legs
+        const q = Math.sin(t * 5), hold = { 0: [56 + q * 13, 26, 24], 4: [56 - q * 13, -26, 24], 1: [30 - q * 10, 62, 18 - q * 8], 5: [30 + q * 10, -62, 18 + q * 8] };
+        p = { legs: 'drop', tip: -1.15 + Math.sin(t * 2.1) * 0.05, yaw: Math.sin(t * 1.1) * 0.4, abd: 0.4 + Math.sin(t * 5) * 0.08, jaw: 0.5 + Math.sin(t * 9) * 0.3, palp: 0.7, a: 1, hold, k: 1.6 };
+        break;
+      }
+      case 'turn3': p = t < 1 ? { tip: 0.1 - ease(0, 0.8) * 0.3, crouch: 8 * ease(0, 0.8), jaw: 0.3, palp: 0.2, abd: 0.3, a: 1, hold: { 0: [-6, 12 + Math.sin(n * 18) * 3, 34], 4: [-6, -12 + Math.sin(n * 18) * 3, 34] }, k: 1.4 }
+        : { tip: 0.52 + Math.sin(n * 44) * 0.03, fwd: -9, crouch: -5, jaw: 1, palp: 1, a: 1.6, abd: -0.3, hold: { 0: up(1), 4: up(-1) }, k: t < 1.2 ? 4.6 : 1.6 }; break;
+      case 'recover': {
+        const e = ease(0.1, Math.max(0.3, this.recoverT)), hold = {};
+        if (t < this.recoverT * 0.45) for (const i in this.planted) if (whole(+i)) hold[i] = this.reachFor(...this.planted[i]);
+        p = { crouch: 5 * (1 - e), fwd: 8 * (1 - e), tip: -0.1 * (1 - e), jaw: 0.2 + Math.abs(Math.sin(n * 12)) * 0.25, palp: 0.3, abd: 0.12, hold: Object.keys(hold).length ? hold : null, k: 1.1 };
+        break;
+      }
+      case 'down': {
+        // thrown off her feet, then up again a leg at a time
+        const e = ease(this.downT - 0.6, this.downT), sd = this.hitS > 0 ? 1 : -1;
+        p = t < 0.16 ? { tip: 0.34, roll: sd * 0.35, crouch: 4, jaw: 1, palp: 1, abd: 0.4, k: 4.6 }
+          : { crouch: 23 * (1 - e), roll: sd * (0.3 + Math.sin(n * 6) * 0.06) * (1 - e), tip: (-0.1 + Math.sin(n * 10) * 0.03) * (1 - e), abd: -0.1, abs: Math.sin(n * 4) * 0.1, jaw: 0.5 + Math.sin(n * 9) * 0.25, palp: 0.3, a: 0.4, hold: e < 0.4 ? { 0: [30, 46, -18 + Math.max(0, Math.sin(n * 7)) * 12], 4: [34, -44, -16 + Math.max(0, Math.sin(n * 7 + 2)) * 12], 2: [-30, 58, -20] } : null, k: 1.7 };
+        break;
+      }
+      case 'dying': case 'corpse': {
+        const q = st === 'corpse' ? 9 : t, hold = {}, s = this.rollSide || 1, over = smooth(clamp((q - 0.35) / 0.45, 0, 1));
+        if (q > 0.5) R.angs.forEach((a, i) => { const f = smooth(clamp((q - 1.9 - ((i * 3) % 8) * 0.13) / 0.35, 0, 1)), w = (1 - f) * 12; hold[i] = [Math.cos(a) * lerp(52, 22, f) + Math.sin(n * 21 + i * 2.1) * w, Math.sin(a) * lerp(52, 20, f), lerp(-46, -34, f) + Math.cos(n * 24 + i * 1.7) * w]; });
+        p = q < 0.35 ? { tip: 0.5, roll: s * 0.4, crouch: -4, jaw: 1, palp: 1, a: 1, abd: 0.3, hold: { 0: up(1), 4: up(-1) }, k: 4 } : { roll: Math.PI * s * over, lift: Math.sin(Math.PI * clamp((q - 0.35) / 0.45, 0, 1)) * 16, crouch: 16, jaw: q < 2.6 ? 0.8 : 0.3, palp: 0.1, abd: 0.1, hold, k: q < 2.2 ? 2.6 : 1.4 };
+        break;
+      }
+      default: {
+        // her front legs feel the air ahead of her, and never quite stop
+        const a = Math.sin(n * 2.7), b = Math.sin(n * 2.7 + 2), feel = { 0: [62, 20 + a * 5, -2 + Math.max(0, a) * 16], 4: [62, -20 + b * 5, -2 + Math.max(0, b) * 16] };
+        if (!whole(0)) delete feel[0]; if (!whole(4)) delete feel[4];
+        p = fe.on ? { crouch: 1.5 + fe.bob, tip: 0.04 + fe.bob * 0.03, abd: 0.04 + fe.bob * 0.05, abs: fe.sway * 0.1, palp: 0.3, jaw: 0.15, a: 0.3, hold: feel, k: 1.3 }
+          : { crouch: Math.sin(n * 1.5) * 1.2, tip: 0.05, abd: 0.06 + Math.sin(n * 1.5 + 0.8) * 0.06, abs: Math.sin(n * 0.8) * 0.09, palp: 0.3 + Math.sin(n * 5) * 0.2, jaw: 0.15 + Math.max(0, Math.sin(n * 1.1)) * 0.25, a: 0.3, hold: feel, k: 0.9 };
+      }
+    }
+    if (this.hurtT > 0 && !this.down) { const q = this.hurtT / 0.16; p.tip = (p.tip || 0) - this.hitF * 0.06 * q; p.roll = (p.roll || 0) + this.hitS * 0.08 * q; }
+    R.t = R.pose(p);
+    R.update(dt);
+  }
+
+  // ------------------------------------------------------------ drawing
+
+  drawGround(ctx) {
+    const s = this.state, M0 = MATRON.moves;
+    if (this.gloom && this.gloom.r > 2) this.drawGloom(ctx, this.gloom.x, this.gloom.y, this.gloom.r);
+    if (['stabs', 'spit', 'pull', 'bite', 'lunge', 'net', 'barbs', 'above'].includes(s)) {
+      const k = clamp(this.t / this.T, 0, 1);
+      for (const q of this.shapes) Shape.draw(ctx, q, k, s === 'lunge' ? '90,170,255' : undefined);
+      if (this.next) Shape.draw(ctx, this.next, 0, undefined, 'next');
+      if (s === 'stabs' && this.n + 1 < this.N) Shape.draw(ctx, this.spot(this.n + 1), 0, undefined, 'next');
+    }
+    if (s === 'above') this.drawGloom(ctx, this.x, this.y, lerp(50, 112, clamp(this.t / this.T, 0, 1)));
+    if (s === 'dart') Shape.draw(ctx, this.run, 1, '90,170,255');
+    if (s === 'pluck') Web.drawMark(ctx);
+    if (s === 'weave' && this.check) { const r = MATRON.weave.to; markDashes(PixLayer.begin(ctx), shapePts(Shape.circle(PIT.cx, PIT.cy, r)), packRGB(255, 90, 80, 150), 5); PixLayer.end(); }
+  }
+  // Her shadow, with every leg in it.
+  drawGloom(ctx, x, y, r) {
+    const L = PixLayer.begin(ctx), t = Math.floor(G.time * 12) / 12, at = (a, d) => [scrX(x + Math.cos(a) * d, 0) * ART_S, scrY(0, y + Math.sin(a) * d) * ART_S], col = packRGB(8, 2, 12, 235), soft = packRGB(8, 2, 12, 120);
+    for (let i = 0; i < 8; i++) {
+      const a = (i + 0.5) / 8 * TAU + Math.sin(t * 2 + i * 2) * 0.1, k = at(a + 0.12, r * 0.95), e = at(a, r * (1.45 + Math.sin(t * 5 + i * 1.9) * 0.08)), o = at(a, r * 0.3);
+      for (const d of [0, 1, 2]) { L.line(o[0] + d, o[1], k[0] + d, k[1], col); if (d < 2) L.line(k[0] + d, k[1], e[0], e[1], col); }
+    }
+    L.oval(scrX(x, y) * ART_S, scrY(x, y) * ART_S, r * 0.72 * ART_S, r * 0.72 * TILT * ART_S, soft);
+    L.oval(scrX(x, y) * ART_S, scrY(x, y - r * 0.2) * ART_S, r * 0.55 * ART_S, r * 0.62 * TILT * ART_S, col);
+    L.oval(scrX(x, y) * ART_S, scrY(x, y + r * 0.42) * ART_S, r * 0.3 * ART_S, r * 0.34 * TILT * ART_S, col);
+    L.end();
+  }
+
+  draw(ctx, alpha = 1) {
+    const J = this.rig.lerpJ(alpha);
+    if (!J || this.hidden) return;
+    const s = this.state, blue = s === 'lunge' || s === 'dart', hang = (['climb', 'weaveGo', 'weave'].includes(s) || (s === 'intro' && this.t < 3.8)) && this.z > 4;
+    if (hang) {
+      const x = scrX(J.abd.x, J.abd.y), y = scrY(J.abd.x, J.abd.y, J.abd.u + 20), P = 1 / ART_S;
+      ctx.fillStyle = 'rgba(255,246,252,0.85)'; ctx.fillRect(Math.round(x / P) * P, y - 1100, P, 1100);
+      ctx.fillStyle = 'rgba(120,104,140,0.7)'; ctx.fillRect((Math.round(x / P) + 1) * P, y - 1100, P, 1100);
+    }
+    let tint = null;
+    if (this.flash > 0) tint = { color: this.flash > 0.5 ? '#ffffff' : '#ffd4e4', a: this.flash > 0.5 ? 1 : Math.min(0.2, this.flash * 4) };
+    else if (blue) tint = { color: '#2a7ce8', a: 0.14 + Math.abs(Math.sin(this.t * 22)) * 0.34 };
+    pixMon(ctx, J, G.settings.style, KITS.matron, {
+      rig: this.rig, ...this.lit, light: this.lit && this.lit.light && { ...this.lit.light, shade: this.lit.light.shade * 0.5 },
+      m: { lit: Math.round(this.heat), bare: this.bare, full: this.full, legR: this.parts.legR.broken, legL: this.parts.legL.broken, spin: this.parts.spin.broken, dark: this.dark > 0.6 },
+      alpha: s === 'corpse' && this.corpseFade !== undefined ? this.corpseFade : 1, tint,
+      eyeBright: this.dark > 0.5 ? 0 : this.down ? 0.5 : 1 + (this.heat - 1) * 0.12,
+      cue: [s, this.n, this.locked ? 1 : 0, Math.round(this.heat), this.bare ? 1 : 0, this.parts.legR.broken ? 1 : 0, this.parts.legL.broken ? 1 : 0, this.parts.spin.broken ? 1 : 0, this.t > this.T - 0.1 && this.shapes.length ? 1 + Math.floor((this.t - this.T + 0.1) / 0.04) : 0].join(),
+      fast: !['idle', 'corpse', 'recover'].includes(s) || (s === 'recover' && this.t < 0.3),
+      jolt: G.hitstop > 0 && this.flash > 0 ? 1.5 : 0,
+    });
+    if (this.thread && s === 'reel') this.drawThread(ctx, J);
+    if (this.check) drawCheckBar(ctx, this.check, { ...J.O, u: 150 }, 60);
+  }
+  // Taut, and a knot of light running back along it each time she pulls.
+  drawThread(ctx, J) {
+    const P = G.player, L = PixLayer.begin(ctx), h = J.l0[2], q = this.thread.k, k = (this.t / 0.42) % 1;
+    const a = [scrX(h.x, h.y) * ART_S, scrY(h.x, h.y, h.u) * ART_S], b = [scrX(P.x, P.y) * ART_S, scrY(P.x, P.y, (P.z || 0) + 46) * ART_S], e = [lerp(a[0], b[0], q), lerp(a[1], b[1], q)];
+    const worn = MATRON.moves.pull.hp - this.thread.hp, wob = Math.round(Math.sin(G.time * 50));
+    L.line(a[0], a[1] + 1, e[0], e[1] + 1, packRGB(30, 16, 40, 220));
+    L.line(a[0], a[1], e[0], e[1], packRGB(255, 250, 255), worn ? 7 - worn * 2 : 0);
+    L.line(a[0], a[1] - 1, e[0], e[1] - 1 + wob, packRGB(214, 200, 226), 4);
+    const m = [lerp(e[0], a[0], k), lerp(e[1], a[1], k)];
+    L.oval(m[0], m[1], 2.4, 2, packRGB(255, 120, 170)); L.dot(Math.round(m[0]), Math.round(m[1]), packRGB(255, 255, 255));
+    L.end();
+  }
+}
+
+// the same choices as Ashfang
+for (const f of ['go', 'once', 'target', 'lookAgain', 'choose']) Matron.prototype[f] = Ashfang.prototype[f];
+// A net, turning over as it flies, that opens out as it comes down.
+class SilkNet {
+  constructor(o, c, t) { const J = o.rig.J; Object.assign(this, { owner: o, team: o.team, x: o.x, y: o.y, z: J ? J.O.u + 40 : 90, sx: o.x, sy: o.y, sz: J ? J.O.u + 40 : 90, c, t: 0, dur: t, dead: false, light: [60, 40, 56] }); }
+  update(dt) {
+    this.t += dt;
+    const k = Math.min(1, this.t / this.dur);
+    this.x = lerp(this.sx, this.c.x, k); this.y = lerp(this.sy, this.c.y, k); this.z = lerp(this.sz, 0, k) + Math.sin(Math.PI * k) * 150;
+    if (k >= 1 || (this.owner.isBoss && (this.owner.down || this.owner.staged))) this.dead = true;
+  }
+  draw(ctx) {
+    const L = PixLayer.begin(ctx), k = Math.min(1, this.t / this.dur), r = this.c.r * (0.2 + 0.8 * k * k), X = scrX(this.x, this.y) * ART_S, Y = scrY(this.x, this.y, this.z) * ART_S, spin = this.t * 5, N = 10, al = this.team === 'ally';
+    const at = (i, f) => [X + Math.cos(spin + i / N * TAU) * r * f * ART_S, Y + Math.sin(spin + i / N * TAU) * r * f * TILT * ART_S + (1 - f) * -6], line = al ? packRGB(168, 140, 255) : packRGB(240, 232, 246), dark = al ? packRGB(36, 16, 122) : packRGB(70, 54, 84), hot = packRGB(255, 255, 255);
+    for (const [dy, col] of [[1, dark], [0, line]]) for (let i = 0; i < N; i++) {
+      L.line(X, Y - 6 + dy, ...at(i, 1).map((v, j) => v + j * dy), col);
+      for (const f of [0.36, 0.68, 1]) { const a = at(i, f), b = at(i + 1, f); L.line(a[0], a[1] + dy, b[0], b[1] + dy, col); }
+    }
+    for (let i = 0; i < N; i++) { const a = at(i, 1); L.oval(a[0], a[1], 1.6, 1.4, hot); }
+    L.end();
+  }
+}
+
+// ---------------------------------------------------------------- her shadow
+
+// She holds things still, and then hits them. r, hold, fly: her net
+const MS = { r: 130, hold: 1.8, fly: 0.5 };
+// Something has walked into his web: she comes up out of the dark beside it, already striking.
+function matronCome(w, e) {
+  if (w.sig || w.sigNext || e.dead || !SIG_FREE.includes(w.state)) return false;
+  w.move = null; w.z = 0;
+  if (dist(w, e) - e.r > 170 || Nav.way(w, e)) sigWarp(w, e, e.r + 120);
+  w.forced = e; w.forcedT = 3;
+  w.startWindup(e, 'stabs'); w.t = w.windDur() * 0.5;
+  shadeRing(w.x, w.y, w.r * 1.4, 7, 20);
+  return true;
+}
+
+Object.assign(KITS.matron, {
+  body: 'arach', boss: true,
+  def: { hp: 820, r: 44, s: 2.5, speed: 215, dmg: 23, xp: 0, soul: 0, armor: true, heavy: true },
+  roam: { near: 110, far: 190, circle: 0.6, back: 0.6, face: true }, turn: 5, turnAim: 9, acc: 9, spawnT: 1, flairT: 1.8,
+  gore: ['#ffe4ee', '#ff5c96', '#701038'], hue: ['#ff8cb8', '#fff4f8', '#3a0c24'],
+  voice: { tell: 'matGlint', attack: 'matHiss', yelp: 'screech', die: 'matSigh' },
+  step() { if (Math.random() < 0.5) Sfx.play('matStep'); },
+  init(m) { Object.assign(m.m, { lit: 1, full: 1 }); },
+  tick(m, dt) { m.m.lit = Math.round(m.glow = chase(m.glow || 1, ['windup', 'strike'].includes(m.state) ? 4 : 1, 7, dt)); },
+  onFlair: () => Sfx.play('matHiss'),
+  moves: {
+    // three stabs, each going in where its target is by then
+    stabs: {
+      range: [0, 230], wind: 0.7, lock: 0.6, dur: 1.5, rec: 0.7, weight: 3, hits: [0.08, 0.42, 0.8],
+      spot(m, n) { const d = clamp(m.aimD || 150, 90, 190), s = [20, -20, 0][n], p = m.ahead(d); return Shape.circle(p.x - Math.sin(m.lungeAng) * s, p.y + Math.cos(m.lungeAng) * s, [52, 52, 84][n]); },
+      start(m) { m.n = 0; },
+      shape(m) { return this.spot(m, 0); },
+      go(m) { m.n = 0; },
+      run(m, k, dt, tg) {
+        const n = m.n, h = this.hits;
+        if (n > 2) return;
+        if (n && k > h[n - 1] + 0.05 && k < h[n] - 0.1 && tg) { m.lungeAng = turnToward(m.lungeAng, angTo(m, tg), 6 * dt); m.aimD = dist(m, tg); if (dist(m, tg) - tg.r > 110) m.go(260, dt); }
+        if (k < h[n]) return;
+        const s = this.spot(m, n), big = n === 2;
+        m.hits.clear(); m.n++;
+        m.strike(s, big ? 0.9 : 0.5, { kb: big ? 260 : 60, stagger: big ? 4 : 2, tier: big ? 3 : 2 });
+        Sfx.play('matStab', big ? 1 : 0); Cam.shake(big ? 6 : 2, 0.2);
+        for (const q of big ? [-28, 28] : [0]) { const x = s.x - Math.sin(m.lungeAng) * q, y = s.y + Math.cos(m.lungeAng) * q; FX.crack(x, y, big ? 56 : 44, 1); FX.bitBurst(x, y, 4, 8, { speed: 220, up: 260, cols: m.gore }); }
+      },
+      pose(m, st, t, x) {
+        const d = clamp(m.aimD || 150, 90, 190) * ART_S, q = x.lock ? Math.sin(x.now * 60) : 0, up = s => [30, s * 34, 62 + q], hit = (s, f, side) => [d - f, s * side, -34];
+        if (st === 'windup') return { tip: 0.26, roll: 0.18, fwd: -6, jaw: 0.4 + x.k * 0.6, palp: 1, a: 1, abd: -0.2, hold: x.k < 0.25 ? { 0: [60, 24, 6], 4: [60, -24, -2] } : { 0: up(1), 4: [62, -22, -10] }, k: 1.4 };
+        if (st === 'strike') {
+          const h = m.move.hits;
+          return keyPose(x.k, [
+            [0, { tip: -0.2, roll: -0.12, fwd: 14, crouch: 7, jaw: 0.6, a: 1, abd: 0.3, hold: { 0: hit(1, 14, 10), 4: up(-1) }, k: 4.6 }],
+            [h[0] + 0.1, { tip: 0.22, roll: -0.2, fwd: -2, jaw: 0.8, palp: 1, a: 1, hold: { 4: up(-1), 0: [62, 22, -10] }, k: 1.7 }],
+            [h[1] - 0.05, { tip: -0.2, roll: 0.12, fwd: 14, crouch: 7, jaw: 0.5, a: 1, abd: 0.3, hold: { 4: hit(-1, 14, 10) }, k: 4.6 }],
+            [h[1] + 0.1, { tip: 0.5, fwd: -11, crouch: -4, jaw: 1, palp: 1, a: 1, abd: -0.25, hold: { 0: up(1), 4: up(-1) }, k: 1.5 }],
+            [h[2] - 0.05, { tip: -0.3, fwd: 16, crouch: 9, jaw: 0.6, a: 1, abd: 0.4, hold: { 0: hit(1, 16, 14), 4: hit(-1, 16, 14) }, k: 4.8 }]]);
+        }
+        return t < 0.3 ? { tip: -0.16, fwd: 10, crouch: 6, jaw: 0.5, hold: { 0: hit(1, 10, 14), 4: hit(-1, 10, 14) }, k: 1.2 } : { crouch: 2, jaw: 0.3, palp: 0.5, k: 1.1 };
+      },
+    },
+    bite: {
+      range: [0, 190], wind: 0.6, lock: 0.62, dur: 0.3, rec: 0.7, weight: 2,
+      shape: m => Shape.cone(m.x, m.y, m.lungeAng, 1.3, 195),
+      run(m, k, dt) {
+        m.go(280 * (1 - k), dt);
+        if (k < 0.25 || m.did) return;
+        m.did = true;
+        m.strike(Shape.cone(m.sx, m.sy, m.lungeAng, 1.3, 195), 1.2, { kb: 260, stagger: 4, tier: 3 });
+        const p = m.ahead(110); FX.bite(p.x, p.y, 44, 50, '#b0a0ff'); FX.bitBurst(p.x, p.y, 28, 10, { speed: 220, up: 150, cols: m.gore }); Sfx.play('matBite');
+      },
+      pose(m, st, t, x) {
+        if (st === 'windup') return { tip: 0.5 * Math.min(1, x.k * 2), fwd: -12 * x.k, crouch: -2, jaw: Math.min(1, x.k * 2), palp: 1, a: 1, abd: -0.3, hold: { 0: [34, 24, 62], 4: [34, -24, 62] }, k: 1.6 };
+        if (st === 'strike') return { tip: -0.36, fwd: 22, crouch: 9, jaw: x.k < 0.25 ? 1 : 0, abd: 0.4, a: 1, hold: { 0: [70, 38, -24], 4: [70, -38, -24] }, k: 4.6 };
+        return { tip: -0.1, fwd: 8 * (1 - x.k), crouch: 4, jaw: 0.2 + Math.abs(Math.sin(x.now * 12)) * 0.25, k: 1.2 };
+      },
+    },
+    net: {
+      range: [90, 460], wind: 0.8, lock: 0.66, dur: 0.7, rec: 0.7, weight: 2, cry: 'matGather',
+      start(m) { m.m.d = 220; },
+      aim(m) { if (!m.glint) m.m.d = clamp(m.aimD, 60, 460); },
+      shape(m) { const p = { ...m.ahead(m.m.d || 220), r: 10 }; keepInRoom(p); return Shape.circle(p.x, p.y, MS.r); },
+      go(m) { m.did = false; m.m.at = this.shape(m); G.projectiles.push(new SilkNet(m, m.m.at, MS.fly)); Sfx.play('matNet'); },
+      run(m, k) {
+        if (m.did || k < MS.fly / this.dur) return;
+        m.did = true;
+        const c = m.m.at;
+        m.strike(c, 0.8, { kb: 40, stagger: 4, tier: 2, on: t => silkHold(m, t, MS.hold) });
+        FX.ring(c.x, c.y, 24, c.r, '#8a6cff', 0.35, 8); FX.bitBurst(c.x, c.y, 8, 18, { speed: 260, up: 150, cols: m.gore });
+        Sfx.play('webCut', 2);
+      },
+      pose(m, st, t, x) {
+        const n = x.now, w = Math.sin(n * 12) * 8;
+        if (st === 'windup') return { tip: 0.34, fwd: -9, crouch: -1, jaw: 0.5, palp: 0.8, abd: 0.9 - x.k * 0.4, a: 0.8, hold: { 0: [42, 26 + w, 38 - w], 4: [42, -26 + w, 38 + w] }, k: 1.6 };
+        if (st === 'strike') return x.k < 0.35 ? { tip: 0, fwd: 14, crouch: 5, jaw: 1, a: 1, hold: { 0: [80, 34, 20], 4: [80, -34, 20] }, k: 4.4 } : { crouch: 3, fwd: 3, jaw: 0.5, palp: 0.5, k: 1.2 };
+        return { crouch: 1, jaw: 0.3, palp: 0.4, k: 1.1 };
+      },
+    },
+  },
+  pose(m, st, t, x) {
+    const n = x.now, fe = m.rig.feet, own = ownPose(m, st, t, x), a = Math.sin(n * 2.7), b = Math.sin(n * 2.7 + 2), feel2 = { 0: [62, 20 + a * 5, -2 + Math.max(0, a) * 16], 4: [62, -20 + b * 5, -2 + Math.max(0, b) * 16] };
+    if (own) return own;
+    // she unfolds out of the floor
+    if (st === 'spawn') { const q = smooth(clamp(t / 0.8, 0, 1)); return { crouch: 22 * (1 - q), abd: 0.4 * (1 - q), jaw: q, palp: q, hold: q < 0.5 ? { 0: [26, 14, -14], 4: [26, -14, -14] } : { 0: [44, 30, 40], 4: [44, -30, 40] }, k: t < 0.1 ? 6 : 2 }; }
+    if (st === 'flair') return { tip: 0.44, fwd: -8, crouch: -3, jaw: 0.8 + Math.sin(n * 22) * 0.2, palp: 1, a: 1, abd: -0.25, hold: { 0: [50, 48 + Math.sin(n * 6) * 4, 56], 4: [50, -48 + Math.sin(n * 6) * 4, 56] }, k: 1.5 };
+    return fe.on ? { crouch: 1.5 + fe.bob, tip: 0.04 + fe.bob * 0.03, abd: 0.04 + fe.bob * 0.05, abs: fe.sway * 0.1, palp: 0.3, jaw: 0.15, a: 0.3, hold: feel2, k: 1.3 }
+      : { crouch: Math.sin(n * 1.5) * 1.2, tip: 0.05, abd: 0.06 + Math.sin(n * 1.5 + 0.8) * 0.06, abs: Math.sin(n * 0.8) * 0.09, palp: 0.3 + Math.sin(n * 5) * 0.2, jaw: 0.15, a: 0.3, hold: feel2, k: 0.9 };
+  },
+  deadStep(m, D) { m.m.dark = D.t > 0.6; },
+});

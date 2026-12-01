@@ -1,10 +1,11 @@
 'use strict';
-// Who fights beside him is either one champion or a pack of small shadows, never both (the rules are
-// in data/data.js). A pack has numbers, and gets back up quickly. A champion fights alone, so it is
-// stronger, and for as long as it stands its bond changes how he fights. A better grade makes the bond
-// better. Nothing here makes a shadow stronger because the hunter is.
+// One of his shadows leads the rest (the rules are in data/data.js). If it's a champion, then for as long
+// as it stands its bond changes how he fights. A better grade makes the bond better. With no champion
+// out at all there is no bond, but the fallen get back up quickly. Nothing here makes a shadow stronger
+// because the hunter is.
 
-const PACK_REFORM = 2;   // how many times faster a fallen one comes back while another of the pack stands
+const PACK_REFORM = 2;   // how many times faster a fallen one comes back, with no champion out and another standing
+const packOnly = shadows => !shadows.some(s => s.deployed && isChampion(s.type));
 
 // Each number in brackets is for one grade, Common to Commander. say: (bond, grade). by: what a grade
 // changes
@@ -25,6 +26,10 @@ const BONDS = {
     name: 'Second Blade', every: 3, k: [0.45, 0.55, 0.7, 0.85], delay: 0.3, by: (B, g) => `${Math.round(B.k[g] * 100)}% of its damage`,
     say: (B, g) => `every third finisher that lands is struck again by his sword, for ${Math.round(B.k[g] * 100)}% of its damage`,
   },
+  matron: {
+    name: 'Common Thread', time: 5, k: [0.3, 0.4, 0.5, 0.65], stagger: [3, 4, 5, 6], by: (B, g) => `${Math.round(B.k[g] * 100)}% shared, or ${B.stagger[g]} Stagger`,
+    say: (B, g) => `your lights tie enemies together for ${B.time} s. A finisher on one also deals ${Math.round(B.k[g] * 100)}% of its damage to the others, or adds ${B.stagger[g]} Stagger if there are none`,
+  },
   leaper: {
     name: 'Snare', hold: [1.4, 1.8, 2.2, 2.6], stagger: [4, 5, 6, 8], by: (B, g) => `${B.hold[g]} s, or ${B.stagger[g]} Stagger`,
     say: (B, g) => `a perfect dodge wraps your attacker in silk, and it can't move for ${B.hold[g]} s. A boss takes ${B.stagger[g]} Stagger instead`,
@@ -43,16 +48,12 @@ const BONDS = {
   },
 };
 
-// The champion whose bond he has now, or null.
+// The champion whose bond he has now, or null: the one leading, while it stands.
 function bondNow(type) {
   if (G.state !== 'run' || G.exam) return null;
-  let found = null;
-  for (const a of G.allies) {
-    if (!a.sh || !a.sh.deployed || a.dead) continue;
-    if (found || !BONDS[a.type]) return null;   // (a champion is only ever alone)
-    found = a;
-  }
-  return found && (!type || found.type === type) ? found : null;
+  const lead = leadOf(G.save.shadows);
+  if (!lead || !BONDS[lead.type] || (type && lead.type !== type)) return null;
+  return G.allies.find(a => a.sh === lead && !a.dead) || null;
 }
 // How ready it is, 0 to 1, for a bond that has to be.
 function bondReady(a) {
@@ -81,6 +82,19 @@ Object.assign(Player.prototype, {
       FX.text(this.x, this.y, '+' + Math.max(1, Math.round(n)), '#8affb8', 16, 120);
       FX.bitBurst(e.x, e.y, 30, 8, { ang: angTo(e, this), spread: 0.4, speed: 320, up: 120, cols: ['#eafff8', '#6cf8d0', '#8a5cff'] });
     }
+    if (w.type === 'matron' && this.tied(e)) {
+      const others = G.enemies.filter(q => q !== e && this.tied(q));
+      e.tieT = 0;
+      for (const q of others) {
+        if (Shape.hits(shape, q)) continue;        // (the finisher has already hit it)
+        FX.cut((e.x + q.x) / 2, (e.y + q.y) / 2, 40, Math.atan2((q.y - e.y) * TILT, q.x - e.x), dist(e, q), 3, { c: '#f0e6ff', dark: '#24107a', life: 0.2 });
+        this.strike(q, dmg * B.k[w.grade], { id: 'ECHO', echo: true, stagger: (a.stagger || 6) * B.k[w.grade], kb: 60, tier: 2 });
+      }
+      for (const q of others) q.tieT = 0;
+      if (!others.length && !e.dead && e.takeHit) e.takeHit(1, this, { ang: angTo(this, e), tier: 1, stagger: B.stagger[w.grade], echo: true });
+      FX.bitBurst(e.x, e.y, 40, 12, { speed: 240, up: 180, cols: SHADE_COLS });
+      Sfx.play('matSnap');
+    }
     if (w.type === 'vael' && ++this.bondN >= B.every) {
       this.bondN = 0;
       G.projectiles.push(new Echo(shape, dmg * B.k[w.grade], { id: 'ECHO', stagger: (a.stagger || 6) * B.k[w.grade], kb: 120, tier: 3 }, B.delay));
@@ -88,6 +102,12 @@ Object.assign(Player.prototype, {
       w.rig.flinch && shadeBurst(w.x, w.y, 6, 44, w.r);
     }
   },
+
+  // A light of his has landed.
+  bondLight(e) {
+    if (!e.dead && e.state !== 'corpse' && bondNow('matron')) { if (!this.tied(e)) Sfx.play('thread'); e.tieT = G.simTime + BONDS.matron.time; }
+  },
+  tied: e => !e.dead && !e.hidden && e.tieT > G.simTime,
 
   // He has dodged somebody at the last moment.
   bondDodge(src) {
@@ -151,8 +171,27 @@ Object.assign(Player.prototype, {
     return true;
   },
 
+  // Each tied enemy has a ring of thread round it, and one to the next.
+  drawTies(ctx) {
+    if (!bondNow('matron')) return;
+    const list = G.enemies.filter(this.tied);
+    if (!list.length) return;
+    const L = PixLayer.begin(ctx), t = Math.floor(G.time * 12), dark = packRGB(22, 8, 70, 220), mid = packRGB(138, 108, 255), tip = packRGB(240, 230, 255);
+    const at = e => [scrX(e.x, e.y) * ART_S, scrY(e.x, e.y, (e.z || 0) + e.r * 0.9) * ART_S];
+    for (let i = 1; i < list.length; i++) {
+      const a = at(list[i - 1]), b = at(list[i]), n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])));
+      for (let j = 0; j <= n; j++) { const u = j / n, x = Math.round(lerp(a[0], b[0], u)), y = Math.round(lerp(a[1], b[1], u) + Math.sin(Math.PI * u) * 5); L.dot(x, y + 1, dark); L.dot(x, y, modp(j - t * 2, 16) < 2 ? tip : mid); }
+    }
+    for (const e of list) {
+      const [X, Y] = at(e), r = e.r * 0.9 * ART_S, n = Math.ceil(r * 5);
+      for (let j = 0; j < n; j++) { const q = j / n * TAU, x = Math.round(X + Math.cos(q) * r), y = Math.round(Y + Math.sin(q) * r * 0.4); if (Math.sin(q) < -0.1 && j % 2) continue; L.dot(x, y + 1, dark); L.dot(x, y, modp(j + t, 11) < 2 ? tip : mid); }
+    }
+    L.end();
+  },
+
   // The bell over him, while it can stop a hit: two rings of light turning opposite ways, and its sides.
   drawBond(ctx) {
+    this.drawTies(ctx);
     const w = bondNow('bell');
     if (!w || G.simTime < this.bondAt || this.dead) return;
     const L = PixLayer.begin(ctx), X = Math.round(scrX(this.x, this.y) * ART_S), Y = Math.round(scrY(this.x, this.y, this.z) * ART_S), t = Math.floor(G.time * 10);
@@ -195,7 +234,7 @@ class Snare {
   draw(ctx) {
     const L = PixLayer.begin(ctx), e = this.e, X = Math.round(scrX(e.x, e.y) * ART_S), Y = Math.round(scrY(e.x, e.y, e.z || 0) * ART_S), R = Math.round(e.r * 1.25 * ART_S) + 4, H = Math.round(R * 0.9) + 8, k = Math.min(1, (this.max - this.t) / 0.15);
     const silk = packRGB(236, 232, 248), dim = packRGB(150, 140, 190), line = packRGB(40, 28, 70);
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < (this.strands || 6); i++) {
       // a strand from the floor on one side, over it, to the other
       const a = i * 1.05 + 0.3, x0 = X + Math.round(Math.cos(a) * R), y0 = Y + Math.round(Math.sin(a) * R * 0.5), x1 = X - Math.round(Math.cos(a + 0.5) * R), y1 = Y - Math.round(Math.sin(a + 0.5) * R * 0.4) - 2, n = Math.ceil(R * 2.6 + H * 1.4);
       for (let j = 0; j <= n * k; j++) {

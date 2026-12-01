@@ -47,11 +47,35 @@ const CHAPEL_ROOMS = [
   { W: 1600, H: 1500, art: 'nave', water: true, boss: 'bell' },
 ];
 
+// Two holes in the floor of some of these rooms, and webs in all of them.
+const SILK_ROOMS = [
+  { art: 'burrow', web: 4, xp: 128, picks: ['yard', 'columns'], mixes: [
+    [[['spiderling', 5]], [['leaper', 1], ['spiderling', 3]]],
+    [[['spiderling', 4], ['weaver', 1]], [['spiderling', 5]]],
+    [[['leaper', 1]], [['weaver', 1], ['spiderling', 3]]],
+    [[['thrall', 2]], [['weaver', 1], ['toller', 1], ['thrall', 1]]],
+  ] },
+  { art: 'burrow', web: 5, xp: 140, picks: ['columns', 'run', 'bridges', 'yard', 'broken'], mixes: [
+    [[['weaver', 1], ['spiderling', 3]], [['leaper', 1], ['weaver', 1]]],
+    [[['leaper', 2]], [['weaver', 1], ['spiderling', 4]]],
+    [[['spiderling', 6]], [['weaver', 2]]],
+    [[['thrall', 2], ['weaver', 1]], [['leaper', 1], ['spiderling', 3]]],
+  ] },
+  { art: 'burrow', web: 6, xp: 176, picks: ['broken', 'columns', 'run', 'cross', 'yard'], mixes: [
+    [[['leaper', 1], ['weaver', 1]], [['leaper', 1], ['weaver', 1], ['spiderling', 3]]],
+    [[['weaver', 2], ['spiderling', 3]], [['leaper', 2], ['spiderling', 2]]],
+    [[['spiderling', 6], ['weaver', 1]], [['leaper', 2], ['weaver', 1]]],
+    [[['thrall', 2], ['toller', 1]], [['leaper', 2], ['weaver', 1]]],
+  ] },
+  { W: 1600, H: 1500, art: 'larder', web: 0, boss: 'matron' },
+];
+
 const GATES = {
   kennel: { name: 'Ashen Kennel', rank: 'E-RANK GATE', boss: 'ashfang', rooms: ROOMS },
   chapel: { name: 'Drowned Chapel', rank: 'D-RANK GATE', boss: 'bell', rooms: CHAPEL_ROOMS, open: s => s.rank > 0, how: 'Pass the D-rank exam to open it', level: 4, glow: '#3cf0c0' },
+  silk: { name: 'Silk Hollow', rank: 'D-RANK GATE', boss: 'matron', rooms: SILK_ROOMS, open: s => !!(s.bosses.bell && s.bosses.bell.clears), how: 'Beat the Bell Warden to open it', level: 6, glow: '#ff5c96' },
   // (open to anyone who had already reached it before there were exams)
-  hall: { name: 'Hall of Broken Oaths', rank: 'D-RANK GATE', boss: 'vael', rooms: HALL_ROOMS, open: s => s.rank > 0 || !!s.early, how: 'Pass the D-rank exam to open it', level: 5, glow: '#e0a848' },
+  hall: { name: 'Hall of Broken Oaths', rank: 'D-RANK GATE', boss: 'vael', rooms: HALL_ROOMS, open: s => s.rank > 0 || !!s.early, how: 'Pass the D-rank exam to open it', level: 7, glow: '#e0a848' },
 };
 const gateOpen = (s, id) => !GATES[id].open || GATES[id].open(s);
 const gateNow = () => GATES[G.gate] || GATES.kennel;
@@ -83,7 +107,7 @@ const BOSSES = {
     name: 'Vael', title: 'THE OATHLESS', bar: 'VAEL, THE OATHLESS', size: 66,
     tones: ['#e8b860', '#fff0c4', '#120c08', '#f0d498'],
     act2: ['#ffe0a0', '#e0a040'],
-    xp: 900, will: 15, par: [240, 330],
+    xp: 900, will: 15, par: [260, 350],
     trick: run => ['Never read', Math.max(0, 10 - 4 * (run.read || 0))],
     earned: run => ({ vNopot: run.potions === 0, vFast: run.time < 240, vParts: (run.parts || 0) >= 3, vRead: !run.read, vClash: run.clash === 3 }),
     record: s => ({ clears: (s.bosses.vael || {}).clears || 0, best: (s.bosses.vael || {}).best || null }),
@@ -94,7 +118,7 @@ const BOSSES = {
       return new Vael(PIT.cx, PIT.cy - 120);
     },
     rise() { Sfx.play('vaelHorn'); Sfx.play('oathLit', 7); },
-    lab: ['chain1', 'chain2', 'chain3', 'chain4', 'chain5', 'guard', 'draw3', 'draw5', 'sink', 'fan', 'fan3', 'wave', 'waveX', 'slip1', 'slip2', 'slip3', 'volley', 'shears', 'shears3'],
+    lab: ['chain1', 'chain2', 'chain3', 'chain4', 'chain5', 'guard', 'draw3', 'draw5', 'sink', 'fan', 'fan3', 'wave', 'waveX', 'slip1', 'slip2', 'slip3', 'late1', 'late2', 'late3', 'volley', 'loose', 'shears', 'shears3'],
     labAct(b, a) { b.two = a === 3; Stage.darken([0.06, 0.26, 0.54][a - 1]); },
     labCheck: ['VOW', b => { b.queue = []; b.go('vowGo'); }],
   },
@@ -103,7 +127,7 @@ BOSSES.bell = {
   name: 'The Bell Warden', title: 'HE STILL RINGS THE HOURS', bar: 'THE BELL WARDEN', size: 58,
   tones: ['#3cf0c0', '#eafff8', '#04181a', '#a8ffe4'],
   act2: ['#a8ffe4', '#3cf0c0'],
-  xp: 620, will: 20, par: [210, 290],
+  xp: 620, will: 20, par: [220, 300],
   trick: run => ['His own bell', Math.min((run.belled || 0) * 5, 10)],
   earned: run => ({ bNopot: run.potions === 0, bFast: run.time < 210, bParts: (run.parts || 0) >= 3, bNohit: run.hits === 0, bPeal: (run.belled || 0) >= 3 }),
   record: s => ({ clears: (s.bosses.bell || {}).clears || 0, best: (s.bosses.bell || {}).best || null }),
@@ -116,9 +140,27 @@ BOSSES.bell = {
     return b;
   },
   rise() {},                       // his shadow's bell makes no sound
-  lab: ['toll1', 'toll3', 'long', 'short', 'ls', 'lsl', 'punch', 'rush', 'peal', 'hurl', 'fetch', 'cast', 'out3', 'in3', 'roll', 'mace', 'sweep', 'bash', 'dong3', 'midnight'],
+  lab: ['toll1', 'toll3', 'long', 'short', 'ls', 'lsl', 'punch', 'rush', 'peal', 'hurl', 'fetch', 'cast', 'castS', 'rushS', 'out3', 'in3', 'roll', 'mace', 'sweep', 'bash', 'dong3', 'midnight'],
   labAct(b, a) { b.act = Math.min(2, a); },
   labCheck: ['REQUIEM', b => { if (b.act === 1) { b.queue = []; b.go('requiemGo'); } }],
+};
+BOSSES.matron = {
+  name: 'Matron Silk', title: 'SHE KEEPS WHAT SHE CATCHES', bar: 'MATRON SILK', size: 66,
+  tones: ['#ff5c96', '#ffe4ee', '#1a0814', '#ffb4d0'],
+  act2: ['#ffc4dc', '#ff5c96'],
+  xp: 780, will: 18, par: [240, 330],
+  trick: run => ['Bare stone', Math.min((run.stone || 0) * 4, 10)],
+  earned: run => ({ mNopot: run.potions === 0, mFast: run.time < 240, mParts: (run.parts || 0) >= 3, mNohit: run.hits === 0, mStone: (run.stone || 0) >= 3 }),
+  record: s => ({ clears: (s.bosses.matron || {}).clears || 0, best: (s.bosses.matron || {}).best || null }),
+  won(s, time) { const r = this.record(s); s.bosses.matron = { clears: r.clears + 1, best: r.best === null || time < r.best ? time : r.best }; },
+  place(room) {
+    setupLarder(room);
+    return new Matron(PIT.cx, PIT.cy - 130);
+  },
+  rise() { Sfx.play('matScream', 0.8); },
+  lab: ['stabs', 'spit', 'spit3', 'pull', 'bite', 'lunge', 'drop', 'pluck', 'net', 'barbs', 'brood'],
+  labAct(b, a) { b.bare = a === 3; b.full = a === 3 ? 0 : 1; if (a > 1) Web.pull(MATRON.weave.torn, 4000); },
+  labCheck: ['GREAT WEB', b => { if (b.act === 1) { b.queue = []; b.go('weaveGo'); } }],
 };
 const bossInfo = () => BOSSES[G.boss ? G.boss.type : gateNow().boss];
 
@@ -127,6 +169,17 @@ function setupNave(room) {
   room.cages = []; room.torches = [];
   for (const a of [-1.25, -0.62, 0.62, 1.25]) room.torches.push(pitTorch(PIT_BACK + a));
   for (const a of [-2.5, -1.85, 1.85, 2.5]) room.torches.push(pitTorch(PIT_BACK + a, true));
+}
+
+// The larder: her egg sacs hang in the wall, with the hunters' own lanterns between them.
+function setupLarder(room) {
+  room.cages = [-1.22, -0.64, 0.68, 1.26].map((a, i) => new EggSac(PIT_BACK + a, [88, 74, 78, 92][i]));
+  room.torches = [];
+  for (const a of [-0.94, -0.3, 0.3, 0.97]) room.torches.push(pitTorch(PIT_BACK + a));
+  for (const a of [-2.5, -1.8, 1.8, 2.5]) room.torches.push(pitTorch(PIT_BACK + a, true));
+  // a little of her web is already down, out by the wall
+  for (let i = 0; i < 7; i++) { const p = pitPoint(PIT_BACK + [-2.5, -1.7, -1.1, -0.35, 0.8, 1.5, 2.3][i], 150); Web.patch(p.x, p.y, 104); }
+  Web.settle();
 }
 
 // Vael's hall: candles round the wall, and broken swords standing in the floor near its edge.

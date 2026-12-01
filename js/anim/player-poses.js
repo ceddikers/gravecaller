@@ -161,6 +161,18 @@ const AP = {
     S: pz({ st: stn(6, 3, 8, 4, [11, -5], [-8, 4, 1]), crouch: 22, leanF: 0.55, twist: -0.05, hR: { f: 30, s: 2, u: 46 }, hL: { f: 29, s: -4, u: 52 }, bYaw: 0, bPitch: -1.42 }),
     F: pz({ st: stn(6.5, 3, 7, 5, [11, -5], [-8, 4, 1]), crouch: 18, leanF: 0.46, twist: -0.05, hR: { f: 29, s: 2, u: 49 }, hL: { f: 28, s: -4, u: 55 }, bYaw: 0, bPitch: -1.42 }),
   },
+  // Web Trap: the free hand gathers it behind him, and flings it low across the floor.
+  TRAP: {
+    G: pz({ st: stn(10, -5, -3, 0, [6, -5], [-9, 5]), crouch: 7, leanF: -0.04, twist: -0.6, hR: { f: 10, s: 16, u: 52 }, hL: { f: -16, s: -17, u: 70 }, bYaw: 0.6, bPitch: -0.6 }),
+    S: pz({ st: stn(8, 5, 6, 2, [14, -4], [-9, 4]), crouch: 13, leanF: 0.42, twist: 0.5, hR: { f: -8, s: 18, u: 52 }, hL: { f: 30, s: -6, u: 54 }, bYaw: 2.2, bPitch: -0.5 }),
+    F: pz({ st: stn(8.5, 5, 5, 1, [14, -4], [-9, 4]), crouch: 10, leanF: 0.32, twist: 0.6, hR: { f: -8, s: 18, u: 52 }, hL: { f: 26, s: -12, u: 66 }, bYaw: 2.2, bPitch: -0.5 }),
+  },
+  // Gravecall: down on one knee with his free hand flat on the floor, then he hauls the dead up with it.
+  CALL: {
+    G: pz({ st: stn(5.5, 2, 8, 2, [10, -6], [-9, 4, 1]), crouch: 25, leanF: 0.62, twist: 0.3, hR: { f: -10, s: 24, u: 40 }, hL: { f: 25, s: -10, u: 6 }, bYaw: 2.5, bPitch: -0.2 }),
+    S: pz({ st: stn(13, 0, -3, -1, [7, -5], [-7, 5]), crouch: 1, leanF: -0.18, twist: 0.35, hR: { f: -4, s: 22, u: 50 }, hL: { f: 20, s: -10, u: 108 }, bYaw: 2.4, bPitch: -0.5 }),
+    F: pz({ st: stn(14.5, -1, -4, -2, [7, -5], [-7, 5]), crouch: -1, leanF: -0.22, twist: 0.3, hR: { f: -3, s: 22, u: 48 }, hL: { f: 14, s: -13, u: 113 }, bYaw: 2.3, bPitch: -0.6 }),
+  },
   // Umbral Rend: a fast flat cut that throws a crescent.
   REND: {
     G: pz({ st: stn(10, -4, -3, 0, [5, -5], [-8, 5]), crouch: 5, leanF: 0, twist: 0.6, hR: { f: 0, s: 18, u: 72 }, hL: { f: 12, s: -12, u: 64 }, bYaw: 2.0, bPitch: 0.3 }),

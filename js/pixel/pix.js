@@ -262,9 +262,13 @@ function prArt(rows, pal, x, y, flip = false) {
 const SIL = packRGB(9, 6, 20);
 // Whether a sprite needs drawing again. `cue` is anything that must show at once (it turned, was hit,
 // struck); `beat` is only the next frame of what it is already doing. In a crowd, when this frame has
-// already spent `most` ms on redrawing, a beat can wait a few frames: never long enough to see.
+// already spent `most` ms on redrawing, a beat can wait a few frames: never long enough to see. (A big
+// crowd spends less, and waits a little longer.)
 const Redraw = { used: 0, most: 5, late: 5, on: false, t0: 0 };
-function sprFrame() { Redraw.used = 0; Redraw.on = true; }      // the game calls this before drawing each frame
+function sprFrame(bodies = 0) {      // the game calls this before drawing each frame
+  Redraw.used = 0; Redraw.on = true;
+  Redraw.most = bodies > 30 ? 2.5 : bodies > 20 ? 3.5 : 5; Redraw.late = bodies > 20 ? 6 : 5;
+}
 function sprDue(mem, cue, beat, must) {
   Redraw.t0 = 0;
   if (mem.cue === cue) {

@@ -118,7 +118,7 @@ Object.assign(Player.prototype, {
     const id = G.save.loadout[slot], S = id && SKILLS[id];
     const twin = id === 'shade' && twinStep();
     if (!S || !ownsSkill(G.save, id) || (twin ? this.shadeN < 1 : this.cd[id] > 0)) return;
-    if (this.mp < S.cost) { Sfx.play('deny'); return; }
+    if (this.mp < S.cost || (id === 'grave' && G.exam)) { Sfx.play('deny'); return; }   // (he takes an exam alone)
     this.mp -= S.cost;
     if (twin) this.shadeN--;
     if (this.cd[id] <= 0) this.cd[id] = S.cd;
@@ -127,6 +127,8 @@ Object.assign(Player.prototype, {
     if (id === 'rend') this.startAttack(REND, 'skill', moving);
     else if (id === 'vital') this.startAttack(VITAL, 'skill', moving);
     else if (id === 'toll') this.startAttack(KNELL, 'skill', moving);
+    else if (id === 'trap') this.startAttack(TRAP, 'skill', true);
+    else if (id === 'grave') { this.startAttack(GRAVE, 'skill', true); Sfx.play('graveHand'); }
     else if (id === 'shade') {
       this.state = 'blink'; this.t = 0; this.blinked = false;
       this.z = 0; this.leap = null; this.stepIn = null;
@@ -144,6 +146,51 @@ Object.assign(Player.prototype, {
     }
   },
 
+  // What a blow does to the room itself. smash: to cages and sacs. whole: it goes straight through
+  // silk, where a light attack takes three.
+  strikeRoom(shape, a, smash = true, whole = smash) {
+    for (const c of G.room.cages || []) if (Shape.hits(shape, c)) c.hit(a, smash);
+    Web.cut(shape, whole);
+    // a thread stuck to him is cut just ahead of him
+    const b = G.boss;
+    if (b && b.thread) {
+      const q = angTo(this, b);
+      if (Shape.hits(shape, { x: this.x + Math.cos(q) * 60, y: this.y + Math.sin(q) * 60, r: 20 })) b.cutThread(whole ? 3 : 1);
+    }
+  },
+
+  // Wound up in silk: he can't do anything but fight his way out, a press at a time (or wait it out).
+  snagged(n, most = 2.4) {
+    if (this.wrap || this.dead) return;
+    this.state = 'move'; this.buf = null; this.leap = null; this.stepIn = null; this.z = 0; this.vx = this.vy = this.kx = this.ky = 0;
+    this.wrap = { n, max: n, q: new Snare(this, most) };
+    G.projectiles.push(this.wrap.q);
+    Sfx.play('matWrap');
+  },
+  struggle() {
+    const w = this.wrap;
+    w.n--; w.q.strands = Math.max(2, Math.ceil(6 * w.n / w.max));
+    this.rig.flinch = 0.8;
+    Sfx.play('webCut', 0);
+    FX.bitBurst(this.x, this.y, 40, 8, { speed: 190, up: 160, cols: SILK_BITS });
+    if (w.n <= 0) this.freed();
+  },
+  freed() {
+    if (!this.wrap) return;
+    this.wrap.q.dead = true;
+    this.wrap = null;
+    FX.bitBurst(this.x, this.y, 30, 16, { speed: 260, up: 220, cols: SILK_BITS });
+    Sfx.play('webCut', 3);
+  },
+
+  // Web Trap: a net of shade, thrown to the cursor.
+  throwTrap() {
+    const d = clamp(dist(this, this.aimPt), 60, TRAP.reach), q = { x: this.x + Math.cos(this.atkAng) * d, y: this.y + Math.sin(this.atkAng) * d, r: 20 };
+    keepInRoom(q, 2);
+    G.projectiles.push(new ShadeWeb(q.x, q.y, TRAP.r, TRAP.life, { fly: TRAP.fly, from: { x: this.x, y: this.y }, dmg: this.atkP * TRAP.mult * this.skillP }));
+    Sfx.play('matNet');
+  },
+
   // Toll: the blade goes into the floor, and the floor rings. The Warden's shadow answers it.
   toll() {
     const x = this.x + Math.cos(this.atkAng) * 26, y = this.y + Math.sin(this.atkAng) * 26;
@@ -158,6 +205,7 @@ Object.assign(Player.prototype, {
   // One of his own rings. Each enemy its crest passes is hit once.
   ringOut(o, dmg, a) {
     let first = null;
+    if (a === KNELL) Web.cut(Shape.circle(o.x, o.y, o.far * 0.6));
     G.projectiles.push(new FloorRing({
       team: 'ally', ...o,
       blow: e => {
@@ -223,7 +271,7 @@ Object.assign(Player.prototype, {
         if (e.dead || (e.z || 0) > 70 || !Shape.hits(shape, e)) continue;
         if (this.strike(e, this.atkP * C.mult * this.skillP, pull ? { ...C, kb: 1 } : C, true)) first = first || e;
       }
-      for (const c of G.room.cages || []) if (Shape.hits(shape, c)) c.hit(C, false);
+      this.strikeRoom(shape, C, false, true);
       if (first) feel(1, first);
     }
   },
@@ -327,5 +375,53 @@ class Decoy {
     if (!st) return;
     const li = (this.lit && this.lit.light) || {}, dx = this.jolt > 0 ? (Math.floor(this.jolt * 60) % 2 ? 1 : -1) / ART_S : 0;
     sprDraw(ctx, st, scrX(this.x, this.y) + dx, scrY(this.x, this.y), { alpha: this.life < 0.25 ? 0.5 : 1, rimL: (li.L || 0) * 0.5, rimR: (li.R || 0) * 0.5 });
+  }
+}
+
+// A web of his own on the floor. With dmg it is a trap: it catches each enemy that touches it once.
+// Without, it slows whatever is standing on it (slow), and staggers a boss (stagger, a second).
+class ShadeWeb {
+  constructor(x, y, r, life, o = {}) { Object.assign(this, { x, y, z: 0, r, life, t: 0, fly: 0, dead: false, done: new Set(), tick: 0, light: [60, 40, 120], seed: Math.floor(rand(999)), ...o }); }
+  update(dt) {
+    const P = G.player, was = this.t;
+    this.t += dt;
+    if (was < this.fly && this.t >= this.fly) { Sfx.play('webCut', 2); FX.ring(this.x, this.y, 20, this.r, '#8a6cff', 0.35, 7); FX.bitBurst(this.x, this.y, 6, 16, { speed: 240, up: 120, cols: SHADE_COLS }); }
+    if (this.t < this.fly) return;
+    if (this.t > this.fly + this.life || P.dead) { this.dead = true; FX.bitBurst(this.x, this.y, 4, 12, { speed: 120, up: 120, cols: SHADE_COLS }); return; }
+    const shape = Shape.circle(this.x, this.y, this.r);
+    for (const e of [...G.enemies]) {
+      if (e.dead || e.hidden || (e.z || 0) > 40 || e.state === 'corpse' || !Shape.hits(shape, { x: e.x, y: e.y, r: e.r * 0.4 })) continue;
+      if (!this.dmg) { if (!e.isBoss) { e.webT = G.simTime + 0.1; e.webK = this.slow; } continue; }
+      if (this.done.has(e) || !P.strike(e, this.dmg, { ...TRAP, echo: true }, true)) continue;
+      const first = !this.done.size;
+      this.done.add(e);
+      feel(TRAP.tier, e);
+      Sfx.play('matWrap');
+      if (!e.dead && !e.isBoss && !(e.def && (e.def.heavy || e.def.rooted))) G.projectiles.push(new Snare(e, TRAP.bind));
+      if (first) for (const a of G.allies) if (a.type === 'matron' && !a.dead) matronCome(a, e);
+    }
+    // (a boss on it: a little at a time, for as long as it stays)
+    this.tick += dt;
+    if (this.stagger && this.tick >= 0.25) {
+      this.tick -= 0.25;
+      const b = G.boss;
+      if (b && !b.down && !b.hidden && !b.staged && (b.z || 0) < 40 && b.addStagger && Shape.hits(shape, { x: b.x, y: b.y, r: b.r * 0.4 })) b.addStagger(this.stagger * 0.25);
+    }
+  }
+  draw() {}
+  drawMark(ctx) {
+    const L = PixLayer.begin(ctx), k = this.fly ? Math.min(1, this.t / this.fly) : Math.min(1, this.t / 0.15), left = this.fly + this.life - this.t, N = 12, from = this.from || this;
+    const z = k < 1 && this.from ? Math.sin(Math.PI * k) * 90 : 0, r = this.r * (0.25 + 0.75 * k) * ART_S, X = scrX(lerp(from.x, this.x, k), 0) * ART_S, Y = scrY(0, lerp(from.y, this.y, k), z) * ART_S;
+    if (left < 1 && Math.floor(left * 10) % 3 === 0) { L.end(); return; }
+    const at = (i, f) => { const a = (i + hash2(this.seed, modp(i, N)) * 0.4) / N * TAU; return [X + Math.cos(a) * r * f, Y + Math.sin(a) * r * f * TILT]; };
+    L.oval(X, Y, r * 0.96, r * 0.96 * TILT, packRGB(40, 22, 120, 70));
+    for (const [dy, c] of [[1, packRGB(10, 4, 32, 230)], [0, packRGB(150, 116, 255)]]) for (let i = 0; i < N; i++) {
+      const [ex, ey] = at(i, 1);
+      L.line(X, Y + dy, ex, ey + dy, c);
+      for (const f of [0.3, 0.56, 0.8, 1]) { const a = at(i, f), b = at(i + 1, f), mx = (a[0] + b[0]) / 2 + (X - (a[0] + b[0]) / 2) * 0.09, my = (a[1] + b[1]) / 2 + (Y - (a[1] + b[1]) / 2) * 0.09; L.line(a[0], a[1] + dy, mx, my + dy, c); L.line(mx, my + dy, b[0], b[1] + dy, c); }
+    }
+    for (let i = 0; i < N; i++) { const [ex, ey] = at(i, 1); L.dot(Math.round(ex), Math.round(ey), packRGB(240, 230, 255)); }
+    L.oval(X, Y, 2, 1.5, packRGB(240, 230, 255));
+    L.end();
   }
 }

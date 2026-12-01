@@ -41,6 +41,11 @@ const ROADS = {
     marked: [['thrall', 5.5, ['Brother Silt', 'The Last to Kneel']], ['toller', 6, ['Sister Evensong', 'Old Lauds']], ['leaper', 2.5, ['The Choir Widow']]],
     tide: ['#eafff8', '#6cf8d0', '#1fa488', '#0a4448'], glow: '#3cf0c0',
   },
+  silk: {
+    stone: 400, cap: 3, every: 5, spike: 19, burn: 17, brood: ['spiderling', 'spiderling', 'weaver', 'thrall'], traits: ['blood', 'pack', 'ward'],
+    marked: [['weaver', 4, ['The Seamstress', 'Aunt Lace']], ['leaper', 4, ['Long Night', 'She Who Waits']], ['spiderling', 22, ['Firstborn']]],
+    tide: ['#fff0f6', '#ff8cb4', '#c42c6c', '#4c0c30'], glow: '#ff5c96',
+  },
   hall: {
     stone: 440, cap: 3, every: 5.4, spike: 20, burn: 18, brood: ['oathblade', 'oathblade', 'stormling', 'oathlance'], traits: ['blood', 'pack', 'ward'],
     marked: [['oathblade', 5.2, ['Sir Nobody', 'The Unsworn']], ['oathlance', 4.8, ['Captain Rust', 'Ser Hollow']], ['warden', 3, ['The Last Gaoler']]],
@@ -159,8 +164,14 @@ function spotNear(lo, hi) {
   q.x = clamp(p.x, 100, r.W - 100); q.y = Math.max(140, p.y - lo);
   return q;
 }
-// Somebody a goal brings in, on clear floor by a point.
+// Somebody a goal brings in, on clear floor by a point. The small ones come a few at a time. Returns
+// one of them.
 function bringIn(type, at, spread = 0) {
+  let w = null;
+  for (let i = isHorde(type) ? HORDE.bring : 1; i > 0; i--) w = bringOne(type, at, isHorde(type) ? Math.max(70, spread) : spread);
+  return w;
+}
+function bringOne(type, at, spread = 0) {
   const r = G.room, q = { x: at.x, y: at.y };
   for (let i = 0; spread && i < 60; i++) {
     const a = rand(TAU), d = rand(0.6, 1) * spread;
@@ -171,7 +182,9 @@ function bringIn(type, at, spread = 0) {
   w.called = w.brood = true;
   return w;
 }
-const broodLeft = () => G.enemies.filter(e => !e.dead && e.brood).length;
+// How much of a goal's limit (cap) those still alive take up.
+const broodLeft = () => G.enemies.reduce((sum, e) => sum + (e.dead || !e.brood ? 0 : e.horde ? 1 / HORDE.bring : 1), 0);
+const broodRoom = () => broodLeft() < roadNow().cap - 0.99;
 // It is over: whatever is left goes with it.
 function endBrood() {
   for (const e of [...G.enemies]) {
@@ -209,7 +222,7 @@ class Gatestone {
     this.ang = angTo(this, p);          // it has no back
     this.next -= dt;
     if (this.next <= 0) {
-      if (broodLeft() < road.cap) {
+      if (broodRoom()) {
         const w = bringIn(pick(road.brood), this, 90);
         FX.ring(this.x, this.y, 12, 100, road.glow, 0.5, 6);
         FX.cut(this.x, this.y, 40, angTo(this, w), 120, 3, { c: road.glow, life: 0.25 });
@@ -294,7 +307,8 @@ const MARK = { size: 1.2, dmg: 1.2, haste: 1, steady: 3.2, ward: 0.2, wardBack: 
 
 function makeMarked(e, k, name, trait) {
   e.called = true; e.marked = { name, trait, calls: 0, was: '', ward: trait === 'ward' ? 1 : 0, wardT: 0, steadyT: 0 };
-  e.hp = e.maxHp = Math.round(e.maxHp * k); e.dmg *= MARK.dmg;
+  e.horde = false;   // not one of a crowd, whatever its kind
+  e.hp = e.maxHp = Math.round(e.def.hp * k); e.dmg = e.def.dmg * MARK.dmg;
   e.mark = TRAITS_M[trait].color;
   e.def = { ...e.def, armor: true, grit: Math.min(2, e.def.grit || 3) };
   if (!e.kit) {
@@ -364,7 +378,7 @@ class HuntGoal {
     if (m.trait === 'pack' && m.calls < MARK.calls.length && hp < MARK.calls[m.calls]) {
       m.calls++;
       Sfx.play('marked'); FX.ring(e.x, e.y, 20, 320, e.mark, 0.8, 10);
-      for (let i = 0; i < 2; i++) bringIn(road.brood[0], e, 150);
+      for (let i = 0; i < 2 && G.enemies.length < HORDE.out; i++) bringIn(road.brood[0], e, 150);
     }
     if (m.trait === 'ward' && !m.ward && (m.wardT -= dt) <= 0) { m.ward = 1; Sfx.play('sealOn', 1); FX.ring(e.x, e.y, 120, 40, '#7fd8ff', 0.4, 6); }
   }
@@ -398,7 +412,7 @@ class HoldGoal {
     this.t += dt; this.next -= dt;
     if (this.next <= 0) {
       this.next = road.every;
-      if (broodLeft() < road.cap) bringIn(pick(road.brood), spotNear(330, 560));
+      if (broodRoom()) bringIn(pick(road.brood), spotNear(330, 560));
     }
     this.on = !p.dead && dist(p, s) < SEAL.r;
     if (!this.on) return;

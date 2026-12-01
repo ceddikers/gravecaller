@@ -24,13 +24,15 @@ function drawHud() {
   txt(G.trial ? 'TRIAL' : G.exam ? 'THE MEASURING HALL' : gateNow().name.toUpperCase(), 28, 36, 15, '#e4f2ff', 'left', 700, 4, 'line');
   txt(G.trial ? `${KITS[G.trial.id].name.toUpperCase()}   WAVE ${Math.max(1, r.wave + 1)} / ${r.def.waves.length}` : G.exam ? EXAMS[G.exam.id].name : `${gateNow().rank}   ${r.def.boss ? 'BOSS' : 'ROOM ' + (r.i + 1) + ' / ' + (gateNow().rooms.length - 1) + (r.def.goal && !r.doors ? '   ' + GOALS[r.def.goal].name : '')}`, 28, 58, 12, '#a4bce4', 'left', 600, 2, 'line');
   // each deployed shadow, and how long until a fallen one is back
-  [...G.allies, ...G.pools].forEach((a, i) => {
-    const y = 84 + i * 26, fallen = !a.maxHp, sh = a.sh;
+  // (the lead first, with its bond under it)
+  const leads = leadOf(s.shadows), bondAt = bondNow();
+  [...G.allies.filter(a => !a.temp), ...G.pools].sort((a, b) => (b.sh === leads) - (a.sh === leads)).forEach((a, i) => {
+    const fallen = !a.maxHp, sh = a.sh, y = 84 + i * 26 + (bondAt && i ? 16 : 0);
     txt(SHADOW_DEFS[a.type].name.toUpperCase(), 28, y + 4, 11, fallen ? '#7c7898' : GRADE_COL[sh ? sh.grade : a.grade], 'left', 700, 2, 'line');
     if (sh) txt(String(sh.level), 168, y + 4, 11, fallen ? '#7c7898' : '#e4d8ff', 'right', 700, 0, 'line');
     bar(176, y - 5, 90, 6, fallen ? a.t / REFORM.time : a.hp / a.maxHp, fallen ? '#5c6490' : '#7a5cff');
-    // a champion's bond, lit while it is ready
-    if (!fallen && bondNow() === a) {
+    // the lead's bond, lit while it is ready
+    if (!fallen && bondAt === a) {
       const k = bondReady(a), on = k >= 1;
       diamond(34, y + 20, 4, on ? '#c8b4ff' : '#6a5aa8', '#04050f', k, '#1c1448');
       txt(BONDS[a.type].name.toUpperCase(), 46, y + 24, 10, on ? '#c8b4ff' : '#8480a4', 'left', 700, 1, 'line');
@@ -55,7 +57,7 @@ function drawHud() {
     ...SLOT_KEYS.map((key, i) => {
       const id = s.loadout[i], S = SKILLS[id];
       const twin = id === 'shade' && twinStep();
-      return S ? { key, icon: id, cd: twin && p.shadeN > 0 ? 0 : p.cd[id], max: S.cd, count: twin ? p.shadeN : undefined, dim: p.mp < S.cost, counter: S.counter, tip: () => skillTip(id) } : { key, off: true };
+      return S ? { key, icon: id, cd: twin && p.shadeN > 0 ? 0 : p.cd[id], max: S.cd, count: twin ? p.shadeN : id === 'grave' && p.cd.grave <= 0 && !G.exam ? Math.max(GRAVE.least, Grave.ready().length) : undefined, dim: p.mp < S.cost, counter: S.counter, tip: () => skillTip(id) } : { key, off: true };
     }),
     { key: 'F', icon: 'order', cd: p.cd.f, max: 8, off: !s.ariseUnlocked },
     { key: '1', icon: 'potion', count: p.potions, dim: p.potions === 0 },

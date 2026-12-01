@@ -25,6 +25,7 @@ function ariseOdds(s, type, dom) {
 function settleArise(s, type, dom) {
   const owned = s.shadows.find(x => x.type === type), first = !s.ariseUnlocked;
   s.ariseUnlocked = true;
+  if (first) { equipNew(s, 'grave'); addNews(s, 'grave'); }
   if (owned) {
     const improved = dom.grade > owned.grade;
     if (improved) s.owed.push({ type, grade: dom.grade });
@@ -39,7 +40,7 @@ function settleArise(s, type, dom) {
   return { odds, won, gift };
 }
 
-// Gives him a shadow he is owed. A boss's becomes his champion, and everyone else goes back.
+// Gives him a shadow he is owed. A boss's leads, and as many of the others as still fit stay with it.
 function claimShadow(s, o) {
   const boss = !!SHADOW_DEFS[o.type].boss;
   s.owed = s.owed.filter(q => q.type !== o.type);
@@ -48,7 +49,7 @@ function claimShadow(s, o) {
   else { sh = { type: o.type, grade: o.grade, deployed: false, level: 1, xp: 0 }; s.shadows.push(sh); }
   if (boss) delete s.grudge[o.type];
   if (!sh.deployed) {
-    if (boss) deployShadow(s, sh); else sh.deployed = canDeploy(s, sh);
+    if (boss) { sh.deployed = true; fixSquad(s, sh); } else deployShadow(s, sh);
   }
   return sh;
 }
@@ -270,7 +271,7 @@ function drawCineScene() {
     Lens.chunky(g => { FX.drawFlames(g); FX.drawSlashes(g, G.settings.style); });
     // it looks at him once more before it goes
     if (f > 0.1 && f < 1.7 && b.rig.J) {
-      const e = b.rig.J.head, a = smooth(clamp((f - 0.1) / 0.3, 0, 1)) * (1 - smooth(clamp((f - 1.1) / 0.6, 0, 1)));
+      const e = b.rig.J.head || b.rig.J.O, a = smooth(clamp((f - 0.1) / 0.3, 0, 1)) * (1 - smooth(clamp((f - 1.1) / 0.6, 0, 1)));
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       glow(ctx, scrX(e.x, e.y), scrY(e.x, e.y, e.u), 46 + 6 * Math.sin(c.t * 30), c.tones[0], a * 0.9);
       ctx.restore();

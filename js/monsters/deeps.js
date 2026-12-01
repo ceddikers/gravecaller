@@ -251,7 +251,7 @@ class StormOrb extends Loose {
 // it has to take off again, and that is when to hit it.
 Object.assign(KITS.stormling, {
   body: 'drake',
-  def: { hp: 135, r: 23, s: 1.5, speed: 205, dmg: 14, xp: 30, soul: 0.45 },
+  def: { hp: 135, r: 23, s: 1.5, speed: 205, dmg: 14, xp: 30, soul: 0.16 },
   roam: { near: 190, far: 300, circle: 0.85, back: 0.9 }, turn: 4.4, turnAim: 8, acc: 4, spawnT: 0.8, flairT: 1.3,
   hover: 46, hoverAt: m => (m.state === 'recover' && m.mv === 'dive' ? (m.t < m.move.rec * 0.62 ? 0 : 46) : m.state === 'windup' && m.mv === 'dive' ? 64 : m.state === 'windup' && m.mv === 'cell' ? 84 : 46),
   gore: BOLTS,

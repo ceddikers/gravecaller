@@ -6,7 +6,7 @@
 
 const WOLF = {
   // s: rig size (1 = a large dog; the hunter stands about 4.5 times a size-1 shoulder height)
-  fangling: { hp: 42, r: 18, s: 1.3, speed: 215, dmg: 8, xp: 12, lunge: 620, soul: 0.4 },
+  fangling: { hp: 42, r: 18, s: 1.3, speed: 215, dmg: 8, xp: 12, lunge: 620, soul: 0.05 },
   ridgeback: { hp: 200, r: 27, s: 1.85, speed: 185, dmg: 14, xp: 55, lunge: 600, spikes: true, armor: true, soul: 1 },
   // stands back and howls to drive the pack faster and harder; kill it first
   howler: { hp: 60, r: 19, s: 1.4, speed: 230, dmg: 6, xp: 25, lunge: 560, mane: true, soul: 0, howler: true },
@@ -178,7 +178,7 @@ class Wolf {
           face = this.run(a + this.strafe * Math.PI / 2 * (1 - far), spd * lerp(0.55, 1, clamp((out - 20) / 60, 0, 1)), dt);
           if (dd <= ring + 40) {
             this.wait -= dt;
-            if (this.wait <= 0 && (ally || G.tokens < 2)) { this.boost = 1; this.startWindup(tg); }
+            if (this.wait <= 0 && (ally || mayAttack(this))) { this.boost = 1; this.startWindup(tg); }
           }
         } else if (dd > ring + 40) face = this.run(a, spd, dt);
         else this.pace = chase(this.pace, 0, 9, dt);
@@ -350,7 +350,7 @@ class Wolf {
     }
     if (way && (!packAlive || dd > 440)) return this.run(angTo(this, way), spd * 0.8, dt);
     if (!packAlive && dd < 260) { this.startWindup(goal); return a; }
-    if (packAlive && dd < 230 && G.tokens < 2 && this.wait <= 0) { this.startWindup(goal, 'shriek'); return a; }
+    if (packAlive && dd < 230 && mayAttack(this) && this.wait <= 0) { this.startWindup(goal, 'shriek'); return a; }
     this.wait -= dt;
     // cornered against a wall: turn and fight
     if (dd < 120 && !way) { this.startWindup(goal); return a; }
@@ -471,7 +471,8 @@ class Wolf {
     FX.burst(this.x, this.y, 8 + this.r * 0.4, col, { speed: 260, life: 0.5, z: this.r });
     if (this.team === 'foe') {
       gainXp(foeXp(this));                     // (nothing for the wolves Ashfang calls, so they can't be farmed)
-      if (!this.brood) dropSoul(this.type, this.x, this.y);
+      if (!this.brood) dropSoul(this.type, this.x, this.y, this.marked ? 0.5 : 0);
+      Grave.note(this);
     }
   }
 
@@ -497,11 +498,12 @@ class Wolf {
     keepInRoom(this);
     // dissolve
     // the body blackens into shade, then burns away upward in black flame
-    const start = (D.landT || 0) + 0.7;
+    // (one of a crowd burns faster, and with fewer flames)
+    const many = this.horde || this.temp, start = (D.landT || 0) + (many ? 0.35 : 0.7);
     if (D.landed && D.t > start) {
-      const k = (D.t - start) / 1.1;
+      const k = (D.t - start) / (many ? 0.75 : 1.1);
       this.shade = clamp(k * 2.5, 0, 1);
-      if (Math.random() < dt * 55 * this.def.s * (1 - k * 0.5)) {
+      if (Math.random() < dt * (many ? 26 : 55) * this.def.s * (1 - k * 0.5)) {
         const a = rand(TAU), r = rand(0, this.r * 1.1);
         FX.flame(this.x + Math.cos(a) * r, this.y + Math.sin(a) * r * 0.6, {
           z: rand(2, 10) * this.def.s, h: rand(22, 40) * this.def.s * (1 - k * 0.4), w: rand(5, 9) * this.def.s, life: rand(0.45, 0.8), rise: 45,
@@ -618,6 +620,7 @@ class Wolf {
     const d = this.def;
     let a = this.state === 'spawn' ? clamp(this.t / 0.5, 0, 1) : 1;
     if (this.dead && this.fade !== undefined) a = this.fade;
+    a *= tempAlpha(this);
     renderQuad(ctx, J, G.settings.style, this.team === 'ally' ? 'shadow' : 'foe', {
       rig: this.rig, ...this.lit, size: d.s, bulk: d.armor ? 1.2 : 1, spikes: d.spikes, fang: d.fang, mane: d.mane, alpha: a,
       tint: this.flash > 0 ? { color: '#ffffff', a: this.flash > 0.5 ? 1 : Math.min(0.67, this.flash * 7) }

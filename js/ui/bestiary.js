@@ -12,6 +12,7 @@ const BEASTS = [
   { id: 'toller', line: 'The wax ran over its eyes long ago. It rings, and listens for what you are standing in front of.', waves: [[['toller', 1]], [['toller', 2]], [['toller', 1], ['thrall', 2]]] },
   { id: 'spiderling', line: 'If you can see one, look up.', waves: [[['spiderling', 3]], [['spiderling', 5]], [['spiderling', 3], ['leaper', 1]]] },
   { id: 'leaper', line: 'It builds no web. It waits above you until you stop checking.', waves: [[['leaper', 1]], [['leaper', 1], ['spiderling', 3]], [['leaper', 2]]] },
+  { id: 'weaver', line: 'It never finishes one. It only needs somewhere to put you.', waves: [[['weaver', 1]], [['weaver', 2]], [['weaver', 1], ['spiderling', 4]]] },
   { id: 'warden', line: 'Every cell in the yard is empty. He still has the keys.', waves: [[['warden', 1]], [['warden', 2]]] },
   { id: 'oathblade', line: 'He swore to stand here until he was relieved. The one who could relieve him is the one he is guarding.', waves: [[['oathblade', 1]], [['oathblade', 2]], [['oathblade', 2], ['oathlance', 1]]] },
   { id: 'oathlance', line: 'Too proud to kneel. It is the only reason there is still anything inside.', waves: [[['oathlance', 1]], [['oathlance', 2]], [['oathlance', 2], ['oathblade', 1]]] },
@@ -123,7 +124,7 @@ const Bestiary = {
     }
     this.alpha = clamp(this.acc / STEP, 0, 1);
     // what the camera keeps in view: the monster, and whoever it is fighting
-    const big = { golem: 1.55, eel: 1.7, leaper: 1.8, stormling: 1.75, spiderling: 2.5, imp: 2.5 }[this.id] || 2.2, mv = KITS[this.id].moves[this.act];
+    const big = { golem: 1.55, eel: 1.7, leaper: 1.8, weaver: 1.9, stormling: 1.75, spiderling: 2.5, imp: 2.5 }[this.id] || 2.2, mv = KITS[this.id].moves[this.act];
     const tx = this.hunter ? lerp(m.x, G.player.x, 0.42) : this.target.hidden ? lerp(m.x, this.target.x, 0.42) : m.x, ty = this.hunter ? lerp(m.y, G.player.y, 0.42) : m.y;
     const wide = mv ? Math.min(big, 1.9) : big;
     Cam.update(rdt, scrX(tx, ty) - 60, scrY(tx, ty, m.def.s * 20 + (KITS[this.id].hover || 0) * 0.7) + 20, BASE_ZOOM * wide, null);

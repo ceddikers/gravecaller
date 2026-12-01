@@ -173,7 +173,7 @@ Object.assign(KITS.warden, {
     // someone has got round behind him and stayed there
     const round = m.state === 'chase' && tg && dist(m, tg) - tg.r < 125 && Math.abs(angDiff(m.ang, angTo(m, tg))) > 2;
     m.m.behind = round ? m.m.behind + dt : 0;
-    if (m.m.behind > 0.22 && m.m.backCd <= 0 && (m.team === 'ally' || G.tokens < 2)) m.begin('rebuke', tg);
+    if (m.m.behind > 0.22 && m.m.backCd <= 0 && (m.team === 'ally' || mayAttack(m))) m.begin('rebuke', tg);
     if (m.state === 'chase' && m.flairT > 0) { const t = m.flairDur - m.flairT; for (const b of [0.36, 0.76]) if (t - dt < b && t >= b) { Sfx.play('clang', 1.1); const p = m.rig.J.aL[2]; FX.bitBurst(p.x, p.y, p.u, 6, { speed: 200, up: 160, cols: ['#ffffff', '#ffe08a', '#e07a20'] }); } }
   },
 

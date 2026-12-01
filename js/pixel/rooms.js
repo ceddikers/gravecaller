@@ -66,6 +66,20 @@ ROOM_ART.measure = {
   flame: ['#3f8cff', '#a8ecff', '#ffffff'], shaft: '#d4ecff', mist: '#4c6cb0', moss: ['#22283a', '#343c54', '#505a74'], cloth: ['#101830', '#24386c', '#4468b0'],
   gold: ['#1c2c48', '#3c5c88', '#6c98c4', '#a8dcf4', '#f0ffff'],
 };
+// the burrow: the road to the Silk Hollow. Bare rock, plum-dark, hung with silk, and old lanterns
+ROOM_ART.burrow = {
+  floor: ['#140d1a', '#271b2e', '#3d2d44', '#57445c', '#76627a', '#9c88a0'],
+  wall: ['#100a17', '#1f1527', '#34263e', '#4d3b58', '#6b5676', '#947e9c'],
+  amb: [0.48, 0.4, 0.6], light: [255, 186, 128], rim: '#ffc08c', empty: true, cave: true,
+  flame: ['#d85c28', '#ffb468', '#fff4d8'], shaft: '#f0cce0', mist: '#744068', moss: ['#2a1c38', '#48345a', '#78609a'], cloth: ['#6c607c', '#a89cb8', '#e4dcee'],
+};
+// the larder: where she keeps what she has caught
+ROOM_ART.larder = {
+  floor: ['#1a1222', '#32253c', '#4e3d58', '#6c5874', '#8c7892', '#b09cb4'],
+  wall: ['#0c0812', '#180f20', '#2a1d34', '#42304c', '#604a6a', '#8a7294'],
+  amb: [0.5, 0.42, 0.62], light: [255, 186, 128], rim: '#ffc08c', cave: true,
+  flame: ['#d85c28', '#ffb468', '#fff4d8'], shaft: '#f4d4e8', mist: '#7c3c68', moss: ['#2a1c38', '#48345a', '#78609a'], cloth: ['#6c607c', '#a89cb8', '#e4dcee'],
+};
 // A floor seen through moving water: less contrast, with a net of light over it.
 function wet(v, px, py) {
   const a = Math.sin(px * 0.083 + Math.sin(py * 0.17) * 1.7) + Math.sin(py * 0.21 + Math.sin(px * 0.061 + 2) * 2.1), b = Math.sin(px * 0.047 - py * 0.09 + 1), net = Math.abs(a + b * 0.5);
@@ -120,6 +134,41 @@ function coursed(u, z, seed, h = 13, w = 28) {
   return v;
 }
 
+// Bare rock in a wall: layers that dip and bulge, split here and there.
+function strata(u, z, seed) {
+  const q = (z + Math.sin(u * 0.043 + seed) * 5 + Math.sin(u * 0.017 + seed * 2) * 9 + Math.sin(u * 0.13) * 1.5) / 11, row = Math.floor(q), f = q - row;
+  if (modp(u + Math.sin(z * 0.3 + row) * 2.4 + hash2(row, seed, 3) * 60, 26 + hash2(row, seed, 4) * 34) < 1) return 0.07;
+  let v = 0.36 + (hash2(row, seed) - 0.5) * 0.22 + (f > 0.85 ? 0.22 : f < 0.13 ? -0.24 : (f - 0.5) * 0.18) + Math.sin(u * 0.06 + row) * 0.06;
+  const n = hash2(u >> 1, z >> 1, seed + 5);
+  if (n > 0.94) v -= 0.14; else if (n < 0.04) v += 0.12;
+  return v;
+}
+// Bare rock underfoot: uneven slabs, some split from each other and some grown together, pitted and
+// worn. The same for every room of one kind, so nothing repeats inside a room.
+function rockFloor(x, y, seed, cw = 40, ch = 25) {
+  const wx = x + Math.sin(y * 0.11 + seed) * 3.4 + Math.sin(x * 0.05 + y * 0.031) * 5, wy = y + Math.sin(x * 0.083 + seed) * 2.6 + Math.sin(x * 0.027 - y * 0.06) * 3;
+  const cx = Math.floor(wx / cw), cy = Math.floor(wy / ch);
+  let a = 1e9, b = 1e9, id = 0, ax = 0, ay = 0, bi = 0;
+  for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) {
+    const dx = wx - (i + 0.05 + hash2(i, j, seed) * 0.9) * cw, dy = (wy - (j + 0.05 + hash2(i, j, seed + 1) * 0.9) * ch) / TILT, d = dx * dx + dy * dy, h = hash2(i, j, seed + 2);
+    if (d < a) { b = a; bi = id; a = d; id = h; ax = dx; ay = dy; } else if (d < b) { b = d; bi = h; }
+  }
+  const edge = Math.sqrt(b) - Math.sqrt(a), split = Math.abs(id * 7 + bi * 7) % 1, lump = Math.sin(wx * 0.19 + Math.sin(wy * 0.23) * 1.4) * Math.sin(wy * 0.31 + Math.sin(wx * 0.11) * 1.6), n = hash2(x, y, seed + 6), m = hash2(x >> 1, y >> 1, seed + 7);
+  if (edge < (split < 0.45 ? 0.5 : 1.7) && hash2(x >> 2, y >> 1, seed + 8) > (split < 0.45 ? 0.5 : 0.06)) return { v: split < 0.45 ? 0.2 : 0.05, joint: true, tint: 0 };
+  const lit = clamp((-ax * 0.5 - ay) / cw, -0.5, 0.5);
+  return { v: 0.35 + (id - 0.5) * 0.12 + lit * 0.16 + lump * 0.09 + (edge < 3.6 && split > 0.45 ? (lit > 0 ? 0.16 : -0.12) : 0) + (n > 0.972 ? 0.14 : n < 0.03 ? -0.14 : 0) + (m > 0.965 ? -0.16 : 0), joint: false, tint: 0 };
+}
+// Whether a thread runs through here, in a web hung round (0, 0): 0 no, 1 yes, 2 where two meet.
+function webAt(x, y, R, seed, spokes = 11, gap = 6) {
+  const d = Math.hypot(x, y);
+  if (d > R * 1.25) return 0;
+  const q = modp(Math.atan2(y, x) / TAU * spokes + hash2(seed, 2), spokes), k = Math.floor(q), f = q - k, far = i => R * (0.78 + hash2(modp(i, spokes), seed) * 0.45);
+  const side = Math.min(f, 1 - f) / spokes * TAU * d, spoke = side < 0.55 && d < far(f < 0.5 ? k : k + 1), sag = modp(d + Math.sin(Math.PI * f) * gap * 0.55, gap);
+  const ring = sag < 0.95 && d > 4 && d < Math.min(far(k), far(k + 1)) && hash2(k, Math.floor((d + Math.sin(Math.PI * f) * gap * 0.55) / gap), seed + 4) < 0.84;
+  return spoke && ring ? 2 : spoke || ring ? 1 : 0;
+}
+const SILK_INK = ['#5c4e70', '#8e80a4', '#d4c8e0'].map(h => packRGB(...hexRGB(h)));
+
 // An image covering the projected area (x0..x1, y0..y1), one pixel per art pixel.
 function bakeCanvas(x0, y0, x1, y1) {
   const S = ART_S, ox = Math.floor(x0 * S), oy = Math.floor(y0 * S), w = Math.ceil(x1 * S) - ox, h = Math.ceil(y1 * S) - oy;
@@ -150,6 +199,13 @@ function scatter(K, A, rng, spots) {
         dot(c.cx - 1, c.cy - c.h - 2, 'rgba(255,150,50,0.5)', 3, 2);
         dot(c.cx, c.cy - c.h - 1, '#fffbe8'); dot(c.cx, c.cy - c.h - 2, '#ffd884'); dot(c.cx, c.cy - c.h - 3, '#ff9c38');
       }
+    },
+    // something small, wrapped up and left
+    husk(x, y) {
+      const w = 3 + Math.floor(rng() * 5), h = 2 + Math.floor(rng() * 2), lean = (rng() - 0.5) * 0.8;
+      for (let i = 0, n = 3 + Math.floor(rng() * 3); i < n; i++) { const a = rng() * TAU, l = w + 3 + rng() * 6; for (let k = w * 0.7; k < l; k++) dot(Math.round(x + Math.cos(a) * k), Math.round(y + 1 + Math.sin(a) * k * 0.6), k > l - 2 ? A.cloth[0] : A.cloth[1]); }
+      for (let j = -h; j <= h; j++) { const q = Math.round(Math.sqrt(1 - (j / (h + 0.6)) ** 2) * w); for (let i = -q; i <= q; i++) { const s = modp(i + j * lean * 3, 4) < 1.1; dot(x + i, y + j, j === h ? A.wall[1] : s ? A.cloth[0] : j < 0 ? A.cloth[2] : A.cloth[1]); } }
+      dot(x - w, y + h + 1, 'rgba(0,0,0,0.4)', w * 2, 1);
     },
     // weed, trailing with the water
     weed(x, y) {
@@ -225,10 +281,10 @@ function bakeKennel(room, A) {
   const wallFoot = -step - ledge, pil = kennelPillars(W).map(X), mid = X(W / 2), half = 14, stairs = X(78);
   const cxR = X(W / 2), cyR = X(H * 0.52 * TILT);
   const bays = []; for (let i = 0; i < pil.length - 1; i++) bays.push((pil[i] + pil[i + 1]) / 2);
-  const rng = seeded(seed);
+  const rng = seeded(seed), cave = !!A.cave;
 
   // what its layout puts in it
-  const def = room.def || {}, blocks = room.blocks || NO_BLOCKS, rune = !def.layout || def.rune, worn = !def.layout || def.path;
+  const def = room.def || {}, blocks = room.blocks || NO_BLOCKS, rune = !cave && (!def.layout || def.rune), worn = !def.layout || def.path;
   const box = (b, j = 0) => ({ x0: X(b.x) - j, x1: X(b.x + b.w) + j, y0: X(b.y * TILT) - j, y1: X((b.y + b.h) * TILT) + j });
   const pits = blocks.filter(b => b.k === 'pit').map(b => box(b)), boards = (def.planks || []).map(([bx, by, w, h]) => box({ x: bx, y: by - 20, w, h: h + 40 }));
   const feet = blocks.filter(b => b.k !== 'pit').map(b => (b.r ? { cx: X(b.x), cy: X(b.y * TILT), r: X(b.r) } : box(b)));
@@ -295,7 +351,7 @@ function bakeKennel(room, A) {
       } else if (inX && y >= 0 && y < aF) {
         // the floor
         from[px] = -1;
-        const f = flagstone(x, y, seed);
+        const f = cave ? rockFloor(x, y, seed) : flagstone(x, y, seed);
         let v = f.v;
         // a worn path of paler stone up the middle to the gate
         const path = Math.abs(x - mid + Math.sin(y * 0.05) * 4), gx = (x + 0.5) / S, gy = (y + 0.5) / S / TILT;
@@ -325,10 +381,10 @@ function bakeKennel(room, A) {
         // the step up to the ledge: a face of cut stone, with stairs before the gate
         const d = Math.abs(x - mid), z = -y - 1;
         if (d < stairs) col = toneAt(FR, (z % 3 === 2 ? 0.75 : z % 3 === 1 ? 0.4 : 0.22) + (d > stairs - 3 ? 0.14 : 0), px, py, 0.2);
-        else col = toneAt(WR, modp(x, 24) === 0 ? 0.05 : z === step - 1 ? 0.8 : 0.3 - (z < 2 ? 0.15 : 0), px, py, 0.3);
+        else col = toneAt(WR, cave ? strata(x, z + 300, seed) * (0.5 + z / step * 0.7) : modp(x, 24) === 0 ? 0.05 : z === step - 1 ? 0.8 : 0.3 - (z < 2 ? 0.15 : 0), px, py, 0.3);
       } else if (inX && y < -step && y >= wallFoot) {
         // the ledge, up against the wall
-        const f = flagstone(x, y + 400, seed + 40), near = y - wallFoot;
+        const f = cave ? rockFloor(x, y + 400, seed + 40) : flagstone(x, y + 400, seed + 40), near = y - wallFoot;
         col = toneAt(FR, (f.v + (y === -step - 1 ? 0.3 : 0.04)) * (near < 12 ? 0.5 + near / 24 : 1), px, py);
       } else if (x >= -side - 4 && x < aW + side + 4 && y < wallFoot && y >= wallFoot - wallH) {
         // the back wall
@@ -338,7 +394,20 @@ function bakeKennel(room, A) {
         const gate = Math.abs(bx - mid) < 2, aw = gate ? 40 : 33, spring = gate ? 52 : 38, d = Math.abs(bd);
         const archTop = spring + Math.sqrt(Math.max(0, 1 - (d / aw) ** 2)) * (gate ? 26 : 18);
         const rim = Math.sqrt((d / (aw + 6)) ** 2 + Math.max(0, (z - spring) / (gate ? 32 : 24)) ** 2);
-        if (z >= wallH - 9) {
+        if (cave && !(gate && rim < 1.06 && d < aw + 7)) {
+          // rock, with flowstone where the pillars would be, and burrows with webs spun across them
+          const hole = hash2(bx, seed, 3), hw = 20 + hole * 10, hz = 26 + hole * 14, h2 = Math.hypot(bd / hw, (z - hz) / (hw * 1.1)) + (hash2(bd >> 2, z >> 2, seed) - 0.5) * 0.1, web = gate ? 0 : webAt(bd, z - hz, hw * 1.5, bx + seed);
+          let v = strata(x, z, seed + 60);
+          if (z < 16) v *= 0.55 + z / 36;
+          if (z > wallH - 22) v *= 0.8;
+          if (z > wallH - 12 - Math.sin(x * 0.11) * 4 - hash2(x >> 2, seed) * 5) v = 0.02;
+          const fw = half * (0.75 + Math.abs(z / wallH - 0.5) * 0.9) + Math.sin(z * 0.2 + pd) * 0.8;
+          if (pd < fw) v = 0.62 - (pd / fw) ** 2 * 0.5 + (modp(pd + Math.sin(z * 0.05) * 2, 5) < 1 ? -0.18 : 0) + (modp(z + pd * 0.4, 13) < 1 ? 0.1 : 0);
+          else if (pd < fw + 6) v *= 0.55 + (pd - fw) * 0.07;
+          if (!gate && h2 < 1) v = h2 > 0.86 ? 0.14 : 0.02; else if (!gate && h2 < 1.14) v += 0.2;
+          col = toneAt(WR, v, px, py, 0.4);
+          if (web && pd > fw) col = SILK_INK[h2 < 1 ? web : web - 1];
+        } else if (z >= wallH - 9) {
           // cornice
           col = toneAt(WR, z === wallH - 1 ? 1 : z === wallH - 9 ? 0.1 : z > wallH - 5 ? 0.66 : 0.45 + (modp(x, 12) < 6 ? 0.12 : -0.12), px, py, 0.3);
         } else if (pd <= half + (z < 10 || z > wallH - 22 ? 4 : 0)) {
@@ -377,7 +446,7 @@ function bakeKennel(room, A) {
         // side ledges, a step above the floor
         const sx = x < 0 ? -1 - x : x - aW;
         if (y >= wallFoot && y < aF - step) {
-          const f = flagstone(x + 900, y + 700, seed + 90);
+          const f = cave ? rockFloor(x + 900, y + 700, seed + 90) : flagstone(x + 900, y + 700, seed + 90);
           col = toneAt(FR, f.v * (sx > side - 12 ? 0.45 : 0.92) + (sx === 0 ? 0.35 : 0), px, py);
         } else if (y >= aF - step && y < aF + lip) col = toneAt(WR, coursed(x, aF + lip - y, seed + 8, 11, 22) * (1 - (y - aF + step) / (lip + step) * 0.9), px, py);
       } else if (inX && y >= aF && y < aF + lip) {
@@ -401,11 +470,12 @@ function bakeKennel(room, A) {
     }
     return null;
   };
-  scatter(K, A, rng, def.litter ? { pick, kinds: def.litter } : A.wet ? { pick, kinds: [['moss', 34], ['crack', 22], ['weed', 46], ['rubble', 16], ['bone', 10], ['skull', 5], ['candle', 34]] } : { pick, kinds: [['puddle', 6], ['moss', 44], ['crack', 26], ['blood', 6], ['straw', 12], ['rubble', 16], ['bone', 12], ['skull', 4], ['tuft', 70]] });
+  scatter(K, A, rng, def.litter ? { pick, kinds: def.litter } : cave ? { pick, kinds: [['crack', 34], ['moss', 16], ['rubble', 26], ['bone', 22], ['skull', 8], ['husk', 22]] } : A.wet ? { pick, kinds: [['moss', 34], ['crack', 22], ['weed', 46], ['rubble', 16], ['bone', 10], ['skull', 5], ['candle', 34]] } : { pick, kinds: [['puddle', 6], ['moss', 44], ['crack', 26], ['blood', 6], ['straw', 12], ['rubble', 16], ['bone', 12], ['skull', 4], ['tuft', 70]] });
 
   // torn banners on the wall, beside the gate
   const g = K.g;
-  for (const s of [-1, 1]) {
+  if (cave) hangSilk(K, A, rng, bays.filter(b => Math.abs(b - mid) > 2), wallFoot - wallH, mid);
+  for (const s of cave ? [] : [-1, 1]) {
     const bx = mid + s * X(KB.bay * 0.5), top = wallFoot - wallH + 26 - K.oy, x0 = bx - 9 - K.ox;
     for (let i = 0; i < 19; i++) {
       const len = 34 + Math.round(Math.sin(i * 1.9 + s) * 3 + (i > 5 && i < 13 ? 6 : 0));
@@ -421,7 +491,7 @@ function bakeKennel(room, A) {
   }
   // hanging chains
   for (let i = 0; i < bays.length; i++) {
-    if (Math.abs(bays[i] - mid) < 2) continue;
+    if (cave || Math.abs(bays[i] - mid) < 2) continue;
     for (const o of [-40, 41]) {
       const cx = bays[i] + o - K.ox, n = 14 + Math.floor(rng() * 14);
       for (let j = 0; j < n; j++) { g.fillStyle = j % 2 ? '#7a6e7c' : '#2c2430'; g.fillRect(cx, wallFoot - wallH + 10 - K.oy + j * 2, j % 2 ? 1 : 2, 2); }
@@ -435,6 +505,27 @@ function bakeKennel(room, A) {
   room.arena.torches.forEach((t, i) => { if (t.stand) props.push({ st: t.camp ? campSprite(A) : brazierSprite(A), x: t.x, y: t.y, z: t.base || 0, fire: i, camp: t.camp }); });
   props.push(...blockProps(blocks, WR, A, seed));
   return { K, props };
+}
+
+// What hangs in a cave of hers: rags of silk, and what is wrapped in it.
+function hangSilk(K, A, rng, bays, top, mid) {
+  const g = K.g, put = (x, y, c) => { g.fillStyle = c; g.fillRect(x - K.ox, y - K.oy, 1, 1); };
+  for (const b of [mid - 62, mid + 62, ...bays.flatMap(q => [q - 48, q + 46])]) {
+    const w = 8 + Math.floor(rng() * 14), l = 16 + rng() * 30, s = Math.floor(rng() * 99);
+    for (let i = 0; i < w; i++) {
+      const len = l * (0.55 + hash2(i >> 1, s) * 0.5) * Math.sin(Math.PI * (i + 1) / (w + 1)) ** 0.5;
+      for (let j = 0; j < len; j++) if (i % 3 === 0 || ((i + j) & 1) || j > len - 2) put(Math.round(b - w / 2 + i), top + 8 + j, A.cloth[j > len - 2 ? 2 : i % 3 === 0 ? 1 : 0]);
+    }
+  }
+  bays.forEach((b, n) => {
+    if (hash2(n, 5, top) > 0.7) return;
+    const x = Math.round(b + (hash2(n, 6, top) - 0.5) * 70), y = top + 34 + Math.round(hash2(n, 7, top) * 18), h = 15 + Math.round(hash2(n, 8, top) * 8);
+    for (let j = top + 6; j < y - h; j++) put(x + Math.round(Math.sin(j * 0.1)), j, A.cloth[1]);
+    for (let j = -h; j <= h; j++) {
+      const w = Math.round(Math.sqrt(1 - (j / (h + 1)) ** 2) * 6 * (j < -h * 0.4 ? 0.8 : 1));
+      for (let i = -w; i <= w; i++) put(x + i, y + j, Math.abs(i) === w ? A.wall[0] : modp(j + i * 0.6 + Math.sin(j) * 1.5, 5) < 1.2 ? A.cloth[0] : i < w * 0.2 ? A.cloth[j % 7 === 0 ? 2 : 1] : A.cloth[0]);
+    }
+  });
 }
 
 // Everything low that stands on the floor. A wall is many loose stones, each lit and sorted on its
@@ -720,6 +811,31 @@ ROUND_LOOK.measure = {
   },
   kinds: [['crack', 9]],
 };
+ROUND_LOOK.larder = {
+  // rock, with burrows high and low in it, and webs across every one
+  wall(u, z, top, s1) {
+    const n = Math.floor(u / 62), m = modp(u, 62) - 31, hi = n & 1, hw = 13 + hash2(n, 3) * 6, hz = hi ? 50 + hash2(n, 4) * 5 : 17 + hash2(n, 4) * 8;
+    const h = Math.hypot(m / hw, (z - hz) / (hw * 1.05)) + (hash2(m >> 2, z >> 2, n) - 0.5) * 0.1, web = webAt(m, z - hz, hw * 1.7, n + 40, 12, 5);
+    if (web && (h < 1 || hash2(u >> 2, z >> 2, 6) < 0.8)) return [SILK_INK[h < 1 ? web : web - 1]];
+    if (h < 1) return h > 0.86 ? 0.12 : 0.01;
+    return strata(u, z, 41) * (h < 1.16 ? 1.5 : 1);
+  },
+  // plates of rock, with one worn smooth in the middle where she hangs, and grooves her feet have cut round it
+  floor({ gx, gy, d, sx, sy, px, py }) {
+    const an = Math.atan2(gy, gx), f = rockFloor(Math.floor(sx * ART_S) + 2000, Math.floor(sy * ART_S) + 2000, 23, 54, 33);
+    let v = f.v;
+    const groove = modp(d + Math.sin(an * 5) * 7 + Math.sin(an * 11 + 2) * 3, 112);
+    if (d > 130 && d < 500 && hash2(Math.floor(an * 24), Math.floor(d / 112), 3) < 0.72) { if (groove < 4) v = 0.08; else if (groove < 7) v += 0.14; }
+    if (d < 96 + Math.sin(an * 7) * 7) v = 0.3 + Math.sin(d * 0.16 + Math.sin(an * 3) * 1.4) * 0.07 + (gy < 0 ? -0.04 : 0.05);
+    return v;
+  },
+  kinds: [['crack', 26], ['rubble', 22], ['bone', 34], ['skull', 12], ['husk', 16]],
+  props(room, A) {
+    const p = pitPoint(PIT_BACK, 30), out = [{ st: hoardSprite(A), x: p.x, y: p.y, z: 0 }];
+    for (const [a, k] of [[-0.42, 0], [0.46, 1], [-0.98, 2], [1.02, 3], [-1.5, 1], [1.52, 0], [-1.94, 2], [2.02, 3]]) { const q = pitPoint(PIT_BACK + a, 16); out.push({ st: cocoonSprite(A, k), x: q.x, y: q.y, z: 0 }); }
+    return out;
+  },
+};
 const GLASS = [['#2c9c94', '#7ce8d4'], ['#1f6c8c', '#5cc0dc'], ['#8c3444', '#d8686c'], ['#b88430', '#f4d070'], ['#2c5c9c', '#7cacf0']].map(l => l.map(h => packRGB(...hexRGB(h))));
 
 // The frame a great bell hung in. Its beam is gone (he is wearing it), and one leg has split.
@@ -751,6 +867,61 @@ function pewSprite(A, f, sunk) {
   prPart(); prPoly([at(-32, -4), at(30, -8), at(26, -20), at(-30, -16)], wood, 0.9);
   for (const x of [-32, 26]) { prPart(); prPoly([at(x, 4), at(x + 6, 4), at(x + 6, -26), at(x + 4, -44), at(x - 1, -44), at(x, -24)], wood, 1); }
   for (let i = 0; i < 9; i++) prDot(at(-28 + i * 6, -37 + (i % 2)), PK(A.moss[1 + i % 2]));
+  return sprKeep(st, true, null, A.rim);
+}
+
+// Silk wound round something: a shape filled in with bands, each with a shadow under it, and loose ends.
+// edge(y): its half width there (y is negative upward). o: x, y (where its foot is), lean, dark
+function wound(edge, tall, A, seed, { x: X = 0, y: Y = 0, lean = 0, dark = 0 } = {}) {
+  const cols = [A.wall[1], A.wall[2], A.wall[3], A.cloth[0], A.cloth[1], A.cloth[2]].map(PK), way = hash2(seed, 5) > 0.5 ? 1 : -1;
+  for (let y = -tall; y <= 0; y++) {
+    const w = Math.round(edge(y) + (hash2(y >> 1, seed) - 0.5) * 1.6), ox = X + Math.round(-y * lean);
+    for (let x = -w; x <= w; x++) {
+      const u = w ? x / w : 0, b = modp(y + x * 0.34 * way + Math.sin(y * 0.4 + x * 0.2) * 1.6 + Math.sin(u * 2.4) * 2.5, 6), cross = modp(y - x * 0.5 * way + seed, 17) < 1;
+      const k = (0.74 - u * 0.5 - u * u * 0.55) * 3.5 + (b < 1 ? -1.6 : b < 2 ? 0.9 : 0) + (cross ? 1 : 0) + (hash2(x, y, seed) > 0.86 ? -0.8 : 0) - dark + (y > -6 ? -0.8 : 0);
+      prDot({ x: x + ox, y: y + Y }, cols[clamp(Math.round(k), 0, 5)]);
+    }
+  }
+  for (let i = 0; i < 7; i++) { const y = Math.round(-tall + 3 + (tall - 7) * hash2(i, seed, 3)), s = i % 2 ? 1 : -1, x = X + s * edge(y) - y * lean; prLine({ x, y: y + Y }, { x: x + s * (2 + hash2(i, seed, 4) * 5), y: y + Y + 3 + hash2(i, seed, 6) * 5 }, cols[3]); }
+}
+
+// Someone she caught, wound up against the wall, with whatever was in their hands. Four of them.
+function cocoonSprite(A, k) {
+  const st = {}, steel = ramp('#6c7688', 0.4, 0.8), hilt = ramp('#6c4c34'), lean = [0.1, -0.16, 0.05, -0.08][k], tall = [62, 50, 66, 46][k], w = [12, 13, 11, 14][k];
+  const at = (x, y) => ({ x: x - y * lean, y });
+  prBegin(-40, -92, 40, 8);
+  // hung from a fan of threads
+  for (const x of [-15, -5, 6, 17]) { prPart(); prLine(at(x * 0.15, -tall + 2), { x, y: -tall - 22 + Math.abs(x) * 0.5 }, PK(A.cloth[0])); }
+  if (k === 0 || k === 3) { prPart(); prCap(at(6, -tall * 0.5), at(26, -tall * 0.5 - 20), 1.4, 0.9, steel); prCap(at(2, -tall * 0.5 + 3), at(9, -tall * 0.5 - 3), 1.3, 1.3, hilt); }
+  if (k === 1) { prPart(); prPoly([at(5, -tall * 0.66), at(15, -tall * 0.72), at(19, -tall * 0.52), at(12, -tall * 0.34), at(5, -tall * 0.42)], ramp('#5c2834', 0.4, 0.6), 1); }
+  // head, shoulders, and the feet drawn together
+  prPart();
+  const head = tall * 0.8, top = tall * 0.66, arc = v => Math.sqrt(Math.max(0, 1 - v * v));
+  const edge = y => { const h = -y, a = h > head - 4 ? arc((h - head - 1) / (tall - head)) * w * 0.52 : 0, b = h < head + 4 ? w * (0.4 + 0.6 * smooth(clamp(h / (tall * 0.5), 0, 1))) * (h > top ? arc((h - top) / (head + 5 - top)) : 1) : 0; return Math.max(a, b); };
+  wound(edge, tall, A, k * 7 + 3, { lean, dark: -0.55 });
+  // one of them nearly got a hand out
+  if (k === 2) for (const [x, y] of [[0, 0], [2, -5], [5, -6], [8, -4]]) { prPart(); prCap(at(w * 0.7, -tall * 0.55), at(w * 0.7 + 4 + x * 0.6, -tall * 0.55 - 5 + y * 0.6), 1.2, 0.7, ramp('#a8947c', 0.4)); }
+  return sprKeep(st, true, null, A.rim);
+}
+
+// Everything they were carrying, in one heap under the wall, sinking into old silk.
+function hoardSprite(A) {
+  const st = {}, steel = ramp('#7c889c', 0.45, 0.9), gold = ramp('#a87c44', 0.4, 0.8), wood = ramp('#5c4030'), bone = ramp('#a8987f', 0.4);
+  prBegin(-84, -96, 84, 10);
+  for (const [x0, y0, x1, y1] of [[-78, -86, -22, -20], [-44, -92, 2, -30], [78, -84, 28, -20], [46, -92, 10, -30], [-78, -50, -52, -8], [78, -46, 56, -8]]) { prPart(); prLine({ x: x0, y: y0 }, { x: x1, y: y1 }, PK(A.cloth[0])); }
+  for (const [x, y, a, l, g] of [[-36, -18, -2.2, 36, 0], [-17, -28, -1.85, 46, 1], [4, -32, -1.5, 54, 0], [24, -25, -1.12, 42, 1], [44, -15, -0.8, 32, 0], [-52, -10, -2.5, 26, 1], [14, -29, -1.3, 36, 0]]) {
+    // each stands point down, so it is the hilts that show
+    const p = d => ({ x: x + Math.cos(a) * d, y: y + Math.sin(a) * d }), q = a + Math.PI / 2, gx = Math.cos(q) * 5, gy = Math.sin(q) * 5, e = p(l - 11);
+    prPart(); prCap(p(-14), e, 1.4, 1.4, steel);
+    prPart(); prCap({ x: e.x - gx, y: e.y - gy }, { x: e.x + gx, y: e.y + gy }, 1.1, 1.1, g ? gold : steel); prCap(e, p(l - 3), 1.2, 1.2, wood); prEll(p(l - 1), 1.7, 1.7, g ? gold : steel);
+  }
+  // bundles, one on another, the lowest in front
+  const lump = (x, y, w, h, n, dark) => { prPart(); wound(v => Math.sqrt(Math.max(0, 1 - ((v + h) / h) ** 2)) * w, h * 2, A, n, { x, y, dark: dark - 0.8 }); };
+  lump(0, -14, 15, 11, 1, 1.7); lump(-18, -9, 14, 10, 2, 1.5); lump(19, -9, 15, 10, 3, 1.5);
+  lump(-40, -3, 17, 9, 4, 1.2); lump(41, -3, 18, 9, 5, 1.2);
+  prPart(); prEll({ x: -27, y: -18 }, 9, 10, ramp('#54222e', 0.4, 0.6)); prEll({ x: -27, y: -18 }, 2.8, 3, gold);
+  lump(-4, 0, 19, 10, 6, 0.9); lump(-61, 2, 13, 6, 7, 0.7); lump(62, 2, 14, 6, 8, 0.7); lump(24, 3, 14, 7, 9, 0.6); lump(-28, 3, 13, 6, 11, 0.6);
+  for (const [x, y] of [[-46, -2], [8, 4], [47, 1]]) { prPart(); prEll({ x, y: y - 4 }, 4.2, 4, bone); prPoly([{ x: x - 2.6, y: y - 1 }, { x: x + 2.6, y: y - 1 }, { x: x + 2, y: y + 1.4 }, { x: x - 2, y: y + 1.4 }], bone, 0.6); for (const s of [-1, 1]) for (const q of [-4, -3]) prDot({ x: x + s * 2, y: y + q }, PK('#140c18')); }
   return sprKeep(st, true, null, A.rim);
 }
 

@@ -7,11 +7,11 @@
 
 const ASH = {
   // A 3–4 minute first clear for a hunter who has just come up the road (about level 2).
-  hp: 8400, r: 58, size: 3.2, speed: 180,
+  hp: 10600, might: 1.2, r: 58, size: 3.2, speed: 180,
   // Move briefs. kind sets the minimum warning: melee 0.45–0.7 s, area 1.2 s+, signature 2 s+.
   moves: {
     snap: { kind: 'melee', tell: 0.55, chain: 0.85, third: 1.4, dmg: 18, warn: 'head drops low, shoulders roll; before the third bite (Act II on) he rears his head up and hangs there', impact: 'two cone bites, or three; each after the first re-aims a little', after: 'planted for half a second, or longer after the third' },
-    pounce: { kind: 'area', tell: 1.25, next: 0.85, air: 0.5, dmg: 25, r: 135, warn: 'deep crouch, tail goes stiff', impact: 'a circle on your spot', after: 'heavy landing: an opening of 0.7 s' },
+    pounce: { kind: 'area', tell: 1.25, next: 0.85, air: 0.5, dmg: 25, r: 135, spray: [5, 215], warn: 'deep crouch, tail goes stiff', impact: 'a circle on your spot', after: 'heavy landing: an opening of 0.7 s. From Act II, embers thrown off his mane come down round him' },
     charge: { kind: 'area', tell: 1.25, next: 0.8, speed: 1150, dmg: 23, warn: 'scrapes a paw twice', impact: 'a lane to the wall', after: 'wall: dazed 1.4 s; a cage door: buried 2.8 s' },
     lunge: { kind: 'melee', tell: 0.65, dur: 0.3, speed: 1400, dmg: 32, counter: true, warn: 'blue flash on the body, low growl', impact: 'a short, fast lane', after: 'countered: knocked down 2.5 s' },
     // run: how long he circles (shortest, longest). mark: how long before he stops the lane shows, turning with him
@@ -27,9 +27,9 @@ const ASH = {
   // Acts: health gate, sets in order, and gap: the damage window between sets. snap3 = three bites,
   // pounce3 = three pounces, stalk2 = twice, charge2 = two charges, call2 = two doors, charge5 = the finale.
   acts: [
-    { name: 'The Alpha', gate: 0.6, slow: 8, gap: [0.8, 1.2], sets: [['snap'], ['pounce'], ['call'], ['stalk'], ['charge'], ['snap', 'lunge'], ['rebound'], ['pounce', 'snap'], ['stalk', 'lunge'], ['charge'], ['rebound', 'snap']] },
-    { name: 'The Kennel Opens', gate: 0.25, slow: 7, gap: [0.65, 0.95], sets: [['pounce3'], ['shake'], ['call2'], ['snap3'], ['stalk2'], ['charge2'], ['rebound', 'lunge'], ['snap3', 'lunge'], ['shake', 'pounce'], ['charge', 'rebound'], ['lunge', 'charge']] },
-    { name: 'Last of the Pack', gate: 0, slow: 5, gap: [0.65, 0.95], sets: [['snap3', 'lunge'], ['rebound', 'stalk'], ['charge5'], ['shake', 'snap3'], ['pounce3'], ['stalk2'], ['lunge', 'rebound'], ['shake', 'lunge', 'pounce']] },
+    { name: 'The Alpha', gate: 0.6, slow: 8, gap: [0.7, 1], sets: [['snap'], ['pounce'], ['call'], ['stalk'], ['charge'], ['snap', 'lunge'], ['rebound'], ['pounce', 'snap'], ['stalk', 'lunge'], ['charge', 'snap'], ['rebound', 'pounce'], ['snap', 'stalk']] },
+    { name: 'The Kennel Opens', gate: 0.25, slow: 7, gap: [0.5, 0.8], sets: [['pounce3'], ['shake'], ['call2'], ['snap3', 'pounce'], ['stalk2'], ['charge2'], ['rebound', 'lunge'], ['snap3', 'lunge'], ['shake', 'stalk'], ['charge', 'rebound'], ['lunge', 'charge', 'snap'], ['pounce3', 'lunge']] },
+    { name: 'Last of the Pack', gate: 0, slow: 5, gap: [0.4, 0.7], sets: [['snap3', 'lunge'], ['rebound', 'stalk'], ['charge5'], ['shake', 'snap3'], ['pounce3', 'lunge'], ['stalk2', 'snap3'], ['lunge', 'rebound', 'pounce'], ['charge2', 'stalk'], ['shake', 'lunge', 'pounce']] },
   ],
 };
 
@@ -69,9 +69,9 @@ class Ashfang {
     this.act = 1; this.setIdx = 0; this.queue = []; this.loops = 0; this.enrage = 0; this.gapT = 1;
     this.stagger = 0; this.flash = 0; this.stutter = 0; this.downT = 0; this.hurtT = 0;
     this.parts = {
-      fang: { hp: 260, max: 260, broken: false },
-      mane: { hp: 300, max: 300, broken: false },
-      leg: { hp: 260, max: 260, broken: false },
+      fang: { hp: 300, max: 300, broken: false },
+      mane: { hp: 340, max: 340, broken: false },
+      leg: { hp: 300, max: 300, broken: false },
     };
     this.check = null;       // the Feeding's bar
     this.tgt = null; this.dead = false; this.log = [];
@@ -85,7 +85,7 @@ class Ashfang {
   light() { return { col: [255, 130, 50], a: (this.parts.mane.broken ? 0.3 : 0.6) * (0.9 + Math.sin(G.time * 11) * 0.1), r: 250 }; }
   get down() { return ['down', 'dying', 'corpse'].includes(this.state); }
   get head() { const J = this.rig.J; return J ? { x: J.head.x, y: J.head.y } : { x: this.x, y: this.y }; }
-  get dmgMult() { return 1 + this.enrage * 0.1; }
+  get dmgMult() { return ASH.might * (1 + this.enrage * 0.1); }
   go(s) { this.state = s; this.t = 0; this.did = {}; }
   once(k) { if (this.did[k]) return false; this.did[k] = true; return true; }
   // a shade from Shade Step keeps the attack it drew, even after it has burned away
@@ -97,18 +97,28 @@ class Ashfang {
   // Who he goes for: usually the hunter. A shade fools him every time; the biggest shadow holds his
   // attention harder than any other shadow.
   choose() {
-    const live = G.allies.filter(a => !a.dead);
+    const live = G.allies.filter(a => !a.dead && !a.temp);   // (he pays no mind to the dead Gravecall raises)
     let t = G.player;
     if (G.decoys.length) t = G.decoys[G.decoys.length - 1];
     else if (this.tauntBy && !this.tauntBy.dead && this.tauntT > G.simTime) t = this.tauntBy;
     else if (G.player.dead && live.length) t = pick(live);
     else if (G.player.unseenT > 0) t = G.player.lure();
     else if (live.length) {
-      const lead = vanguardOf(G.save.shadows), van = lead && live.find(a => a.sh === lead);
+      const lead = leadOf(G.save.shadows), van = lead && live.find(a => a.sh === lead);
       if (van && Math.random() < 0.45) t = van;
       else if (Math.random() < 0.18) t = pick(live);
     }
     this.tgt = t;
+  }
+
+  // Embers thrown off his mane, to come down in a ring: one is meant for whoever he's after.
+  spray(n, r) {
+    const a0 = angTo(this, this.target());
+    for (let j = 0; j < n; j++) {
+      const a = a0 + j / n * TAU, x = this.x + Math.cos(a) * r, y = this.y + Math.sin(a) * r;
+      if (Math.hypot(x - PIT.cx, y - PIT.cy) < PIT.R - 20) G.projectiles.push(new Cinder(this, x, y, ASH.moves.shake.tell));
+    }
+    Sfx.play('ashShake');
   }
 
   nextSet() {
@@ -247,7 +257,10 @@ class Ashfang {
           FX.bitBurst(this.x, this.y, 6, 34, { speed: 520, up: 420, life: 0.8, cols: EMBER_BITS });
           this.pounces--;
           if (this.pounces > 0) { this.lookAgain(); this.pwind = M.pounce.next; this.go('pounce'); }
-          else { this.go('recover'); this.recoverT = 0.7; }
+          else {
+            this.go('recover'); this.recoverT = 0.7;
+            if (this.act > 1 && !this.parts.mane.broken) this.spray(...M.pounce.spray);
+          }
         }
         break;
       }
@@ -461,11 +474,11 @@ class Ashfang {
             if (cg.state !== 'rattle') continue;   // broken before it opened
             cg.state = 'open'; cg.t = 0;
             Sfx.play('collapse');
-            for (let i = 0; i < 3; i++) {
+            for (let i = 0; i < 5; i++) {
               const w = spawnWolf('fangling', cg.x, cg.y, 'foe');
-              const a = angTo(cg, { x: PIT.cx, y: PIT.cy });
-              w.x += Math.cos(a) * (20 + i * 26); w.y += Math.sin(a) * (20 + i * 26); w.ang = a;
-              w.state = 'chase'; w.t = 0; w.wait = 0.6 + i * 0.3; w.called = true;
+              const a = angTo(cg, { x: PIT.cx, y: PIT.cy }), s = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 14;
+              w.x += Math.cos(a) * (20 + i * 22) - Math.sin(a) * s; w.y += Math.sin(a) * (20 + i * 22) + Math.cos(a) * s; w.ang = a;
+              w.state = 'chase'; w.t = 0; w.wait = 0.6 + i * 0.25; w.called = true;
             }
           }
         }

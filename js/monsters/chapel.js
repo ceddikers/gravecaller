@@ -372,7 +372,7 @@ const hnd = (f, s, u) => ({ f, s, u });
 // Slow, and it lurches: every step is a fall it just catches. It wants to get its arms round you.
 Object.assign(KITS.thrall, {
   body: 'brute',
-  def: { hp: 190, grit: 1, r: 22, s: 1.35, speed: 118, dmg: 13, xp: 25, soul: 0.5 },
+  def: { hp: 190, grit: 1, r: 22, s: 1.35, speed: 118, dmg: 13, xp: 25, soul: 0.06 },
   roam: { near: 46, far: 96, circle: 0.25, back: 0 }, turn: 3.6, turnAim: 7, spawnT: 0.95, fallT: 1.05, flairT: 1.5,
   gore: ['#e4fff0', '#4a9c90', '#163c44'],
   voice: { tell: 'groan', attack: 'gurgle', yelp: 'gurgle', die: 'groan', slam: 'thud' },
@@ -535,7 +535,7 @@ Object.assign(KITS.thrall, {
 // chain round itself to clear some room.
 Object.assign(KITS.acolyte, {
   body: 'brute',
-  def: { hp: 115, r: 19, s: 1.3, speed: 125, dmg: 12, xp: 28, soul: 0.45 },
+  def: { hp: 115, r: 19, s: 1.3, speed: 125, dmg: 12, xp: 28, soul: 0.16 },
   roam: { near: 230, far: 340, circle: 0.4, back: 0.9, face: true }, turn: 5, turnAim: 9, spawnT: 0.95, fallT: 0.7, flairT: 1.7,
   gore: ['#dcfff4', '#38b0a0', '#182c44'],
   voice: { tell: 'chain', attack: 'chain', yelp: 'clang', die: 'toll' },
