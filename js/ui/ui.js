@@ -46,6 +46,8 @@ function drawHud() {
   bar(hx, hy, 280, 16, p.hp / p.maxHp, '#e0463c', p.hpLag / p.maxHp);
   txt(`${Math.ceil(p.hp)} / ${p.maxHp}`, hx + 274, hy + 14, 12, '#ffffff', 'right', 700);
   bar(hx, hy + 24, 220, 9, p.mp / p.maxMp, '#3f8cff');
+  // what he is wearing, lit while it's ready
+  Object.values(s.worn).filter(Boolean).forEach((id, i) => { const k = p.gearReady(id); diamond(hx + 236 + i * 20, hy + 28, 4, k >= 1 ? ITEMS[id].col : '#7886a8', '#04050f', k, '#141a38'); });
   bar(0, VH - 6, VW, 6, s.xp / xpNeed(s.level), '#5fd0ff');
 
   // action bar: LMB and RMB light up while a Riposte is ready; a blue diamond can counter
@@ -187,7 +189,8 @@ function drawResults() {
   } else {
     txt(`FEATS ${mine.filter(f => s.feats[f.id]).length} / ${mine.length}  -  SEE THE HUB FOR WHAT IS LEFT`, VW / 2, fy, 12, 'rgba(200,220,255,0.6)', 'center', 600, 2);
   }
-  if (btn(x + 60, y + h - 70, 250, 46, 'RETURN TO HUB')) Hub.enter(res.woke ? 'throne' : s.points > 0 ? 'status' : talentsLeft(s) > 0 ? 'throne' : 'shadows');
+  if (btn(x + 60, y + h - 70, 250, 46, 'RETURN TO HUB')) Hub.enter(res.woke ? 'throne' : s.points > 0 ? 'status' : talentsLeft(s) > 0 ? 'throne' : anyForge(s) ? 'forge' : 'shadows');
+  drawSpoils(res.spoils, x + w + 16, y, 270);
   if (btn(x + w - 310, y + h - 70, 250, 46, 'RUN AGAIN')) startRun();
 }
 
@@ -201,7 +204,7 @@ function drawDead() {
     return;
   }
   const boss = !G.trial && G.room.def.boss;
-  if (!G.trial) txt('EXPERIENCE AND SHADOWS ARE KEPT' + (boss ? `. TRY AGAIN STARTS AT ${bossInfo().name.toUpperCase()}` : ''), VW / 2, 340, 14, 'rgba(255,200,190,0.8)', 'center', 600, 4);
+  if (!G.trial) txt('EXPERIENCE, SHADOWS AND SALT ARE KEPT' + (boss ? `. TRY AGAIN STARTS AT ${bossInfo().name.toUpperCase()}` : ''), VW / 2, 340, 14, 'rgba(255,200,190,0.8)', 'center', 600, 4);
   if (G.trial) {
     if (btn(VW / 2 - 270, 400, 250, 46, 'LEAVE TRIAL')) endTrial();
     else if (btn(VW / 2 + 20, 400, 250, 46, 'TRY AGAIN')) startTrial(G.trial.id);
@@ -280,9 +283,9 @@ function statTip(st, p, n) {
 function derivedTip(name, p, n) {
   const N = STATS, L = G.save.level;
   return {
-    HEALTH: () => [['Health', 'title'], [`${N.hp} + ${n.vit} Vitality × ${N.vitHp} = ${p.maxHp}`, 'num']],
+    HEALTH: () => [['Health', 'title'], [`${N.hp} + ${n.vit} Vitality × ${N.vitHp}${G.save.worn.armour ? ` + ${GEAR.hp} armour` : ''} = ${p.maxHp}`, 'num']],
     MANA: () => [['Mana', 'title'], [`${N.mp} + ${n.int} Intellect × ${N.intMp} = ${p.maxMp}`, 'num'], ['Back each second: 2. Light attack hit: 3. Heavy attack hit: 6. Perfect dodge: 10.']],
-    ATTACK: () => [['Attack', 'title'], [`${N.atk} + ${(L - 1) * N.lvlAtk} levels + ${n.str * N.strAtk} Strength = ${p.atkP}`, 'num'], [`Each level gives ${N.lvlAtk} attack, whatever you spend points on.`], ['Every hit is attack × the move\'s own number, give or take 7%.']],
+    ATTACK: () => [['Attack', 'title'], [`${N.atk} + ${(L - 1) * N.lvlAtk} levels + ${n.str * N.strAtk} Strength${G.save.worn.weapon ? ` + ${GEAR.atk} weapon` : ''} = ${p.atkP}`, 'num'], [`Each level gives ${N.lvlAtk} attack, whatever you spend points on.`], ['Every hit is attack × the move\'s own number, give or take 7%.']],
     CRIT: () => [['Crit chance', 'title'], [`${pc(N.crit)} + ${n.agi} Agility × ${pc(N.agiCrit)} = ${pc(p.crit)}`, 'num'], [`A crit deals × ${CRIT} damage. From behind, the chance is ${BACK.crit * 100}% higher.`]],
     SPEED: () => [['Attack speed', 'title'], [`100% + ${n.agi} Agility × ${pc(N.agiSpd)}, up to ${pc(1 + N.spdMax)} = ${pc(p.aspd)}`, 'num']],
   }[name]();
@@ -324,7 +327,7 @@ function drawFeatsPanel(x, y, w, h) {
     txt(say, x + 50, gy + 54, 12, '#b49cff', 'left', 700, 0.5);
     // a scar for each time it has refused
     drawScars(type, n, x + 70 + txtWidth(say, 12, 0.5) + n * 10, gy + 34);
-    tipFor(x + 46, gy + 34, w - 100, 30, () => [['Chance to rise', 'title'], [`${BOSSES[type].name}'s will: ${O.parts[0][1]}%`, 'num'], [`Feats: ${O.parts[2][1]}%  (${ARISE.feat}% each)`, 'num'], [`Grudge: ${O.parts[3][1]}%  (${ARISE.grudge}% each time it refuses)`, 'num'], [`Dominance: up to ${top.parts[1][1]}%  (${ARISE.dom}% a point)`, 'num'], ['Once it is yours, raising its grade never fails.']]);
+    tipFor(x + 46, gy + 34, w - 100, 30, () => [['Chance to rise', 'title'], [`${BOSSES[type].name}'s will: ${O.parts[0][1]}%`, 'num'], [`Feats: ${O.parts[2][1]}%  (${ARISE.feat}% each)`, 'num'], [`Grudge: ${O.parts[3][1]}%  (${ARISE.grudge}% each time it refuses)`, 'num'], ...(wears('candle') ? [[`Toller's Candle: ${GEAR.candle.arise}%`, 'num']] : []), [`Dominance: up to ${top.parts[1][1]}%  (${ARISE.dom}% a point)`, 'num'], ['Once it is yours, raising its grade never fails.']]);
   }
   txt(allFeats(s, type) ? 'All five feats are done: that earned a talent point.' : 'Finish all five feats to earn a talent point.', x + 50, gy + 78, 12, '#ffe08a', 'left', 600, 0.5);
 }

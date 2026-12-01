@@ -387,9 +387,9 @@ segment. Boss shadows' signatures are small versions of the boss's most recognis
 
 ### Gear
 
-See `05-progression-gear-jobs.md` for the newer plan. Kept deliberately light. Each boss drops materials from its broken parts. Materials forge one weapon
-(for one weapon type) and one armour piece per boss. Each has small stats and one effect that changes
-how something behaves. No random rolls, no upgrade treadmill.
+**Built in v0.19.0: see section 5 of `05-progression-gear-jobs.md`.** Three slots, ten items, all made in the Forge from
+salt, keepsakes and broken parts. Each has one effect that changes how something behaves. Weapons and armour also
+have one small stat. No random rolls, no upgrade treadmill.
 
 ### Consumables
 

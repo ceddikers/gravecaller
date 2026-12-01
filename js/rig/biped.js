@@ -186,6 +186,15 @@ class Biped {
   // kept small: a big squash reads as the body stretching, not as weight
   squash(v) { this.stretch = 1 + (v - 1) * 0.3; }
 
+  // Throws the scarf and the coat tails: forward, right and up, in ground units a second, most at the ends.
+  gust(f, s, u) {
+    const v = V.loc(this.thU, f, s, u);
+    for (const [name, k] of [['scarf', 1], ['tailL', 0.6], ['tailR', 0.6]]) {
+      const p = this.chains[name].p;
+      p.forEach((n, i) => { const q = k * i / (p.length - 1) / 120; n.px -= v.x * q; n.py -= v.y * q; n.pu -= v.u * q; });
+    }
+  }
+
   update(dt) {
     const prev = this.J;
     this.time += dt;
@@ -237,6 +246,9 @@ class Biped {
     // The blade is smoothed as angles around the hand, so a swing sweeps around the body
     // instead of cutting through it. Poses are authored unwrapped so the sweep goes the right way.
     C.bYaw = chase(C.bYaw, T.bYaw, kL, dt);
+    // After a wheel the blade is whole turns ahead of any other pose, so they come off. (No two poses
+    // are this far apart, so nothing else is touched.)
+    if (Math.abs(T.bPitch - C.bPitch) > 4) C.bPitch += TAU * Math.sign(T.bPitch - C.bPitch);
     C.bPitch = chase(C.bPitch, T.bPitch, kL, dt);
     C.spin = T.spin; C.feet = T.feet; C.k = T.k;
   }

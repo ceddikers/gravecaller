@@ -69,6 +69,8 @@ class Player {
     this.aspd = 1 + Math.min(N.spdMax, s.agi * N.agiSpd);
     this.skillP = 1 + Math.min(N.skillMax, s.int * N.intSkill);
     this.dashCdMax = Math.max(N.dashMin, DASH.cd - s.agi * N.agiDash);
+    this.gearStats();                               // (player/gear.js)
+    this.skillP *= this.sunK || 1;
   }
 
   // ctrl: { mx, my, aim:{x,y}, light, lightHeld, smash, dash, q, e, r, t, held, potion } (presses
@@ -97,6 +99,7 @@ class Player {
     if (this.wrap && this.wrap.q.dead) this.freed();
     this.tickKit(dt);
     this.tickTalents(dt);
+    this.tickGear(dt);
     this.hpLag = Math.max(this.hp, this.hpLag - 40 * dt);
     this.mp = Math.min(this.maxMp, this.mp + 2 * dt);
 
@@ -183,6 +186,12 @@ class Player {
     R.x = this.x; R.y = this.y; R.z = this.z; R.vx = rvx; R.vy = rvy; R.thU = this.thU;
     R.t = this.computePose();
     R.update(dt);
+    // each swing throws his scarf and coat, against the way it goes (looks only)
+    if (this.state === 'attack' && this.slashed && !this.flung) {
+      this.flung = true;
+      const S = SLASHES[this.atk.id], big = this.kind === 'light' ? 0.6 : 1;
+      if (S) R.gust(-150 * big, S.thrust ? 0 : Math.sign(S.a1 - S.a0) * -130 * big, (S.tilt > 1 ? 150 : 70) * big);
+    }
     this.sampleSmear();
 
     const swing = this.state === 'attack' && this.kind === 'smash' && this.slashed && this.phase() === 'active';
@@ -253,7 +262,7 @@ class Player {
     if (type === 'light') {
       if (tal('roll') && this.state === 'attack' && this.kind === 'smash') this.pips = Math.max(this.pips, TN.roll.pips);
       if (this.pips >= chainMax()) this.pips = 0;
-      this.startAttack(LONGSWORD.lights[this.pips], 'light', moving);
+      this.startAttack(this.nextLight(), 'light', moving);
       this.pips++;
       return true;
     }
@@ -272,7 +281,7 @@ class Player {
 
   startAttack(a, kind, moving) {
     this.state = 'attack'; this.t = 0; this.atk = a; this.kind = kind;
-    this.hitDone = false; this.struck = false; this.slashed = false; this.atkAng = this.aim; this.ringT = -1;
+    this.hitDone = false; this.struck = false; this.slashed = this.flung = false; this.atkAng = this.aim; this.ringT = -1;
     this.gest = null; this.brakeT = 0;
     this.chainT = 0; this.stepIn = null; this.leap = null; this.skidT = 0; this.from = null;
     // With no move key held, step toward the aim; stretch the step to reach an enemy just out of range.
@@ -319,8 +328,9 @@ class Player {
     if (!this.slashed && this.t >= T.air - this.lead(a)) {
       this.slashed = true;
       const S = SLASHES[a.id];
+      if (a === VITAL) SkillFX.add('pierce', this.x, this.y, { ang: this.atkAng, z: 18, len: a.range, life: 0.28, cols: skfAir() });
       if (S) {
-        FX.slash({ src: this, ang: this.atkAng, z: 38, r: (a.range || 120) * 0.85, ...S, sweep: (this.lead(a) + a.active * (a.spin ? 1 : 0.55)) / this.aspd });
+        FX.slash({ src: this, ang: this.atkAng, z: 38, r: (a.range || 120) * 0.85, ...slashCols(), ...S, sweep: (this.lead(a) + a.active * (a.spin ? 1 : 0.55)) / this.aspd });
         const q = this.atkAng + (S.thrust ? 0 : clamp(S.a1, -1.2, 1.2)), d = S.thrust ? 90 : 70;
         FX.bitBurst(this.x + Math.cos(q) * d, this.y + Math.sin(q) * d, 40 + this.z, S.big ? 12 : 5, { ang: this.atkAng - Math.sign(S.a0 || 0) * 0.9, spread: 0.5, speed: S.big ? 380 : 260, up: 160 });
       }
@@ -331,7 +341,7 @@ class Player {
       else if (this.kind === 'riposte') Sfx.play('riposte');
       else if (a === VITAL) Sfx.play('vital');
       else if (a === KNELL || a === TRAP) Sfx.play('poke');
-      else if (this.kind === 'light') Sfx.play('swing', a.id.charCodeAt(1) - 49);
+      else if (this.kind === 'light') Sfx.play('swing', a === PROWL ? 4 : a.id.charCodeAt(1) - 49);
       else if (a !== GRAVE && a !== OUTCRY) Sfx.play('skill');
     }
     if (!this.hitDone && this.t >= T.air + a.active * (a.hitAt || 0)) { this.hitDone = true; this.doHit(a); }
@@ -461,15 +471,17 @@ class Player {
     const tier = a.tier || 1;
     const res = e.takeHit(dmg, this, {
       ang, kb: a.kb || 110, crit, tier, launch: !!a.launch, armourToo: a.id === 'RISING' && tal('launcher'), hold: air ? TN.launcher.hold : 0, counter: !!a.counter, echo: !!a.echo, smash: fin ? a.id : null,
-      stagger: (a.stagger || 1.5) * (side === 'front' ? HEAD.stagger : 1) * (a.vital && back ? 2 : 1),
+      stagger: (a.stagger || 1.5) * (side === 'front' ? HEAD.stagger : 1) * (a.vital && back ? 2 : 1) * (isSkill ? 1 : this.gearStagger(e, a)),
     });
     if (!res) return false;
     if (res === 'block') { FX.text(e.x, e.y, Math.round(dmg * 0.15), 'rgba(160,170,190,0.8)', 12, e.r * 1.8 + 40); return true; }
+    if (SKF_HITS.has(a.id)) SkillFX.hit(a.id, e.x - Math.cos(ang) * e.r * 0.7, e.y - Math.sin(ang) * e.r * 0.7, e.isBoss ? 70 : (e.z || 0) + 26 * (e.def ? e.def.s : 1), ang, e);
     if (slip) e.slipT = 0;
     if (this.kind === 'light' && !isSkill && !a.echo && !fin) this.bondLight(e);
     if (spot && !a.echo) this.stalk(e, spot);
+    this.gearHit(e, dmg, a, fin, isSkill);
     if (fin && e.dead && tal('reach')) this.reaper(e, ang);
-    if (a.vital && back && crit && mutOf('vital') === 'A') { this.cd.vital = 0; Sfx.play('slip'); }
+    if (a.vital && back && crit && mutOf('vital') === 'A') { this.cd.vital = 0; Sfx.play('slip'); this.chainFx(e); }
     if (a.vital && !e.dead && mutOf('vital') === 'B') G.projectiles.push(new Pin(e, this));
     if (!isSkill) this.mp = Math.min(this.maxMp, this.mp + (fin ? 6 : 3));
     Sfx.play('impact', { tier, crit, big: !!e.isBoss });
@@ -531,7 +543,8 @@ class Player {
   }
 
   updateRush(dt) {
-    if (this.t === 0) FX.slash({ src: this, ang: this.atkAng, z: 42, thrust: true, w: 26, len: 190, sweep: LUNGE.dur * 0.6, life: 0.26 });
+    if (this.t === 0) this.lungeFx();
+    if (this.t === 0) FX.slash({ src: this, ang: this.atkAng, z: 42, ...slashCols(), thrust: true, w: 26, len: 190, sweep: LUNGE.dur * 0.6, life: 0.26 });
     this.t += dt;
     this.fvx = Math.cos(this.atkAng) * LUNGE.speed; this.fvy = Math.sin(this.atkAng) * LUNGE.speed;
     this.thU = turnToward(this.thU, this.atkAng, 40 * dt);
@@ -539,7 +552,7 @@ class Player {
       if (e.dead || this.rushSet.has(e) || (e.z || 0) > 70) continue;
       if (dist(this, e) < e.r + 46) {
         this.rushSet.add(e);
-        if (this.strike(e, this.atkP * LUNGE.mult * this.skillP, { kb: 260, stagger: LUNGE.stagger, tier: 3 }, true)) feel(3, e);
+        if (this.strike(e, this.atkP * LUNGE.mult * this.skillP, { kb: 260, stagger: LUNGE.stagger, tier: 3 }, true)) { feel(3, e); SkillFX.hit('LUNGE', e.x, e.y, e.isBoss ? 70 : 30, this.atkAng, e); }
       }
     }
     if (this.t >= LUNGE.dur) { this.state = 'move'; this.chainT = 0.6; this.vx = Math.cos(this.atkAng) * 300; this.vy = Math.sin(this.atkAng) * 300; }
@@ -568,13 +581,14 @@ class Player {
     if (G.lab && G.lab.god) dmg = 0;
     const left = this.bondGuard(dmg, src, opts);
     if (left === null) return 'dodge';
-    dmg = left;
+    const kept = this.gearGuard(left, src, opts);
+    dmg = kept.dmg;
     this.hp -= dmg; this.tempo = 0;
     this.iframes = 0.5; this.hurtFlash = 0.25;
     this.rig.flinch = 1;
     if (G.boss) G.run.hits++;
     const a = src ? angTo(src, this) : 0;
-    this.kx = Math.cos(a) * (opts.shove || 380); this.ky = Math.sin(a) * (opts.shove || 380);
+    if (!kept.firm) { this.kx = Math.cos(a) * (opts.shove || 380); this.ky = Math.sin(a) * (opts.shove || 380); }
     this.hurtFwd = !!src && Math.cos(angDiff(this.thU, a)) > 0.25;   // struck from behind
     FX.bitBurst(this.x, this.y, 50, 12, { ang: a, speed: 300, cols: ['#ffffff', '#ff6a4a', '#8c1020'] });
     Sfx.play('hurt'); Cam.shake(10, 0.3);
@@ -596,6 +610,7 @@ class Player {
     this.armStep(src);
     this.bondDodge(src);
     this.dodgeTalents();
+    this.gearDodge(src);
     Sfx.play('perfect');
     // shown by the slow motion, the ring and a bright afterimage, not a word
     FX.ring(this.x, this.y, 10, 130, '#7fe0ff', 0.5, 8);
@@ -634,15 +649,15 @@ class Player {
   }
 
   // G (gather, snapped into and held) → A (in the air) → S (the strike, from a moment before the
-  // damage) → F (follow-through: overshoots, holds) → guard
+  // damage) → F (follow-through: overshoots, holds) → E (if it has one) → guard
   attackPose(base) {
     const a = this.atk, K = AP[a.id], T = atkTimes(a), t = this.t, go = T.air - this.lead(a);
     const strike = (T.air - go) + a.active * (a.spin ? 1 : 0.55), done = go + strike;
     let p;
     if (t < go && (!a.air || t < T.h)) {
       // the rig chases this pose, so it arrives fast; then it keeps sinking a little, never frozen
-      p = mixPose(base, K.G, 1 + 0.1 * smooth(clamp(t / go, 0, 1)));
-      p.k = 1.9; p.feet = null;
+      p = mixPose(base, K.G, 1 + 0.12 * smooth(clamp(t / go, 0, 1)));
+      p.k = this.kind === 'light' ? 2.6 : 2.1; p.feet = null;
       if (this.kind === 'smash') { p.hR.u += rand(-0.8, 0.8); p.hR.s += rand(-0.8, 0.8); }   // strain
     } else if (t < go) {
       p = mixPose(K.G, K.A, easeOut(clamp((t - T.h) / a.air * 2.6, 0, 1))); p.k = 1.8;
@@ -654,8 +669,17 @@ class Player {
       if (a.spin) p.spin = -TAU * smooth((t - T.air) / a.active);
     } else {
       const k = clamp((t - done) / (T.end - done), 0, 1);
-      if (k < 0.55) { p = mixPose(K.S, K.F, easeOut(Math.min(1, k / 0.22)) + 0.12 * k); p.k = 2.4; }
-      else { p = mixPose(K.F, base, smooth((k - 0.55) / 0.45)); p.k = 1.2; }
+      const held = K.E ? 0.46 : 0.55, u = (k - held) / (1 - held);
+      if (u < 0) {
+        // the weight behind a blow carries him further than he meant to go, and back
+        const over = this.kind === 'light' ? 0.15 : 0.35;
+        p = mixPose(K.S, K.F, easeOut(Math.min(1, k / 0.22)) + over * Math.sin(Math.PI * Math.min(1, k / 0.36)) + 0.12 * k); p.k = 2.4;
+      } else {
+        p = !K.E ? mixPose(K.F, base, smooth(u)) : u < 0.5 ? mixPose(K.F, K.E, smooth(u / 0.5)) : mixPose(K.E, base, smooth((u - 0.5) / 0.5));
+        p.k = K.E ? 1.6 : 1.2;
+        // the blade goes right over at his side (the rig takes the whole turns off afterwards)
+        if (K.wheel) { p.bPitch = lerp(K.F.bPitch, base.bPitch - TAU * K.wheel, smooth(Math.min(1, u / 0.9))); p.k = 2; }
+      }
     }
     // the legs keep walking under light attacks, and while a finisher is gathered on the move
     const moving = Math.hypot(this.mv.x, this.mv.y) > 0;
@@ -689,6 +713,7 @@ class Player {
 
   drawGround(ctx) {
     this.drawSlips(ctx);
+    this.drawGearGround(ctx);
     // where a leap will land
     if (this.leap && !this.leap.landed) {
       const L = this.leap, a = this.atk;
@@ -706,15 +731,17 @@ class Player {
       glow(ctx, scrX(J.chest.x, J.chest.y), scrY(J.root.x, J.root.y, this.z + 34), 50, '#4fb8ff', 0.3);
       ctx.restore();
     }
+    this.drawSuns(ctx);
     const blink = !this.dead && this.iframes > 0 && this.dashI <= 0 && Math.floor(G.time * 30) % 2 === 0;
     const coil = this.state === 'attack' && !this.slashed && this.atk.wind >= 0.14;
     const act = !this.dead && (this.state !== 'move' || this.skidT > 0);
-    renderBiped(ctx, J, G.settings.style, { rig: this.rig, act, coil, cue: this.state === 'attack' ? this.atk.id + this.phase() + this.slashed : this.state === 'blink' ? 'blink' + (this.t > BLINK.sink + 0.08) : this.state + (this.cutting ? 'cut' : ''), dead: this.dead && this.deadT >= DEATH.lie, jolt: G.hitstop > 0 && this.hurtFlash > 0 ? 1 : 0, alpha: blink ? 0.45 : this.unseenT > 0 ? 0.6 : 1, ghost: this.rig.wantGhost, ...this.lit });
+    renderBiped(ctx, J, gearStyle(), { rig: this.rig, act, coil, cue: this.state === 'attack' ? this.atk.id + this.phase() + this.slashed : this.state === 'blink' ? 'blink' + (this.t > BLINK.sink + 0.08) : this.state + (this.cutting ? 'cut' : ''), dead: this.dead && this.deadT >= DEATH.lie, jolt: G.hitstop > 0 && this.hurtFlash > 0 ? 1 : 0, alpha: blink ? 0.45 : this.unseenT > 0 ? 0.6 : 1, ghost: this.rig.wantGhost, ...this.lit });
     this.rig.wantGhost = false;
   }
 
   drawFront(ctx) {
-    drawSmear(ctx, this.smear, G.settings.style, G.simTime);
+    SkillFX.over(ctx);
+    drawSmear(ctx, this.smear, gearStyle(), G.simTime);
   }
 }
 
@@ -739,6 +766,7 @@ class Rend {
         this.hit.add(e);
         if (P.strike(e, this.dmg, { stagger: o.stagger, kb: 220, tier: 2 }, true)) {
           feel(2, e);
+          if (o.fx) SkillFX.hit('REND', e.x, e.y, 34, this.ang, e);
           if (o.step && !this.stepped) { this.stepped = true; P.rendStep(e); }
         }
       }
@@ -754,6 +782,7 @@ class Rend {
     ctx.restore();
     // a crescent, thick in the middle, with a ragged back edge
     const L = PixLayer.begin(ctx), f = Math.floor(this.life * 24), N = 14, C = this.o.cols;
+    if (this.o.fx) this.wake(L, f);
     for (const [out, back, col] of [[1.5, 1.35, C[0]], [0, 1, C[1]], [0, 0.62, C[2]], [0, 0.3, C[3]]]) {
       const a = [], b = [];
       for (let i = 0; i <= N; i++) {
@@ -763,6 +792,21 @@ class Rend {
       }
       L.poly([...a, ...b.reverse()], packRGB(...hexRGB(col)));
     }
+    if (this.o.fx) {   // a glint that runs along its edge
+      const q = ((this.life * 5) % 1) * 1.6 - 0.8, t = this.ang + q * 0.95, x = this.x + Math.cos(t) * 68 - Math.cos(this.ang) * 40, y = this.y + Math.sin(t) * 68 - Math.sin(this.ang) * 40;
+      const X = skfX(x), Y = skfY(y, 30);
+      L.row(X - 3, Y, 7, SKF[4]); L.row(X, Y - 2, 1, SKF[4]); L.row(X, Y + 2, 1, SKF[4]); L.row(X - 1, Y - 1, 3, SKF[4]); L.row(X - 1, Y + 1, 3, SKF[4]);
+    }
     L.end();
+  }
+  // Black flame torn off its back edge. It never reaches back as far as him.
+  wake(L, f) {
+    const room = (this.back ? dist(this, G.player) : (this.o.life - this.life) * this.o.speed) - 46;
+    if (room < 8 && !this.back) return;
+    const c = Math.cos(this.ang), n = Math.sin(this.ang), P = (d, s) => [scrX(this.x + c * d - n * s, 0) * ART_S, scrY(0, this.y + n * d + c * s, 30) * ART_S];
+    for (const [m, col] of [[1.25, SKF[0]], [1, SKF[2]], [0.55, SKF[3]]]) for (let i = -2; i <= 2; i++) {
+      const s = i * 17, far = Math.min(this.back ? 60 : room, (34 + hash2(i + 9, f, 3) * 26 - Math.abs(i) * 8) * m), w = 5 * m, at = 8 - Math.abs(i) * 9;
+      L.poly([P(at, s - w), P(at, s + w), P(at - far * 0.55, s + w * 0.7 + (hash2(i + 9, f, 5) - 0.5) * 9), P(at - far, s * 1.08 + (hash2(i + 9, f, 7) - 0.5) * 12)], col);
+    }
   }
 }

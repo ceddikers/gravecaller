@@ -142,7 +142,7 @@ const Title = {
 
     if (J) {
       heroView();
-      renderBiped(ctx, J, G.settings.style, { rig: h.rig, rest: 1, rim: '#8cc4ff', light: { shade: 0.06, L: 0.35, R: 0.35 } });
+      renderBiped(ctx, J, gearStyle(), { rig: h.rig, rest: 1, rim: '#8cc4ff', light: { shade: 0.06, L: 0.35, R: 0.35 } });
       this.artView();
     }
 

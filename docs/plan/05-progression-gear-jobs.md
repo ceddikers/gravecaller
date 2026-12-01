@@ -1,7 +1,7 @@
 # Progression, Arise, gear and jobs
 
-**Sections 2, 3 and 4 are approved and built (v0.15.0).** See "As built (v0.15.0)" at the end. **Gear and
-jobs (sections 5 and 6) are still proposals, and haven't been approved or built.** Written on 2026-11-30, after
+**Sections 2, 3 and 4 are approved and built (v0.15.0).** See "As built (v0.15.0)" at the end. **Gear
+(section 5) was chosen by the user, together with crafting, and built in v0.19.0. Jobs (section 6) are still a proposal.** Written on 2026-11-30, after
 v0.14.0, when the user asked for this:
 
 > "ashfang should be buffed a bit, i think! i think progression should be slowed down a bit overall. i
@@ -24,8 +24,8 @@ Job masters and their trials will be designed later and kept out of this file, t
   the XP and two clears of each gives 4, 5 and 7.
 - **Slower levels make bosses harder.** See section 3 for Ashfang. The Warden and Vael were mostly
   tested with 50 attack, more than players would have at these levels.
-- **Arise and gear drops are both luck.** Every chance is shown, each miss raises it, and it always
-  reaches 100%. Gear adds new effects, with only small stats, so it doesn't undo the slower levels.
+- **Arise is luck, and gear isn't.** Every Arise chance is shown, each miss raises it, and it always
+  reaches 100%. (Gear was going to be luck too, until v0.19.0.) Gear adds new effects, with only small stats, so it doesn't undo the slower levels.
 
 ## 2. Slower progression
 
@@ -128,52 +128,48 @@ examples, not measured averages.
 
 ## 5. Unique gear
 
-**Three slots: weapon, armour and charm.** Each piece is named, found once, and changes how you play.
-There are no random stats or upgrade levels. This replaces the old material and forging plan.
+**Built in v0.19.0, with crafting.** The user had said "in a future crafting system im gonna make crafting deal with
+broken parts for the best crafts". On 2026-12-01 they chose "Gear + crafting": materials from enemies and bosses, parts
+you broke when you win, all ten items made in the hub, the best ones from broken parts, and no luck. This replaces the
+random drops planned here before. **The exact materials, costs, numbers, names, stats and layout are suggestions the user
+hasn't decided.**
 
-**Crafting is coming later (the user, 2026-12-01):** "in a future crafting system im gonna make crafting
-deal with broken parts for the best crafts". This replaces the old "no crafting" rule. Don't build it until
-they ask. **Before building gear, ask how it fits with crafting,** because the drops below also come from
-broken parts. Sunder, on the Throne, already lets players spend points to break parts faster.
+- **Three slots:** weapon, armour and charm. Each item is named, made once, and changes how you play. No random
+  stats, and no upgrade levels.
+- **Grave Salt:** each road room is worth 30, whatever its goal. It's paid out with the room's XP, and anything left is
+  paid when the doors open. Called-in enemies give none, so it can't be farmed. Salt is kept after a defeat.
+- **Keepsakes:** Ashfang, the Bell Warden and Vael each leave one per win (Kennel Ember, Drowned Bronze, Broken Oath).
+- **Parts:** each part broken in a fight gives one of that part when you win. Weapons and armour always need them, and
+  charms never do.
+- **Parts that nothing uses yet** (Silk's, Thole's and Eschar's) are counted quietly in the save as `boss.part`, for later
+  recipes. They aren't shown. Those three bosses have no keepsake or items yet. Fights won before v0.19.0 don't count.
+- **Nothing is gathered** in trials, the bestiary or the boss lab.
+- **Stats:** a weapon gives 2 attack and armour gives 28 health (two stat points each). Charms give none.
+- **Gear is changed only in the hub.**
+- **Looks:** each weapon has its own blade and slash colours. Armour changes his coat and one clear part of his
+  outline, in all eight facings. The scarf always stays. The Empty Helm is closed and hides his
+  face and hair (the user chose to keep it closed). The other two sets leave his face uncovered. Gear never changes an attack's reach or timing,
+  except that Broken Leash replaces one light attack with its own.
 
-- **Break a part to get its item.** Each of a boss's three parts has one item. If you break that part
-  and win, its item has a 25% chance to drop. Each miss adds 15%, so it always drops by the sixth
-  eligible win. If you don't break the part, the chance doesn't go up. Show the chances in Mastery.
-- **How long it takes:** if you break every part each time, one item takes 2.5 wins on average, and all
-  three take 3.5. Once you own an item, it never drops again.
-- **The only stats are fixed and small.** Weapons give 4 attack (now worth four Strength points, so choose again before building gear) and armour gives 28 health, each worth
-  two stat points. Charms give no stats. Each later rank can add slightly more.
-- **You can see it.** Each weapon has its own blade and slash colours. Armour changes the hunter's coat
-  and one clear part of their outline. Everything is pixel art, in all eight facings.
-- **Boss weapons work with every job.** The blade takes the shape of your job's weapon. Every effect
-  uses finishers, dodges or lights, which all jobs have.
-- **Gear is changed in the hub** and locked during a gate. New saves have a plain sword and no armour or
-  charm. Items drop after the boss dies, like the rest of the rewards.
-
-### First set: ten items
-
-| From | Slot | Item | What it does |
+| Item | Slot | Cost | What it does |
 |---|---|---|---|
-| Ashfang's fang | Weapon | **Alpha's Tooth** | Finishers make enemies bleed. Hitting a bleeding enemy with another finisher makes the rest of the bleed hit at once |
-| Ashfang's mane | Armour | **Kennel Hide** | The first hit you take soon after a dash does half damage (with a cooldown) |
-| Ashfang's leg | Charm | **Broken Leash** | After running for 2 s, your next light attack becomes a low, pouncing cut |
-| Warden's bell | Weapon | **The Clapper** | A finisher leaves a silent echo where it lands. Another finisher that touches it sets it off |
-| Warden's helm | Armour | **Warden's Plate** | If you haven't dashed for 3 s, the next hit can't knock you back and does less damage |
-| Warden's drum | Charm | **Loose Chain** | Hits near the end of your reach deal more Stagger. Close hits restore more mana |
-| Vael's gauntlet | Weapon | **Oathless** | A perfect dodge fills your pips (with a cooldown) |
-| Vael's visor | Armour | **The Empty Helm** | After a perfect dodge, that enemy's next hit on you does half damage |
-| Vael's halo | Charm | **Dead Sun** | Each different finisher lights a sword behind you. With four lit, your next skill is free and stronger |
-| Tollers on the road | Charm | **Toller's Candle** | 10% more Arise chance. Its light also draws enemies' attention to your shadows |
+| **Alpha's Tooth** | Weapon | 120 salt, 1 ember, 2 fangs, 1 shackle bone | Heavy attacks bleed for 15% of their damage over 4 s. Another one deals the rest at once and starts a new bleed |
+| **The Clapper** | Weapon | 160 salt, 1 bronze, 2 bell shards, 1 reel link | A heavy attack leaves a silent echo (6 s, up to 3). One that touches echoes rings them all: 1.3 × attack and 6 Stagger within 150 |
+| **Oathless** | Weapon | 200 salt, 1 oath, 2 gauntlets, 1 halo shard | A perfect dodge fills your pips (8 s cooldown) |
+| **Kennel Hide** | Armour | 120 salt, 1 ember, 2 manes, 1 shackle bone | Half damage if hit within 1.2 s of a dash (8 s cooldown) |
+| **Warden's Plate** | Armour | 160 salt, 1 bronze, 2 helm plates, 1 reel link | After 3 s without a dash, the next hit deals 30% less and can't push you |
+| **The Empty Helm** | Armour | 200 salt, 1 oath, 2 visors, 1 halo shard | After a perfect dodge, that enemy's next hit within 8 s deals half damage |
+| **Broken Leash** | Charm | 100 salt, 2 embers | After running for 2 s, your next light attack is a pouncing cut (2 × attack) |
+| **Loose Chain** | Charm | 140 salt, 2 bronze | Light and heavy attacks: far hits deal 50% more Stagger, close ones restore 3 more mana |
+| **Dead Sun** | Charm | 180 salt, 2 oaths | Each different heavy attack lights a sword. With four, your next skill is free to start and deals 40% more |
+| **Toller's Candle** | Charm | 200 salt, 1 bronze | +10% Arise chance. Road enemies are drawn to your shadows. Bosses still aim at them about 10% of the time |
 
-**Changes to the old plan:**
-- *Clapper:* it was a greatblade that sent out rings, but there is no greatblade yet and Resonance
-  already makes rings.
-- *Warden's Plate:* healing in water would only have been useful in the chapel.
-- *Broken Crest:* it only worked during clashes, so The Empty Helm replaces it.
-- *Toller's Candle:* it has an 8% drop chance per Toller, plus 4% for each miss. That saves between runs.
+**Making all ten** takes 1,580 salt and 13 boss wins (4 Ashfang, 5 Warden, 4 Vael), if every part needed is broken in
+those wins. The salt is the longer part: about 16 runs.
 
-Before building them, compare every effect with existing talents and skills. Give each one its own look
-and sound. Put the exact numbers in the tooltips, and use the same values in the fight.
+**What changed from the old plan:** the Clapper no longer needs a greatblade and doesn't copy Resonance. Warden's
+Plate no longer needs water. The Empty Helm replaces Broken Crest, which only worked in clashes. Tollers don't leave
+wicks, because Tollers don't appear every run, and that would be luck.
 
 ## 6. Jobs
 
@@ -275,7 +271,7 @@ Sovereign branch moves to the Gravebinder build.
 | v0.16.0 | L | **Built:** mixed squads, stronger bosses, Matron Silk, hordes and Gravecall (the user's requests; see `04-build-order.md`) | Do the hordes feel good? Are Silk and Vael hard enough? |
 | v0.17.0 | L | **Built:** Thole, the Long Stair and its three enemies, bosses that rarely aim at shadows, and shadow damage numbers (the user's requests) | Is Thole harder than Vael by the right amount? |
 | v0.18.0 | L | **Built:** Eschar, the C-rank promotion boss (from the user's notes) | Is Eschar harder than Thole by the right amount? Does solo feel right? |
-| v0.19.0 | L | Three gear slots, ten items, their looks, Mastery chances and the gear screen | Does each item change how you play? |
+| v0.19.0 | L | **Built:** three gear slots, ten items, their looks, materials and the Forge | Does each item change how you play? Does crafting take the right time? |
 | v0.20.0 | L | The Hall of Altars, the quest system and the first job with its master | Does it feel like a new way to play? |
 | v0.21.0 | L | The second job, its quest and its master | Does it feel different from the first? |
 | v0.22.0 | L | The third job, its quest and its master. Gravebinder's build adds the Sovereign branch | Which one do you want to main? |
@@ -311,7 +307,7 @@ played v0.14.0.
   faster from Act II. He rears up first, with his own sound, and is open for 0.8 s afterwards. The cage
   call is the third set in Acts I and II. His burning floor's damage didn't change.
 - **Arise** is in `js/boss/arise.js`. Each boss's own chance is `will`, in `BOSSES`. Toller's Candle
-  isn't in yet, because it needs gear.
+  was added with gear, in v0.19.0.
   - *Saved results.* The result is saved as the boss dies. `grudge` counts refusals by boss. `owed` holds
     any shadow won but not raised yet. If the game closes first, that shadow joins the roster on the next
     load, with a message. The plan had it wait to be raised by hand, but this is simpler and can't be

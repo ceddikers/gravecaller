@@ -2,13 +2,13 @@
 // Game state, save data, and the numbers that define progression.
 
 const SAVE_KEY = 'gravecaller_save_v1';
-const SAVE_VERSION = 9;
+const SAVE_VERSION = 10;
 const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.18.0';
-const BUILD_NAME = 'The Last Field';
+const GAME_VERSION = '0.19.0';
+const BUILD_NAME = 'Salt and Iron';
 
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander'];
 const GRADE_MULT = [1, 1.3, 1.7, 2.2];
@@ -150,6 +150,7 @@ function newSave() {
     escharSeen: 0,         // 1: it has arrived, 2: its wings have come. Each only takes its time once
     grudge: {},            // how many times each boss has refused to rise (boss/arise.js)
     owed: [],              // shadows won but not raised yet, kept in case the game is closed first
+    mats: {}, items: {}, worn: newWorn(),  // what he has gathered, made and is wearing (data/gear.js)
     talents: {}, muts: {},                 // learned talents, and which version of each skill is used (data/talents.js)
     version: SAVE_VERSION,
   };
@@ -191,6 +192,11 @@ const MIGRATIONS = {
     if (Object.values(s.stats).some(v => v > 0)) addNews(s, 'stats');
     s.version = 9; return s;
   },
+  // Version 10 added gear and the Forge. Nothing is owed for earlier wins. Anyone who has played is told.
+  9: s => {
+    if (s.clears > 0 || s.level > 1) addNews(s, 'forge');
+    s.version = 10; return s;
+  },
 };
 
 function gainGrave(s) {
@@ -214,6 +220,7 @@ function loadSave() {
       fixArise(s);
       fixSquad(s);
       fixTalents(s);
+      fixGear(s);
       return s;
     }
   } catch (e) { /* storage unavailable: play without saving */ }

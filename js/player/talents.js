@@ -21,6 +21,7 @@ Object.assign(Player.prototype, {
     this.tempo = 0; this.rhythm = []; this.flourish = false; this.freeSwing = false;
     this.cutting = false; this.from = null;
     this.seen();
+    this.resetGear();
   },
   seen() { this.unseenT = 0; if (this.lastSeen) this.lastSeen.dead = true; this.lastSeen = null; },
 
@@ -110,7 +111,7 @@ Object.assign(Player.prototype, {
   dashPast() {
     if (tal('blink') && this.lightHeld && !this.cutting && this.dashT < 0.07) {
       this.cutting = true; this.kind = 'light';
-      FX.slash({ src: this, ang: this.dashAng, z: 24, r: 92, a0: 2.3, a1: -2.3, tilt: -0.12, w: 30, sweep: DASH.dur * 0.8, life: 0.2 });
+      FX.slash({ src: this, ang: this.dashAng, z: 24, ...slashCols(), r: 92, a0: 2.3, a1: -2.3, tilt: -0.12, w: 30, sweep: DASH.dur * 0.8, life: 0.2 });
       Sfx.play('blinkCut');
     }
     const slip = tal('slip'), B = TN.blink;
@@ -151,9 +152,54 @@ Object.assign(Player.prototype, {
 
   throwRend(dmg) {
     const a = this.atkAng, c = Math.cos(a), n = Math.sin(a), at = s => [this.x + c * 30 - n * s, this.y + n * 30 + c * s];
-    if (mutOf('rend') !== 'A') { G.projectiles.push(new Rend(...at(0), a, dmg, { step: mutOf('rend') === 'B' })); return; }
+    const C = skfCols(), look = { fx: true, cols: ['#0b0626', '#6a48e0', C[2], C[3]] };   // (o only changes how it looks)
+    if (mutOf('rend') !== 'A') { G.projectiles.push(new Rend(...at(0), a, dmg, { step: mutOf('rend') === 'B', ...look })); this.rendFx(G.projectiles.slice(-1)); return; }
     const each = dmg / REND.mult * TWIN.mult;
-    G.projectiles.push(new Rend(...at(-TWIN.off), a + TWIN.turn, each), new Rend(...at(TWIN.off), a - TWIN.turn, each, { returns: true }));
+    G.projectiles.push(new Rend(...at(-TWIN.off), a + TWIN.turn, each, look), new Rend(...at(TWIN.off), a - TWIN.turn, each, { returns: true, ...look, cols: ['#05030f', '#2a1478', '#b49cff', C[3]] }));
+    this.rendFx(G.projectiles.slice(-2));
+  },
+  // (looks only, from here to rendStep)
+  // A groove under each crescent, and shards where it ends. Two that cross flash as they do, and
+  // the one that comes back is caught.
+  rendFx(list) {
+    const P = this;
+    SkillFX.flare(this.x + Math.cos(this.atkAng) * 78, this.y + Math.sin(this.atkAng) * 78, 20, 20, { ang: this.atkAng + Math.PI / 2 });
+    list.forEach((r, i) => {
+      const x = r.x, y = r.y, ang = r.ang;
+      let far = 0;
+      SkillFX.add('scar', x, y, {
+        ang, life: 0.5, on: () => !r.dead && G.projectiles.includes(r), len: () => (far = r.back ? far : Math.max(far, Math.hypot(r.x - x, r.y - y))),
+        done: () => {
+          if (r.back && dist(r, P) < 70) { SkillFX.flare(P.x, P.y, 40, 30, { ang: r.ang, life: 0.2 }); SkillFX.add('tongues', P.x, P.y, { pts: [[-22, 8, 12, 0], [22, 8, 12, 0.03], [0, 14, 9, 0.05]], life: 0.3 }); } else SkillFX.shards(r.x, r.y, 30, 16, { ang: r.ang, spread: 0.8, speed: 300, up: 110 });
+        },
+      });
+      if (!i || list.length < 2) return;
+      let side = 0, met = false;
+      const o = list[0], c = Math.cos(this.atkAng), n = Math.sin(this.atkAng);
+      SkillFX.add('cross', x, y, { life: 0.01, on: () => !met && !r.dead && !o.dead && !r.back, step: () => {
+        const s = Math.sign(-(r.x - o.x) * n + (r.y - o.y) * c);
+        if (side && s !== side) { met = true; const mx = (r.x + o.x) / 2, my = (r.y + o.y) / 2; for (const t of [0.6, -0.6]) SkillFX.flare(mx, my, 32, 44, { ang: ang + t, life: 0.24 }); SkillFX.shards(mx, my, 30, 14, { speed: 260, up: 120 }); }
+        side = s;
+      } });
+    });
+  },
+  // Vital Chain: it is ready again
+  chainFx(e) {
+    SkillFX.add('chain', e.x, e.y, { z: e.isBoss ? 70 : 30, life: 0.6, cols: skfAir() });
+    SkillFX.sigil(this.x, this.y, 58, { wait: 0.22, life: 0.4, shut: true, marks: 6, near: true });
+  },
+  // Alpha Lunge: three furrows behind him, as from a claw, as far as he goes
+  lungeFx() {
+    const x = this.x, y = this.y, ang = this.atkAng, c = Math.cos(ang), n = Math.sin(ang);
+    SkillFX.add('scar', x, y, { ang, rows: [-20, 0, 20], life: 0.7, on: () => this.state === 'rush', len: () => Math.max(0, (this.x - x) * c + (this.y - y) * n) });
+    SkillFX.add('tongues', x, y, { pts: [[-n * 26, c * 26, 20, 0], [n * 26, -c * 26, 20, 0], [-c * 16, -n * 16, 28, 0.02]], life: 0.36 });
+    SkillFX.add('pierce', x, y, { ang, z: 36, len: 120, life: 0.26, cols: skfAir() });
+  },
+  // Cyclone Cut: the groove, and for Maelstrom all it draws in. Both last as long as the spin does.
+  spinFx() {
+    const S = this.spin, on = () => this.state === 'spin' && this.spin === S && !S.out && !this.dead;
+    SkillFX.add('groove', this.x, this.y, { r: CYCLONE.range, life: 0.35, on, done: q => { if (!this.dead && S.out) SkillFX.shards(q.x, q.y, 34, 12, { speed: 330, up: 90, cols: skfAir().slice(1).reverse() }); } });
+    if (mutOf('cyclone') === 'A') SkillFX.add('swirl', this.x, this.y, { r: MAELSTROM.r, life: 0.3, on });
   },
   // Rend Step: to the near side of whatever the crescent hit.
   rendStep(e) {
@@ -162,7 +208,10 @@ Object.assign(Player.prototype, {
     if (dist(this, e) < e.r + 70) return;
     keepInRoom(to, 2);
     this.stepIn = null;
+    const was = { x: this.x, y: this.y, pic: shadeCopy(this.rig.spr) };
     this.warpTo(to.x, to.y, angTo(to, e));
+    if (was.pic) SkillFX.add('echoes', was.x, was.y, { tx: to.x, ty: to.y, pics: [was.pic], life: 0.34 });
+    SkillFX.flare(e.x, e.y, 34, 38, { ang: this.thU + 0.7, life: 0.22 }); SkillFX.flare(e.x, e.y, 34, 38, { ang: this.thU - 0.7, life: 0.22, wait: 0.04 });
     this.dashI = Math.max(this.dashI, RENDSTEP.safe);
     Sfx.play('blink');
   },
@@ -185,10 +234,13 @@ Object.assign(Player.prototype, {
   uproot() {
     const shape = Shape.circle(this.x, this.y, RISE.range);
     let first = null;
-    FX.slash({ src: this, ang: this.thU, z: 38, r: RISE.range * 0.85, a0: -0.7, a1: 2.4, tilt: 1.25, w: 52, sweep: 0.08, life: 0.24, big: true });
+    FX.slash({ src: this, ang: this.thU, z: 38, ...slashCols(), r: RISE.range * 0.85, a0: -0.7, a1: 2.4, tilt: 1.25, w: 52, sweep: 0.08, life: 0.24, big: true });
     FX.ring(this.x, this.y, 20, RISE.range, '#8a6cff', 0.35, 8);
     FX.dust(this.x, this.y, 14, null, { speed: 220, size: 9, up: 180 });
     Sfx.play('uproot');
+    SkillFX.add('helix', this.x, this.y, { life: 0.4, cols: skfAir() });
+    SkillFX.sigil(this.x, this.y, RISE.range, { life: 0.45, marks: 12, spin: -3 });
+    SkillFX.add('tongues', this.x, this.y, { pts: [...Array(10)].map((_, i) => [Math.cos(i / 10 * TAU) * RISE.range * 0.86, Math.sin(i / 10 * TAU) * RISE.range * 0.86, 15 + (i % 3) * 4, i * 0.008]), life: 0.4 });
     for (const e of G.enemies) if (!e.dead && (e.z || 0) <= 70 && Shape.hits(shape, e) && this.strike(e, this.atkP * RISE.mult * this.skillP, RISE, true)) first = first || e;
     if (first) feel(RISE.tier, first);
     this.pips = Math.min(chainMax(), this.pips + RISE.pips);
@@ -278,6 +330,9 @@ class Pin {
     this.x = this.hx = e.x; this.y = this.hy = e.y;
     this.power = p.atkP * p.skillP;
     e.pin = this;
+    if (this.small) SkillFX.add('shackle', e.x, e.y, { e, life: 0.25, on: () => !this.dead && !e.dead && G.projectiles.includes(this) });
+    if (this.small) SkillFX.add('blades', e.x, e.y, { e, life: 0.16, on: () => !this.dead && !e.dead && G.projectiles.includes(this) });
+    SkillFX.add('pinEnd', e.x, e.y, { life: 0.01, on: () => !this.dead && G.projectiles.includes(this), done: () => SkillFX.shards(e.x, e.y, (e.z || 0) + (e.isBoss ? 78 : 34), 12, { speed: 230, up: 190 }) });
     Sfx.play('pin');
   }
   update(dt) {
@@ -311,6 +366,10 @@ class Pin {
     for (let i = 0; i <= 16; i++) { const x = X + d * Math.round(i * 0.7); L.row(x, Y - i, 2, cols[i > 12 ? 3 : 1]); if (i < 12) L.dot(x + (d < 0 ? 0 : 1), Y - i, cols[2]); }
     const gx = X + d * 8;
     L.row(gx - 4, Y - 12, 10, cols[0]); L.row(gx - 3, Y - 12, 8, cols[1]);
+    // each time it tears, light runs up the blade and out to its guard
+    const beat = this.n ? (this.t % IMPALE.every) / IMPALE.every : 1;
+    if (beat < 0.6) { const j = Math.round(beat / 0.6 * 15), x = X + d * Math.round(j * 0.7); L.row(x - 2, Y - j, 6, SKF[4]); L.row(x - 1, Y - j - 1, 4, SKF[3]); L.row(x - 1, Y - j + 1, 4, SKF[3]); }
+    L.row(gx - 3, Y - 13, 2, SKF[3]); L.row(gx + 3, Y - 13, 2, SKF[3]); L.dot(gx, Y - 12, SKF[beat < 0.6 ? 4 : 3]);
     L.end();
   }
 }

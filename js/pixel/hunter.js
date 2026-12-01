@@ -13,11 +13,14 @@ function hunterChars(P) {
   // the far leg sits in shadow
   const dim = h => rgbHex(mixRGB(hexRGB(h), [22, 12, 24], 0.42));
   set('67', [P.legs[0], dim(P.legs[2])]); set('89', [P.boots[0], dim(P.boots[2])]);
-  // the same colours with near and far swapped, for the other half of the run
-  const swap = { ...c, n: c['6'], N: c['7'], M: c['7'], o: c['8'], O: c['9'], Q: c['9'], 6: c.n, 7: c.M, 8: c.o, 9: c.O };
-  P.chars = { open: c, shut: { ...c, e: c.s, i: c.e }, swap };
   // hand-picked ramps for the parts that move freely: dark, middle, light, highlight
   const R = (d, m, l, h, sep = d) => ({ d: PK(d), m: PK(m), l: PK(l), h: PK(h), sep: PK(sep), rgb: hexRGB(m) });
+  if (P.armour) gearChars(P, c, R, dim);
+  // the same colours with near and far swapped, for the other half of the run
+  const swap = { ...c, n: c['6'], N: c['7'], M: c['7'], o: c['8'], O: c['9'], Q: c['9'], 6: c.n, 7: c.M, 8: c.o, 9: c.O };
+  if (P.armour) Object.assign(swap, { Y: c.I, T: c.P, I: c.Y, P: c.T });
+  // (the fire in the Empty Helm only dips when he blinks)
+  P.chars = { open: c, shut: { ...c, e: c.s, i: P.armour === 'helm' ? c.c : c.e }, swap };
   const k = P.coat;
   P.R = {
     coat: R(k[1], k[2], k[3], k[4], k[0]), sleeve: R(k[1], k[2], k[3], k[4], k[0]),
@@ -75,14 +78,29 @@ function hunterSword(H, T, P, hot, tick) {
   prPart();
   // seen nearly end on, only the width of it shows
   const g0 = 1.8, B = Math.max(1.5, L - g0), q = k => g0 + B * k;
-  const half = L > 9 ? [[0, 1.4], [0.1, 1.5], [0.15, 3.4], [0.22, 2.3], [0.8, 2.8], [1, 0.2]] : [[0, 1.3], [0.7, 1.9], [1, 0.4]];
-  prPoly([...half.map(([k, w]) => at(q(k), w)), ...half.slice().reverse().map(([k, w]) => at(q(k), -w))], R.steel, 0);
+  const own = P.blade, half = L > 9 && own ? own.half : L > 9 ? [[0, 1.4], [0.1, 1.5], [0.15, 3.4], [0.22, 2.3], [0.8, 2.8], [1, 0.2]] : [[0, 1.3], [0.7, 1.9], [1, 0.4]];
+  const wide = (j, sd) => half[j][sd < 0 && half[j].length > 2 ? 2 : 1];   // (a blade's back edge can have its own shape)
+  prPoly([...half.map(([k, w]) => at(q(k), w)), ...half.map((h, j) => at(q(h[0]), -wide(j, -1))).reverse()], R.steel, 0);
   const lit = -uy * PLX + ux * PLY > 0 ? 1 : -1;
   for (const sd of [-lit, lit]) {
-    for (let k = half.length - 2; k > 0; k--) prLine(at(q(half[k][0]), sd * (half[k][1] - 0.5)), at(q(half[k + 1][0]), sd * Math.max(0, half[k + 1][1] - 0.5)), sd === lit ? R.steel.h : R.steel.l, true);
+    for (let k = half.length - 2; k > 0; k--) prLine(at(q(half[k][0]), sd * (wide(k, sd) - 0.5)), at(q(half[k + 1][0]), sd * Math.max(0, wide(k + 1, sd) - 0.5)), sd === lit ? R.steel.h : R.steel.l, true);
   }
-  if (L > 9) { prLine(at(q(0.2)), at(q(0.8)), soul[1], true); if (hot) prLine(at(q(0.3)), at(q(0.6)), soul[2], true); }
+  if (L > 9) { const [k0, k1] = own ? own.core : [0.2, 0.8], k = (k1 - k0) / 6; prLine(at(q(k0)), at(q(k1)), soul[1], true); if (hot) prLine(at(q(k0 + k)), at(q(k1 - k * 2)), soul[2], true); }
   prDot(at(q(1) - 0.4), R.steel.h);
+  if (own && own.maul) {
+    // all of its weight is at the end: a blunt face on one side, a hooked beak on the other, and a point on top
+    const b = P.maulR = P.maulR || (([d, m, l, h]) => ({ d: PK(d), m: PK(m), l: PK(l), h: PK(h), sep: PK(d), rgb: hexRGB(m) }))(P.maul), e = L > 9 ? q(1) + 0.4 : q(1) - 0.5, k = L > 9 ? 1 : 0.5;
+    const M = (d, w) => at(e - d * k, w), edge = (col, ...pts) => { for (let j = 1; j < pts.length; j++) prLine(M(...pts[j - 1]), M(...pts[j]), col, true); };
+    prPart(); prPoly([M(4, 1.8), M(0, 0), M(4, -1.8)], b, 0);
+    prPart(); prPoly([M(10, -1), M(10.4, -4.4), M(7.4, -9.4), M(6.4, -5), M(3, -1)], b, 0);
+    edge(b.l, [9.6, -2], [9.8, -4.4], [7.4, -8.8]);
+    prPart(); prPoly([M(10, -2), M(10, 2.4), M(11.6, 4), M(11.6, 8), M(1.6, 8), M(1.6, 4), M(3.2, 2.4), M(3.2, -2)], b, 0);
+    edge(b.l, [10.9, 4.2], [10.9, 7.3], [2.4, 7.3], [2.4, 4.2]);
+    edge(b.d, [10.6, 4.6], [2.6, 4.6]);
+    edge(soul[hot ? 2 : 1], [7.4, 3.2], [5.8, 0.8], [7, -1.4]);
+    prDot(M(10.9, 7.3), b.h); prDot(M(2.4, 7.3), b.h); prDot(M(7.4, -8.8), b.h);
+    prDot(M(0, 0), b.h);
+  }
   prPart();
   prCap(at(g0, -3.4), at(g0, 3.4), 0.8, 0.8, R.guard);
   prDot(at(g0 + 1.3, -4), R.guard.l); prDot(at(g0 + 1.3, 4), R.guard.l);
@@ -112,10 +130,10 @@ const HEAD_PAD = 6, HEAD_PIVOT = [7.5, 15.5];
 // the viewer, -1 if away (from in front that tucks the chin; from behind it tips his head back). It turns
 // by sliding whole rows and columns (three shears), so the hand-drawn pixels are kept, with no gaps
 // and no blur. Returns the rows, already mirrored, with HEAD_PAD empty pixels on every side.
-function hunterHead(view, flip, roll, nod) {
-  const cache = hunterHead.kept = hunterHead.kept || {}, key = view + flip + roll + '/' + nod;
+function hunterHead(view, flip, roll, nod, maps = HUNTER_HEAD) {
+  const cache = hunterHead.kept = hunterHead.kept || {}, key = view + flip + roll + '/' + nod + (maps === HUNTER_HEAD ? '' : 'helm');
   if (cache[key]) return cache[key];
-  let rows = HUNTER_HEAD[view].slice();
+  let rows = maps[view].slice();
   if (nod) {
     const [crown, low] = NOD_ROWS[view], more = nod > 0 ? crown : low, less = nod > 0 ? low : crown;
     rows = rows.flatMap((r, i) => (i === less ? [] : i === more ? [r, r] : [r]));
@@ -148,8 +166,9 @@ function hunterFrame(st, J, P, f, opts) {
   prBegin(-62, -78, 62, 40);
   if (f.dead) {
     prPart();
-    prArt(HUNTER_DOWN, chars, -16, -7);
+    prArt(P.armour === 'helm' ? HELM_DOWN : P.armour ? IRON_DOWN : HUNTER_DOWN, chars, -16, -7);
     hunterSword({ x: 23, y: 5 }, { x: -3, y: 8 }, P, false, 0);
+    if (P.armour) { gearDown(P); gearEdge(P); }
     st.glow = []; st.fx = [];
     return sprKeep(st, true, opts.tint, opts.rim);
   }
@@ -194,9 +213,10 @@ function hunterFrame(st, J, P, f, opts) {
 
   // the coat's long tails, from the rig's cloth: two torn panels with folds and a lit edge. From the
   // front it is their red lining that shows.
+  const tail = (arr, sd, len) => arr.map((q, i) => add(n > 0.3 ? loc(-1.2, sd * (3 + i * 1.8), hip + 0.5) : loc(-1.2 - i * 1.1, sd * (2.6 + i * 1.6), hip + 0.5), vec(q, arr[0], len)));
   const skirt = () => {
-    const tail = (arr, sd) => arr.map((q, i) => add(n > 0.3 ? loc(-1.2, sd * (3 + i * 1.8), hip + 0.5) : loc(-1.2 - i * 1.1, sd * (2.6 + i * 1.6), hip + 0.5), vec(q, arr[0], 0.8)));
-    const tl = tail(J.tailL, -1).map(q => add(q, P0)), tr = tail(J.tailR, 1).map(q => add(q, P0)), k = tl.length - 1;
+    const len = P.armour === 'plate' ? 0.5 : 0.8;   // (the Warden's is cut short, for his greaves)
+    const tl = tail(J.tailL, -1, len).map(q => add(q, P0)), tr = tail(J.tailR, 1, len).map(q => add(q, P0)), k = tl.length - 1;
     const mid = tl.map((q, i) => ({ x: (q.x + tr[i].x) / 2, g: (q.g + tr[i].g) / 2, u: (q.u + tr[i].u) / 2 + i * 0.7 }));
     for (const q of [...tl, ...tr, ...mid]) q.u = Math.max(2, q.u);
     for (const [edge, lit] of [[tl, true], [tr, false]]) {
@@ -213,6 +233,11 @@ function hunterFrame(st, J, P, f, opts) {
   };
 
   const shoulder = sd => add(loc(0, sd * 4.8, hip + 5.6 - breath), { x: x0 + bx, g: (y0 + by) / TILT, u: 0 });
+  // what armour is placed by (see gear-art.js)
+  const onChest = (fw, sd, u) => add(loc(fw, sd, hip + u - breath), { x: x0 + bx, g: (y0 + by) / TILT, u: 0 });
+  const AB = { c, n, p: onChest, at: (fw, sd, u) => Q(onChest(fw, sd, u)), near: (fw, sd) => n * fw + c * sd, x: (fw, sd) => c * fw - n * sd, g: (fw, sd) => n * fw + c * sd };
+  const cape = () => { if (P.armour === 'helm') gearCape(P, AB, Q, sd => tail(sd < 0 ? J.tailL : J.tailR, sd, 0.8).map(q => add(q, P0)), n); };
+  const collar = under => { if (P.armour) gearCollar(P, AB, under); };
   const mix = (p, q, t) => ({ x: p.x + (q.x - p.x) * t, g: p.g + (q.g - p.g) * t, u: p.u + (q.u - p.u) * t });
   const hand = {}, arms = {}, rest = f.stance === 'stand' ? f.rest : 0;
   for (const [k, sd] of [['L', -1], ['R', 1]]) {
@@ -230,10 +255,12 @@ function hunterFrame(st, J, P, f, opts) {
     } else { el = add(s0, vec(J['el' + k], J['sh' + k], HUN.arm)); ha = add(s0, vec(J['ha' + k], J['sh' + k], HUN.arm)); }
     hand[k] = ha;
     arms[k] = {
+      pts: [s0, el, ha],
       near: ha.g - y0 / TILT + (c * sd > 0.3 ? 3 : c * sd < -0.3 ? -4 : 0) - by / TILT > (n < -0.3 ? 1.5 : -1),
       f: () => {
         prPart();
         const A = Q(s0), E = Q(el), H = Q(ha), at = (p, q, t) => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
+        if (P.armour) { gearArm(P, A, E, H, Q(add(el, loc(-3.2, sd * 2.6, 1.2))), sd); return; }
         prCap(A, E, 1.8, 1.5, R.sleeve);                              // sleeve
         prCap(E, at(E, H, 0.35), 1.5, 1.5, R.sleeve);
         prEll({ x: A.x, y: A.y - 0.4 }, 2.2, 1.9, R.sleeve);           // the shoulder seam
@@ -257,8 +284,10 @@ function hunterFrame(st, J, P, f, opts) {
   st.hand = Q(hand.L);   // where the dark hand is drawn, from his feet (for Arise)
 
   // the pauldron on his sword shoulder: two plates and a spike
-  const padFar = c < -0.5;
+  const padFar = c < -0.5, padFarL = c > 0.5;
+  const padL = () => { if (P.armour) gearShoulder(P, AB, -1); };
   const pauldron = () => {
+    if (P.armour) { gearShoulder(P, AB, 1); return; }
     const A = Q(shoulder(1)), o = -n, oy = c * TILT;
     prPart();
     prCap({ x: A.x + o * 1.6, y: A.y - 1.6 + oy }, { x: A.x + o * 4 - c * 1.4, y: A.y - 5 + oy * 1.6 }, 1.1, 0.5, R.plate);
@@ -304,13 +333,14 @@ function hunterFrame(st, J, P, f, opts) {
       prPart(); prCap(F, W, 1.5, 1.2, B);
       prPart(); prCap(K, F, 2.1, 1.5, B);
       prDot({ x: K.x - 0.6, y: K.y - 0.6 }, B.h);
+      if (P.armour && nS > -0.5) gearKnee(P, K, Q(add(l.kn, locS(2.2, 0, 2.6))), dark);
     });
   };
-  const drawLegs = () => { if (sp) { posedLegs(); return; } prPart(); prArt(legs.rows, legs.chars, -legs.rows[0].length / 2, -tall, legs.flip); };
+  const drawLegs = () => { if (sp) { posedLegs(); return; } prPart(); prArt(P.armour ? gearLegs(legs.rows, VIEW8[f.dL][0]) : legs.rows, legs.chars, -legs.rows[0].length / 2, -tall, legs.flip); };
   // above the belt each row slides over with the lean, so the body bends from the waist
   const torso = () => {
     prPart();
-    HUNTER_TORSO[tv].forEach((row, r) => {
+    (P.armour ? IRON_TORSO : HUNTER_TORSO)[tv].forEach((row, r) => {
       // crouched low, the front of the coat folds away from the knees
       if (sp && r > HUN.chest + Math.max(2, Math.round(hip * 0.4))) return;
       const k = clamp((HUN.chest - r) / 7, 0, 1), x = x0 + Math.round(bx * k) - 7, y = y0 - (hip + HUN.chest) + r + Math.round(by * k) + (r < 5 ? breath : 0);   // the chest falls with each breath, and the head with it
@@ -320,8 +350,17 @@ function hunterFrame(st, J, P, f, opts) {
   };
   const headY = -(hip + 24) + hy + breath, headX = hx - 8;
   st.at = { hx: headX, hy: headY, cx: x0 + bx, cy: y0 + by - hip + breath, b: f.dB, h: f.dH, l: f.dL, st: f.stance, roll: st.neck.roll, nod: st.neck.nod };   // for tools/sync.html
-  const headArt = hunterHead(hv, hf, st.neck.roll, st.neck.nod);
-  const head = () => { prPart(); prArt(headArt, chars, headX - HEAD_PAD, headY - HEAD_PAD); };
+  const helm = P.armour === 'helm', headArt = hunterHead(hv, hf, st.neck.roll, st.neck.nod, helm ? HELM_HEAD : HUNTER_HEAD);
+  // (armour on his head turns about the same point that his head does)
+  const tip = st.neck.roll * Math.PI / 180, hC = Math.cos(tip), hN = Math.sin(tip);
+  const onHead = (x, y) => ({ x: hx + x * hC - (y - HEAD_PIVOT[1]) * hN, y: headY + HEAD_PIVOT[1] + x * hN + (y - HEAD_PIVOT[1]) * hC });
+  const cH = Math.cos(f.dH * DIR_ANG), nH = Math.sin(f.dH * DIR_ANG);
+  const horns = under => { if (helm) gearHorns(P, (fw, sd, u) => onHead(cH * fw - nH * sd, 8 - u + (nH * fw + cH * sd) * TILT * 0.25 + st.neck.nod), cH, nH, under); };
+  const head = () => {
+    horns(true);
+    prPart(); prArt(headArt, chars, headX - HEAD_PAD, headY - HEAD_PAD);
+    horns(false);
+  };
   // two ragged ends of scarf streaming from the knot behind his neck
   const scarf = () => {
     const root = add(add({ x: x0 + bx, g: (y0 + by) / TILT, u: hip + 6 - breath }, loc(-2.2, 0, 0)), { x: 0, g: 0, u: 0 });
@@ -346,22 +385,33 @@ function hunterFrame(st, J, P, f, opts) {
   const wMid = add(gl, { x: bd.x * 0.5, g: bd.g * 0.5, u: bd.u * 0.5 });
   const wNear = wMid.g - (y0 + by) / TILT > (away ? 2 : -1);
   // the blade never covers the face
-  const overFace = (rest > 0 && c < -0.5) || segDist({ x: hx, y: headY + 13 }, Q(gl), Q(add(gl, bd))) < 6.5;
+  const overFace = (rest > 0 && c < -0.5) || segDist({ x: hx, y: headY + (helm ? 12 : 13) }, Q(gl), Q(add(gl, bd))) < (P.armour || P.blade ? 10 : 6.5) + (P.blade && P.blade.maul ? 1 : 0);
 
-  if (toViewer) { scarf(); skirt(); }
+  if (toViewer) { cape(); scarf(); skirt(); }
+  collar(true);
   for (const k of ['L', 'R']) if (!arms[k].near) arms[k].f();
   if (!wNear || overFace) weapon();
   if (padFar) pauldron();
-  if (!toViewer && !away) skirt();
+  if (padFarL) padL();
+  if (!toViewer && !away) { cape(); skirt(); }
   drawLegs();
   if (away) skirt();
   torso();
+  if (away) cape();
   // arms in front of the body go under the chin, unless a hand is raised past it
-  const over = k => hand[k].u > hip + 9;
+  // (dark plate would blot out his face or the helm's eyes, so there the arm goes behind his head)
+  const blots = k => { const [A, E, H] = arms[k].pts.map(Q), F = { x: hx, y: headY + (helm ? 11.5 : 13) }; return Math.min(segDist(F, A, E), segDist(F, E, H)) < 8; };
+  const over = k => hand[k].u > hip + 9 && !(P.armour && blots(k));
   for (const k of ['L', 'R']) if (arms[k].near && !over(k)) arms[k].f();
+  if (P.armour && !(away && P.armour === 'plate')) collar(false);
+  // (big shoulders go over the scarf, so that it never hides them. The helm's are blades, which would cut it up)
+  const scarfUnder = P.armour && !helm;
+  if (scarfUnder && !toViewer && !away) scarf();
   if (!padFar) pauldron();
-  if (!toViewer && !away) scarf();
+  if (!padFarL) padL();
+  if (!scarfUnder && !toViewer && !away) scarf();
   head();
+  if (away && P.armour === 'plate') collar(false);   // (a high collar stands behind his head)
   if (away) scarf();
   for (const k of ['L', 'R']) if (arms[k].near && over(k)) arms[k].f();
   if (wNear && !overFace) weapon();
@@ -412,6 +462,7 @@ function hunterFrame(st, J, P, f, opts) {
       if (Math.abs(hc) > 0.5) ember(ex - Math.sign(hc), ey - 1, 0, 0.45);
     }));
   }
+  if (P.armour) gearEdge(P);
   return sprKeep(st, true, opts.tint, opts.rim);
 }
 

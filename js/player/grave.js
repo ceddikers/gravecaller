@@ -26,6 +26,12 @@ const Grave = {
   },
   get out() { return this.risers.length + G.allies.filter(a => a.temp && !a.dead).length; },
 
+  // (looks only) A gate opens under his hand as he reaches down.
+  gateFx(p) {
+    const x = p.x + Math.cos(p.atkAng) * 34, y = p.y + Math.sin(p.atkAng) * 34, T = atkTimes(GRAVE);
+    SkillFX.sigil(x, y, 52, { life: 0.5, marks: 9, spin: 2.4, grow: () => 0.25 + 0.75 * clamp(p.t / T.air, 0, 1), on: () => p.state === 'attack' && p.atk === GRAVE && !p.hitDone && !p.dead, done: q => { q.grow = () => 1; } });
+  },
+
   // He calls. With fewer than `least` bodies near him, the gate's own dead come up round him as well.
   call(p) {
     const list = this.ready(), kinds = roadNow().brood.filter(isHorde);
@@ -45,6 +51,7 @@ const Grave = {
     for (const q of up) this.risers.push({ ...q, at: G.simTime + 0.06 + Math.hypot(q.x - p.x, q.y - p.y) / GRAVE.speed });
     this.risers.sort((a, b) => a.at - b.at);
     this.waves.push({ x: p.x, y: p.y, t: 0 });
+    for (const q of up) SkillFX.add('vein', p.x, p.y, { tx: q.x, ty: q.y, speed: GRAVE.speed, life: 0.9 });
     Sfx.play('graveCall'); Cam.shake(9, 0.45);
     FX.crack(p.x, p.y, 70);
     FX.ring(p.x, p.y, 20, GRAVE.r, '#7a5cff', GRAVE.r / GRAVE.speed, 9);
@@ -63,6 +70,7 @@ const Grave = {
     FX.crack(q.x, q.y, 26);
     FX.dust(q.x, q.y, 6, null, { speed: 150, size: 7, up: 120 });
     shadeBurst(q.x, q.y, 9, 72, w.r * 0.7);
+    SkillFX.add('hand', q.x, q.y, { dx: -9, life: 0.55 }); SkillFX.add('hand', q.x, q.y + 6, { dx: 8, life: 0.6, wait: 0.05 });
     Sfx.play('graveUp', w.def.s);
   },
 

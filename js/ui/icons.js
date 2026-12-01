@@ -7,6 +7,7 @@
 const ICON_PAL = {
   w: '#ffffff', c: '#a8ecff', b: '#3f8cff', d: '#1c3f9c', p: '#e4d8ff', v: '#9a6cff', V: '#4a2aa8', k: '#140a34',
   r: '#ff6a5a', R: '#a02436', g: '#8affb8', G: '#2aa860', y: '#ffe08a', Y: '#c08a34', s: '#d4def0', S: '#7484a8', n: '#3a4668',
+  t: '#7ae0b4', T: '#2a7464', o: '#ff9a4a', O: '#a8481c', e: '#d8b898', E: '#785448',
 };
 const ICONS = {
   chain: [
@@ -84,6 +85,99 @@ const ICONS = {
   crown: [
     '................', '.......v........', '......vpv.......', '.v....vpv....v..', '.vv..vvpvv..vv..', '.vpv.vkpkv.vpv..', '.vkpvvkkkvvpkv..', '.vkkkvkkkvkkkv..',
     '.vkkkkkkkkkkkv..', '.vkkkkkkkkkkkv..', '..vkkkkkkkkkv...', '..vvvvvvvvvvv...', '..yyYyywyyYyy...', '..YYYYYYYYYYY...', '................', '................',
+  ],
+  // materials and gear (data/gear.js)
+  mSalt: [
+    '................', '........w.......', '.......wsS......', '.......wsS......', '...w...wsS..w...', '..wsS..wsS.wsS..', '..wsS.wwsS.wsS..', '..wsSwwssSSwsS..',
+    '.wwsSwsssSSwsSS.', '.wssSwsssSSssSS.', 'wwssSSssssSSssSS', 'wsssnSssssSnssSS', '.nnnnnnnnnnnnnn.', '................', '................', '................',
+  ],
+  mEmber: [
+    '.......o........', '......oo...o....', '...o..oyo.......', '......oyyo......', '.....oywyo..o...', '....ooywwyo.....', '...nooyywyoon...', '..nEEooyyooEEn..',
+    '..nkEEOooOEkkn..', '.nkEOkEOOEkOEkn.', '.nkkOoOkkOoOkkn.', '.nkEEkOooOkEEkn.', '..nkkkEOOEkkkn..', '...nnkkkkkknn...', '.....nnnnnn.....', '................',
+  ],
+  mBronze: [
+    '................', '...tttt.tttt....', '..tYyyyttyyTt...', '..TywyyytyyYTt..', '.tYyyyyttyyyYT..', '.TyytTTtyyyyYTT.', '.TyyyTtyyytYYYT.', '.tYyyyyyytTYYT..',
+    '..TYyytyyyTYYT..', '..tTYyTyyYYTT...', '...TTYYYYYTT....', '..t..TTTTT..t...', '..T....t....T...', '.......T........', '....t.....t.....', '................',
+  ],
+  mOath: [
+    '................', '.....yyyyy......', '...yywwyyYYY....', '..ywwy...YYYY...', '..ywy......YYY..', '.yyy........YY..', '.ywy.........y..', '.yyY............',
+    '.yyY......w.....', '.yyY.........y..', '.yyyY.......yYY.', '..yyYY.....yYYY.', '..YyYYYY.yYYYY..', '...YYYYYYYYYY...', '.....YYYYYY.....', '................',
+  ],
+  mFang: [
+    '..RrR...........', '.RreeeEE........', '.rewwweeE.......', '.RewwwwweE......', '..Eewwwwwe......', '...EeewwwweE....', '....EEewwwweE...', '......EewwwwE...',
+    '.......EewwweE..', '........EewweE..', '.........EewweE.', '..........EeweE.', '...........EewE.', '............EeE.', '.............EE.', '..............E.',
+  ],
+  mMane: [
+    '..o....o...o....', '..Oo..oO..oO..o.', '..EO..OE..OE.oO.', 'o.EeO.EeO.eE.OE.', 'Oo.eE.EeE.eE.Ee.', '.OE.eEEeEEeEEe..', '..Ee.eEeEeeEe...', '...EeEeeEeEee...',
+    '....EeEeEeEe....', '....EEeEeEeE....', '.....EeEeEe.....', '.....YyyyyY.....', '......EeEeE.....', '.....EeEeEe.....', '......E.E.E.....', '................',
+  ],
+  mBone: [
+    '................', '...........ee...', '..........ewwe..', '..........ewwwee', '.....SSS.ewwwwwe', '....SssSSwwweeE.', '...Ss..nswwE....', '...Ss.eewsS.....',
+    '...Ss.ewwsS.....', '...nSewwnsS.....', '....ewwESSn.....', '.eeewwEnnn......', 'ewwwwwE.........', 'Eewwwe..........', '..ewwE..........', '...EE...........',
+  ],
+  mBell: [
+    '................', '.....t..........', '....tttT..t.....', '....twtTTtT.....', '...ttwtttTTT....', '...twttttTTT....', '...twtttTTTTT...', '..ttwtttTTT.....',
+    '..twttttTTTT....', '..twtttttTTTTT..', '.ttttttttTTTTT..', '.YywyyyyyyYYYY..', '.YyyyyyyYYYY....', '..YYYYYYY.......', '................', '................',
+  ],
+  mHelm: [
+    '................', '.....ttttt......', '...ttwwttttT....', '..ttwttttttTT...', '..twtttttttTTT..', '.ttwttttttTTT...', '.twttttttTTT....', '.tkkkkkttTT.....',
+    '.tkcckkkTTTT....', '.ttkkkkTTTT.....', '.ttttttTTT......', '..tkttkTTTT.....', '..tkttkTTT......', '...tttttT.......', '....tttT........', '................',
+  ],
+  mLink: [
+    '................', '..YYYYYY........', '.YywwyyyY.......', '.YyY..YyyY......', '.YyY...YyY......', '.YyY..ttttttt...', '.YyyYttTTTwttT..', '..YyytTyY..TtT..',
+    '...YYtTY....tT..', '.....tT.....tT..', '.....ttT...ttT..', '......ttttttTT..', '.......TTTTTT...', '................', '................', '................',
+  ],
+  mGlove: [
+    '................', '....yy.yy.......', '...ywyywyyy.....', '...yYyyYyYyyy...', '...yYyyYyYyYy...', '...yYyyYyYyYy...', '.yyyyyyyyyyyy...', 'yYYynnnnnnnyY...',
+    'ywyynSSSSSnyY...', '.yYynSyySSnyY...', '..yYnSSSSSnYY...', '...yYnnnnnYY....', '...ynnnnnnnY....', '..ywyyyyyyyYY...', '..YYYYYYYYYYY...', '................',
+  ],
+  mVisor: [
+    '................', '..yyyyyy..yyyy..', '.yywwyyk.yyyyYY.', '.ywyyyyk.kyyyYY.', '.yyyyyyk.yyyyYY.', '.ykkkkkk.kkkkkY.', '.yykkkk.kkkkkYY.', '.yyyyyk.yyyyyYY.',
+    '..yyyyk.yyyyYY..', '..yykyk.ykyYYY..', '..yyky.kykyYYY..', '...yky.ykyYYY...', '...yyk.yyyYY....', '....yk.yYYY.....', '.......YYY......', '................',
+  ],
+  mHalo: [
+    '..............y.', '...........y.yw.', '...........yyy..', '........y.yywy..', '.......yyyywY...', '.......yywyY....', '....y.yywyYY....', '....yyywyY......',
+    '.....ywyY.......', '...yyywyY.......', '....yywYY.......', '.....ywyY.......', '..yyyyyY........', '....yyY.........', '.....y..........', '................',
+  ],
+  iTooth: [
+    '..............ww', '.............wwE', '...........wwwE.', '..........wwkoE.', '.........wwkoEE.', '........wwkokE..', '.......wwkokkeE.', '......wwkokkE...',
+    '.....wwkokkEeE..', '....ewkokkE.....', '..R.ewkokEeE....', '..RReekkE.......', '...RRERE........', '...EE.RRE.......', '..EE...RR.......', '.ER.............',
+  ],
+  iClapper: [
+    '.......t........', '.......tT.......', '.tttt..tT.......', 'tSSSSttttTTT....', 'tnnnnnngnnnnTT..', 'tnkkknggnkkkkkT.', 'tnkkkngnnnkkTTkt', 'tnkkknngnkT...Tt',
+    'TnnnnnSkkT.....t', '.TTTT.gS........', '......gS........', '......gS........', '......SS........', '.....TSST.......', '......EE........', '.......E........',
+  ],
+  iOathless: [
+    '..............yy', '............yyk.', '...........ykk..', '..........ykkn..', '.........ykkn...', '........ykknYY..', '.......ykykn....', '......ykykn.....',
+    'Y....ykykn......', '.YY.ykykn.......', '..YYYkkn........', '...nYYn.........', '...kknYY........', '..kk...YY.......', '.kn......Y......', 'Y...............',
+  ],
+  iHide: [
+    '..............S.', '....E.E.E.....S.', '.wwnkEkEkEkEnSS.', 'wsssnkkkkkkknnSS', 'soksssnkkknnkkn.', 'sssskwsnnnSnkkn.', 'wkwkSSEkokSnEkE.', 'w.wkEEkkoknnkEk.',
+    '..EkEkSnkonnEkE.', '...E.knnokn.EkE.', '.....nSkonn..E..', '....SnnkkSnn....', '...Snk.Sn.knn...', '...Sk..nk..kn...', '...k...k....k...', '................',
+  ],
+  iPlate: [
+    '..S..........S..', 'S.SS........SS.S', 'SSSnS.S..S.SnSSS', '.SnnnSSkkSSnnnS.', 'SSnnnnnkknnnnnSS', 'SnnkknSnnSnkknnS', 'nkkkkSnncnnSkkkn', '.SnnSnnkcknnSnn.',
+    '..kkSnkccknnkk..', '...kSnkckknnk...', '....nSnkcknn....', '.....nnkknn.....', '....SSnnnnSS....', '...SnnkSnknnS...', '...Snk.nk.knn...', '....k...k..k....',
+  ],
+  iHelm: [
+    '..S..........S..', '.SS..........SS.', '.Sn....Sn....nS.', 'SSn...SSnn...nSS', 'Snn..SnSnkn..nnS', 'SnnnSnkSnkknnnnS', '.SnnnkkSnkkknnn.', '..SSnkkSnkkknn..',
+    '...SnnkSnkknn...', '...Sbbk.nkbbk...', '...SkccSnccnk...', '...SnkkSnkknk...', '....SnkSnknk....', '....nSknknnR....', '..RR.nkkk.RRrR..', '...RRRrrRRR..R..',
+  ],
+  iLeash: [
+    '................', '....OOOOOOO.....', '..OOooyooooOO...', '.OOo......oOOO..', '.Oo.........OO..', '.Oo.........OO..', '.OOo.......oOR..', '..OOoooooooOR...',
+    '...ROOOOOORR....', '......sSs.......', '......S.S.......', '......sSs.......', '.......Ss.......', '.......s..w.....', '......s.........', '........S..s....',
+  ],
+  iChain: [
+    '.ttt............', '.t.T............', '.tTTttt.........', '....t.T.........', '....tTTttt......', '.......t.T......', '.......tTTttt...', '..........t.T...',
+    '..........tTTT..', '.........yyyyY..', '........yywyyYY.', '........ywyyyYY.', '........yyyyyYY.', '........yyyYYYY.', '.........YYYYY..', '................',
+  ],
+  iSun: [
+    '.......yy.......', '.......yw.......', '.......yy.......', '..y...YYYY...y..', '...Y.ykkkky.Y...', '....ykkkkkky....', '...YkkkkkkkkY...', 'yyyYkkkkkkkkYyyy',
+    'ywyYkkkkkkkkYywy', '...YkkkkkkkkY...', '....ykkkkkky....', '...Y.ykkkky.Y...', '..y...YYYY...y..', '.......yy.......', '.......wy.......', '.......yy.......',
+  ],
+  iCandle: [
+    '.......o........', '.......oo.......', '......oyo.......', '......oywo......', '.....oywwo......', '......oyyo......', '.......kk.......', '.....wwwkee.....',
+    '.....wwwwee.....', '.....wewwee.....', '.....wewweE.....', '.....wwweeE.....', '...YyyyyyyyyY...', '....YYYYYYYY....', '......YyY.......', '.....YYYYY......',
   ],
 };
 // An icon with a dark line round it, in colour or (dim) in greys. 18 pixels square.

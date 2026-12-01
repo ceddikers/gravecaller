@@ -65,6 +65,7 @@ class Wolf {
       if (t === G.player && t.unseenT > 0) continue;   // Ghost Walk
       let d = dist(this, t);
       if (t === G.player) d *= 0.75; // enemies prefer the player a little
+      else if (this.team === 'foe' && t.sh && wears('candle')) d *= GEAR.candle.lure;   // (Toller's Candle)
       if (t.decoy) d *= 0.12;        // and can't look away from a shade of him
       if (d < bd) { bd = d; best = t; }
     }

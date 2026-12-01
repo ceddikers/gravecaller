@@ -321,8 +321,8 @@ function onBossDead() {
   gainXp(B.xp);
   B.won(s, run.time);
   const owned = s.shadows.find(x => x.type === type), prev = owned ? owned.grade : -1;
-  const rise = settleArise(s, type, dom);   // decided now, and saved
-  G.results = { dom, newFeats, time: run.time, xp: run.xp, prev, ...rise, mastered: newFeats.length > 0 && allFeats(s, type), woke: asleep && throneOpen(s) };
+  const rise = settleArise(s, type, dom), left = spoils(s, G.boss);   // decided now, and saved
+  G.results = { dom, newFeats, time: run.time, xp: run.xp, prev, spoils: [...(run.salt ? [['salt', run.salt]] : []), ...left], ...rise, mastered: newFeats.length > 0 && allFeats(s, type), woke: asleep && throneOpen(s) };
   writeSave();
   Sfx.intensity(false);
   G.sub = rise.odds || rise.won ? 'arisePrompt' : 'results';

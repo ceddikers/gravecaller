@@ -32,7 +32,20 @@ function shadeRay(ctx, x, y, u, ang, len, w, t) {
 
 // It gathers in front of him, and then he sweeps it across. Anything that stops him stops it.
 class OutcryRay {
-  constructor(P) { Object.assign(this, { P, x: P.x, y: P.y, z: 0, t: 0, k: -1, ang: P.atkAng, mid: 0, dead: false, got: new Set(), light: [90, 70, 220] }); }
+  constructor(P) {
+    Object.assign(this, { P, x: P.x, y: P.y, z: 0, t: 0, k: -1, ang: P.atkAng, mid: 0, dead: false, got: new Set(), light: [90, 70, 220] });
+    // (looks only) a circle draws in round his feet as it gathers
+    SkillFX.sigil(P.x, P.y, 84, { life: 0.2, marks: 8, spin: -3, grow: () => 1 - 0.55 * clamp(P.t / atkTimes(OUTCRY).air, 0, 1), on: () => !this.dead && this.k < 0 && G.projectiles.includes(this), step: q => { q.x = P.x; q.y = P.y; } });
+  }
+  // (looks only) Rings where it leaves him, and what it leaves on the floor.
+  sweepFx() {
+    const P = this.P;
+    SkillFX.add('pierce', this.x, this.y, { ang: this.mid, z: 46, len: 130, life: 0.36, cols: [SKF[0], SKF[2], SKF[3], SKF[4]] });
+    SkillFX.add('scorch', P.x, P.y, {
+      marks: [], life: 0.6, on: () => !this.dead && G.projectiles.includes(this),
+      step: q => { const m = q.marks[q.marks.length - 1]; if (!m || Math.abs(m.a - this.ang) > 0.032) q.marks.push({ a: this.ang, len: this.len, at: q.age }); },
+    });
+  }
   get len() { return Math.min(OUTCRY.len, Math.max(60, rayToEdge(this.P.x, this.P.y, this.ang))); }
   update(dt) {
     const P = this.P, a = OUTCRY, T = atkTimes(a);
@@ -48,6 +61,7 @@ class OutcryRay {
     }
     if (was < 0) {
       this.mid = P.atkAng;
+      this.sweepFx();
       Sfx.play('thBeam'); Cam.shake(6, 0.3);
       P.strikeRoom(Shape.cone(P.x, P.y, this.mid, a.span, a.len), a, true, true);
     }

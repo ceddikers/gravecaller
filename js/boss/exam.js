@@ -371,6 +371,7 @@ function examPassed() {
   const E = EXAMS[G.exam.id], s = G.save;
   if (G.player.dead) return;
   G.exam.passed = true;
+  if (G.boss) spoils(s, G.boss);
   // his best time against a boss is kept, whether or not he has beaten it before. Nothing is kept from the boss lab
   if (E.boss && !G.lab) { const was = s.bosses[E.boss] || { clears: 0, best: null }, t = G.run.time; G.exam.time = t; G.exam.best = was.best === null || t < was.best; s.bosses[E.boss] = { clears: was.clears + 1, best: G.exam.best ? t : was.best }; writeSave(); }
   G.exam.up = s.rank < E.rank && !G.lab;

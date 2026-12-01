@@ -1,15 +1,16 @@
 'use strict';
 // The hub: the hunter waits before the gate with every shadow he has deployed, and the System window
-// beside him holds his stats, skills, talents, shadows, mastery and controls. Deploying or recalling a shadow
+// beside him holds his stats, skills, talents, gear, shadows, mastery and controls. Deploying or recalling a shadow
 // happens on the stage as well as in the list.
 
-const HUB_TABS = [['status', 'STATUS'], ['skills', 'SKILLS'], ['throne', 'THRONE'], ['shadows', 'SHADOWS'], ['feats', 'MASTERY'], ['controls', 'CONTROLS']];
+const HUB_TABS = [['status', 'STATUS'], ['skills', 'SKILLS'], ['throne', 'THRONE'], ['forge', 'FORGE'], ['shadows', 'SHADOWS'], ['feats', 'MASTERY'], ['controls', 'CONTROLS']];
 // where each shadow stands: how far to the hunter's side and behind him (-) or in front (+)
 // (the first two have room for something big)
 const HUB_SPOTS = [[-88, -24], [92, -24], [-62, 50], [64, 52], [-122, 36], [124, 38], [-44, -66], [46, -66], [-118, -80], [120, -80], [0, 84]];
 
 const Hub = {
   room: null, acc: 0, alpha: 0, skill: 'rend', shadow: null, seen: null, boss: 'ashfang',
+  item: null, tryOn: null,   // what is picked in the Forge, and what he is trying on
 
   enter(tab) {
     G.state = 'hub'; G.sub = 'view'; G.exam = null;
@@ -25,11 +26,12 @@ const Hub = {
       const key = SLOT_KEYS[slotOf(G.save, 'grave')];
       if (id === 'squad') G.toast = { text: 'YOUR LEAD COSTS 1 COMMAND, SO OTHERS CAN JOIN IT. SEE SHADOWS', t: 7 };
       if (id === 'stats') G.toast = { text: 'STATS HAVE CHANGED. RESET YOUR POINTS FREE IN STATUS', t: 7 };
+      if (id === 'forge') G.toast = { text: 'THE FORGE IS OPEN. GATES NOW LEAVE YOU MATERIALS', t: 7 };
       if (id === 'grave') G.toast = { text: `NEW SKILL: GRAVECALL  ${key ? `[${key}]` : '-  PUT IT ON A KEY IN SKILLS'}`, t: 7 };
     }
     const p = G.player = new Player();
     p.place(W / 2, 236, Math.PI / 2);
-    this.acc = 0; this.shadow = null;
+    this.acc = 0; this.shadow = null; this.tryOn = null;
     this.sync(true);
     const c = this.view();
     Cam.snap(c.x, c.y, c.z);
@@ -99,9 +101,9 @@ const Hub = {
 
     if (G.hubTab === 'throne') box(0, 0, VW, VH, 'rgba(2,3,12,0.45)');
     HUB_TABS.forEach(([id, label], i) => {
-      const x = 490 + i * 124;
-      if (btn(x, 22, 120, 38, label, { size: 12, gap: 1, active: G.hubTab === id })) G.hubTab = id;
-      if ((id === 'status' && s.points > 0) || (id === 'throne' && throneOpen(s) && talentsLeft(s) > 0)) diamond(x + 110, 28, 3, '#ffd75a');
+      const x = 490 + i * 106;
+      if (btn(x, 22, 104, 38, label, { size: 12, gap: 1, active: G.hubTab === id })) { G.hubTab = id; this.tryOn = null; }
+      if ((id === 'status' && s.points > 0) || (id === 'forge' && anyForge(s)) || (id === 'throne' && throneOpen(s) && talentsLeft(s) > 0)) diamond(x + 95, 28, 3, '#ffd75a');
     });
     if (G.hubTab === 'throne') {
       txt(`${rankOf(s)}-RANK HUNTER   LEVEL ${s.level}`, 46, 50, 13, '#c4d8f8', 'left', 600, 3, 'line');
@@ -133,7 +135,7 @@ const Hub = {
     if (btn(menuX, 676, exam ? 146 : 140, 28, 'MAIN MENU', { size: 10 })) { this.leave(); Title.enter(); return; }
 
     const px = 490, py = 70, pw = 740, ph = 590;
-    ({ status: drawStatusPanel, skills: drawSkillsPanel, shadows: drawShadowsPanel, feats: drawFeatsPanel, controls: drawControlsPanel }[G.hubTab] || drawStatusPanel)(px, py, pw, ph);
+    ({ status: drawStatusPanel, skills: drawSkillsPanel, forge: drawForgePanel, shadows: drawShadowsPanel, feats: drawFeatsPanel, controls: drawControlsPanel }[G.hubTab] || drawStatusPanel)(px, py, pw, ph);
   },
 };
 

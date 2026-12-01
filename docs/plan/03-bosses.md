@@ -284,7 +284,8 @@ ask the user:** whether to keep Vael's hall at D-rank or move it later. Where it
 - *Rewards built.* His shadow (a champion since v0.15.2: bond Sanctuary, signature Toll). Its trait, Moored, means 35% less
   damage from the front. Also five feats, the Resonance socket, and the Toll link skill, learned by
   cracking his bell.
-- *Not built yet.* Forge items (Clapper, Warden's Plate) and the rest point.
+- *Built in v0.19.0.* The Clapper and Warden's Plate, with new effects (see section 5 of `05-progression-gear-jobs.md`).
+- *Not built yet.* The rest point.
 
 **Added in v0.15.3**
 
@@ -520,7 +521,8 @@ Where it differs from the design above:
 - *Road enemies.* Oathblade (sword and shield) and Oathlance (spear). Both can be raised as shadows.
 - *Rewards built.* His shadow (cost 5, Striker, signature Oathless Draw), five feats and, since
   v0.13.0, his Mirror socket.
-- *Not built yet.* The Oathless Draw link skill, forge items, the B-rank exam, the second
+- *Built in v0.19.0.* Oathless and The Empty Helm (which replaces Broken Crest).
+- *Not built yet.* The Oathless Draw link skill, the B-rank exam, the second
   act's banners, the arena closing in, shadow duels, clashes outside the last stand, and his shadow's
   trait.
 

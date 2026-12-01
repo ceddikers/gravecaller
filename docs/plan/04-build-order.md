@@ -221,7 +221,7 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
 - **As built (v0.15.0): progression, Ashfang and Arise.** This isn't one of the milestones above. The
   user asked for these changes after v0.14.0, so they come before milestone 7. What was built, with the
   numbers, is in section 9 of `05-progression-gear-jobs.md`. That file also proposes gear and jobs for
-  v0.19.0 to v0.22.0 (moved by v0.16.0, v0.17.0 and v0.18.0). **They aren't approved, so ask the user before building either them or milestone 7.**
+  v0.19.0 to v0.22.0 (moved by v0.16.0, v0.17.0 and v0.18.0). Gear was chosen and built in v0.19.0. **Jobs aren't approved, so ask the user before building them or milestone 7.**
 
 - **As built (v0.15.1): the kennel's rooms.** Not one of the milestones. Gear stays at v0.16.0.
   - *Rooms.* Four before Ashfang (was two), from eight layouts in `js/world/layouts.js`: yard, columns,
@@ -440,6 +440,61 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
     slow frames up to 19 ms. The last scene takes about 9 ms a frame. Thole and Vael usually take 3 to 4 ms. Painting the field takes about 0.2 s, once.
     Drawing the first frame on the test page took 0.43 s with Eschar. Thole and Vael took 0.11 to 0.15 s on their first frames, but they ran later.
   - *Not checked.* Nobody has heard its 44 sounds or played the fight by hand.
+
+- **As built (v0.19.0): gear and crafting.** Chosen by the user. The rules, costs and items are in section 5 of
+  `05-progression-gear-jobs.md`. Pushed on 2026-12-02 at the user's request, but not yet played by them.
+  - *Code.* `js/data/gear.js` has the numbers, recipes and rules. `js/player/gear.js` has what items do in a fight,
+    `js/pixel/gear-art.js` how they look, and `js/ui/forge.js` the Forge and the spoils window. Tooltips use the same numbers as the fight.
+  - *The Forge* is a new hub tab. The hunter tries on the picked weapon or armour. A diamond marks anything he can make. Each
+    material's tooltip says where it comes from. Results show the gate's materials beside the main window, and small diamonds by
+    the mana bar show when an item is ready. The title screen shows what he's wearing.
+  - *Save.* Version 10 adds `mats`, `items` and `worn`. Anyone who has already played sees one message about the Forge. Damaged gear data is repaired on load.
+  - *Bleeding* never makes an enemy flinch, sets off a guard, or wears down a part or a stagger check. Boss health limits still work.
+  - *Balance.* Bots that can be hurt. **Vael**, level 8, 24 fights per item. With nothing, they won 17, in 145 s on average:
+
+    | Item | Won | Average win |
+    |---|---|---|
+    | Alpha's Tooth at 25% | 21 | 123 s |
+    | Alpha's Tooth at 15% (final) | 20 | 127 s |
+    | The Clapper | 19 | 132 s |
+    | Oathless | 17 | 136 s |
+    | Kennel Hide | 21 | 150 s |
+    | Warden's Plate | 22 | 141 s |
+    | The Empty Helm | 20 | 147 s |
+    | Broken Leash | 15 | 144 s |
+    | Loose Chain | 16 | 143 s |
+
+    The Tooth's bleed was lowered because it helped most. Broken Leash, Loose Chain and Oathless showed no clear
+    change in wins. **The bots don't play around items, so that says little about those three. Dead Sun and Toller's Candle
+    weren't measured: in 8 fights each, these bots never lit all four swords, and they had no shadows.**
+    **Eschar**, level 12, 16 fights per set: with nothing, 7 wins (170 s). Tooth, Plate and Chain, 11 (159 s).
+    Clapper, Hide and Leash, 12 (161 s). Oathless, Helm and Sun, 10 (169 s).
+    **The Bell Warden**, level 6, 12 fights each: all won, in 123 s with nothing and 111 s with Tooth, Hide and Leash.
+  - *With nothing worn,* 12 bot fights (two against each gate boss and the Measure) matched v0.18.0 line for line.
+  - *Tests.* `gear` (204 checks), `play` (with real clicks in the Forge), `talents` (all), Thole (193), parts (103), `eschar-fight` (86),
+    one in eight of Eschar's animations, `soak`, the showcase (25 clips), 19 screens and the timeline check. `sync.html?hero` now
+    includes the pounce: 8 directions, 1,640 frames, 3 single-frame blips. The real game was checked in a browser with
+    `tools/live.html`, which can't save. `sprites.html` already failed in v0.18.0. Thole's full animation check
+    (`corrupted-knight/check.html`) was stopped after about 10 minutes, so it wasn't rerun. His art didn't change.
+  - *A bug found by the talent tests:* using a skill recalculated his stats every time. Now it only does when Dead Sun's bonus changes.
+  - *Speed* in the browser at 1280x720, in Ashfang's room: 2.9 ms a frame with nothing, 3.1 to 3.7 ms with gear. The slowest
+    1 to 2% were 6 to 8 ms with nothing, and 9 to 10 ms with gear.
+  - *Tools.* `gear.html`, `gear-look.html`, `gear-fx.html` and `live.html`.
+  - *New looks.* The user found the first armour "dorky" and asked for "more dark knightish and badass". Separate agents redid the
+    armour, weapons and item icons, then his attack animations and the effects of all 9 skills and 8 variations
+    (`SkillFX` in `js/fx/fx.js`). Umbral Rend is now a draw cut from his left hip, with the same timing and reach. `SkillFX` never
+    uses `Math.random`. Six new ability ideas are only previews (`tools/ability-ideas.html`).
+  - *Checked together (2026-12-02).* Without gear, 12 of 12 bot fights still match v0.18.0. In `skill-check.html`, all 17 skill
+    versions match the game from before the effects, without gear and in three full sets. The older tests were rerun, and all passed: `gear` (204),
+    `talents` (1,494), Thole (193), parts (103), `eschar-fight` (86), `play`, `soak`, 19 screens, 25 showcase clips and the
+    timeline check. Without gear, the redesigned art draws all 7,104 test frames the same as the old art. With gear, over 100,140 frames in each
+    art style, nothing was cut off and no weapon or plated arm significantly covered his face. `sync.html?hero`: head 5,
+    chest 18, apart 4, turn 16, feet 0, tip 1. No gear, RTX 3070: 8.5 to 9.4 ms a frame in the biggest fights, against 8.7
+    to 9.3 ms in v0.18.0. A crowd stress test with effects in gear averaged 30.6 ms a frame before and 34.0 ms after. It reads every
+    picture back, so it isn't normal play. The balance numbers above are from before the new animations and effects, which don't change fights.
+  - *Fixed in that check.* Cyclone Cut, Rising Cyclone's uppercut, Alpha Lunge and the dash cut ignored the weapon's slash colour.
+  - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
+  - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
 For every boss milestone:
 

@@ -101,8 +101,9 @@ function setupGoal(room) {
   if (make) room.goal = new make(room);
 }
 
-// XP for part of what this room is worth. It is counted in whole points, and always adds up.
-function payRoad(part) {
+// XP and salt for part of what this room is worth. XP is counted in whole points, and always adds up.
+function payRoad(part, from) {
+  paySalt(part, from);   // (first, so that it's saved along with the XP)
   const r = G.room;
   r.owed = (r.owed || 0) + r.def.xp * part;
   const n = Math.round(r.owed) - (r.paid || 0);
@@ -116,7 +117,7 @@ function foeXp(e) {
   if (!def || !def.goal || !GOALS[def.goal].fight) return e.def.xp;
   const all = def.waves.flat().reduce((sum, [type, n]) => sum + mobDef(type).xp * n, 0);
   if (!all) return e.def.xp;
-  payRoad(e.def.xp / all);
+  payRoad(e.def.xp / all, e);
   return 0;
 }
 
@@ -128,6 +129,7 @@ function clearRoom() {
   openDoors(r);
 }
 function openDoors(r) {
+  if (!G.trial) { paySalt(1); writeSave(); }   // whatever it still owes him
   const next = !G.trial && G.run.rooms && G.run.rooms[r.i + 1];
   if (!next || !next.other) { r.portal = { x: r.W / 2, y: 95 }; return; }   // before the gate in the back wall
   // one in front of the bay on each side of it

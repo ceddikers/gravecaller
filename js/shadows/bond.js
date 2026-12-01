@@ -76,6 +76,7 @@ Object.assign(Player.prototype, {
 
   // A finisher of his has hit something. shape: what it covered
   bondFinisher(e, shape, dmg, a) {
+    this.gearFinisher(e, shape, a);
     const w = bondNow();
     if (!w || !e || a.echo) return;
     const B = BONDS[w.type], ready = G.simTime >= this.bondAt;

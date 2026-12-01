@@ -16,6 +16,7 @@ function ariseOdds(s, type, dom) {
     ['DOMINANCE', Math.round(dom * ARISE.dom)],
     ['FEATS', featsOf(type).filter(f => s.feats[f.id]).length * ARISE.feat],
     ['GRUDGE', (s.grudge[type] || 0) * ARISE.grudge],
+    ...(wears('candle') ? [['CANDLE', GEAR.candle.arise]] : []),
   ];
   return { parts, total: Math.min(100, parts.reduce((a, p) => a + p[1], 0)) };
 }
@@ -374,11 +375,11 @@ function drawArisePrompt() {
     txt(`${O.total}%`, x + 112, y + 112, 46, O.total >= 70 ? '#8ff0ff' : O.total >= 40 ? '#ffffff' : '#ffb48a', 'center', 800, 2);
     txt('CHANCE', x + 112, y + 138, 11, 'rgba(180,210,255,0.8)', 'center', 700, 3);
     O.parts.forEach((q, i) => {
-      const cx = x + 222 + (i % 2) * 212, cy = y + 82 + Math.floor(i / 2) * 36;
+      const cx = x + 222 + (i % 2) * 212, cy = y + (O.parts.length > 4 ? 72 : 82) + Math.floor(i / 2) * (O.parts.length > 4 ? 29 : 36);
       txt(q[0], cx, cy, 12, q[1] ? '#cfe2ff' : 'rgba(160,180,210,0.5)', 'left', 700, 2);
       txt(`+${q[1]}`, cx + 186, cy, 16, q[1] ? '#ffffff' : 'rgba(160,180,210,0.5)', 'right', 800, 1);
     });
-    txt(`${GRADES[res.dom.grade].toUpperCase()} GRADE IF IT RISES`, x + 222, y + 148, 12, GRADE_COL[res.dom.grade], 'left', 700, 2);
+    txt(`${GRADES[res.dom.grade].toUpperCase()} GRADE IF IT RISES`, x + 222, y + (O.parts.length > 4 ? 160 : 148), 12, GRADE_COL[res.dom.grade], 'left', 700, 2);
   }
   txt('HOLD  [F]', VW / 2, 586, 24, '#ffffff', 'center', 800, 8);
   bar(VW / 2 - 120, 598, 240, 6, G.hold, '#b49cff');

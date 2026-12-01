@@ -118,8 +118,8 @@ Object.assign(Player.prototype, {
     const id = G.save.loadout[slot], S = id && SKILLS[id];
     const twin = id === 'shade' && twinStep();
     if (!S || !ownsSkill(G.save, id) || (twin ? this.shadeN < 1 : this.cd[id] > 0)) return;
-    if (this.mp < S.cost || (id === 'grave' && G.exam)) { Sfx.play('deny'); return; }   // (he takes an exam alone)
-    this.mp -= S.cost;
+    if ((this.mp < S.cost && !this.sunReady()) || (id === 'grave' && G.exam)) { Sfx.play('deny'); return; }   // (he takes an exam alone)
+    this.mp -= this.gearSkill(S.cost);
     if (twin) this.shadeN--;
     if (this.cd[id] <= 0) this.cd[id] = S.cd;
     this.bondSkill();
@@ -129,7 +129,7 @@ Object.assign(Player.prototype, {
     else if (id === 'toll') this.startAttack(KNELL, 'skill', moving);
     else if (id === 'trap') this.startAttack(TRAP, 'skill', true);
     else if (id === 'outcry') { this.startAttack(OUTCRY, 'skill', true); G.projectiles.push(new OutcryRay(this)); Sfx.play('thGather', 1); }
-    else if (id === 'grave') { this.startAttack(GRAVE, 'skill', true); Sfx.play('graveHand'); }
+    else if (id === 'grave') { this.startAttack(GRAVE, 'skill', true); Sfx.play('graveHand'); Grave.gateFx(this); }
     else if (id === 'shade') {
       this.state = 'blink'; this.t = 0; this.blinked = false;
       this.z = 0; this.leap = null; this.stepIn = null;
@@ -139,6 +139,7 @@ Object.assign(Player.prototype, {
       this.state = 'spin'; this.t = 0; this.z = 0; this.leap = null; this.stepIn = null;
       // beats: how many it will last for; one hit in the middle of each
       this.spin = { slot, beats: CYCLONE.hits, cut: 0, hit: 0, out: 0 };
+      this.spinFx();
     } else if (id === 'lunge') {
       this.state = 'rush'; this.t = 0; this.atkAng = this.aim;
       this.rushSet = new Set(); this.dashI = LUNGE.dur + LUNGE.after;
@@ -197,6 +198,10 @@ Object.assign(Player.prototype, {
   toll() {
     const x = this.x + Math.cos(this.atkAng) * 26, y = this.y + Math.sin(this.atkAng) * 26;
     this.ringOut({ x, y, r: 36, far: KNELL.r, speed: KNELL.speed, w: 24, tall: 11 }, this.atkP * KNELL.mult * this.skillP, KNELL);
+    const ring = G.projectiles[G.projectiles.length - 1];
+    SkillFX.add('hours', x, y, { ring, at: 36, far: KNELL.r, life: 0.45, on: () => !ring.dead && G.projectiles.includes(ring) });
+    SkillFX.sigil(x, y, 46, { life: 0.6, marks: 12, spin: 0.6 });
+    SkillFX.add('bell', this.x, this.y, { life: 0.75 });
     FX.crack(x, y, 60);
     FX.ring(x, y, 10, 120, '#e4d8ff', 0.3, 6);
     FX.dust(x, y, 10, null, { speed: 240, size: 8, up: 120 });
@@ -229,9 +234,21 @@ Object.assign(Player.prototype, {
       const to = { x: this.x + Math.cos(this.aim) * d, y: this.y + Math.sin(this.aim) * d, r: this.r };
       keepInRoom(to, 2);
       if (!twinStep()) G.decoys.push(new Decoy(this));
+      const was = { x: this.x, y: this.y }, pic = twinStep() ? shadeCopy(this.rig.spr) : null;
       this.warpTo(to.x, to.y, this.aim);
+      this.stepFx(was, pic);
     }
     if (this.t >= BLINK.rise) { this.state = 'move'; this.chainT = this.pips > 0 ? 0.35 : 0; }
+  },
+  // (looks only) The floor opens where he goes in, and where he comes out. Twin Step: he leaves in
+  // two halves, and two circles at his feet show which charge he has just used.
+  stepFx(was, pic) {
+    SkillFX.add('pool', was.x, was.y, { r: 46, life: 0.42, way: -1 });
+    SkillFX.add('pool', this.x, this.y, { r: 52, life: 0.5 });
+    SkillFX.add('tongues', this.x, this.y, { pts: [[-40, 2, 20, 0.02], [40, 2, 20, 0.02], [-26, 16, 13, 0.05], [26, 16, 13, 0.05]], life: 0.4 });
+    if (!pic) return;
+    SkillFX.add('split', was.x, was.y, { pics: [skfHalf(pic, -1), skfHalf(pic, 1)], life: 0.4 });
+    for (let i = 0; i <= this.shadeN && i < 2; i++) SkillFX.sigil(this.x, this.y, 34 + i * 18, { life: 0.5, marks: 2, spin: i ? -5 : 5 });
   },
   blinkPose() {
     if (!this.blinked) return clonePose(PP.sink);
@@ -261,7 +278,7 @@ Object.assign(Player.prototype, {
     if (pull) this.drag(dt);
     if (this.t >= S.cut * C.every) {
       const a = 1.45 - Math.PI * S.cut++;
-      FX.slash({ src: this, ang: this.thU, z: 38, r: C.range * 0.85, a0: a, a1: a - Math.PI, tilt: 0.06, w: 40, sweep: C.every, life: 0.2, big: true });
+      FX.slash({ src: this, ang: this.thU, z: 38, ...slashCols(), r: C.range * 0.85, a0: a, a1: a - Math.PI, tilt: 0.06, w: 40, sweep: C.every, life: 0.2, big: true });
       FX.dust(this.x, this.y, 2, null, { speed: 170, size: 7 });
       Sfx.play('spin', S.cut);
     }
@@ -357,6 +374,7 @@ class Decoy {
     this.life -= dt; this.jolt -= dt;
     if (Math.random() < dt * 14) FX.flame(this.x + rand(-13, 13), this.y + rand(-5, 5), { z: rand(0, 46), h: rand(14, 28), w: rand(4, 7), life: 0.45, rise: 40 });
     if (this.burst && this.life < 0.5 && Math.random() < dt * 40) FX.flame(this.x + rand(-20, 20), this.y + rand(-8, 8), { h: rand(16, 34), w: rand(5, 8), life: 0.3, rise: 60 });
+    if (this.burst && !this.warned && this.life < 0.5) { this.warned = true; SkillFX.sigil(this.x, this.y, BURST.r, { life: 0.12, marks: 10, spin: -4, open: 0.1, on: () => !this.dead && G.decoys.includes(this) }); }   // (looks only: how far it will reach)
     if (this.life <= 0) { this.dead = true; shadeBurst(this.x, this.y, 9, 50); if (this.burst) this.explode(); }
   }
   // Burst Decoy
@@ -368,6 +386,9 @@ class Decoy {
     for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, r = rand(0.35, 0.95) * BURST.r; FX.flame(this.x + Math.cos(a) * r, this.y + Math.sin(a) * r, { h: rand(34, 64), w: rand(8, 13), life: rand(0.35, 0.6) }); }
     FX.bitBurst(this.x, this.y, 30, 20, { speed: 380, up: 320, cols: SHADE_COLS });
     Sfx.play('burstDecoy'); Cam.shake(8, 0.3);
+    SkillFX.add('pool', this.x, this.y, { r: 70, life: 0.5 });
+    SkillFX.add('tongues', this.x, this.y, { pts: [...Array(15)].map((_, i) => { const a = i * 2.4, r = BURST.r * (0.28 + 0.62 * ((i * 7) % 15) / 15); return [Math.cos(a) * r, Math.sin(a) * r, 30 - r * 0.1, r * 0.0007]; }), life: 0.55 });
+    SkillFX.shards(this.x, this.y, 40, 22, { speed: 420, up: 230, life: 0.5 });
     if (!P.dead) for (const e of G.enemies) if (!e.dead && (e.z || 0) <= 70 && Shape.hits(shape, e) && P.strike(e, this.burst, { id: 'BURST', echo: true, ...BURST }, true)) first = first || e;
     if (first) feel(BURST.tier, first);
   }
@@ -387,15 +408,16 @@ class ShadeWeb {
   update(dt) {
     const P = G.player, was = this.t;
     this.t += dt;
-    if (was < this.fly && this.t >= this.fly) { Sfx.play('webCut', 2); FX.ring(this.x, this.y, 20, this.r, '#8a6cff', 0.35, 7); FX.bitBurst(this.x, this.y, 6, 16, { speed: 240, up: 120, cols: SHADE_COLS }); }
+    if (was < this.fly && this.t >= this.fly) { Sfx.play('webCut', 2); FX.ring(this.x, this.y, 20, this.r, '#8a6cff', 0.35, 7); FX.bitBurst(this.x, this.y, 6, 16, { speed: 240, up: 120, cols: SHADE_COLS }); if (this.dmg) SkillFX.add('tongues', this.x, this.y, { pts: [...Array(12)].map((_, i) => [Math.cos(i / 12 * TAU) * this.r * 0.95, Math.sin(i / 12 * TAU) * this.r * 0.95, 10 + (i % 2) * 4, i * 0.014]), life: 0.5 }); }
     if (this.t < this.fly) return;
-    if (this.t > this.fly + this.life || P.dead) { this.dead = true; FX.bitBurst(this.x, this.y, 4, 12, { speed: 120, up: 120, cols: SHADE_COLS }); return; }
+    if (this.t > this.fly + this.life || P.dead) { this.dead = true; FX.bitBurst(this.x, this.y, 4, 12, { speed: 120, up: 120, cols: SHADE_COLS }); if (this.dmg && !P.dead) SkillFX.sigil(this.x, this.y, this.r, { life: 0.4, shut: true, marks: 12 }); return; }
     const shape = Shape.circle(this.x, this.y, this.r);
     for (const e of [...G.enemies]) {
       if (e.dead || e.hidden || (e.z || 0) > 40 || e.state === 'corpse' || !Shape.hits(shape, { x: e.x, y: e.y, r: e.r * 0.4 })) continue;
       if (!this.dmg) { if (!e.isBoss) { e.webT = G.simTime + 0.1; e.webK = this.slow; } continue; }
       if (this.done.has(e) || !P.strike(e, this.dmg, { ...TRAP, echo: true }, true)) continue;
       const first = !this.done.size;
+      SkillFX.add('cinch', this.x, this.y, { e, r: this.r, life: 0.32 });
       this.done.add(e);
       feel(TRAP.tier, e);
       Sfx.play('matWrap');

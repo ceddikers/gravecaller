@@ -14,7 +14,7 @@ It is written so that someone with none of the conversation behind it can build 
 | `02-combat-and-skills.md` | Controls, moving while attacking, weapons, counters, gauges, skills, shadows, the System layer, the talent tree |
 | `03-bosses.md` | The boss framework and the ten bosses |
 | `04-build-order.md` | Pace rules, technical groundwork, sixteen milestones, the "later" list |
-| `05-progression-gear-jobs.md` | Slower levels, an Ashfang buff and Arise as a chance (**built in v0.15.0**). Unique gear and job quests (**proposals, not approved or built**) |
+| `05-progression-gear-jobs.md` | Slower levels, an Ashfang buff and Arise as a chance (**built in v0.15.0**). Gear and crafting (**built in v0.19.0**). Job quests (**a proposal, not approved or built**) |
 | `SPOILERS-red-gates.md` | What each boss adds in its harder version. For the builder; the player may prefer not to read it |
 
 Read in that order. Start building at `04-build-order.md`, milestone 1.
@@ -45,6 +45,10 @@ characters, names, story or art.
 
 ### Where it stands today
 
+- **v0.19.0 "Salt and Iron":** gear and crafting together. The user chose this after saying "continue building systems".
+  Rooms give salt, bosses give a keepsake and any parts broken in that fight, and all ten items are made in the hub's new
+  **Forge**. Nothing is luck. The weapons and armour change how he looks. See section 5 of `05-progression-gear-jobs.md`, and
+  "As built (v0.19.0)" in `04-build-order.md`. **Pushed on 2026-12-02 at the user's request, but not yet played by them.**
 - **v0.18.0 "The Last Field":** **Eschar, the Burnt**, the C-rank promotion boss, from the user's handwritten notes. It's a
   demon with a crystal sword and a silver one, and it grows wings. The user saw its look, its transformation and all its moves
   before saying "build it". See "As built (v0.18.0)" in `04-build-order.md`. Gear and jobs move back one version. **Pushed on 2026-12-01 at the user's request, but not yet
@@ -75,7 +79,7 @@ characters, names, story or art.
   now has four fight rooms before Ashfang, picked from eight layouts. See "As built (v0.15.1)" in
   `04-build-order.md`. Not yet played by the user.
 - **v0.15.0 "Grudge":** the first build of `05-progression-gear-jobs.md`: slower levels, a tougher
-  Ashfang, and Arise as a chance. The user approved it. Gear and jobs (now v0.19.0 to v0.22.0) are
+  Ashfang, and Arise as a chance. The user approved it. Gear was built later (v0.19.0). Jobs (now v0.20.0 to v0.22.0) are
   still proposals. Not yet played by the user.
 - **v0.14.0 "The Drowned Chapel":** milestone 6 is built: the Bell Warden and his gate, flooded rooms,
   the Toller, hunter ranks and the D-rank exam. What differs from the design is under "As built

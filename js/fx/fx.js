@@ -179,7 +179,7 @@ const FX = {
   slashes: [], cuts: [], bits: [], jaws: [],
   lastStar: -1,
 
-  clear() { this.parts = []; this.rings = []; this.texts = []; this.stars = []; this.cracks = []; this.ghosts = []; this.flames = []; this.slashes = []; this.cuts = []; this.bits = []; this.jaws = []; },
+  clear() { this.parts = []; this.rings = []; this.texts = []; this.stars = []; this.cracks = []; this.ghosts = []; this.flames = []; this.slashes = []; this.cuts = []; this.bits = []; this.jaws = []; SkillFX.clear(); },
 
   // Shade flame: a single black tongue of fire with a violet edge that licks upward, flickers and
   // shrinks away. The game's signature effect (shadows, dissolving bodies, Arise). ember: the
@@ -323,6 +323,7 @@ const FX = {
   },
 
   update(dt) {
+    SkillFX.update(dt);
     for (const p of this.parts) {
       p.life -= dt;
       const d = Math.exp(-p.drag * dt);
@@ -485,6 +486,7 @@ const FX = {
 
   // Floor layer, under the characters and under every warning.
   drawGround(ctx) {
+    SkillFX.floor(ctx);
     if (!this.cracks.length && !this.rings.length) return;
     const L = PixLayer.begin(ctx);
     for (const c of this.cracks) this.drawCrack(L, c);
@@ -634,5 +636,331 @@ const FX = {
       txt(t.str, scrX(t.x, t.y), scrY(t.x, t.y, t.z), t.size * pop, t.color, 'center', 800, 0, 'line');
     }
     ctx.globalAlpha = 1;
+  },
+};
+
+// ---------------------------------------------------------------- the hunter's skills
+
+// What his skills look like, beyond the shared effects above. Nothing here can change a fight: it
+// only reads the fight, it uses no random numbers (every shape comes from hash2), and it has its own
+// list. (The shared lists are full at a certain length and then stop using random numbers, so
+// adding to those would change what happens next.) Marks on the floor are always violet, whatever
+// he carries, because crimson and gold down there would look like danger. They stay inside what the
+// skill really reaches, and are drawn under every warning. His weapon's colours are only in the air.
+//
+// An effect: { kind, x, y, z, ang, r, seed, t (its age), life }. With on(), it follows something: it
+// stays new for as long as on() is true (age: how long that has been), and only then begins to fade.
+// near: it stays at his feet. step(q, dt) runs while it lasts, and done(q) once, when on() stops being true. wait: a delay.
+// (packed here, as packRGB does it, because this file loads before the one that has packRGB)
+const skfPack = (r, g, b, a = 255) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
+const SKF = [[11, 6, 38], [42, 20, 120], [106, 72, 224], [180, 156, 255], [240, 230, 255]].map(c => skfPack(...c));
+const SKF_DIM = skfPack(106, 72, 224, 120), SKF_PIT = skfPack(8, 4, 26, 205);
+const SKF_ORDER = [SKF_PIT, SKF_DIM, ...SKF];
+const skfX = x => Math.round(scrX(x, 0) * ART_S), skfY = (y, u = 0) => Math.round(scrY(0, y, u) * ART_S);
+const skfOn = (x, y) => (typeof onFloor !== 'function' || !G.room || onFloor(x, y, 2)) && (typeof Blocks === 'undefined' || !Blocks.at(x, y));
+// A dot on the floor, if there is floor there.
+const skfDot = (L, x, y, col, n = 1) => { if (skfOn(x, y)) L.row(skfX(x), skfY(y), n, col); };
+// His weapon's slash colours: outline, deep, light, white.
+const skfCols = () => slashCols().cols || (G.settings.style === 'B' ? ['#17357c', '#4c8cf0', '#a4ecff', '#ffffff'] : ['#0b1036', '#2257e8', '#43c8ff', '#f0ffff']);
+const skfAir = () => skfCols().map(h => packRGB(...hexRGB(h)));
+
+// A tongue of black flame standing on (X, Y), in art pixels.
+function skfTongue(L, X, Y, w, h, seed, tick) {
+  h = Math.round(h);
+  if (h < 2) return;
+  const lean = (hash2(seed, tick, 1) - 0.5) * h * 0.4, at = j => { const q = j / h, hw = w * Math.pow(1 - q, 0.8) * Math.min(1, 0.45 + q * 3), m = X + lean * q * q; return [Math.round(m - hw), Math.round(m + hw), q]; };
+  for (let j = 0; j <= h; j++) { const [a, b] = at(j); L.row(a - 1, Y - j, b - a + 3, SKF[0]); }
+  for (let j = 0; j < h; j++) { const [a, b, q] = at(j); L.row(a, Y - j, b - a + 1, SKF[q > 0.8 ? 4 : q > 0.5 ? 3 : 2]); if (b - a > 1 && q < 0.75) L.row(a + 1, Y - j, b - a - 1, SKF[q > 0.5 ? 2 : 1]); }
+}
+// Half of a picture of him (sd: -1 or 1), from shadeCopy.
+function skfHalf(st, sd) {
+  if (!st) return null;
+  const c = document.createElement('canvas'), m = Math.max(0, Math.min(st.w, -st.ox));
+  c.width = st.c.width; c.height = st.c.height;
+  const g = c.getContext('2d');
+  g.drawImage(st.c, 0, 0);
+  for (let i = 0; i < 4; i++) g.clearRect(i * st.w + (sd < 0 ? m : 0), 0, sd < 0 ? st.w - m : m, st.h);
+  return { ...st, c };
+}
+// A hand of shade, reaching up out of the floor.
+const SKF_HAND = ['.#..#..#..', '.#.##.##.#', '##.##.##.#', '##.##.####', '.########.', '.########.', '..#######.', '...#####..', '...####...', '...####...', '...####...', '..#####...', '..######..'];
+
+const SkillFX = {
+  list: [], n: 0, most: 80,
+  clear() { this.list = []; this.n = 0; },
+  add(kind, x, y, o = {}) {
+    if (this.list.length >= this.most) this.list.splice(this.list.findIndex(q => !q.on) >= 0 ? this.list.findIndex(q => !q.on) : 0, 1);
+    const q = { kind, x, y, z: 0, ang: 0, r: 40, life: 0.5, t: 0, age: 0, wait: 0, ...o, seed: ++this.n };
+    this.list.push(q);
+    return q;
+  },
+  update(dt) {
+    if (!this.list.length) return;
+    for (const q of [...this.list]) {
+      if (q.wait > 0) { q.wait -= dt; continue; }
+      q.age += dt;
+      if (q.near && G.player) { q.x = G.player.x; q.y = G.player.y; }
+      if (q.on) { if (q.on()) { if (q.step) q.step(q, dt); continue; } q.on = null; if (q.done) q.done(q); }
+      q.t += dt;
+    }
+    this.list = this.list.filter(q => q.t < q.life);
+  },
+  floor(ctx) { this.layer(ctx, SKF_FLOOR); },
+  over(ctx) {
+    this.layer(ctx, SKF_OVER);
+    for (const q of this.list) if (q.pics && q.wait <= 0) SKF_PICS[q.kind](ctx, q, Math.min(1, q.t / q.life));
+  },
+  layer(ctx, kinds) {
+    const on = this.list.filter(q => kinds[q.kind] && q.wait <= 0);
+    if (!on.length) return;
+    // Every PixLayer costs a copy of its canvas, however little is on it. So wide thin marks go down as
+    // rectangles, and everything else shares one layer.
+    const go = (L, q) => kinds[q.kind](L, q, Math.min(1, q.t / q.life), Math.floor(q.age * 24));
+    const thin = on.filter(q => SKF_THIN.has(q.kind)), rest = on.filter(q => !SKF_THIN.has(q.kind));
+    if (thin.length) { const L = SkfRects.begin(ctx); for (const q of thin) go(L, q); L.end(); }
+    if (rest.length) { const L = PixLayer.begin(ctx); for (const q of rest) go(L, q); L.end(); }
+  },
+
+  // Bits of whatever broke: they fly out, slow down and fall. cols: light to dark
+  shards(x, y, z, n, o = {}) { return this.add('shards', x, y, { z, n, speed: 240, up: 160, spread: Math.PI, life: 0.42, cols: [SKF[4], SKF[3], SKF[2]], ...o }); },
+  flare(x, y, z, r, o = {}) { return this.add('flare', x, y, { z, r, life: 0.16, cols: skfAir(), ...o }); },
+  sigil(x, y, r, o = {}) { return this.add('sigil', x, y, { r, life: 0.5, spin: 1.5, marks: 8, ...o }); },
+
+  // One of his skills has hit something, at (x, y, z), going the way ang goes.
+  hit(id, x, y, z, ang, e) {
+    const c = Math.cos(ang), n = Math.sin(ang);
+    if (id === 'VITAL') {
+      this.flare(x, y, z - 8, 20, { ang, life: 0.14 });
+      this.shards(e.x + c * e.r * 0.8, e.y + n * e.r * 0.8, z, 14, { ang, spread: 0.28, speed: 520, up: 60, life: 0.36, cols: skfAir().slice(1).reverse() });   // out of its far side
+    } else if (id === 'CYCLONE') this.shards(x, y, z, 5, { ang: ang - Math.PI / 2, spread: 0.5, speed: 300, up: 60, life: 0.26, cols: skfAir().slice(1).reverse() });
+    else if (id === 'UPROOT') this.add('tongues', e.x, e.y, { pts: [[0, 0, 26, 0], [-12, 3, 16, 0.03], [12, 3, 16, 0.03]], life: 0.34 });
+    else if (id === 'BURST' || id === 'KNELL') this.add('tongues', e.x, e.y, { pts: [[-9, 4, 13, 0], [9, 4, 13, 0.04], [0, 6, 17, 0.02]], life: 0.36 });
+    else if (id === 'OUTCRY') this.shards(x, y, z, 10, { ang, spread: 0.5, speed: 420, up: 140 });
+    else if (id === 'REND') { this.flare(x, y, z, 22, { ang: ang + Math.PI / 2 }); this.shards(x, y, z, 7, { ang, spread: 0.7, speed: 330, up: 120, life: 0.32 }); }
+    else if (id === 'LUNGE') { this.flare(x, y, z, 30, { ang, life: 0.18 }); this.shards(x, y, z, 10, { ang, spread: 0.9, speed: 380, up: 200, life: 0.36 }); }
+  },
+};
+const SKF_THIN = new Set(['scar', 'sigil', 'groove', 'swirl', 'hours', 'scorch', 'vein', 'shackle']);
+// Like PixLayer (only dot and row), for marks that are wide but mostly empty. It sits on the same pixels.
+const SkfRects = {
+  names: new Map(), cols: new Map(),
+  begin(ctx) { const M = ctx.getTransform(); this.ctx = ctx; this.k = M.a / ART_S; this.mx = M.e; this.my = M.f; this.cols.clear(); return this; },
+  dot(x, y, col) { this.row(x, y, 1, col); },
+  row(x, y, n, col) {
+    let l = this.cols.get(col);
+    if (!l) this.cols.set(col, l = []);
+    l.push(x, y, n);
+  },
+  end() {
+    const { ctx, k, mx, my } = this, W = ctx.canvas.width, H = ctx.canvas.height;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    // (in order of colour, darkest first, so light is never under dark)
+    for (const [col, l] of [...this.cols].sort((a, b) => SKF_ORDER.indexOf(a[0]) - SKF_ORDER.indexOf(b[0]))) {
+      if (!this.names.has(col)) this.names.set(col, `rgba(${col & 255},${(col >> 8) & 255},${(col >> 16) & 255},${(col >>> 24) / 255})`);
+      ctx.fillStyle = this.names.get(col);
+      for (let i = 0; i < l.length; i += 3) {
+        const x = Math.round(l[i] * k + mx), y = Math.round(l[i + 1] * k + my), x1 = Math.round((l[i] + l[i + 2]) * k + mx), y1 = Math.round((l[i + 1] + 1) * k + my);
+        if (x1 > 0 && y1 > 0 && x < W && y < H) ctx.fillRect(x, y, x1 - x, y1 - y);
+      }
+    }
+    ctx.restore();
+  },
+};
+const SKF_HITS = new Set(['VITAL', 'CYCLONE', 'UPROOT', 'BURST', 'KNELL', 'OUTCRY']);
+
+// On the floor. k: how far through fading it is, 0 to 1. tick: 24 a second
+const SKF_FLOOR = {
+  // A groove cut along a line, hot where it is newest. len(): how long it is. rows: how far each
+  // line is to the side
+  scar(L, q, k, tick) {
+    const c = Math.cos(q.ang), n = Math.sin(q.ang);
+    if (q.on) q.kept = q.len();
+    const len = q.kept || 0;
+    for (const row of q.rows || [0]) for (let d = 0; d < len; d += 1.8) {
+      if (hash2(Math.floor(d / 7), q.seed, 2) < k * 1.1) continue;
+      const s = row + (hash2(Math.floor(d / 16), q.seed + row, 1) - 0.5) * 7, x = q.x + c * d - n * s, y = q.y + n * d + c * s, hot = len - d + k * 400;
+      skfDot(L, x, y + 2, SKF_DIM); skfDot(L, x, y, hot < 40 ? SKF[4] : hot < 110 ? SKF[3] : hot < 210 ? SKF[2] : SKF_PIT, 2);
+    }
+  },
+  // A broken circle at exactly r, with a second inside it, and marks between them
+  sigil(L, q, k) {
+    const grow = q.grow ? Math.min(1, q.grow(q)) : easeOut(Math.min(1, q.age / (q.open || 0.12))), r = q.shut ? q.r * (1 - 0.85 * k) : q.r * grow, turn = q.age * q.spin, col = k > 0.66 ? 1 : k > 0.33 ? 2 : 3;
+    const N = Math.ceil(r * ART_S * 5);
+    for (let i = 0; i < N; i++) {
+      const a = i / N * TAU, cell = Math.floor(i / N * 40);
+      if (hash2(cell, q.seed) < k) continue;
+      skfDot(L, q.x + Math.cos(a) * r, q.y + Math.sin(a) * r, SKF[col]);
+      if (Math.floor((a + turn) / TAU * q.marks * 2 + 99) % 2) skfDot(L, q.x + Math.cos(a) * r * 0.74, q.y + Math.sin(a) * r * 0.74, SKF[Math.max(1, col - 1)]);
+    }
+    for (let i = 0; i < q.marks; i++) { const a = i / q.marks * TAU - turn; for (let j = 0; j < 5; j++) { const f = 0.8 + j * 0.035; skfDot(L, q.x + Math.cos(a) * r * f, q.y + Math.sin(a) * r * f, SKF[Math.min(4, col + (j === 2 ? 1 : 0))]); } }
+  },
+  // A hole full of dark that opens and shuts again
+  pool(L, q, k) {
+    const f = Math.sin(Math.PI * Math.min(1, 0.12 + k * 0.88)), R = q.r * f * ART_S, X = skfX(q.x), Y = skfY(q.y);
+    if (R < 2 || !skfOn(q.x, q.y)) return;
+    L.oval(X, Y, R, R * TILT, SKF[2]); L.oval(X, Y, R - 1.2, (R - 1.2) * TILT, SKF[0]);
+    for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + q.age * 9 * (q.way || 1), e = R * (0.4 + 0.5 * hash2(i, q.seed)); L.row(Math.round(X + Math.cos(a) * e), Math.round(Y + Math.sin(a) * e * TILT), 2, SKF[i % 3 ? 2 : 3]); }
+  },
+  // Under a Cyclone Cut: the circle the blade is cutting, brightest just behind it
+  groove(L, q, k) {
+    const P = G.player, a0 = q.at || 0, N = Math.ceil(q.r * ART_S * 4);
+    if (q.on) { q.x = P.x; q.y = P.y; q.at = P.thU + P.rig.c.spin + 1.45; }
+    for (let i = 0; i < N; i++) {
+      const f = i / N, a = a0 + f * 4.4;
+      if (hash2(Math.floor(f * 34), q.seed) < Math.max(k, f * 0.75)) continue;
+      for (const rr of f < 0.4 ? [1, 0.965] : [1]) skfDot(L, q.x + Math.cos(a) * q.r * rr, q.y + Math.sin(a) * q.r * rr, SKF[f < 0.1 ? 4 : f < 0.3 ? 3 : 2], f < 0.3 ? 2 : 1);
+    }
+  },
+  // Maelstrom: arms of shade winding in from as far as it pulls, round a dark middle
+  swirl(L, q, k) {
+    const P = G.player, open = Math.min(1, q.age * 5);
+    if (q.on) { q.x = P.x; q.y = P.y; }
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 72; j++) {
+      const f = j / 72, r = q.r * (1 - f * 0.8), a = i / 6 * TAU - f * 2.5 - q.age * 2.6, flow = (f * 4 - q.age * 3.2 + i * 0.37) % 1;
+      if ((flow + 1) % 1 > 0.62 || f < 1 - open || hash2(j, i, q.seed) < k) continue;
+      const x = q.x + Math.cos(a) * r, y = q.y + Math.sin(a) * r;
+      skfDot(L, x, y + 3, SKF_PIT, 2); skfDot(L, x, y, SKF[f > 0.72 ? 3 : 2], f > 0.4 ? 2 : 1);
+    }
+    for (let i = 0; i < 64; i++) { const a = i / 64 * TAU; if (i % 4 < 2 && hash2(i, q.seed) > k) for (let j = 0; j < 4; j++) skfDot(L, q.x + Math.cos(a + j * 0.012) * q.r, q.y + Math.sin(a + j * 0.012) * q.r, SKF_DIM); }
+  },
+  // Impale: barbs of shade round its feet, all pointing in
+  shackle(L, q, k) {
+    const e = q.e, r = e.r * 1.35 + 8;
+    if (q.on) { q.x = e.x; q.y = e.y; }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.3; for (let j = 0; j < 9; j++) { const f = 1 - j * 0.065 * Math.min(1, q.age * 9); if (j / 9 < k) continue; skfDot(L, q.x + Math.cos(a) * r * f, q.y + Math.sin(a) * r * f, SKF[j > 6 ? 4 : j > 3 ? 3 : 2], j < 4 ? 2 : 1); } }
+  },
+  // Toll: marks that light as the ring passes over them, and a fainter ring behind it
+  hours(L, q, k) {
+    if (q.on) q.at = q.ring.r;
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; for (let j = 0; j < (i % 3 ? 5 : 9); j++) { const d = q.far * 0.52 + j * 4, past = q.at - d; if (past > 0 && hash2(i, j, q.seed) >= k) skfDot(L, q.x + Math.cos(a) * d, q.y + Math.sin(a) * d, SKF[past < 60 ? 4 : past < 120 ? 3 : 2], 2); } }
+    for (const back of [34, 62]) { const r = q.at - back, N = Math.ceil(r * ART_S * 3); for (let i = 0; i < N; i++) if (r > 20 && hash2(Math.floor(i / N * 36), back) > 0.35 + k) skfDot(L, q.x + Math.cos(i / N * TAU) * r, q.y + Math.sin(i / N * TAU) * r, back < 40 ? SKF[2] : SKF_DIM); }
+  },
+  // Outcry: where the beam's end went, and lines along the way it swept
+  scorch(L, q, k) {
+    q.marks.forEach((m, i) => {
+      const old = clamp((q.age - m.at) / 0.9, 0, 1), c = Math.cos(m.a), n = Math.sin(m.a);
+      for (let d = 60; d < m.len; d += 5) { const h = hash2(Math.floor(d / 5), i, q.seed); if (d < m.len - 22 && h < 0.72 + old * 0.28) continue; if (h >= k) skfDot(L, q.x + c * d, q.y + n * d, SKF[old < 0.15 ? 4 : old < 0.4 ? 3 : old < 0.75 ? 2 : 1], d > m.len - 22 ? 2 : 1); }
+    });
+  },
+  // Gravecall: a crack of dark that runs from him to one of the dead
+  vein(L, q, k) {
+    const d = Math.hypot(q.tx - q.x, q.ty - q.y), head = Math.min(d, q.age * q.speed), c = (q.tx - q.x) / (d || 1), n = (q.ty - q.y) / (d || 1);
+    for (let s = 24; s < head; s += 1.8) {
+      if (hash2(Math.floor(s / 8), q.seed, 4) < (k - 0.45) * 1.9) continue;
+      const w = Math.sin(Math.PI * s / d) * (hash2(Math.floor(s / 18), q.seed) - 0.5) * 30, x = q.x + c * s - n * w, y = q.y + n * s + c * w;
+      skfDot(L, x, y, head - s < 30 ? SKF[4] : head - s < 90 ? SKF[3] : s % 3 < 1 ? SKF[2] : SKF_PIT, 2);
+    }
+  },
+};
+
+// Over everybody: thin, quick, and out of the way
+const SKF_OVER = {
+  shards(L, q, k) {
+    const t = q.t, go = s => (1 - Math.exp(-4 * s)) / 4;
+    for (let i = 0; i < q.n; i++) {
+      if (hash2(i, q.seed, 9) < (k - 0.5) * 1.6) continue;
+      const a = q.ang + (hash2(i, q.seed, 1) - 0.5) * 2 * q.spread, v = q.speed * (0.35 + 0.65 * hash2(i, q.seed, 2)), u = q.up * (0.1 + 0.9 * hash2(i, q.seed, 3));
+      const at = s => [skfX(q.x + Math.cos(a) * v * go(s)), skfY(q.y + Math.sin(a) * v * go(s), Math.max(1, q.z + u * s - 330 * s * s))];
+      const [x, y] = at(t), [bx, by] = at(Math.max(0, t - 0.035)), col = q.cols[Math.min(q.cols.length - 1, Math.floor(k * q.cols.length))];
+      L.line(bx, by, x, y, SKF[1]); L.row(x, y, k < 0.5 && i % 3 === 0 ? 2 : 1, col); if (k < 0.35) L.row(x, y + 1, 1, col);
+    }
+  },
+  // Two crossed needles of light, the long one along ang
+  flare(L, q, k) {
+    const X = skfX(q.x), Y = skfY(q.y, q.z), a0 = Math.atan2(Math.sin(q.ang) * TILT, Math.cos(q.ang)), S = q.r * ART_S * (0.6 + 0.6 * easeOut(Math.min(1, k * 2.5))), w = 2.6 * (1 - k);
+    for (const [m, col] of [[1.9, q.cols[0]], [1.2, q.cols[1]], [0.6, q.cols[3]]]) for (const [a, f] of [[a0, 1], [a0 + Math.PI / 2, 0.45]]) {
+      const c = Math.cos(a), n = Math.sin(a), l = S * f * (0.8 + m * 0.1), h = Math.max(0.5, w * m);
+      L.poly([[X + c * l, Y + n * l], [X - n * h, Y + c * h], [X - c * l, Y - n * l], [X + n * h, Y - c * h]], col);
+    }
+  },
+  // Tongues of black flame. pts: [x, y, height in art pixels, how late it starts]
+  tongues(L, q, k, tick) {
+    q.pts.map((p, i) => [p, i]).sort((a, b) => a[0][1] - b[0][1]).forEach(([p, i]) => {
+      const t = q.age - p[3], m = clamp(t / Math.max(0.08, q.life - p[3]), 0, 1), x = q.x + p[0], y = q.y + p[1];
+      if (t > 0 && skfOn(x, y)) skfTongue(L, skfX(x), skfY(y), Math.max(1.2, p[2] * 0.14), p[2] * Math.min(1, m * 6) * (1 - m * m), q.seed * 31 + i, tick >> 1);
+    });
+  },
+  // Rings along a thrust, each thrown out as the point goes through it. len: the whole reach
+  pierce(L, q, k) {
+    const c = Math.cos(q.ang), n = Math.sin(q.ang);
+    for (let i = 0; i < 3; i++) {
+      const t = q.t - i * 0.025, m = clamp(t / (q.life - 0.05), 0, 1), d = q.len * (0.42 + i * 0.25), R = (12 + i * 5) * (0.4 + easeOut(m));
+      if (t < 0 || m >= 1) continue;
+      for (let j = 0; j < 44; j++) { if (hash2(j >> 1, i, q.seed) < m * 1.1 - 0.2) continue; const a = j / 44 * TAU, s = Math.cos(a) * R * 1.3; L.row(skfX(q.x + c * d - n * s + c * 4 * Math.cos(a)), skfY(q.y + n * d + c * s + n * 4 * Math.cos(a), q.z + Math.sin(a) * R * 1.3), m < 0.5 ? 2 : 1, q.cols[m < 0.3 ? 3 : m < 0.65 ? 2 : 1]); }
+    }
+  },
+  // Impale: blades of shade standing round its feet until the pin goes
+  blades(L, q, k) {
+    const e = q.e; if (q.on) { q.x = e.x; q.y = e.y; }
+    const up = easeOut(Math.min(1, q.age / 0.1)) * (1 - k), r = e.r * 1.25 + 12;
+    [0.15, Math.PI - 0.15, 1.05, Math.PI - 1.05].forEach((a, i) => {     // (the front half only, and never over him)
+      const x = q.x + Math.cos(a) * r, y = q.y + Math.sin(a) * r, H = Math.round((i < 2 ? 13 : 8) * up), X = skfX(x), Y = skfY(y), lean = Math.cos(a) * -0.32;
+      if (H < 2 || !skfOn(x, y) || Math.hypot(x - G.player.x, y - G.player.y) < 60) return;
+      for (let j = -1; j <= H; j++) { const w = Math.max(0, Math.round((1 - j / H) * 2)); L.row(Math.round(X + lean * j) - w - 1, Y - j, w * 2 + 3, SKF[0]); }
+      for (let j = 0; j < H; j++) { const w = Math.max(0, Math.round((1 - j / H) * 2)), gx = Math.round(X + lean * j); L.row(gx - w, Y - j, w * 2 + 1, SKF[j > H * 0.7 ? 3 : 2]); L.dot(gx - w, Y - j, SKF[4]); }
+    });
+  },
+  // Rising Cyclone: two ribbons that wind up round him
+  helix(L, q, k) {
+    const P = G.player, top = 128 * easeOut(Math.min(1, q.t / 0.2));
+    for (const sd of [0, Math.PI]) for (let u = 4 + k * 90; u < top; u += 1.3) {
+      const a = sd - u * 0.062 - q.age * 13, r = 46 + u * 0.22;
+      if (hash2(Math.floor(u / 5), q.seed + sd) < k * 0.9 || Math.abs(Math.cos(a) * r) < 30) continue;    // (beside him, never across him)
+      const X = skfX(P.x + Math.cos(a) * r), Y = skfY(P.y + Math.sin(a) * r, u), w = Math.sin(a) > 0 ? 4 : 2;
+      L.row(X - 1, Y + 1, w + 2, q.cols[0]); L.row(X, Y - 1, w, q.cols[top - u < 18 ? 3 : 2]); L.row(X, Y, w, q.cols[top - u < 18 ? 3 : Math.sin(a) > 0 ? 2 : 1]);
+    }
+  },
+  // Vital Chain: links run from the wound to him, then swing round his waist and snap tight
+  chain(L, q, k) {
+    const P = G.player, from = easeIn(Math.min(1, k * 2.2)), N = 11, shut = clamp((k - 0.2) / 0.5, 0, 1);
+    if (k > 0.2 && k < 0.9) for (let i = 0; i < 13; i++) {
+      const a = i / 12 * Math.PI, r = lerp(54, 20, easeOut(shut)), X = skfX(P.x + Math.cos(a + (1 - shut) * 0.9) * r), Y = skfY(P.y + Math.max(0, Math.sin(a + (1 - shut) * 0.9)) * r, 20), w = i % 2 ? 1 : 2;
+      L.row(X - w - 1, Y - 2, w * 2 + 3, q.cols[0]); L.row(X - w - 1, Y + 2, w * 2 + 3, q.cols[0]); L.row(X - w, Y - 1, w * 2 + 1, q.cols[shut > 0.9 ? 3 : 2]); L.row(X - w, Y + 1, w * 2 + 1, q.cols[shut > 0.9 ? 2 : 1]);
+    }
+    for (let i = 0; i < N; i++) {
+      const f = i / (N - 1);
+      if (f < from || f > 0.8) continue;
+      const X = skfX(lerp(q.x, P.x, f)), Y = skfY(lerp(q.y, P.y, f), lerp(q.z, 16, f)), w = i % 2 ? 1 : 2;
+      L.row(X - w, Y - 1, w * 2 + 1, q.cols[2]); L.row(X - w, Y + 1, w * 2 + 1, q.cols[1]); L.dot(X - w - 1, Y, q.cols[3]); L.dot(X + w + 1, Y, q.cols[2]);
+    }
+  },
+  // Web Trap: threads from its rim snap tight round what it caught
+  cinch(L, q, k) {
+    const e = q.e, x = e.dead ? q.x : e.x, y = e.dead ? q.y : e.y, pull = easeIn(k);
+    for (let i = 0; i < 7; i++) {
+      const a = i / 7 * TAU + q.seed, fx = q.x + Math.cos(a) * q.r * (1 - pull), fy = q.y + Math.sin(a) * q.r * (1 - pull);
+      L.line(skfX(fx), skfY(fy), skfX(x), skfY(y, 10 + (i % 3) * 9), SKF[i % 2 ? 2 : 3]);
+    }
+  },
+  // Toll: a bell nobody is holding swings once, up above his head
+  bell(L, q, k) {
+    const P = G.player, X0 = skfX(P.x), Y0 = skfY(P.y, 132), sw = Math.sin(q.age * 13) * 5 * (1 - k), half = j => (j < 2 ? 2 : j < 12 ? 3 + j * 0.28 : j < 15 ? 7 + (j - 12) * 1.2 : 10);
+    for (let j = 0; j <= 16; j++) {
+      const w = Math.round(half(j)), X = Math.round(X0 + sw * j / 16);
+      if (hash2(j, q.seed) < (k - 0.45) * 1.8) continue;
+      L.row(X - w - 1, Y0 + j, w * 2 + 3, SKF[0]);
+      for (let i = -w; i <= w; i++) if (Math.abs(i) >= w - 1 || j > 14 || j === 11) L.dot(X + i, Y0 + j, SKF[i < 0 ? 4 : 3]); else if (bayer(X + i, Y0 + j) < 0.6 - k * 0.5) L.dot(X + i, Y0 + j, SKF[2]); else L.dot(X + i, Y0 + j, SKF[1]);
+    }
+    if (k < 0.7) { const X = Math.round(X0 - sw * 1.3); L.row(X - 1, Y0 + 17, 3, SKF[4]); L.row(X - 1, Y0 + 18, 3, SKF[3]); }
+  },
+  // Gravecall: a hand, where one of the dead is coming up
+  hand(L, q, k) {
+    const H = SKF_HAND.length, up = Math.round(H * Math.min(1, q.t / 0.09) * (k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1)), flip = q.seed % 2, W = 10, X = skfX(q.x) - 5 + (q.dx || 0), Y = skfY(q.y);
+    const at = (x, j) => j >= 0 && j < up && SKF_HAND[j][flip ? W - 1 - x : x] === '#';
+    for (let j = -1; j <= up; j++) for (let x = -1; x <= W; x++) {
+      const y = Y - up + j;
+      if (at(x, j)) L.dot(X + x, y, !at(x - 1, j) || !at(x, j - 1) ? SKF[j < 3 ? 4 : 3] : SKF[j < 5 ? 2 : 1]);
+      else if (j < up && (at(x - 1, j) || at(x + 1, j) || at(x, j + 1) || at(x, j - 1))) L.dot(X + x, y, SKF[0]);
+    }
+  },
+};
+
+// Pictures of him, cast in shade
+const SKF_PICS = {
+  // Twin Step: he comes apart down the middle, and each half goes its own way
+  split(ctx, q, k) { q.pics.forEach((st, i) => { if (st) sprDraw(ctx, st, scrX(q.x, q.y) + Math.round((i ? 1 : -1) * (1 + 15 * easeOut(k))) / ART_S, scrY(q.x, q.y), { alpha: k < 0.4 ? 0.75 : k < 0.75 ? 0.5 : 0.25 }); }); },
+  // Rend Step: where he was, on the way to where he is (but never over him)
+  echoes(ctx, q, k) {
+    for (let i = 0; i < 3; i++) { const f = (i + 0.5) / 3, a = clamp((1 - k) * 1.3 - (1 - f) * 0.5, 0, 1); if (a > 0.1 && Math.hypot(lerp(q.x, q.tx, f) - G.player.x, (lerp(q.y, q.ty, f) - G.player.y) * 0.7) > 66) sprDraw(ctx, q.pics[0], scrX(lerp(q.x, q.tx, f), 0), scrY(0, lerp(q.y, q.ty, f)), { alpha: Math.ceil(a * 3) / 3 * 0.55 }); }
   },
 };
