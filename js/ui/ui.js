@@ -21,7 +21,7 @@ function drawHud() {
   const p = G.player, s = G.save, b = G.boss, r = G.room;
 
   // room label and shadow squad
-  txt(G.trial ? 'TRIAL' : G.exam ? 'THE MEASURING HALL' : gateNow().name.toUpperCase(), 28, 36, 15, '#e4f2ff', 'left', 700, 4, 'line');
+  txt(G.trial ? 'TRIAL' : G.exam ? EXAMS[G.exam.id].place : gateNow().name.toUpperCase(), 28, 36, 15, '#e4f2ff', 'left', 700, 4, 'line');
   txt(G.trial ? `${KITS[G.trial.id].name.toUpperCase()}   WAVE ${Math.max(1, r.wave + 1)} / ${r.def.waves.length}` : G.exam ? EXAMS[G.exam.id].name : `${gateNow().rank}   ${r.def.boss ? 'BOSS' : 'ROOM ' + (r.i + 1) + ' / ' + (gateNow().rooms.length - 1) + (r.def.goal && !r.doors ? '   ' + GOALS[r.def.goal].name : '')}`, 28, 58, 12, '#a4bce4', 'left', 600, 2, 'line');
   // each deployed shadow, and how long until a fallen one is back
   // (the lead first, with its bond under it)
@@ -104,7 +104,7 @@ function drawHud() {
   if (b && !['intro', 'corpse'].includes(b.state)) {
     const bw = 620, bx = VW / 2 - bw / 2, by = 44, B = BOSSES[b.type], [name, hp] = b.act >= 2 ? B.act2 : ['#ffffff', '#d8392f'];
     // name, health, stagger gauge and three part pips; no words for mechanics
-    txt(B.bar, VW / 2, by - 10, 15, name, 'center', 700, 5, 'line');
+    txt(b.barName || B.bar, VW / 2, by - 10, 15, name, 'center', 700, 5, 'line');
     bar(bx, by, bw, 14, b.hp / b.maxHp, hp);
     for (const e of [-1, 1]) barEnd(VW / 2 + e * (bw / 2 + 4), by + 7, e, hp);
     bar(bx + 110, by + 22, bw - 220, 6, b.stagger / PARTS.full, b.down ? '#ffffff' : '#ffd75a');
@@ -195,7 +195,7 @@ function drawDead() {
   box(0, 0, VW, VH, 'rgba(20,0,0,0.6)');
   txt('YOU DIED', VW / 2, 300, 72, '#ff5a4a', 'center', 800, 20);
   if (G.exam) {
-    txt('YOU CAN TAKE THE EXAM AGAIN WHENEVER YOU LIKE', VW / 2, 340, 14, 'rgba(255,200,190,0.8)', 'center', 600, 3);
+    txt(EXAMS[G.exam.id].boss ? 'YOU CAN TRY AGAIN WHENEVER YOU LIKE' : 'YOU CAN TAKE THE EXAM AGAIN WHENEVER YOU LIKE', VW / 2, 340, 14, 'rgba(255,200,190,0.8)', 'center', 600, 3);
     if (btn(VW / 2 - 270, 400, 250, 46, 'RETURN TO HUB')) endExam();
     else if (btn(VW / 2 + 20, 400, 250, 46, 'TRY AGAIN')) startExam(G.exam.id);
     return;

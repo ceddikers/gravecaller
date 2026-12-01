@@ -274,10 +274,11 @@ Sovereign branch moves to the Gravebinder build.
 | v0.15.0 | M | Slower levels, the Ashfang buff, Arise chance, its failed ending, and retuning the Warden and Vael | Does a failed Arise feel exciting or annoying? |
 | v0.16.0 | L | **Built:** mixed squads, stronger bosses, Matron Silk, hordes and Gravecall (the user's requests; see `04-build-order.md`) | Do the hordes feel good? Are Silk and Vael hard enough? |
 | v0.17.0 | L | **Built:** Thole, the Long Stair and its three enemies, bosses that rarely aim at shadows, and shadow damage numbers (the user's requests) | Is Thole harder than Vael by the right amount? |
-| v0.18.0 | L | Three gear slots, ten items, their looks, Mastery chances and the gear screen | Does each item change how you play? |
-| v0.19.0 | L | The Hall of Altars, the quest system and the first job with its master | Does it feel like a new way to play? |
-| v0.20.0 | L | The second job, its quest and its master | Does it feel different from the first? |
-| v0.21.0 | L | The third job, its quest and its master. Gravebinder's build adds the Sovereign branch | Which one do you want to main? |
+| v0.18.0 | L | **Built:** Eschar, the C-rank promotion boss (from the user's notes) | Is Eschar harder than Thole by the right amount? Does solo feel right? |
+| v0.19.0 | L | Three gear slots, ten items, their looks, Mastery chances and the gear screen | Does each item change how you play? |
+| v0.20.0 | L | The Hall of Altars, the quest system and the first job with its master | Does it feel like a new way to play? |
+| v0.21.0 | L | The second job, its quest and its master | Does it feel different from the first? |
+| v0.22.0 | L | The third job, its quest and its master. Gravebinder's build adds the Sovereign branch | Which one do you want to main? |
 | Then | | The rest of `04-build-order.md` | |
 
 Each of these builds changes the save, so it needs its own save update and tests with old saves.

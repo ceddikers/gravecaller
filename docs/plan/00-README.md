@@ -45,6 +45,10 @@ characters, names, story or art.
 
 ### Where it stands today
 
+- **v0.18.0 "The Last Field":** **Eschar, the Burnt**, the C-rank promotion boss, from the user's handwritten notes. It's a
+  demon with a crystal sword and a silver one, and it grows wings. The user saw its look, its transformation and all its moves
+  before saying "build it". See "As built (v0.18.0)" in `04-build-order.md`. Gear and jobs move back one version. **Pushed on 2026-12-01 at the user's request, but not yet
+  played by the user.**
 - **v0.17.0 "The Long Stair":** **Thole, the Unyielding**, the final D-rank boss, with his gate, three new
   enemies and rewards. The user approved his plan and asked for all of it in one build. During the build they
   also asked for bosses to aim at shadows about 10% of the time (area attacks still hit them), and for shadow
@@ -71,7 +75,7 @@ characters, names, story or art.
   now has four fight rooms before Ashfang, picked from eight layouts. See "As built (v0.15.1)" in
   `04-build-order.md`. Not yet played by the user.
 - **v0.15.0 "Grudge":** the first build of `05-progression-gear-jobs.md`: slower levels, a tougher
-  Ashfang, and Arise as a chance. The user approved it. Gear and jobs (now v0.18.0 to v0.21.0) are
+  Ashfang, and Arise as a chance. The user approved it. Gear and jobs (now v0.19.0 to v0.22.0) are
   still proposals. Not yet played by the user.
 - **v0.14.0 "The Drowned Chapel":** milestone 6 is built: the Bell Warden and his gate, flooded rooms,
   the Toller, hunter ranks and the D-rank exam. What differs from the design is under "As built

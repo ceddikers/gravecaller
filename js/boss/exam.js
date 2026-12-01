@@ -4,14 +4,22 @@
 // gear make no difference; only how well he fights does. He can try as often as he likes.
 //
 // Passing raises his rank, which opens that rank's gates, and adds a Command point.
+//
+// For C rank, what he faces is Eschar (boss/eschar.js), in its own field. That works the same way.
 
 const RANKS = ['E', 'D', 'C', 'B', 'A', 'S'];
 const rankOf = s => RANKS[s.rank || 0];
-const EXAMS = { D: { rank: 1, name: 'D-RANK EXAM', open: s => s.clears > 0, gates: ['chapel', 'hall'] } };
-// The exam waiting for this hunter, if there is one.
-const examFor = s => Object.keys(EXAMS).find(k => EXAMS[k].rank === (s.rank || 0) + 1 && EXAMS[k].open(s)) || null;
+// again: what its button says once it's passed, if it can be taken again. boss: who it's against, if not the Measure
+const EXAMS = {
+  D: { rank: 1, name: 'D-RANK EXAM', place: 'THE MEASURING HALL', open: s => s.clears > 0, gates: ['chapel', 'hall'] },
+  C: { rank: 2, name: 'C-RANK PROMOTION', place: 'THE LAST FIELD', done: 'PROMOTED', boss: 'eschar', again: 'FACE ESCHAR AGAIN', open: s => !!(s.bosses.thole && s.bosses.thole.clears), gates: [] },
+};
+// The exam waiting for this hunter, if there is one. If not, one he has passed that can be taken again.
+const examFor = s => Object.keys(EXAMS).find(k => EXAMS[k].rank === (s.rank || 0) + 1 && EXAMS[k].open(s)) || Object.keys(EXAMS).find(k => EXAMS[k].again && EXAMS[k].rank === s.rank) || null;
+const examPast = (s, k) => (s.rank || 0) >= EXAMS[k].rank;
 
 const EXAM_ROOM = { W: 1600, H: 1500, art: 'measure', pit: true, waves: [] };
+const examRoom = id => (EXAMS[id].boss ? { W: 1600, H: 1500, art: 'field', boss: EXAMS[id].boss, waves: [] } : EXAM_ROOM);
 const MEAS = {
   hp: 112, hit: 0.74,  // its health is this many times the hunter's attack; how hard its blows are overall
   speed: 235, near: 120, far: 210, seals: 3, rest: [0.95, 0.75, 0.6], sealT: 1.7, down: 2.6, guard: 1.3,
@@ -326,6 +334,7 @@ for (const f of ['phase', 'lead', 'attackPose']) Measure.prototype[f] = Player.p
 // The three seals let into the floor. Each lights as it is broken.
 function drawExamSeals(ctx) {
   const E = G.exam;
+  if (!E.foe) return;
   const L = PixLayer.begin(ctx), t = Math.floor(G.time * 10);
   for (let i = 0; i < MEAS.seals; i++) {
     const a = PIT_BACK + (i - 1) * 0.62, x = PIT.cx + Math.cos(a) * 470, y = PIT.cy + Math.sin(a) * 470, on = i < E.lit, fresh = on && i === E.lit - 1 ? clamp(1 - (G.time - E.litT) / 0.8, 0, 1) : 0;
@@ -362,8 +371,11 @@ function examPassed() {
   const E = EXAMS[G.exam.id], s = G.save;
   if (G.player.dead) return;
   G.exam.passed = true;
+  // his best time against a boss is kept, whether or not he has beaten it before. Nothing is kept from the boss lab
+  if (E.boss && !G.lab) { const was = s.bosses[E.boss] || { clears: 0, best: null }, t = G.run.time; G.exam.time = t; G.exam.best = was.best === null || t < was.best; s.bosses[E.boss] = { clears: was.clears + 1, best: G.exam.best ? t : was.best }; writeSave(); }
+  G.exam.up = s.rank < E.rank && !G.lab;
   // once only
-  if (s.rank < E.rank) {
+  if (G.exam.up) {
     G.exam.opened = E.gates.filter(id => !gateOpen(s, id));
     s.rank = E.rank; s.command++;
     writeSave();
@@ -375,7 +387,13 @@ function examPassed() {
 function drawExamPassed() {
   const E = EXAMS[G.exam.id], w = 560, h = 330, x = (VW - w) / 2, y = 170, s = G.save;
   box(0, 0, VW, VH, 'rgba(2,6,20,0.55)');
-  panel(x, y, w, h, E.name + ' PASSED');
+  panel(x, y, w, h, G.exam.up ? E.done || E.name + ' PASSED' : 'DEFEATED AGAIN');
+  if (G.exam.time !== undefined) txt(`TIME  ${fmtTime(G.exam.time)}${G.exam.up ? '' : G.exam.best ? '   A NEW BEST' : `   BEST  ${fmtTime(s.bosses[E.boss].best)}`}`, VW / 2, y + 246, 13, '#ffd75a', 'center', 600, 2);
+  if (!G.exam.up) {
+    txt(RANKS[s.rank], VW / 2, y + 160, 72, '#8ff0ff', 'center', 800);
+    if (btn(VW / 2 - 125, y + h - 72, 250, 46, 'RETURN TO HUB')) endExam();
+    return;
+  }
   txt(RANKS[E.rank - 1], VW / 2 - 110, y + 150, 72, '#5c6c94', 'center', 800);
   for (let i = 0; i < 5; i++) diamond(VW / 2 - 36 + i * 18, y + 126, 3, Math.floor(G.time * 8) % 5 === i ? '#ffffff' : '#5fd0ff');
   txt(RANKS[E.rank], VW / 2 + 110, y + 150, 72, '#8ff0ff', 'center', 800);

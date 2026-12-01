@@ -121,11 +121,16 @@ const Hub = {
     if (btn(96, 618, 300, 48, 'ENTER GATE', { size: 18, disabled: !open })) { startRun(); return; }
     // the exam for the next rank, once he is ready for it
     const exam = examFor(s);
+    let menuX = 176;
     if (exam) {
-      if (btn(96, 676, 146, 28, EXAMS[exam].name, { size: 11, active: true })) { startExam(exam); return; }
-      diamond(234, 680, 3, Math.floor(G.time * 2) % 2 ? '#fff0b0' : '#ffd75a');
+      const past = examPast(s, exam), label = past ? EXAMS[exam].again : EXAMS[exam].name, long = label.length > 12;
+      // both buttons, centred under the gate
+      const w = long ? 190 : 146, x = 246 - (w + 154) / 2;
+      menuX = x + w + 8;
+      if (btn(x, 676, w, 28, label, { size: long ? 10 : 11, gap: long ? 1 : undefined, active: !past })) { startExam(exam); return; }
+      if (!past) diamond(x + w - 8, 680, 3, Math.floor(G.time * 2) % 2 ? '#fff0b0' : '#ffd75a');
     }
-    if (btn(exam ? 250 : 176, 676, exam ? 146 : 140, 28, 'MAIN MENU', { size: 10 })) { this.leave(); Title.enter(); return; }
+    if (btn(menuX, 676, exam ? 146 : 140, 28, 'MAIN MENU', { size: 10 })) { this.leave(); Title.enter(); return; }
 
     const px = 490, py = 70, pw = 740, ph = 590;
     ({ status: drawStatusPanel, skills: drawSkillsPanel, shadows: drawShadowsPanel, feats: drawFeatsPanel, controls: drawControlsPanel }[G.hubTab] || drawStatusPanel)(px, py, pw, ph);

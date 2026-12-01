@@ -144,6 +144,9 @@ the final D-rank boss (v0.17.0).** The order in the game is Ashfang, the Bell Wa
 rank D, as before. Each later boss still needs its own place in the order and a
 rank that fits. Decide both with the user before building the next one.
 
+**Eschar (v0.18.0) is the C-rank promotion boss,** from the user's handwritten notes. It has no gate. It's fought from
+the hub once Thole has been beaten, and takes the place of the C-rank exam.
+
 ## 5. Shape ledger
 
 Signature shapes are owned. Do not reuse one on another boss.
@@ -157,7 +160,8 @@ Signature shapes are owned. Do not reuse one on another boss.
 | Forge Colossus | channels of molten metal running in order; hand sweeps with cover behind anvils; the arm climb |
 | Vael | a boss with readable pips; the guard stance; sword rain; swords that each aim, lock and fly in turn, and fly by themselves while he keeps fighting; a cut held far too long; a harmless sidestep in mid-chain; a wide pair of cuts that closes on its gap |
 | Thole | a beam that sweeps an arc out to the wall; hands that burst up along branching veins; things thrown out that come back to wherever he is, on threads that can be cut; pairs of bolts with a gap between them; a blow that starts as one move and turns out to be another |
-| Ixa | strafing lanes from off-screen; the carried charge; wind pushing toward an edge |
+| Eschar | a random sword being put away, which changes its moves; crystal left standing that shatters later; a blow whose copy stays along its line; flying off screen and sweeping across; feathers of light that strike their marks in turn; petals of fire or light; fire breathed in, then out as a rolling wall |
+| Ixa | **a new signature move, because Eschar now has the off-screen flyby (the user asked for it there)**; the carried charge; wind pushing toward an edge |
 | Ysolde | a light that stays on, moves slowly and casts real shadows to hide behind (**not a quick sweep: that's Thole's**); lamps going out; stillness in the dark |
 | Nhal | the tightening ring of coils; being swallowed; a draining arena |
 | The Architect | a tile grid; sealed skill slots; a shadow turned against its owner; replayed echoes |
@@ -551,7 +555,37 @@ boss". The full design, his moves and what changed while building are in
   `fair` line says how long each hit's spot had been painted, and marks any that wasn't as BARE.
 - His staged moments aren't written here. Don't describe them to the user. His Red Gate version isn't built.
 
+### Eschar, the Burnt (C-rank promotion)
+
+**As built (v0.18.0).** The user's notes, design and move list are in `tools/eschar/FIGHT-PLAN.md`, and its look is in
+`DESIGN.md` there (both are only on this computer).
+
+- **Idea.** "Which sword is out?" Silver hits once and it's over. Crystal leaves something behind that breaks later. With
+  both out, silver hits first and crystal answers.
+- **Sword cycle (phase 1).** One-sword moves, then Draw, then 3 or 4 two-sword moves, then it puts one away. The one that stays
+  out is random, but never the same one more than twice in a row. `form` goes by the swords it's really
+  holding, so an interruption can't break the cycle.
+- **Phase 2, at 50%.** It grows wings and keeps both swords. The whole scene plays the first time, then a shorter version on later
+  attempts. **The user loves the full scene, so don't change it.**
+- **Vigil, a stagger check at 35%.** If it isn't stopped, the light hits the whole field for about 46% of full health.
+- **Fought alone,** with no shadows or potions, like the D-rank exam. This was a suggestion in the plan.
+- **It scales to the hunter.** Its health comes from his attack, critical hits and attack speed, and its blows take a share of his full
+  health. The numbers are in `ES_FIGHT` and `ES_BLOWS`.
+- **Counters** on Turned Away and Embrace. The horns and both swords can be broken (sword hits only count while that sword is
+  out). Broken horns shorten Black Bloom and White Bloom, a broken silver sword has less reach, and a broken crystal
+  one leaves smaller crystals.
+- **Reward.** C rank and +1 Command, once only. It can then be fought again, and the best time is kept. It can't be raised.
+  There are no C-rank gates yet.
+- **Code.** `js/boss/eschar*.js`, and `EXAMS.C` in `exam.js`. Hit times and places come from the
+  animations. Moves in a fight start with `go()`, not `play()` (the viewer's version, which resets everything).
+- **Tests.** `tools/eschar-fight.html` (`?only=` runs some of the checks and `?speed` times it), `tools/eschar/check.html` and
+  `tools/duel.html?exam=C`.
+- Its staged moments, last act and ending aren't written here. Don't describe or show them to the user.
+
 ### 7 · Ixa, the Stormcaller (B)
+
+**Before building her, give her a new signature move.** Eschar now has the off-screen flyby, so Strafe below and her
+Stormcall link skill, which both use it, need rethinking.
 
 - **Premise.** A storm that never leaves one peak has something nesting in it.
 - **Question.** "Where will she come from, and can I make her come down?"

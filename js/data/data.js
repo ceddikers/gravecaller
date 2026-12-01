@@ -7,8 +7,8 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.17.0';
-const BUILD_NAME = 'The Long Stair';
+const GAME_VERSION = '0.18.0';
+const BUILD_NAME = 'The Last Field';
 
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander'];
 const GRADE_MULT = [1, 1.3, 1.7, 2.2];
@@ -144,9 +144,10 @@ function newSave() {
     bosses: {},            // clears and best time of every boss after Ashfang
     feats: {}, shadows: [], command: 3,
     loadout: ['rend', null, null, null],   // the skills on Q, E, R and T (data/skills.js)
-    rank: 0,               // 0 for E, 1 for D: raised by exams (boss/exam.js)
+    rank: 0,               // 0 for E, 1 for D, 2 for C: raised by exams (boss/exam.js)
     bellSkill: false, silkSkill: false, tholeSkill: false,
     tholeSeen: false,      // he only takes his time over changing once
+    escharSeen: 0,         // 1: it has arrived, 2: its wings have come. Each only takes its time once
     grudge: {},            // how many times each boss has refused to rise (boss/arise.js)
     owed: [],              // shadows won but not raised yet, kept in case the game is closed first
     talents: {}, muts: {},                 // learned talents, and which version of each skill is used (data/talents.js)

@@ -182,7 +182,7 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
 | M6 | L | Bell Warden, Drowned Chapel | heavy biped | Water floor; the D-rank exam and Command point |
 | M7 | M | (job trial) | | Twin Fangs; raising ordinary enemies; Sovereign branch |
 | M8 | L | Matron Silk, the Silk Hollow (**built in v0.16.0**) | spider | Persistent floor state (web); tethers |
-| M9 | M | (Red Gates for bosses 1–3) | | Red Gate rules; C-rank exam; forging the first gear |
+| M9 | M | (Red Gates for bosses 1–3) | | Red Gate rules; C-rank exam (**now Eschar, built in v0.18.0**); forging the first gear |
 | M10 | L | Hale and Hollow, Gallows Yard | lean and heavy biped builds | Two-body bosses; formations; Umbra branch |
 | M11 | L | Forge Colossus, Sunken Forge | colossus parts | Cover; guided climb; Vessel branch; Charged Edge |
 | M12 | L | Vael, Hall of Broken Oaths (**fight built early, in v0.12.0**; the rest is in `03-bosses.md`) | his own rig | Clash; weapon swap attacks; B-rank exam |
@@ -221,7 +221,7 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
 - **As built (v0.15.0): progression, Ashfang and Arise.** This isn't one of the milestones above. The
   user asked for these changes after v0.14.0, so they come before milestone 7. What was built, with the
   numbers, is in section 9 of `05-progression-gear-jobs.md`. That file also proposes gear and jobs for
-  v0.18.0 to v0.21.0 (moved by v0.16.0 and v0.17.0). **They aren't approved, so ask the user before building either them or milestone 7.**
+  v0.19.0 to v0.22.0 (moved by v0.16.0, v0.17.0 and v0.18.0). **They aren't approved, so ask the user before building either them or milestone 7.**
 
 - **As built (v0.15.1): the kennel's rooms.** Not one of the milestones. Gear stays at v0.16.0.
   - *Rooms.* Four before Ashfang (was two), from eight layouts in `js/world/layouts.js`: yard, columns,
@@ -357,8 +357,8 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Not checked.* Nobody has heard the new sounds. **Nobody has played any of it, so ask how the hordes feel,
     and whether Vael and Silk are hard enough.**
 
-- **As built (v0.17.0): Thole, and two changes to shadows.** Not one of the milestones. **Gear moves to
-  v0.18.0, and jobs to v0.19.0 to v0.21.0.** Thole is in `03-bosses.md`.
+- **As built (v0.17.0): Thole, and two changes to shadows.** Not one of the milestones. **Gear moved to
+  v0.18.0, and jobs to v0.19.0 to v0.21.0 (v0.18.0 moved both again).** Thole is in `03-bosses.md`.
   - *Shadows (the user's decisions).* Every gate boss aims at shadows about 10% of the time, down from about 55%,
     and area attacks still hit them. `landBlow` in `combat.js` shows the damage shadows deal in violet, to the
     right of the hunter's numbers. Blows on one enemy within 0.25 s of each other add up.
@@ -420,6 +420,26 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
     corner. `mile.py` counts each BARE twice.
   - *Tests after this.* All pass: `talents` (1,493), `thole` (193), `parts` (103), `play`, `soak` and the viewer (192).
     The showcase (25 clips) passed before the last Intellect numbers and bolt fix. Not played by hand.
+
+- **As built (v0.18.0): Eschar, the C-rank promotion boss.** Not one of the milestones, but it takes the place of the
+  C-rank exam planned for M9. **Gear moves to v0.19.0, and jobs to v0.20.0 to v0.22.0.** The fight is in
+  `03-bosses.md`. Pushed on 2026-12-01 at the user's request, but not yet played by the user.
+  - *Added without being in the plan.* It can be fought again after a win, with the best time kept. The wings' gust pushes the hunter
+    without hurting him. Health limits stop one big hit from skipping a phase. A win in `?lab=eschar` saves nothing.
+  - *Save.* `escharSeen` (which scenes have been seen) is added automatically, so the version stays 9.
+  - *Balance.* Solo bot (`smart&skill=0.92&slow=0.6`), 24 fights each. It won 13 at level 12, 14 at level 9 and 18 at level
+    20. At level 12 it won 20 with mostly Agility, 11 with mostly Vitality, 14 with mostly Intellect, 16 fighting from
+    behind, 10 aiming at parts and 13 trying to counter. No errors or unmarked hits. A sharper bot (0.98) won 10 of 12, but that was
+    before Gale Step was narrowed. With potions, the 0.92 bot beat Thole 12 times out of 12. **Average winning times were 2:42 to
+    3:15, so the planned 4 to 5 minutes isn't proven for a person.** The bots rarely broke a part (about 1 a fight at most)
+    or countered (1.3 a fight when trying to), so those need a person.
+  - *Tests.* `eschar-fight` (86 checks), the animations in eight directions (`eschar/check.html?part=0/8`),
+    Thole (193), parts (103), talents (345), `play`, `soak`, the showcase (25 clips) and the timeline check.
+    Two fights each against the five gate bosses and the Measure matched the version before Eschar exactly.
+  - *Speed* on this computer at 1280x720, in two runs: about 4 to 6 ms a frame, with the slowest 1% at 7 to 14 ms, and single
+    slow frames up to 19 ms. The last scene takes about 9 ms a frame. Thole and Vael usually take 3 to 4 ms. Painting the field takes about 0.2 s, once.
+    Drawing the first frame on the test page took 0.43 s with Eschar. Thole and Vael took 0.11 to 0.15 s on their first frames, but they ran later.
+  - *Not checked.* Nobody has heard its 44 sounds or played the fight by hand.
 
 For every boss milestone:
 

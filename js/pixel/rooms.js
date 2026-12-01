@@ -1174,6 +1174,7 @@ function drawRoomPix(g, room) {
   g.imageSmoothingEnabled = false;
   g.drawImage(K.c, M.e + K.ox * APX, M.f + K.oy * APX, K.w * APX, K.h * APX);
   g.restore();
+  if (typeof EsField !== 'undefined' && room === EsField.now) EsField.draw(g);
   if (room.pit) for (const c of room.cages) c.draw(g);
   else {
     // eyes a long way down the pits

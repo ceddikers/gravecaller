@@ -19,7 +19,7 @@ function boot() {
   G.settings = loadSettings();
   Title.enter();
   if (/[?&]run\b/.test(location.search)) startRun();
-  if (/[?&]lab\b/.test(location.search)) { G.lab = { god: true }; if (/lab=vael/.test(location.search)) G.gate = 'hall'; if (/lab=bell/.test(location.search)) G.gate = 'chapel'; if (/lab=matron/.test(location.search)) G.gate = 'silk'; if (/lab=thole/.test(location.search)) G.gate = 'stair'; startRun(); enterRoom(gateNow().rooms.length - 1); }
+  if (/[?&]lab\b/.test(location.search)) { G.lab = { god: true }; if (/lab=vael/.test(location.search)) G.gate = 'hall'; if (/lab=bell/.test(location.search)) G.gate = 'chapel'; if (/lab=matron/.test(location.search)) G.gate = 'silk'; if (/lab=thole/.test(location.search)) G.gate = 'stair'; if (/lab=eschar/.test(location.search)) startExam('C'); else { startRun(); enterRoom(gateNow().rooms.length - 1); } }
   // ?step: drive the loop from a timer, for automated checks in a hidden browser pane
   const stepMode = /[?&]step\b/.test(location.search);
   let last = performance.now();
@@ -179,7 +179,7 @@ function updateCamera(rdt, alpha) {
   const px = lerp(p.px === undefined ? p.x : p.px, p.x, alpha), py = lerp(p.py === undefined ? p.y : p.py, p.y, alpha);
   let tx, ty, z = BASE_ZOOM;
   const at = (x, y, up) => { tx = scrX(x, y); ty = scrY(x, y, up); };
-  if (b && b.state === 'intro') { at(lerp(px, b.x, 0.75), lerp(py, b.y, 0.75), 70); z = BASE_ZOOM * 1.15; }
+  if (b && (b.state === 'intro' || b.gaze)) { at(lerp(px, b.x, 0.75), lerp(py, b.y, 0.75), 70); z = BASE_ZOOM * 1.15; }
   else if (G.sub === 'arisePrompt') { const q = G.results.odds ? -75 : 0; at(lerp(px, b.x, 0.6), lerp(py, b.y, 0.6), q); z = BASE_ZOOM * 1.1; }   // above the window
   else {
     // lead the camera a little toward the cursor
@@ -204,7 +204,7 @@ function startRun(at = 0) {
 }
 
 function enterRoom(i) {
-  const def = G.trial ? G.trial.def : G.exam ? EXAM_ROOM : runRooms()[i], round = !!(def.boss || def.pit);
+  const def = G.trial ? G.trial.def : G.exam ? examRoom(G.exam.id) : runRooms()[i], round = !!(def.boss || def.pit);
   G.room = { i, W: def.W, H: def.H, def, wave: -1, cleared: false, portal: null, blocks: def.blocks || NO_BLOCKS, arena: round ? buildPit(def.W, def.H) : buildArena(def.W, def.H, def.blocks || NO_BLOCKS) };
   G.enemies = []; G.allies = []; G.projectiles = []; G.hazards = []; G.souls = []; G.corpses = [];
   G.decoys = []; G.phantoms = []; G.pools = []; G.wheel = null; G.fKey = null;
@@ -225,8 +225,8 @@ function enterRoom(i) {
   Cam.snap(scrX(p.x, p.y), scrY(p.x, p.y, 45));
   G.fade = 1;
   // nobody comes into an exam with him
-  if (G.exam) { G.room.cleared = true; setupMeasure(G.room); return; }
-  G.save.shadows.filter(s => s.deployed).forEach((s, k) => {
+  if (G.exam && !def.boss) { G.room.cleared = true; setupMeasure(G.room); return; }
+  if (G.exam) p.potions = 0; else G.save.shadows.filter(s => s.deployed).forEach((s, k) => {
     const side = k % 2 ? 1 : -1;
     spawnWolf(s.type, p.x + side * (80 + Math.floor(k / 2) * 70), p.y + 30, 'ally', s.grade, s);
   });
@@ -586,7 +586,7 @@ function drawRun(alpha) {
     box(0, 0, VW, VH, 'rgba(0,0,0,0.6)');
     drawStatusPanel(270, 80, 740, 540);
     if (G.trial && btn(VW / 2 - 120, 678, 240, 32, 'LEAVE TRIAL', { size: 12 })) { endTrial(); return; }
-    if (G.exam && btn(VW / 2 - 120, 678, 240, 32, 'LEAVE THE EXAM', { size: 12 })) { endExam(); return; }
+    if (G.exam && btn(VW / 2 - 120, 678, 240, 32, EXAMS[G.exam.id].boss ? 'LEAVE THE FIELD' : 'LEAVE THE EXAM', { size: 12 })) { endExam(); return; }
     txt('C / ESC  -  RESUME', VW / 2, 638, 14, '#dcecff', 'center', 700, 3, 'line');
   }
   if (G.sub === 'arisePrompt') drawArisePrompt();
