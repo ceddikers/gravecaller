@@ -19,7 +19,7 @@ function boot() {
   G.settings = loadSettings();
   Title.enter();
   if (/[?&]run\b/.test(location.search)) startRun();
-  if (/[?&]lab\b/.test(location.search)) { G.lab = { god: true }; if (/lab=vael/.test(location.search)) G.gate = 'hall'; if (/lab=bell/.test(location.search)) G.gate = 'chapel'; if (/lab=matron/.test(location.search)) G.gate = 'silk'; startRun(); enterRoom(gateNow().rooms.length - 1); }
+  if (/[?&]lab\b/.test(location.search)) { G.lab = { god: true }; if (/lab=vael/.test(location.search)) G.gate = 'hall'; if (/lab=bell/.test(location.search)) G.gate = 'chapel'; if (/lab=matron/.test(location.search)) G.gate = 'silk'; if (/lab=thole/.test(location.search)) G.gate = 'stair'; startRun(); enterRoom(gateNow().rooms.length - 1); }
   // ?step: drive the loop from a timer, for automated checks in a hidden browser pane
   const stepMode = /[?&]step\b/.test(location.search);
   let last = performance.now();
@@ -170,7 +170,7 @@ function stepWorld(dt) {
         p.x += (p.x - b.x) / d * (min - d); p.y += (p.y - b.y) / d * (min - d);
       }
     }
-    if (!['intro', 'dying', 'corpse'].includes(b.state) && !p.dead) G.run.time += dt;
+    if (!['intro', 'dying', 'corpse'].includes(b.state) && !b.untimed && !p.dead) G.run.time += dt;
   }
 }
 
@@ -233,7 +233,7 @@ function enterRoom(i) {
   if (def.boss) {
     G.enemies.push(G.boss);
     G.lockInput = true;
-    Object.assign(G.run, { time: 0, hits: 0, potions: 0, perfects: 0, staggers: 0, fang: false, counters: 0, parts: 0, cages: 0, read: 0, parried: 0, clash: 0, belled: 0, stone: 0, reeled: 0 });
+    Object.assign(G.run, { time: 0, hits: 0, potions: 0, perfects: 0, staggers: 0, fang: false, counters: 0, parts: 0, cages: 0, read: 0, parried: 0, clash: 0, belled: 0, stone: 0, reeled: 0, threads: 0, allCut: 0 });
     Sfx.intensity(true);
   } else {
     G.waveDelay = 0.9;
@@ -285,7 +285,7 @@ function gainXp(n) {
   const s = G.save, was = s.level;
   s.xp += n; G.run.xp += n;
   let up = false;
-  while (s.xp >= xpNeed(s.level)) { s.xp -= xpNeed(s.level); s.level++; s.points += 3; up = true; }
+  while (s.xp >= xpNeed(s.level)) { s.xp -= xpNeed(s.level); s.level++; s.points += STATS.points; up = true; }
   if (up) {
     const p = G.player;
     p.recalc(); p.hp = p.maxHp; p.mp = p.maxMp;
@@ -512,6 +512,7 @@ function drawWorld(alpha) {
     Lens.chunky(g => { FX.drawFlames(g); if (!p.absent) p.drawFront(g); FX.drawSlashes(g, G.settings.style); });
     for (const pr of G.projectiles) pr.draw(ctx);
     drawAir(ctx, r);
+    drawAimedPart(ctx);
     FX.draw(ctx);
     if (!p.absent) { p.drawBond(ctx); p.drawExposed(ctx); p.drawStepMark(ctx); }
     drawMotes(ctx, r);

@@ -36,7 +36,7 @@ class Feet {
   constructor(rig, homes, g) { this.rig = rig; this.homes = homes; this.g = { duty: 0.6, ext: 0, lift: 3, trig: 3, reach: 12, min: 18, ...g }; this.reset(); }
 
   home(i) {
-    const R = this.rig, st = !this.on && R.t && R.t.stand, h = st ? { f: st[i][0], s: st[i][1] } : this.homes[i], c = Math.cos(R.ang), n = Math.sin(R.ang);
+    const R = this.rig, st = !this.on && R.t && R.t.stand, h = st && st[i] ? { f: st[i][0], s: st[i][1] } : this.homes[i], c = Math.cos(R.ang), n = Math.sin(R.ang);
     return { x: R.x + (h.f * c - h.s * n) * AU, y: R.y + (h.f * n + h.s * c) * AU };
   }
 

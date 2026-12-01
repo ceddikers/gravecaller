@@ -129,15 +129,19 @@ examples, not measured averages.
 ## 5. Unique gear
 
 **Three slots: weapon, armour and charm.** Each piece is named, found once, and changes how you play.
-There are no random stats, crafting, materials or upgrade levels. In another project, the user said
-they weren't sure they wanted crafting. This replaces the old material and forging plan.
+There are no random stats or upgrade levels. This replaces the old material and forging plan.
+
+**Crafting is coming later (the user, 2026-12-01):** "in a future crafting system im gonna make crafting
+deal with broken parts for the best crafts". This replaces the old "no crafting" rule. Don't build it until
+they ask. **Before building gear, ask how it fits with crafting,** because the drops below also come from
+broken parts. Sunder, on the Throne, already lets players spend points to break parts faster.
 
 - **Break a part to get its item.** Each of a boss's three parts has one item. If you break that part
   and win, its item has a 25% chance to drop. Each miss adds 15%, so it always drops by the sixth
   eligible win. If you don't break the part, the chance doesn't go up. Show the chances in Mastery.
 - **How long it takes:** if you break every part each time, one item takes 2.5 wins on average, and all
   three take 3.5. Once you own an item, it never drops again.
-- **The only stats are fixed and small.** Weapons give 4 attack and armour gives 28 health, each worth
+- **The only stats are fixed and small.** Weapons give 4 attack (now worth four Strength points, so choose again before building gear) and armour gives 28 health, each worth
   two stat points. Charms give no stats. Each later rank can add slightly more.
 - **You can see it.** Each weapon has its own blade and slash colours. Armour changes the hunter's coat
   and one clear part of their outline. Everything is pixel art, in all eight facings.
@@ -269,10 +273,11 @@ Sovereign branch moves to the Gravebinder build.
 | First | | The user plays v0.14.0 | Is this fun enough to build on? |
 | v0.15.0 | M | Slower levels, the Ashfang buff, Arise chance, its failed ending, and retuning the Warden and Vael | Does a failed Arise feel exciting or annoying? |
 | v0.16.0 | L | **Built:** mixed squads, stronger bosses, Matron Silk, hordes and Gravecall (the user's requests; see `04-build-order.md`) | Do the hordes feel good? Are Silk and Vael hard enough? |
-| v0.17.0 | L | Three gear slots, ten items, their looks, Mastery chances and the gear screen | Does each item change how you play? |
-| v0.18.0 | L | The Hall of Altars, the quest system and the first job with its master | Does it feel like a new way to play? |
-| v0.19.0 | L | The second job, its quest and its master | Does it feel different from the first? |
-| v0.20.0 | L | The third job, its quest and its master. Gravebinder's build adds the Sovereign branch | Which one do you want to main? |
+| v0.17.0 | L | **Built:** Thole, the Long Stair and its three enemies, bosses that rarely aim at shadows, and shadow damage numbers (the user's requests) | Is Thole harder than Vael by the right amount? |
+| v0.18.0 | L | Three gear slots, ten items, their looks, Mastery chances and the gear screen | Does each item change how you play? |
+| v0.19.0 | L | The Hall of Altars, the quest system and the first job with its master | Does it feel like a new way to play? |
+| v0.20.0 | L | The second job, its quest and its master | Does it feel different from the first? |
+| v0.21.0 | L | The third job, its quest and its master. Gravebinder's build adds the Sovereign branch | Which one do you want to main? |
 | Then | | The rest of `04-build-order.md` | |
 
 Each of these builds changes the save, so it needs its own save update and tests with old saves.

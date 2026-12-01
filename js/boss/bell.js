@@ -251,7 +251,7 @@ class BellWarden {
     this.state = 'intro'; this.t = 0; this.did = {};
     this.act = 1; this.setIdx = 0; this.queue = []; this.loops = 0; this.enrage = 0; this.gapT = 1;
     this.stagger = 0; this.flash = 0; this.stutter = 0; this.downT = 0; this.hurtT = 0; this.hitS = 0; this.hitF = 0; this.hurtG = 0;
-    this.parts = { helm: { hp: 880, max: 880, broken: false }, reel: { hp: 760, max: 760, broken: false }, bell: { hp: 1000, max: 1000, broken: false } };
+    this.parts = bossParts({ helm: 880, reel: 760, bell: 1000 });
     this.plan = []; this.si = 0; this.S = null; this.T = 1; this.shapes = []; this.was = null; this.wasT = 9; this.sweep = null;
     this.pend = null; this.roll = null; this.orb = 0; this.castTo = null; this.hood = false; this.behindT = 0; this.tide = 0; this.rang = 0; this.hot = 0; this.dark = 0.9; this.turn = 0; this.spinT = 0; this.struck = false; this.gone = false;
     this.check = null; this.tgt = null; this.dead = false; this.log = [];
@@ -533,6 +533,7 @@ class BellWarden {
       case 'requiemGo': case 'requiem': this.updateRequiem(dt); if (this.state === 'requiemGo') { face = this.t < 1.3 ? angTo(this, { x: PIT.cx, y: PIT.cy + 60 }) : Math.PI / 2; rate = 5; } break;
       case 'turn': this.updateTurn(); face = angTo(this, G.player); rate = 2.4; break;
 
+      case 'jar': jarBack(this, dt, 40); if (this.t > PARTS.jar) jarDone(this); break;
       case 'down':
         if (this.t > this.downT) {
           this.stagger = 0; this.hood = false;
@@ -558,6 +559,11 @@ class BellWarden {
     Sfx.play('bellGlint');
   }
 
+  jar() {
+    this.spinT = 0; this.queue = []; this.plan = []; this.sweep = null; this.S = null; this.castTo = null; this.hood = false;
+    this.go('jar');
+    Sfx.play('bellStep'); this.rang = Math.max(this.rang, 0.6);
+  }
   knockDown(sec, kind = 'down') {
     this.spinT = 0; this.downT = sec; this.downKind = kind; this.queue = []; this.plan = []; this.sweep = null; this.S = null; this.castTo = null;
     this.hood = kind === 'belled';
@@ -654,25 +660,21 @@ class BellWarden {
   addStagger(v) {
     if (this.down || this.staged) return;
     this.stagger += v;
-    if (this.stagger >= 100) {
-      this.stagger = 100;
+    if (this.stagger >= PARTS.full) {
+      this.stagger = PARTS.full;
       G.run.staggers++; G.player.gainAuth(AUTH.stagger);
       Sfx.play('stagger'); feel(5, this);
       FX.ring(this.x, this.y, 30, 260, '#ffe07a', 0.5, 8);
-      this.knockDown(4, 'stagger');
+      this.knockDown(4 + holdFast(), 'stagger');
     }
   }
 
-  // The helm from in front, the drum from behind, the bell from the sides.
+  // The helm from in front, the drum from behind, the bell from the sides. While the bell covers his front,
+  // it is the bell.
   partFor(src) {
+    if (this.guarding && Math.abs(angDiff(this.ang, angTo(this, src))) < BELL.guard) return 'bell';
     const rel = Math.abs(angDiff(this.ang, angTo(this, src)));
     return rel < 0.9 ? 'helm' : rel > 2.1 ? 'reel' : 'bell';
-  }
-  hurtPart(name, v) {
-    const part = this.parts[name];
-    if (part.broken) return;
-    part.hp -= v;
-    if (part.hp <= 0) this.breakPart(name);
   }
 
   takeHit(dmg, src, opts = {}) {
@@ -684,7 +686,7 @@ class BellWarden {
     // The bell on his arm stops everything from in front. It can still be cracked.
     if (this.guarding && front < BELL.guard) {
       this.block(opts, src || P);
-      if (mine) this.hurtPart('bell', dmg * (opts.smash ? 0.8 : 0.35));
+      if (mine) chipPart(this, 'bell', dmg * (opts.smash ? 0.8 : 0.35), opts.echo);
       return 'block';
     }
 
@@ -692,7 +694,7 @@ class BellWarden {
     // with his helm broken there is nothing over the light in him
     if (mine && this.parts.helm.broken && front < HEAD.arc && !opts.crit) { dmg *= CRIT; FX.bitBurst(this.head.x, this.head.y, 190, 5, { speed: 200, up: 120, cols: ['#ffffff', '#ffe08a', '#3cf0c0'] }); }
     if (this.check && mine) this.check.v -= (opts.stagger || 1.5) * 1.6 + dmg / 32;
-    if (mine) this.hurtPart(this.partFor(src), dmg * (this.down ? 1 : P.kind === 'smash' ? 0.8 : 0.4));
+    if (mine) chipPart(this, this.partFor(P), dmg * partShare(this), opts.echo);
     this.hp = this.floored(this.hp - dmg); this.flash = 0.07; this.hurtT = 0.16;
     const rel = angDiff(this.ang, opts.ang || 0);
     this.hitS = Math.sin(rel); this.hitF = Math.cos(rel);
@@ -734,13 +736,21 @@ class BellWarden {
     if (opts.smash) Water.rip(x, y, 120, 0.7);
   }
 
+  // (the bell may be up on his arm, over him, or out on its chain)
+  partAt(name) {
+    const J = this.rig.J;
+    if (name === 'helm') return J.head;
+    if (name === 'reel') return { x: J.O.x, y: J.O.y, u: J.O.u + 10, r: 42 };
+    const q = this.worn ? J.aL[2] : this.away ? J.aR[2] : this.bell;
+    return { x: q.x, y: q.y, u: q.u, r: 52 };
+  }
   breakPart(name) {
     const part = this.parts[name], J = this.rig.J;
     part.broken = true; part.hp = 0;
     G.run.parts = (G.run.parts || 0) + 1;
     G.player.gainAuth(AUTH.part);
     Sfx.play('break'); feel(5, this);
-    const at = name === 'helm' ? J.head : name === 'reel' ? { ...J.O, u: J.O.u + 10 } : this.worn ? J.aL[2] : this.away ? J.aR[2] : this.bell;
+    const at = this.partAt(name);
     FX.burst(at.x, at.y, 30, name === 'bell' ? '#e0a840' : '#a8dcd8', { speed: 520, life: 0.9, size: 9, up: 380, grav: 800, z: at.u });
     FX.bitBurst(at.x, at.y, at.u, 24, { speed: 400, up: 380, life: 0.9, cols: name === 'helm' ? BELL_COLS : BRASS_COLS });
     if (name === 'bell') {
@@ -967,6 +977,14 @@ class BellWarden {
               : { ...bellRest(R, 2), crouch: 4 * (1 - ease(2.6, 3.2)), k: 1.1 };
         hot = ease(1.6, 1.9);
         break;
+      case 'jar': {
+        // his weight goes back over his heels, and he has to heave it forward again
+        const sd = this.hitS > 0 ? 1 : -1, on = ease(0.6, PARTS.jar);
+        p = t < 0.17 ? { crouch: 4, fwd: -7, lean: -0.34, head: 0.5, twist: sd * 0.42, side: -sd * 0.12, hR: hnd(0, 29, 6), wy: 1.5, wp: 0.5, hL: hnd(2, -28, 2), k: 4.2 }
+          : t < 0.42 ? { crouch: 11, fwd: -4, lean: 0.1, head: -0.1, twist: -sd * 0.2, side: sd * 0.14, hR: hnd(8, 26, -14), wy: 1.2, wp: -0.5, hL: hnd(8, -25, -14), k: 2 }
+            : { crouch: 12 - on * 10, fwd: 2 - on * 2, lean: 0.5 - on * 0.26 + br * 0.05, side: sd * 0.06 * (1 - on), head: -0.4 + on * 0.36, hR: hnd(14, 18, -20 + on * 3), wy: 0.6, wp: -0.9, hL: hnd(12, -17, -20 + on * 3), k: 1.2 };
+        break;
+      }
       case 'down': {
         const up = ease(this.downT - 0.6, this.downT), q = t < 0.16;
         if (this.downKind === 'belled') {

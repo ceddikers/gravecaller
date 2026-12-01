@@ -24,6 +24,7 @@ const Hub = {
       if (!G.save.news.length) delete G.save.news;
       const key = SLOT_KEYS[slotOf(G.save, 'grave')];
       if (id === 'squad') G.toast = { text: 'YOUR LEAD COSTS 1 COMMAND, SO OTHERS CAN JOIN IT. SEE SHADOWS', t: 7 };
+      if (id === 'stats') G.toast = { text: 'STATS HAVE CHANGED. RESET YOUR POINTS FREE IN STATUS', t: 7 };
       if (id === 'grave') G.toast = { text: `NEW SKILL: GRAVECALL  ${key ? `[${key}]` : '-  PUT IT ON A KEY IN SKILLS'}`, t: 7 };
     }
     const p = G.player = new Player();
@@ -136,26 +137,33 @@ const Hub = {
 // Everything else worth an exact number, listed under the skills.
 const TECHS = {
   finishers: {
-    name: 'Finishers', label: 'SMASH', icon: 'smash', line: 'Right click. The more lights before it, the bigger it is.',
-    say: p => LONGSWORD.smashes.slice(0, chainMax() + 1).map((a, i) => [`${i} ${i === 1 ? 'LIGHT' : 'LIGHTS'}`, `${a.name[0] + a.name.slice(1).toLowerCase()}: ${p.atkP} attack × ${a.mult} = ${Math.round(p.atkP * a.mult)}, ${a.stagger} Stagger${a.counter ? ', can counter' : ''}`]),
+    name: 'Heavy attacks', label: 'HEAVY', icon: 'smash', line: 'Right click. Each light attack (left click) fills a pip, and a heavy attack uses them all. More pips make it stronger.',
+    say: p => LONGSWORD.smashes.slice(0, chainMax() + 1).map((a, i) => [`${i} ${i === 1 ? 'PIP' : 'PIPS'}`, `${a.name[0] + a.name.slice(1).toLowerCase()}: ${p.atkP} attack × ${a.mult} = ${Math.round(p.atkP * a.mult)}, ${a.stagger} Stagger${a.counter ? ', can counter' : ''}`]),
   },
   riposte: {
     name: 'Riposte', icon: 'riposte', owned: hasStep, how: 'Defeat Ashfang once',
-    line: 'After a perfect dodge, your next light or finisher takes you through the dark to the attacker\'s back.',
+    line: 'After a perfect dodge, your next light attack or heavy attack takes you through the dark to the attacker\'s back.',
     say: p => [['READY FOR', `${RIPOSTE.window} s after the dodge`], ['DAMAGE', `${p.atkP} attack × ${RIPOSTE.mult} × ${BACK.dmg} from behind = ${Math.round(p.atkP * RIPOSTE.mult * BACK.dmg)}, then the bonus for a perfect dodge`], ['STAGGER', `${RIPOSTE.stagger}`], ['YOUR CHAIN', 'is kept'], ['UNTOUCHABLE', '0.4 s'], ...(tal('twin') ? [['TWICE', 'one perfect dodge readies two (Twin Riposte)']] : []), ...(tal('rMirror') ? [['SECOND HIT', `${Math.round(TN.mirror.k[gradeOf('vael')] * 100)}% of its damage (Mirror)`]] : [])],
   },
   counter: {
     name: 'Counters', label: 'COUNTER', icon: 'counter', line: 'A blue flash on the body means that attack can be countered from the front.',
-    say: () => [['WORKS WITH', 'Rising Fang (one light, then right click) and Vital Thrust. Both show a blue diamond'], ['DAMAGE', `× ${DODGE_BONUS}`], ['KNOCKS DOWN', '2.5 s'], ['AUTHORITY', `+${AUTH.counter}`]],
+    say: () => [['WORKS WITH', 'Rising Fang (one light attack, then a heavy attack) and Vital Thrust. Both show a blue diamond'], ['DAMAGE', `× ${DODGE_BONUS}`], ['KNOCKS DOWN', '2.5 s'], ['AUTHORITY', `+${AUTH.counter}`]],
   },
   position: {
     name: 'Position', label: 'FLANK', icon: 'position', line: 'Where you stand when you hit matters. Most enemies face whoever they are fighting.',
     say: p => [['FROM BEHIND', `× ${BACK.dmg} damage and +${BACK.crit * 100}% crit chance, within 60° of its back. Shown in pale blue${tal('keen') ? `. Keen adds ${Math.round(TN.keen * 100)}% more crit chance` : ''}`], ['FACE TO FACE', `× ${HEAD.stagger} Stagger, within 60° of its front`], ['CRITS', `${Math.round(p.crit * 1000) / 10}% chance, × ${CRIT} damage`], ['PERFECT DODGE', `for 1.8 s every hit crits and deals × ${DODGE_BONUS}. Also +10 mana and +${AUTH.dodge} Authority`], ['A DOWNED BOSS', 'takes × 1.3 damage']],
   },
+  parts: {
+    name: 'Breaking parts', label: 'PARTS', icon: 'parts', line: 'Every gate boss has three parts you can break. Only hits aimed at a part damage it.',
+    say: () => [['HOW TO AIM', 'Stand on the part\'s side of the boss and put the cursor on it. Gold corners show it will take damage'],
+      ['LIGHT ATTACKS', `${PARTS.light * 100}% of their damage goes to the part too`], ['HEAVY ATTACKS', `${PARTS.heavy * 100}%`], ['SKILLS', `${PARTS.light * 100}%`], ['A DOWNED BOSS', '100% from any of them'],
+      ['SUNDER', `${sunderK() > 1 ? `adds ${Math.round((sunderK() - 1) * 100)}% to all of it` : 'learn it on the Throne to deal more'}`],
+      ['WHEN IT BREAKS', `the boss loses its attack and reels for a moment. You gain ${AUTH.part} Authority`]],
+  },
   crown: {
     name: 'Authority', label: 'CROWN', icon: 'crown', owned: hasCrown, how: 'Raise your first shadow',
     line: 'The crown beside your skills. Each full piece pays for one shadow\'s signature.',
-    say: () => [['ONE PIECE', `${AUTH.seg} Authority. Hold F to spend it`], ['FINISHERS', `+${AUTH.smash.slice(0, chainMax() + 1).join(', ')} with 0 to ${chainMax()} lights, when they hit`], ['PERFECT DODGE', `+${AUTH.dodge}`], ['COUNTER', `+${AUTH.counter}`], ['BREAKING', `+${AUTH.stagger} for a stagger, +${AUTH.part} for a part`], ['SHADOW HITS', `+${AUTH.shadow} each, up to ${AUTH.shadowCap} every ${AUTH.shadowTime} s`]],
+    say: () => [['ONE PIECE', `${AUTH.seg} Authority. Hold F to spend it`], ['HEAVY ATTACKS', `+${AUTH.smash.slice(0, chainMax() + 1).join(', ')} with 0 to ${chainMax()} pips, when they hit`], ['PERFECT DODGE', `+${AUTH.dodge}`], ['COUNTER', `+${AUTH.counter}`], ['BREAKING', `+${AUTH.stagger} for a stagger, +${AUTH.part} for a part`], ['SHADOW HITS', `+${AUTH.shadow} each, up to ${AUTH.shadowCap} every ${AUTH.shadowTime} s`]],
   },
 };
 

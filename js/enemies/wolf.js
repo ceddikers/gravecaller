@@ -116,7 +116,7 @@ class Wolf {
     const extra = () => { const q = (this.sig && this.sig.stagger) || 0; if (q) this.sig.stagger = 0; return q; };
     for (const t of hostilesOf(this.team)) {
       if (t.dead || t === this || this.hits.has(t) || !Shape.hits(shape, t)) continue;
-      const r = t.takeHit(this.dmg * mult * this.boost * (this.buffed ? 1.3 : 1) * this.traitK(t), this, { ang: o.ang === undefined ? angTo(this, t) : o.ang, kb: o.kb || 160, stagger: ally ? (o.stagger || 1.5) * this.boost + extra() : 0, tier: ally ? o.tier || 2 : 1 });
+      const r = landBlow(ally, t, this.dmg * mult * this.boost * (this.buffed ? 1.3 : 1) * this.traitK(t), this, { ang: o.ang === undefined ? angTo(this, t) : o.ang, kb: o.kb || 160, stagger: ally ? (o.stagger || 1.5) * this.boost + extra() : 0, tier: ally ? o.tier || 2 : 1 });
       if (!r) continue;
       this.hits.add(t); n++;
       if (r === 'hit' && o.on) o.on(t);
@@ -382,7 +382,7 @@ class Wolf {
 
   land() {
     this.z = 0;
-    this.state = 'down'; this.t = 0; this.downT = 0.55;
+    this.state = 'down'; this.t = 0; this.downT = 0.55 + (this.team === 'foe' ? holdFast() : 0);
     this.rig.squash(0.8); this.hop(11 * this.def.s);
     FX.bitBurst(this.x, this.y, 3, 8, { speed: 190, up: 200, cols: ['#b8a894', '#7a6c62', '#4a4048'] });
     Sfx.play('thud', this.def.s);

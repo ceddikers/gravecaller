@@ -16,12 +16,15 @@ const BEASTS = [
   { id: 'warden', line: 'Every cell in the yard is empty. He still has the keys.', waves: [[['warden', 1]], [['warden', 2]]] },
   { id: 'oathblade', line: 'He swore to stand here until he was relieved. The one who could relieve him is the one he is guarding.', waves: [[['oathblade', 1]], [['oathblade', 2]], [['oathblade', 2], ['oathlance', 1]]] },
   { id: 'oathlance', line: 'Too proud to kneel. It is the only reason there is still anything inside.', waves: [[['oathlance', 1]], [['oathlance', 2]], [['oathlance', 2], ['oathblade', 1]]] },
+  { id: 'watchman', line: 'His orders were to keep the lamp lit until everyone was home. Not everyone is home.', waves: [[['watchman', 1]], [['watchman', 2]], [['watchman', 2], ['bearer', 1]]] },
+  { id: 'bearer', line: 'It takes two to carry someone. They never found anywhere to put them down.', waves: [[['bearer', 1]], [['bearer', 2]], [['bearer', 2], ['watchman', 1]]] },
+  { id: 'clutch', line: 'It only wants somebody to hold on to.', waves: [[['clutch', 1]], [['clutch', 2]], [['clutch', 1], ['bearer', 2]]] },
   { id: 'imp', line: 'It hatched in the slag heap and thinks everything is funny.', waves: [[['imp', 2]], [['imp', 4]], [['imp', 2], ['golem', 1]]] },
   { id: 'golem', line: 'The forge drowned. Its lungs kept working.', waves: [[['golem', 1]], [['golem', 1], ['imp', 3]]] },
   { id: 'stormling', line: 'Raised on thunder. It has never been afraid of a loud noise.', waves: [[['stormling', 1]], [['stormling', 3]], [['stormling', 4]]] },
   { id: 'eel', line: 'Older than the city above it. Any water will do, if it is dark.', waves: [[['eel', 1]], [['eel', 2]], [['eel', 3]]] },
 ];
-const ACT_NAMES = { idle: 'IDLE', walk: 'MOVE', flair: 'TAUNT', spawn: 'ARRIVE', block: 'BLOCK', stagger: 'HIT', stumble: 'HEAVY HIT', launch: 'LAUNCHED', crumple: 'DEATH', thrown: 'DEATH, THROWN' };
+const ACT_NAMES = { idle: 'IDLE', walk: 'MOVE', flair: 'TAUNT', spawn: 'ARRIVE', block: 'BLOCK', stagger: 'HIT', stumble: 'BIG HIT', launch: 'LAUNCHED', crumple: 'DEATH', thrown: 'DEATH, THROWN' };
 
 const Bestiary = {
   sel: 0, act: 'idle', shadow: false, slow: false, dir: 1, zoom: 0, mon: null, t: 0, acc: 0, alpha: 0, fade: 1,
@@ -124,7 +127,7 @@ const Bestiary = {
     }
     this.alpha = clamp(this.acc / STEP, 0, 1);
     // what the camera keeps in view: the monster, and whoever it is fighting
-    const big = { golem: 1.55, eel: 1.7, leaper: 1.8, weaver: 1.9, stormling: 1.75, spiderling: 2.5, imp: 2.5 }[this.id] || 2.2, mv = KITS[this.id].moves[this.act];
+    const big = { golem: 1.55, eel: 1.7, leaper: 1.8, weaver: 1.9, bearer: 1.9, clutch: 1.8, stormling: 1.75, spiderling: 2.5, imp: 2.5 }[this.id] || 2.2, mv = KITS[this.id].moves[this.act];
     const tx = this.hunter ? lerp(m.x, G.player.x, 0.42) : this.target.hidden ? lerp(m.x, this.target.x, 0.42) : m.x, ty = this.hunter ? lerp(m.y, G.player.y, 0.42) : m.y;
     const wide = mv ? Math.min(big, 1.9) : big;
     Cam.update(rdt, scrX(tx, ty) - 60, scrY(tx, ty, m.def.s * 20 + (KITS[this.id].hover || 0) * 0.7) + 20, BASE_ZOOM * wide, null);

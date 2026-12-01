@@ -273,7 +273,7 @@ class Echo {
 class Pin {
   constructor(e, p) {
     this.e = e; this.t = 0; this.n = 0; this.dead = false;
-    this.ang = angTo(p, e); this.part = e.parts ? e.partFor(p) : null;
+    this.ang = angTo(p, e); this.part = e.parts ? aimedPart(e) : null;   // (if he aimed at one)
     this.small = !e.isBoss && !(e.def && (e.def.heavy || e.def.rooted));
     this.x = this.hx = e.x; this.y = this.hy = e.y;
     this.power = p.atkP * p.skillP;
@@ -295,8 +295,7 @@ class Pin {
     if (e.isBoss) {
       const part = this.part && e.parts[this.part];
       if (!part || part.broken || e.hidden || e.clash || e.staged || !G.player.canStepTo(e)) return;
-      part.hp -= this.power * IMPALE.part;
-      if (part.hp <= 0) e.breakPart(this.part);
+      wearPart(e, this.part, this.power * IMPALE.part);
       return;
     }
     const dmg = this.power * IMPALE.mult, hidden = e.hidden;

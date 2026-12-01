@@ -20,7 +20,7 @@ const Light = {
     for (const d of room.doors || []) add(d.x, d.y, 60, 300, hexRGB(roadNow().glow), 0.8, true);
     if (room.goal && room.goal.lights && (!room.cleared || room.def.goal === 'rest' || room.def.goal === 'chase' || room.def.goal === 'hold')) room.goal.lights(add);
     if (p && !p.dead) add(p.x, p.y, (p.z || 0) + 30, 230, [190, 200, 255], 0.34 + dim * 0.4);
-    if (b && b.state !== 'corpse') { const q = b.light(); add(b.x, b.y, 60, q.r, q.col, q.a); }
+    if (b && b.state !== 'corpse') { const q = b.light(); add(b.x, b.y, 60, q.r, q.col, q.a); for (const v of b.rays || []) add(v.x, v.y, v.z + 30, 240, v.light, 0.9, true); }
     for (const a of G.allies) if (!a.temp) add(a.x, a.y, 20, 110, [120, 90, 255], 0.4);
     for (const v of Grave.waves) add(v.x, v.y, 20, 160 + v.t * GRAVE.speed, [120, 90, 255], 0.5);
     // some monsters carry their own light

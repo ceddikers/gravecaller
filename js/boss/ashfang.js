@@ -59,6 +59,9 @@ class Cinder {
   draw(ctx) { Slag.prototype.draw.call(this, ctx); }
 }
 
+// How often a boss goes for a shadow
+const AT_SHADOWS = 0.1;
+
 class Ashfang {
   constructor(x, y) {
     this.isBoss = true; this.team = 'foe'; this.type = 'ashfang'; this.name = 'ASHFANG';
@@ -68,11 +71,7 @@ class Ashfang {
     this.state = 'intro'; this.t = 0; this.did = {};
     this.act = 1; this.setIdx = 0; this.queue = []; this.loops = 0; this.enrage = 0; this.gapT = 1;
     this.stagger = 0; this.flash = 0; this.stutter = 0; this.downT = 0; this.hurtT = 0;
-    this.parts = {
-      fang: { hp: 300, max: 300, broken: false },
-      mane: { hp: 340, max: 340, broken: false },
-      leg: { hp: 300, max: 300, broken: false },
-    };
+    this.parts = bossParts({ fang: 300, mane: 340, leg: 300 });
     this.check = null;       // the Feeding's bar
     this.tgt = null; this.dead = false; this.log = [];
     this.rig = new Quad(ASH.size, x, y, this.ang);
@@ -94,8 +93,8 @@ class Ashfang {
 
   // ------------------------------------------------------------ choreography
 
-  // Who he goes for: usually the hunter. A shade fools him every time; the biggest shadow holds his
-  // attention harder than any other shadow.
+  // Who a boss goes for: nearly always the hunter. One time in ten it is a shadow, usually the one that
+  // leads. A shade fools him every time. (Whoever he goes for, a blow hits everyone it touches.)
   choose() {
     const live = G.allies.filter(a => !a.dead && !a.temp);   // (he pays no mind to the dead Gravecall raises)
     let t = G.player;
@@ -105,8 +104,7 @@ class Ashfang {
     else if (G.player.unseenT > 0) t = G.player.lure();
     else if (live.length) {
       const lead = leadOf(G.save.shadows), van = lead && live.find(a => a.sh === lead);
-      if (van && Math.random() < 0.45) t = van;
-      else if (Math.random() < 0.18) t = pick(live);
+      if (Math.random() < AT_SHADOWS) t = van && Math.random() < 0.7 ? van : pick(live);
     }
     this.tgt = t;
   }
@@ -490,6 +488,8 @@ class Ashfang {
         if (this.t > this.recoverT) this.endMove();
         break;
 
+      case 'jar': jarBack(this, dt); if (this.t > PARTS.jar) jarDone(this); break;
+
       case 'down':
         if (this.t > this.downT) {
           this.stagger = 0;
@@ -600,6 +600,8 @@ class Ashfang {
     if (this.state !== 'down') { this.stunT = 1.4; this.go('stun'); this.stunKind = 'dazed'; }
   }
 
+  get staged() { return ['intro', 'feedGo', 'feed', 'turn2', 'turn3', 'dying', 'corpse'].includes(this.state); }
+  jar() { this.queue = []; this.dizzy = false; this.go('jar'); this.rig.squash(0.85); Sfx.play('growl', ASH.size); }
   knockDown(sec, kind = 'down') {
     this.z = 0; this.downT = sec; this.downKind = kind;
     this.queue = [];
@@ -738,12 +740,12 @@ class Ashfang {
   addStagger(v) {
     if (this.down || ['intro', 'feedGo', 'feed', 'turn2', 'turn3'].includes(this.state)) return;
     this.stagger += v;
-    if (this.stagger >= 100) {
-      this.stagger = 100;
+    if (this.stagger >= PARTS.full) {
+      this.stagger = PARTS.full;
       G.run.staggers++; G.player.gainAuth(AUTH.stagger);
       Sfx.play('stagger'); feel(5, this);
       FX.ring(this.x, this.y, 30, 240, '#ffe07a', 0.5, 8);
-      this.knockDown(4, 'stagger');
+      this.knockDown(4 + holdFast(), 'stagger');
     }
   }
 
@@ -772,12 +774,8 @@ class Ashfang {
 
     if (this.down) dmg *= 1.3;
     if (this.check && src === P) this.check.v -= (opts.stagger || 1.5) * 1.6 + dmg / 30;
-    // break damage: a share of every hit, all of it while he is down
-    const part = this.parts[this.partFor(src)];
-    if (!part.broken && src === P) {
-      part.hp -= dmg * (this.down ? 1 : P.kind === 'smash' ? 0.8 : 0.4);
-      if (part.hp <= 0) this.breakPart(this.partFor(src));
-    }
+    // break damage: a share of every hit aimed at a part, all of it while he is down
+    if (src === P) chipPart(this, this.partFor(P), dmg * partShare(this), opts.echo);
     this.hp -= dmg; this.flash = 0.07; this.hurtT = 0.16;
     this.hitS = Math.sin(angDiff(this.ang, opts.ang || 0));
     if ((opts.tier || 1) >= 2) FX.bitBurst(this.x - Math.cos(opts.ang || 0) * this.r * 0.7, this.y - Math.sin(opts.ang || 0) * this.r * 0.7, 55, 4 + (opts.tier || 1) * 2, { ang: opts.ang || 0, speed: 260, up: 200, cols: EMBER_BITS });
@@ -787,14 +785,17 @@ class Ashfang {
     return 'hit';
   }
 
+  partAt(name) {
+    const J = this.rig.J, mid = (a, b, r) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, u: (a.u + b.u) / 2, r });
+    return name === 'fang' ? mid(J.head, J.nose, 42) : name === 'mane' ? J.neckBase : mid(J.lg2[0], J.lg2[2], 42);
+  }
   breakPart(name) {
     const part = this.parts[name];
     part.broken = true; part.hp = 0;
     G.run.parts = (G.run.parts || 0) + 1;
     G.player.gainAuth(AUTH.part);
     Sfx.play('break'); feel(5, this);
-    const J = this.rig.J;
-    const at = name === 'fang' ? J.nose : name === 'mane' ? J.neckBase : J.lg2[1];
+    const at = this.partAt(name);
     FX.burst(at.x, at.y, 30, name === 'mane' ? '#ff8a3a' : '#ffffff', { speed: 520, life: 0.9, size: 9, up: 380, grav: 800, z: at.u });
     if (name === 'mane') for (let i = 0; i < 12; i++) FX.smoke(at.x, at.y, '#3a2a2a', { z: at.u, size: 14, up: 120 });
     if (name === 'fang') {
@@ -978,6 +979,14 @@ class Ashfang {
         p = this.dizzy ? qpose({ crouch: 5, pitch: -0.08, roll: Math.sin(t * 8) * 0.16 * (1 - clamp(t / this.recoverT, 0, 1)), headPitch: -0.5, headYaw: Math.sin(t * 8 + 1) * 0.35 * (1 - clamp(t / this.recoverT, 0, 1)), jaw: 0.6, ears: 0.2, k: 1.4 })
           : qpose({ crouch: 4, pitch: -0.05, headPitch: -0.35, neck: -0.2, jaw: 0.4 + breath * 0.15, ears: 0.5, headYaw: shake(t - 0.35, 0.35) * 0.4, k: 1.4 });
         break;
+      case 'jar': {
+        // thrown back on to his haunches with his head up, then down low, shaking it off
+        const sd = this.hitS > 0 ? 1 : -1, on = span(0.62, PARTS.jar);
+        p = t < 0.15 ? qpose({ crouch: 3, pitch: 0.34, roll: sd * 0.16, headPitch: 0.8, headYaw: sd * 0.5, neck: 0.5, arch: -4, jaw: 1, ears: 1, tail: -0.4, k: 4 })
+          : t < 0.36 ? qpose({ crouch: 8, pitch: 0.12, roll: -sd * 0.12, headPitch: -0.1, headYaw: -sd * 0.25, neck: -0.2, arch: 3, jaw: 0.7, ears: 1, tail: -0.5, k: 2.2 })
+            : qpose({ crouch: 7 - on * 5, pitch: -0.1 + on * 0.1, roll: shake(t - 0.36, 0.5) * 0.07, headPitch: -0.5 + on * 0.5, headYaw: shake(t - 0.36, 0.5) * 0.6, neck: -0.3 + on * 0.3, arch: 1.5 - on, jaw: 0.5, ears: 0.8 - on * 0.3, bristle: on * 0.8, k: 1.6 });
+        break;
+      }
       case 'down': {
         const up = t - (this.downT - 0.45);
         p = up > 0 ? qpose({ legs: up > 0.2 ? 'fold' : 'lie', crouch: 12, roll: 1.4 - 1.1 * smooth(clamp(up / 0.4, 0, 1)), headPitch: 0.3, jaw: 0.6, ears: 1, bristle: up * 2, arch: -2, tail: -0.2, k: 1.8 })

@@ -78,7 +78,7 @@ const CLIPS = {
     },
   },
   move: { label: 'Walk and attack', hold: t => { const g = circle(t + 0.25, 150, 0.8); return { ...toward(P, g), aim: atDummy(), lightHeld: true }; } },
-  chain: { label: 'Light chain', cycle: 2, place: true, events: [[0.15, 'light'], [0.34, 'light'], [0.53, 'light'], [0.74, 'light']] },
+  chain: { label: 'Light attacks', cycle: 2, place: true, events: [[0.15, 'light'], [0.34, 'light'], [0.53, 'light'], [0.74, 'light']] },
   heavy: finisher(0, 'Heavy Cut'),
   rising: finisher(1, 'Rising Fang'),
   reap: finisher(2, 'Crescent Reap'),

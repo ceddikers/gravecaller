@@ -92,9 +92,9 @@ function drawHud() {
     // a glint on each lit one
     if (lit) for (const [gx, gy] of [[0, -16], [0, 14], [-16, 0], [14, 0]]) box(x + gx, cy + gy, 2, 2, p.pips >= 3 ? '#fff0b0' : '#a8dcff');
   }
-  if (next.counter) diamond(cx + txtWidth('SMASH: ' + next.name, 12, 3) / 2 + 14, cy - 24, 2, '#6ab8ff');
-  txt('SMASH: ' + next.name, cx, cy - 18, 12, gold ? '#ffd75a' : '#cfe2ff', 'center', 700, 3, 'line');
-  // Finisher's Rhythm: a notch for each different finisher landed, all lit while a Flourish is ready
+  if (next.counter) diamond(cx + txtWidth('HEAVY ATTACK: ' + next.name, 12, 3) / 2 + 14, cy - 24, 2, '#6ab8ff');
+  txt('HEAVY ATTACK: ' + next.name, cx, cy - 18, 12, gold ? '#ffd75a' : '#cfe2ff', 'center', 700, 3, 'line');
+  // Heavy Rhythm: a notch for each different heavy attack landed, all lit while a Flourish is ready
   if (tal('rhythm')) for (let i = 0; i < TN.rhythm; i++) {
     const lit = p.flourish || i < p.rhythm.length, x = cx + (most - 1) * 13 + 30 + i * 12;
     box(x - 1, cy - 9, 8, 18, '#04050f'); box(x + 1, cy - 7, 4, 14, lit ? (p.flourish && Math.floor(G.time * 8) % 2 ? '#ffffff' : '#ffd75a') : '#1a2444');
@@ -107,9 +107,9 @@ function drawHud() {
     txt(B.bar, VW / 2, by - 10, 15, name, 'center', 700, 5, 'line');
     bar(bx, by, bw, 14, b.hp / b.maxHp, hp);
     for (const e of [-1, 1]) barEnd(VW / 2 + e * (bw / 2 + 4), by + 7, e, hp);
-    bar(bx + 110, by + 22, bw - 220, 6, b.stagger / 100, b.down ? '#ffffff' : '#ffd75a');
+    bar(bx + 110, by + 22, bw - 220, 6, b.stagger / PARTS.full, b.down ? '#ffffff' : '#ffd75a');
     if (b.parts) Object.values(b.parts).forEach((pt, i) => {
-      diamond(VW / 2 + (i - 1) * 28, by + 46, 4, '#ffd75a', pt.broken ? '#3c4258' : '#8a6630', pt.broken ? 0 : pt.hp / pt.max, pt.broken ? '#10131f' : '#2a2010');
+      diamond(VW / 2 + (i - 1) * 28, by + 46, 4, '#ffd75a', pt.broken ? '#3c4258' : '#8a6630', pt.broken ? 0 : pt.hp / pt.max, pt.broken ? '#10131f' : pt.lit > G.simTime ? '#fff6d0' : '#2a2010');
     });
   }
 
@@ -129,7 +129,7 @@ function drawHud() {
 
   // controls reminder in the first room
   if (r.i === 0 && !G.exam) {
-    const lines = ['WASD  move', 'LMB  light chain (hold to keep chaining)', 'RMB  smash - changes with chain length', 'SPACE  dash - dodge at the last moment', s.loadout.some((q, i) => i && q) ? 'Q E R T  skills' : 'Q  Umbral Rend', ...(hasCrown(s) ? ['F  tap: order a strike   hold: signatures'] : []), '1  potion     C  status'];
+    const lines = ['WASD  move', 'LMB  light attack (left click, hold to chain)', 'RMB  heavy attack (right click, stronger with more pips)', 'SPACE  dash - dodge at the last moment', s.loadout.some((q, i) => i && q) ? 'Q E R T  skills' : 'Q  Umbral Rend', ...(hasCrown(s) ? ['F  tap: order a strike   hold: signatures'] : []), '1  potion     C  status'];
     const w = Math.ceil(Math.max(...lines.map(l => txtWidth(l, 12))) / 2) * 2 + 28, x = VW - 24 - w;
     slab(x, 22, w, 20 + lines.length * 20);
     lines.forEach((l, i) => txt(l, x + 14, 46 + i * 20, 12, '#cfe2ff'));
@@ -233,6 +233,15 @@ function drawStatusPanel(x, y, w, h) {
   });
 
   txt(s.points > 0 ? `POINTS AVAILABLE: ${s.points}` : 'NO POINTS TO SPEND', x + 50, y + 250, 14, s.points > 0 ? '#7fe0ff' : 'rgba(180,210,255,0.5)', 'left', 700, 3);
+  // only in the hub, so nobody changes build partway through a gate
+  if (G.state === 'hub') {
+    const spent = Object.values(s.stats).some(v => v > 0), armed = spent && drawStatusPanel.armed > G.time, bx = x + w - 230, by = y + 230;
+    tipFor(bx, by, 190, 32, () => [['Reset points', 'title'], ['Get back every stat point you have spent.'], ['Free, and as often as you like.']]);
+    if (btn(bx, by, 190, 32, armed ? 'SURE? CLICK AGAIN' : 'RESET POINTS', { size: 11, gap: 1, disabled: !spent })) {
+      if (armed) { resetStats(s); p.recalc(); G.player.recalc(); drawStatusPanel.armed = 0; writeSave(); Sfx.play('unlearn'); }
+      else drawStatusPanel.armed = G.time + 3;
+    }
+  }
   STAT_INFO.forEach((st, i) => {
     const yy = y + 280 + i * 58;
     rowPlate(x + 40, yy, w - 80, 48);
@@ -252,27 +261,30 @@ function drawStatusPanel(x, y, w, h) {
   });
 }
 
+const pc = v => Math.round(v * 1000) / 10 + '%';
+
 // What a stat gives now, and what one more point would give.
 function statTip(st, p, n) {
   const q = Object.create(Player.prototype), real = G.save;
   G.save = { ...real, stats: { ...n, [st.id]: n[st.id] + 1 } };
   q.recalc();
   G.save = real;
-  const pc = v => Math.round(v * 1000) / 10 + '%', then = (a, b) => (a === b ? `${a} (as high as it goes)` : `${a}, then ${b}`);
+  const N = STATS, then = (a, b) => (a === b ? `${a} (as high as it goes)` : `${a}, then ${b}`);
   return [[st.name[0] + st.name.slice(1).toLowerCase(), 'title'], ...{
-    str: () => [['Attack: 12 + 2 a point'], [then(p.atkP, q.atkP), 'num']],
-    agi: () => [['Attack speed: +1.2% a point, up to +40%'], [then(pc(p.aspd), pc(q.aspd)), 'num'], ['Crit chance: 5% + 0.5% a point'], [then(pc(p.crit), pc(q.crit)), 'num'], ['Dash cooldown: 0.6 s - 0.004 s a point, down to 0.4 s'], [then(p.dashCdMax.toFixed(3) + ' s', q.dashCdMax.toFixed(3) + ' s'), 'num']],
-    vit: () => [['Health: 100 + 14 a point'], [then(p.maxHp, q.maxHp), 'num']],
-    int: () => [['Mana: 60 + 6 a point'], [then(p.maxMp, q.maxMp), 'num'], ['Skill damage: 100% + 3% a point'], [then(pc(p.skillP), pc(q.skillP)), 'num']],
+    str: () => [[`Attack: +${N.strAtk} a point`], [then(p.atkP, q.atkP), 'num']],
+    agi: () => [[`Attack speed: +${pc(N.agiSpd)} a point, up to +${pc(N.spdMax)}`], [then(pc(p.aspd), pc(q.aspd)), 'num'], [`Crit chance: +${pc(N.agiCrit)} a point`], [then(pc(p.crit), pc(q.crit)), 'num'], [`Dash cooldown: -${N.agiDash} s a point, down to ${N.dashMin} s`], [then(p.dashCdMax.toFixed(3) + ' s', q.dashCdMax.toFixed(3) + ' s'), 'num']],
+    vit: () => [[`Health: +${N.vitHp} a point`], [then(p.maxHp, q.maxHp), 'num']],
+    int: () => [[`Mana: +${N.intMp} a point`], [then(p.maxMp, q.maxMp), 'num'], [`Skill damage: +${pc(N.intSkill)} a point, up to +${pc(N.skillMax)}`], [then(pc(p.skillP), pc(q.skillP)), 'num']],
   }[st.id]()];
 }
 function derivedTip(name, p, n) {
+  const N = STATS, L = G.save.level;
   return {
-    HEALTH: () => [['Health', 'title'], [`100 + ${n.vit} Vitality × 14 = ${p.maxHp}`, 'num']],
-    MANA: () => [['Mana', 'title'], [`60 + ${n.int} Intellect × 6 = ${p.maxMp}`, 'num'], ['Back each second: 2. Light hit: 3. Finisher hit: 6. Perfect dodge: 10.']],
-    ATTACK: () => [['Attack', 'title'], [`12 + ${n.str} Strength × 2 = ${p.atkP}`, 'num'], ['Every hit is attack × the move\'s own number, give or take 7%.']],
-    CRIT: () => [['Crit chance', 'title'], [`5% + ${n.agi} Agility × 0.5% = ${Math.round(p.crit * 1000) / 10}%`, 'num'], [`A crit deals × ${CRIT} damage. From behind, the chance is ${BACK.crit * 100}% higher.`]],
-    SPEED: () => [['Attack speed', 'title'], [`100% + ${n.agi} Agility × 1.2%, up to 140% = ${Math.round(p.aspd * 1000) / 10}%`, 'num']],
+    HEALTH: () => [['Health', 'title'], [`${N.hp} + ${n.vit} Vitality × ${N.vitHp} = ${p.maxHp}`, 'num']],
+    MANA: () => [['Mana', 'title'], [`${N.mp} + ${n.int} Intellect × ${N.intMp} = ${p.maxMp}`, 'num'], ['Back each second: 2. Light attack hit: 3. Heavy attack hit: 6. Perfect dodge: 10.']],
+    ATTACK: () => [['Attack', 'title'], [`${N.atk} + ${(L - 1) * N.lvlAtk} levels + ${n.str * N.strAtk} Strength = ${p.atkP}`, 'num'], [`Each level gives ${N.lvlAtk} attack, whatever you spend points on.`], ['Every hit is attack × the move\'s own number, give or take 7%.']],
+    CRIT: () => [['Crit chance', 'title'], [`${pc(N.crit)} + ${n.agi} Agility × ${pc(N.agiCrit)} = ${pc(p.crit)}`, 'num'], [`A crit deals × ${CRIT} damage. From behind, the chance is ${BACK.crit * 100}% higher.`]],
+    SPEED: () => [['Attack speed', 'title'], [`100% + ${n.agi} Agility × ${pc(N.agiSpd)}, up to ${pc(1 + N.spdMax)} = ${pc(p.aspd)}`, 'num']],
   }[name]();
 }
 
@@ -321,8 +333,8 @@ function drawControlsPanel(x, y, w, h) {
   panel(x, y, w, h, 'CONTROLS');
   const rows = [
     ['W A S D', 'Move'],
-    ['LEFT CLICK', `Light attack chain, up to ${chainMax() === 5 ? 'five' : 'four'} hits. Hold to keep chaining`],
-    ['RIGHT CLICK', 'Smash finisher. More lights before it = a bigger finisher'],
+    ['LEFT CLICK', `Light attack. Hold to chain up to ${chainMax() === 5 ? 'five' : 'four'}, and each one fills a pip`],
+    ['RIGHT CLICK', 'Heavy attack. It uses your pips: more pips make it stronger'],
     ['SPACE', 'Dash. Dodging at the last moment slows time and keeps your chain'],
     ['Q E R T', 'Your skills. Choose them in the hub, under Skills'],
     ['F  TAP', 'Order every shadow to strike the enemy nearest the cursor'],

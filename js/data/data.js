@@ -2,13 +2,13 @@
 // Game state, save data, and the numbers that define progression.
 
 const SAVE_KEY = 'gravecaller_save_v1';
-const SAVE_VERSION = 8;
+const SAVE_VERSION = 9;
 const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.16.0';
-const BUILD_NAME = 'Grave Tide';
+const GAME_VERSION = '0.17.0';
+const BUILD_NAME = 'The Long Stair';
 
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander'];
 const GRADE_MULT = [1, 1.3, 1.7, 2.2];
@@ -24,12 +24,16 @@ const SHADOW_DEFS = {
   bell: { name: 'Bell Warden', cost: 5, max: 1, boss: true, big: true },
   matron: { name: 'Matron Silk', cost: 5, max: 1, boss: true, big: true },
   vael: { name: 'Vael', cost: 5, max: 1, boss: true, big: true },
+  thole: { name: 'Thole', cost: 5, max: 1, boss: true, big: true },
   oathblade: { name: 'Oathblade', cost: 2, max: 2 },
   oathlance: { name: 'Oathlance', cost: 2, max: 2 },
   thrall: { name: 'Thrall', cost: 1, max: 3 },
   acolyte: { name: 'Acolyte', cost: 2, max: 2 },
   toller: { name: 'Toller', cost: 2, max: 2 },
   weaver: { name: 'Weaver', cost: 2, max: 2 },
+  watchman: { name: 'Watchman', cost: 2, max: 2 },
+  bearer: { name: 'Bearer', cost: 2, max: 2 },
+  clutch: { name: 'Clutch', cost: 2, max: 2 },
   // strays on the road, from gates that haven't opened yet
   spiderling: { name: 'Spiderling', cost: 1, max: 6 },
   leaper: { name: 'Leaper', cost: 3, max: 1, big: true },
@@ -44,35 +48,56 @@ const SHADOW_DEFS = {
 const FEATS = [
   { id: 'nopot', name: 'Dry Fangs', desc: 'Defeat Ashfang without using a potion' },
   { id: 'fast', name: 'Swift Cull', desc: 'Defeat Ashfang in under 2:30' },
-  { id: 'parts', name: 'Trophy Hunter', desc: 'Break his fang, mane and hind leg in one fight' },
+  { id: 'parts', name: 'Trophy Hunter', desc: 'Break two of his fang, mane and hind leg in one fight' },
   { id: 'nohit', name: 'Untouched', desc: 'Defeat Ashfang without being hit' },
   { id: 'cages', name: 'Kennel Breaker', desc: 'Bait three of his charges into cage doors in one fight' },
   { id: 'bNopot', boss: 'bell', name: 'Dry Throat', desc: 'Defeat the Bell Warden without using a potion' },
   { id: 'bFast', boss: 'bell', name: 'Before the Hour', desc: 'Defeat the Bell Warden in under 3:30' },
-  { id: 'bParts', boss: 'bell', name: 'Scrap Metal', desc: 'Break his helm, drum and bell in one fight' },
+  { id: 'bParts', boss: 'bell', name: 'Scrap Metal', desc: 'Break two of his helm, drum and bell in one fight' },
   { id: 'bNohit', boss: 'bell', name: 'Unrung', desc: 'Defeat the Bell Warden without being hit' },
   { id: 'bPeal', boss: 'bell', name: 'For Whom', desc: 'Counter his Overhead Peal three times in one fight' },
   { id: 'mNopot', boss: 'matron', name: 'Unfed', desc: 'Defeat Matron Silk without using a potion' },
   { id: 'mFast', boss: 'matron', name: 'Short Thread', desc: 'Defeat Matron Silk in under 4:00' },
-  { id: 'mParts', boss: 'matron', name: 'Loose Ends', desc: 'Break both her front legs and her spinnerets in one fight' },
+  { id: 'mParts', boss: 'matron', name: 'Loose Ends', desc: 'Break two of her front legs and her spinnerets in one fight' },
   { id: 'mNohit', boss: 'matron', name: 'Untouched Lace', desc: 'Defeat Matron Silk without being hit' },
   { id: 'mStone', boss: 'matron', name: 'Cold Floor', desc: 'Make her drop onto bare stone three times in one fight' },
   { id: 'vNopot', boss: 'vael', name: 'Clear Eyes', desc: 'Defeat Vael without using a potion' },
   { id: 'vFast', boss: 'vael', name: 'Short Vigil', desc: 'Defeat Vael in under 4:00' },
-  { id: 'vParts', boss: 'vael', name: 'Nothing Left', desc: 'Break his visor, gauntlet and halo in one fight' },
+  { id: 'vParts', boss: 'vael', name: 'Nothing Left', desc: 'Break two of his visor, gauntlet and halo in one fight' },
   { id: 'vRead', boss: 'vael', name: 'Unread', desc: 'Defeat Vael without ever letting three runes light' },
   { id: 'vClash', boss: 'vael', name: 'Last Word', desc: 'Win all three beats of his last stand' },
+  { id: 'tNopot', boss: 'thole', name: 'Unpropped', desc: 'Defeat Thole without using a potion' },
+  { id: 'tFast', boss: 'thole', name: 'Early Relief', desc: 'Defeat Thole in under 4:30' },
+  { id: 'tParts', boss: 'thole', name: 'Lighter Load', desc: 'Break two of his shoulder, blade and spine in one fight' },
+  { id: 'tNohit', boss: 'thole', name: 'Out of Reach', desc: 'Defeat Thole without being hit' },
+  { id: 'tCut', boss: 'thole', name: 'Let Go', desc: 'Cut all five of his threads before he calls them back' },
 ];
 const featsOf = type => FEATS.filter(f => (f.boss || 'ashfang') === type);
 const FEAT_REWARD = 1; // stat points per feat
 const FEAT_SAYS = `+${FEAT_REWARD} POINT${FEAT_REWARD === 1 ? '' : 'S'}`;
 
+// What he starts with, and what levels and stat points add. Attack grows with each level as well, so
+// points in other stats don't leave him far behind (player/player.js, ui/ui.js).
+const STATS = {
+  points: 3,                                        // stat points per level
+  atk: 14, lvlAtk: 2, strAtk: 1,
+  hp: 100, vitHp: 14,
+  crit: 0.05, agiCrit: 0.01, agiSpd: 0.015, spdMax: 0.4, agiDash: 0.004, dashMin: 0.4,
+  mp: 60, intMp: 6, intSkill: 0.1, skillMax: 2.5,
+};
 const STAT_INFO = [
-  { id: 'str', name: 'STRENGTH', desc: '+2 attack' },
+  { id: 'str', name: 'STRENGTH', desc: `+${STATS.strAtk} attack` },
   { id: 'agi', name: 'AGILITY', desc: 'attack speed, crit, dash cooldown' },
-  { id: 'vit', name: 'VITALITY', desc: '+14 health' },
-  { id: 'int', name: 'INTELLECT', desc: '+6 mana, +3% skill damage' },
+  { id: 'vit', name: 'VITALITY', desc: `+${STATS.vitHp} health` },
+  { id: 'int', name: 'INTELLECT', desc: `+${STATS.intMp} mana, +${Math.round(STATS.intSkill * 100)}% skill damage` },
 ];
+// Gives back every stat point he has spent.
+function resetStats(s) {
+  const n = Object.values(s.stats).reduce((a, v) => a + v, 0);
+  for (const st of STAT_INFO) s.stats[st.id] = 0;
+  s.points += n;
+  return n;
+}
 
 // Room sizes are ground units (see space/ground.js).
 // The road to each boss is different every run: picks, mixes and xp are explained in world/layouts.js.
@@ -120,7 +145,8 @@ function newSave() {
     feats: {}, shadows: [], command: 3,
     loadout: ['rend', null, null, null],   // the skills on Q, E, R and T (data/skills.js)
     rank: 0,               // 0 for E, 1 for D: raised by exams (boss/exam.js)
-    bellSkill: false, silkSkill: false,
+    bellSkill: false, silkSkill: false, tholeSkill: false,
+    tholeSeen: false,      // he only takes his time over changing once
     grudge: {},            // how many times each boss has refused to rise (boss/arise.js)
     owed: [],              // shadows won but not raised yet, kept in case the game is closed first
     talents: {}, muts: {},                 // learned talents, and which version of each skill is used (data/talents.js)
@@ -158,6 +184,11 @@ const MIGRATIONS = {
   7: s => {
     s.news = s.shadows.length > 1 ? ['squad'] : [];
     return gainGrave(s);
+  },
+  // Version 9 changed what stat points give, and they can be reset. Anyone who has spent some is told.
+  8: s => {
+    if (Object.values(s.stats).some(v => v > 0)) addNews(s, 'stats');
+    s.version = 9; return s;
   },
 };
 
@@ -256,7 +287,7 @@ function calcDominance(run, type = 'ashfang') {
     ['Perfect dodges', Math.min(run.perfects * 5, 25)],
     ['Counters', Math.min((run.counters || 0) * 7.5, 15)],
     ['Staggers', Math.min(run.staggers * 7.5, 15)],
-    ['Parts broken', Math.min((run.parts || 0) * 5, 15)],
+    ['Parts broken', Math.min((run.parts || 0) * 7.5, 15)],
     ['Kill speed', run.time < BOSSES[type].par[0] ? 10 : run.time < BOSSES[type].par[1] ? 5 : 0],
     ['No potions', run.potions === 0 ? 5 : 0],
     ['Clean fight', Math.max(0, 15 - run.hits * 3)],

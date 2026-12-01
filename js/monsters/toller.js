@@ -180,7 +180,7 @@ Object.assign(KITS.toller, {
         G.projectiles.push(new FloorRing({
           team: m.team, x: m.x, y: m.y, r: this.r0, far: al ? 260 : this.far, speed: al ? 420 : 235, tall: al ? 6 : 3,
           blow: t => {
-            const r = t.takeHit(full * 0.95, { x: m.x, y: m.y, r: 1 }, { ang: angTo(m, t), kb: 170, stagger: al ? 2.5 * boost + extra : 0, tier: al ? 2 : 1 });
+            const r = landBlow(al, t, full * 0.95, { x: m.x, y: m.y, r: 1 }, { ang: angTo(m, t), kb: 170, stagger: al ? 2.5 * boost + extra : 0, tier: al ? 2 : 1 });
             if (r) extra = 0;
             if (r && al && !some) { some = true; G.player.shadowHit(); }
             return r;

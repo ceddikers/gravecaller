@@ -67,6 +67,13 @@ function hostilesOf(team) {
   return team === 'foe' ? [G.player, ...G.allies, ...G.decoys] : G.enemies;
 }
 
+// A blow from something on either side. What a shadow takes off is shown.
+function landBlow(ally, t, dmg, src, o) {
+  const hp = t.hp, r = t.takeHit(dmg, src, o);
+  if (ally && r && hp !== undefined) FX.tally(t, t.hp > 0 ? hp - t.hp : dmg);
+  return r;
+}
+
 // Damage every hostile inside a shape. Returns true if anything was hit or dodged.
 function hitShape(src, shape, dmg, opts = {}) {
   let any = false;

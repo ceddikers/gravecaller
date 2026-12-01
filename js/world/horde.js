@@ -12,7 +12,7 @@
 // left. pack: how many come together. bring: how many a goal sends at a time. rush: how many are in the
 // wave of nothing but small ones, between a room's other two.
 const HORDE = {
-  kinds: ['fangling', 'spiderling', 'imp', 'thrall', 'oathblade'],
+  kinds: ['fangling', 'spiderling', 'imp', 'thrall', 'oathblade', 'watchman'],
   hp: 0.4, dmg: 0.7, n: 4, least: 12, most: 6, first: 2, out: 14, more: 9, pack: 5, bring: 3, rush: 15,
 };
 const isHorde = type => HORDE.kinds.includes(type);

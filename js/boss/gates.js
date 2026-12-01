@@ -70,12 +70,36 @@ const SILK_ROOMS = [
   { W: 1600, H: 1500, art: 'larder', web: 0, boss: 'matron' },
 ];
 
+// Down to the watch hall. Bearers come in twos, so there is always somebody to throw to.
+const STAIR_ROOMS = [
+  { art: 'stair', xp: 214, picks: ['yard', 'columns'], mixes: [
+    [[['watchman', 2]], [['bearer', 2]]],
+    [[['watchman', 2]], [['clutch', 1], ['watchman', 1]]],
+    [[['watchman', 1], ['clutch', 1]], [['watchman', 2]]],
+    [[['thrall', 2]], [['watchman', 1], ['bearer', 1]]],
+  ] },
+  { art: 'stair', xp: 228, picks: ['columns', 'run', 'broken', 'yard'], mixes: [
+    [[['watchman', 2]], [['bearer', 2], ['watchman', 1]]],
+    [[['clutch', 2]], [['watchman', 2], ['bearer', 1]]],
+    [[['bearer', 2]], [['watchman', 1], ['clutch', 1]]],
+    [[['oathblade', 2]], [['watchman', 1], ['clutch', 1]]],
+  ] },
+  { art: 'stair', xp: 256, picks: ['cross', 'broken', 'columns', 'yard'], mixes: [
+    [[['bearer', 2], ['watchman', 1]], [['clutch', 1], ['watchman', 2]]],
+    [[['clutch', 2], ['watchman', 1]], [['bearer', 2], ['watchman', 1]]],
+    [[['watchman', 2], ['bearer', 1]], [['bearer', 2], ['clutch', 1]]],
+    [[['warden', 1]], [['bearer', 2], ['watchman', 1]]],
+  ] },
+  { W: 1600, H: 1500, art: 'watch', boss: 'thole' },
+];
+
 const GATES = {
   kennel: { name: 'Ashen Kennel', rank: 'E-RANK GATE', boss: 'ashfang', rooms: ROOMS },
   chapel: { name: 'Drowned Chapel', rank: 'D-RANK GATE', boss: 'bell', rooms: CHAPEL_ROOMS, open: s => s.rank > 0, how: 'Pass the D-rank exam to open it', level: 4, glow: '#3cf0c0' },
   silk: { name: 'Silk Hollow', rank: 'D-RANK GATE', boss: 'matron', rooms: SILK_ROOMS, open: s => !!(s.bosses.bell && s.bosses.bell.clears), how: 'Beat the Bell Warden to open it', level: 6, glow: '#ff5c96' },
   // (open to anyone who had already reached it before there were exams)
   hall: { name: 'Hall of Broken Oaths', rank: 'D-RANK GATE', boss: 'vael', rooms: HALL_ROOMS, open: s => s.rank > 0 || !!s.early, how: 'Pass the D-rank exam to open it', level: 7, glow: '#e0a848' },
+  stair: { name: 'The Long Stair', rank: 'D-RANK GATE', boss: 'thole', rooms: STAIR_ROOMS, open: s => !!(s.bosses.vael && s.bosses.vael.clears), how: 'Beat Vael to open it', level: 9, glow: '#8fd024' },
 };
 const gateOpen = (s, id) => !GATES[id].open || GATES[id].open(s);
 const gateNow = () => GATES[G.gate] || GATES.kennel;
@@ -88,7 +112,7 @@ const BOSSES = {
     act2: ['#ffb070', '#ff7a2a'],
     xp: 300, will: 25, par: [150, 210], him: 'him',
     trick: run => ['Kennel breaker', Math.min(Math.round((run.cages || 0) * 3.4), 10)],
-    earned: run => ({ nopot: run.potions === 0, fast: run.time < 150, parts: (run.parts || 0) >= 3, nohit: run.hits === 0, cages: (run.cages || 0) >= 3 }),
+    earned: run => ({ nopot: run.potions === 0, fast: run.time < 150, parts: (run.parts || 0) >= 2, nohit: run.hits === 0, cages: (run.cages || 0) >= 3 }),
     record: s => ({ clears: s.clears, best: s.bestTime }),
     won(s, time) { s.clears++; if (s.bestTime === null || time < s.bestTime) s.bestTime = time; },
     // he broke out of the far middle cage; the carcass lies below it
@@ -109,7 +133,7 @@ const BOSSES = {
     act2: ['#ffe0a0', '#e0a040'],
     xp: 900, will: 15, par: [260, 350],
     trick: run => ['Never read', Math.max(0, 10 - 4 * (run.read || 0))],
-    earned: run => ({ vNopot: run.potions === 0, vFast: run.time < 240, vParts: (run.parts || 0) >= 3, vRead: !run.read, vClash: run.clash === 3 }),
+    earned: run => ({ vNopot: run.potions === 0, vFast: run.time < 240, vParts: (run.parts || 0) >= 2, vRead: !run.read, vClash: run.clash === 3 }),
     record: s => ({ clears: (s.bosses.vael || {}).clears || 0, best: (s.bosses.vael || {}).best || null }),
     won(s, time) { const r = this.record(s); s.bosses.vael = { clears: r.clears + 1, best: r.best === null || time < r.best ? time : r.best }; },
     // he kneels in the middle of his hall, among every sword that was ever sworn there
@@ -129,7 +153,7 @@ BOSSES.bell = {
   act2: ['#a8ffe4', '#3cf0c0'],
   xp: 620, will: 20, par: [220, 300],
   trick: run => ['His own bell', Math.min((run.belled || 0) * 5, 10)],
-  earned: run => ({ bNopot: run.potions === 0, bFast: run.time < 210, bParts: (run.parts || 0) >= 3, bNohit: run.hits === 0, bPeal: (run.belled || 0) >= 3 }),
+  earned: run => ({ bNopot: run.potions === 0, bFast: run.time < 210, bParts: (run.parts || 0) >= 2, bNohit: run.hits === 0, bPeal: (run.belled || 0) >= 3 }),
   record: s => ({ clears: (s.bosses.bell || {}).clears || 0, best: (s.bosses.bell || {}).best || null }),
   won(s, time) { const r = this.record(s); s.bosses.bell = { clears: r.clears + 1, best: r.best === null || time < r.best ? time : r.best }; },
   // somewhere in the dark at the far end of the nave
@@ -150,7 +174,7 @@ BOSSES.matron = {
   act2: ['#ffc4dc', '#ff5c96'],
   xp: 780, will: 18, par: [240, 330],
   trick: run => ['Bare stone', Math.min((run.stone || 0) * 4, 10)],
-  earned: run => ({ mNopot: run.potions === 0, mFast: run.time < 240, mParts: (run.parts || 0) >= 3, mNohit: run.hits === 0, mStone: (run.stone || 0) >= 3 }),
+  earned: run => ({ mNopot: run.potions === 0, mFast: run.time < 240, mParts: (run.parts || 0) >= 2, mNohit: run.hits === 0, mStone: (run.stone || 0) >= 3 }),
   record: s => ({ clears: (s.bosses.matron || {}).clears || 0, best: (s.bosses.matron || {}).best || null }),
   won(s, time) { const r = this.record(s); s.bosses.matron = { clears: r.clears + 1, best: r.best === null || time < r.best ? time : r.best }; },
   place(room) {
@@ -161,6 +185,24 @@ BOSSES.matron = {
   lab: ['stabs', 'spit', 'spit3', 'pull', 'bite', 'lunge', 'drop', 'pluck', 'net', 'barbs', 'brood'],
   labAct(b, a) { b.bare = a === 3; b.full = a === 3 ? 0 : 1; if (a > 1) Web.pull(MATRON.weave.torn, 4000); },
   labCheck: ['GREAT WEB', b => { if (b.act === 1) { b.queue = []; b.go('weaveGo'); } }],
+};
+BOSSES.thole = {
+  name: 'Thole', title: 'THE UNYIELDING', bar: 'THOLE, THE UNYIELDING', size: 62,
+  tones: ['#8fd024', '#f4ffb8', '#101c08', '#d4f07a'],
+  act2: ['#f4ffb8', '#8fd024'],
+  xp: 1050, will: 12, par: [260, 350],
+  trick: run => ['Cut loose', Math.min(run.threads || 0, 10)],
+  earned: run => ({ tNopot: run.potions === 0, tFast: run.time < 270, tParts: (run.parts || 0) >= 2, tNohit: run.hits === 0, tCut: (run.allCut || 0) >= 1 }),
+  record: s => ({ clears: (s.bosses.thole || {}).clears || 0, best: (s.bosses.thole || {}).best || null }),
+  won(s, time) { const r = this.record(s); s.bosses.thole = { clears: r.clears + 1, best: r.best === null || time < r.best ? time : r.best }; },
+  place(room) {
+    setupWatch(room);
+    return new Thole(PIT.cx, PIT.cy - 470);
+  },
+  rise() { Sfx.play('thStill'); Sfx.play('thLay'); },
+  lab: ['drill', 'litter', 'notmine', 'pair', 'spasm', 'bolt', 'whip', 'rend', 'home', 'roots', 'heart', 'outcry', 'stand', 'drop'],
+  labAct(b, a) { b.labForm(a); },
+  labCheck: ['HOLD', b => { b.queue = ['hold']; b.gapT = 0; }],
 };
 const bossInfo = () => BOSSES[G.boss ? G.boss.type : gateNow().boss];
 
@@ -180,6 +222,15 @@ function setupLarder(room) {
   // a little of her web is already down, out by the wall
   for (let i = 0; i < 7; i++) { const p = pitPoint(PIT_BACK + [-2.5, -1.7, -1.1, -0.35, 0.8, 1.5, 2.3][i], 150); Web.patch(p.x, p.y, 104); }
   Web.settle();
+}
+
+// The watch hall: the watch's own lamps, and the four slabs they lie under.
+function setupWatch(room) {
+  room.cages = []; room.torches = [];
+  for (const a of [-1.22, -0.66, 0.66, 1.22]) room.torches.push(pitTorch(PIT_BACK + a));
+  for (const a of [-2.5, -1.85, 1.85, 2.5]) room.torches.push(pitTorch(PIT_BACK + a, true));
+  room.slabs = [[-300, -150], [290, -170], [-280, 190], [310, 170]].map(([x, y], i) => new ThSlab(PIT.cx + x, PIT.cy + y, i + 3));
+  room.things.push(...room.slabs);
 }
 
 // Vael's hall: candles round the wall, and broken swords standing in the floor near its edge.

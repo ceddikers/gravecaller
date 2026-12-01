@@ -203,7 +203,7 @@ const vaelTrail = R => clamp((R.drag.x * Math.cos(R.ang) + R.drag.y * Math.sin(R
 // Adds a fit to a pose (k: how much of it).
 function vaelJerk(p, f, now, k = 1) {
   const a = f.a * k, d = f.dir;
-  if (f.kind === 0) { p.tilt += d * 0.78 * a; p.turn += d * 0.55 * a; p.head += 0.16 * a; p.side += d * 0.12 * a; } else if (f.kind === 1) { p.twist += d * 0.62 * a; p.side -= d * 0.24 * a; p.lean -= 0.16 * a; p.tilt -= d * 0.35 * a; } else if (f.kind === 2) { p.shift += d * 5 * a; p.side += d * 0.34 * a; p.hips -= d * 0.14 * a; p.lean += 0.2 * a; p.tilt -= d * 0.4 * a; } else if (f.kind === 3) {
+  if (f.kind === 0) { p.tilt += d * 0.78 * a; p.turn += d * 0.55 * a; p.head += 0.16 * a; p.side += d * 0.12 * a; } else if (f.kind === 1) { p.twist += d * 0.62 * a; p.side -= d * 0.24 * a; p.lean -= 0.16 * a; p.tilt -= d * 0.35 * a; } else if (f.kind === 2) { p.shift += d * 5 * a; p.side += d * 0.34 * a; p.hips = (p.hips || 0) - d * 0.14 * a; p.lean += 0.2 * a; p.tilt -= d * 0.4 * a; } else if (f.kind === 3) {
     const q = Math.sin(now * 61) * a;
     p.side += q * 0.06; p.twist += Math.sin(now * 47) * 0.1 * a; p.tilt += q * 0.2; p.lean -= 0.2 * a; p.head += 0.3 * a;
   }
@@ -465,11 +465,7 @@ class Vael {
     this.state = 'intro'; this.t = 0; this.did = {};
     this.act = 1; this.setIdx = 0; this.queue = []; this.loops = 0; this.enrage = 0; this.gapT = 1;
     this.stagger = 0; this.flash = 0; this.stutter = 0; this.downT = 0; this.hurtT = 0; this.hitS = 0; this.hitF = 0; this.hurtG = 0;
-    this.parts = {
-      visor: { hp: 1450, max: 1450, broken: false },
-      gauntlet: { hp: 1150, max: 1150, broken: false },
-      halo: { hp: 1150, max: 1150, broken: false },
-    };
+    this.parts = bossParts({ visor: 1450, gauntlet: 1150, halo: 1150 });
     this.plan = []; this.si = 0; this.S = null; this.T = 1; this.shapes = []; this.warn = []; this.was = null; this.wasT = 9;
     this.pips = 0; this.flare = 0; this.halo = 0; this.hot = 0; this.dark = 0; this.fallN = 0; this.two = false; this.depth = 0; this.hidden = false; this.sheath = false; this.plant = null;
     this.runes = 0; this.learnt = null; this.guards = 0; this.spinT = 0;
@@ -725,7 +721,11 @@ class Vael {
         break;
       }
 
-      case 'reel': if (this.t > 1.5) this.endMove(); break;
+      // (for longer when his guard is broken than when a part is)
+      case 'reel':
+        if (this.jarred) jarBack(this, dt, 44);
+        if (this.t > (this.jarred ? PARTS.jar : 1.5)) { const was = this.jarred; this.jarred = false; if (was) jarDone(this); else this.endMove(); }
+        break;
 
       case 'sink':
         this.depth = smooth(clamp(this.t / VAEL.under.sink, 0, 1));
@@ -775,6 +775,13 @@ class Vael {
 
   surface() { this.hidden = false; this.depth = 0; }
 
+  jar() {
+    if (this.state === 'rain') return false;
+    this.surface();
+    this.spinT = 0; this.queue = []; this.plan = []; this.pips = 0; this.sheath = false; this.volleyed = false;
+    this.go('reel'); this.jarred = true;
+    Sfx.play('vaelStep');
+  }
   knockDown(sec, kind = 'down') {
     this.surface();
     this.z = 0; this.spinT = 0; this.downT = sec; this.downKind = kind; this.queue = []; this.plan = []; this.pips = 0; this.sheath = false; this.volleyed = false;
@@ -793,12 +800,12 @@ class Vael {
   addStagger(v) {
     if (this.down || this.staged || this.hidden || this.clash || this.state === 'rain') return;
     this.stagger += v;
-    if (this.stagger >= 100) {
-      this.stagger = 100;
+    if (this.stagger >= PARTS.full) {
+      this.stagger = PARTS.full;
       G.run.staggers++; G.player.gainAuth(AUTH.stagger);
       Sfx.play('stagger'); feel(5, this);
       FX.ring(this.x, this.y, 30, 240, '#ffe07a', 0.5, 8);
-      this.knockDown(4, 'stagger');
+      this.knockDown(4 + holdFast(), 'stagger');
     }
   }
 
@@ -838,7 +845,7 @@ class Vael {
         Sfx.play('break'); feel(4, this);
         FX.ring(this.x, this.y, 20, 190, '#ffe07a', 0.4, 8);
         this.guards = Math.max(0, this.guards - 1);
-        this.go('reel');
+        this.go('reel'); this.jarred = false;
         this.addStagger(30);
       }
     }
@@ -861,11 +868,7 @@ class Vael {
 
     if (this.down) dmg *= this.downKind === 'disarmed' ? 1.8 : 1.3;
     if (this.check && mine) this.check.v -= (opts.stagger || 1.5) * 1.6 + dmg / 36;
-    const name = this.partFor(src || P), part = this.parts[name];
-    if (!part.broken && mine) {
-      part.hp -= dmg * (this.down ? 1 : P.kind === 'smash' ? 0.8 : 0.4);
-      if (part.hp <= 0) this.breakPart(name);
-    }
+    if (mine) chipPart(this, this.partFor(P), dmg * partShare(this), opts.echo);
     this.hp -= dmg; this.flash = 0.07; this.hurtT = 0.16;
     const rel = angDiff(this.ang, opts.ang || 0);
     this.hitS = Math.sin(rel); this.hitF = Math.cos(rel);
@@ -886,13 +889,14 @@ class Vael {
     FX.bitBurst(x, y, p.u, 14, { ang: a, spread: 1.3, speed: 340, up: 240, cols: ['#ffffff', '#ffe08a', '#e07a20'] });
   }
 
+  partAt(name) { const J = this.rig.J; return name === 'visor' ? J.head : name === 'gauntlet' ? J.aL[2] : J.chest; }
   breakPart(name) {
-    const part = this.parts[name], J = this.rig.J;
+    const part = this.parts[name];
     part.broken = true; part.hp = 0;
     G.run.parts = (G.run.parts || 0) + 1;
     G.player.gainAuth(AUTH.part);
     Sfx.play('break'); feel(5, this);
-    const at = name === 'visor' ? J.head : name === 'gauntlet' ? J.aL[2] : J.chest;
+    const at = this.partAt(name);
     FX.burst(at.x, at.y, 30, name === 'halo' ? '#ffd68a' : '#dfe8f4', { speed: 520, life: 0.9, size: 9, up: 380, grav: 800, z: at.u });
     FX.bitBurst(at.x, at.y, at.u, 22, { speed: 380, up: 360, life: 0.9, cols: ['#ffffff', '#8a99ac', '#1d2433'] });
     if (name === 'visor') { this.runes = 0; this.learnt = null; }
@@ -1185,7 +1189,7 @@ class Vael {
       case 'loose': {
         // wound up low and away, then his free hand is flung right up and round
         const off = VAEL.loose.call * 0.62, up = ease(0, off * 0.8), go = smooth(clamp((t - off + 0.1) / 0.16, 0, 1)), [sx, sy] = vaelSway(now * 1.2);
-        p = vaelJerk({ crouch: 7 * up - 6 * go, fwd: 2 * up - 5 * go, shift: -2 * up + 3 * go, lean: 0.42 * up - 0.62 * go + sy * 0.04, twist: -0.75 * up + 1.35 * go, side: 0.18 * up - 0.34 * go, head: -0.2 * up + 0.6 * go, turn: -0.2, tilt: 0.2 - go * 0.4, k: go ? 4 : 2 }, vaelFit(now));
+        p = vaelJerk({ crouch: 7 * up - 6 * go, fwd: 2 * up - 5 * go, shift: -2 * up + 3 * go, hips: 0, lean: 0.42 * up - 0.62 * go + sy * 0.04, twist: -0.75 * up + 1.35 * go, side: 0.18 * up - 0.34 * go, head: -0.2 * up + 0.6 * go, turn: -0.2, tilt: 0.2 - go * 0.4, k: go ? 4 : 2 }, vaelFit(now), now);
         p.hL = go ? { f: 2, s: -19 - sx, u: 20 } : { f: lerp(6, 15, up), s: lerp(-11, 12, up), u: lerp(-14, -16, up) };
         p.hR = hang(p.lean, p.side, 1, -0.2, 0.16); [p.wy, p.wp] = tipDown(R, 1.3 + sx * 0.08, 60);
         p.gnd = [[-9, 10], [10, -9]];

@@ -45,7 +45,7 @@ class Loose {
     for (const t of hostilesOf(this.team)) {
       if (t.dead || this.hits.has(t) || !Shape.hits(shape, t)) continue;
       const a = o.ang === undefined ? angTo(at, t) : o.ang, src = o.ang === undefined ? { x: at.x, y: at.y, r: 1 } : { x: t.x - Math.cos(a) * 60, y: t.y - Math.sin(a) * 60, r: 1 };
-      const r = t.takeHit(this.full * this.mult, src, { ang: a, kb: o.kb || 160, stagger: this.al ? (o.stagger || 1.5) * this.boost : 0, tier: this.al ? o.tier || 2 : 1 });
+      const r = landBlow(this.al, t, this.full * this.mult, src, { ang: a, kb: o.kb || 160, stagger: this.al ? (o.stagger || 1.5) * this.boost : 0, tier: this.al ? o.tier || 2 : 1 });
       if (!r) continue;
       this.hits.add(t); n++;
       if (r === 'hit' && o.on) o.on(t);

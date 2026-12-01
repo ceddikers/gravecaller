@@ -167,6 +167,13 @@ const AP = {
     S: pz({ st: stn(8, 5, 6, 2, [14, -4], [-9, 4]), crouch: 13, leanF: 0.42, twist: 0.5, hR: { f: -8, s: 18, u: 52 }, hL: { f: 30, s: -6, u: 54 }, bYaw: 2.2, bPitch: -0.5 }),
     F: pz({ st: stn(8.5, 5, 5, 1, [14, -4], [-9, 4]), crouch: 10, leanF: 0.32, twist: 0.6, hR: { f: -8, s: 18, u: 52 }, hL: { f: 26, s: -12, u: 66 }, bYaw: 2.2, bPitch: -0.5 }),
   },
+  // Outcry: sunk low with both hands drawn back round what he is gathering, then held out in front of
+  // him, braced, while he turns.
+  OUTCRY: {
+    G: pz({ st: stn(8, -4, -2, 1, [8, -5], [-9, 5]), crouch: 14, leanF: 0.14, twist: 0.35, hR: { f: 4, s: 16, u: 56 }, hL: { f: 8, s: 6, u: 60 }, bYaw: 0.3, bPitch: -0.1 }),
+    S: pz({ st: stn(8, 1, 5, 2, [13, -5], [-10, 5]), crouch: 13, leanF: 0.34, twist: 0.1, hR: { f: 28, s: 5, u: 62 }, hL: { f: 27, s: -3, u: 60 }, bYaw: 0, bPitch: 0.02 }),
+    F: pz({ st: stn(8.5, 0, 4, 2, [13, -5], [-10, 5]), crouch: 11, leanF: 0.26, twist: 0.1, hR: { f: 25, s: 6, u: 60 }, hL: { f: 24, s: -4, u: 58 }, bYaw: 0.05, bPitch: -0.1 }),
+  },
   // Gravecall: down on one knee with his free hand flat on the floor, then he hauls the dead up with it.
   CALL: {
     G: pz({ st: stn(5.5, 2, 8, 2, [10, -6], [-9, 4, 1]), crouch: 25, leanF: 0.62, twist: 0.3, hR: { f: -10, s: 24, u: 40 }, hL: { f: 25, s: -10, u: 6 }, bYaw: 2.5, bPitch: -0.2 }),

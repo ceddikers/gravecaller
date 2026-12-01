@@ -82,15 +82,15 @@ These come from the user's feedback on Chalice, Emberfall and The Seven Flames, 
 
 | System | Rule |
 |---|---|
-| Stagger gauge | Fills from hits with a Stagger value; drains slowly. Full: the boss is down for 4 s and takes +30% damage |
+| Stagger gauge | Holds 200 (`PARTS.full`; it was 100). Fills from hits with a Stagger value; drains slowly. Full: the boss is down for 4 s and takes +30% damage |
 | Stagger check | A scripted moment: the bar appears over the boss with a draining timer. Break it in time or the thing it was doing completes |
 | Counter | A blue flash on the body in wind-up. A Counter-tagged hit on the front cancels the move and knocks the boss down 2.5 s |
-| Break parts | Two or three per boss, each with its own health. They take Break damage at any time and all damage while the boss is down. Breaking one always changes the fight and drops forge material |
+| Break parts | Three per boss, with 5x their old health (Silk's about 3x). **Only aimed hits damage one:** stand on its side with the cursor on it or between it and the floor. Gold corners mark it. A part takes 40% of light attack and skill damage, 80% of heavy attack damage, and all of it while the boss is down, times Sunder. **A break interrupts but never knocks down:** the boss loses its attack, reels for 1 s, and starts its next set 0.45 s later. Staged moments can't be interrupted. Every boss needs `partAt(name)` and `jar()` (`js/boss/parts.js`). A break still changes the fight. Future crafting will use broken parts |
 | Grab | Deeper red with a hooked outline; cannot be countered; mash to escape; shadows hitting the grabber shorten it |
 | Clash | When a player smash and a clash-enabled boss strike land within 0.1 s: a short timing contest. Used sparingly, by bosses whose design calls for it |
 | Attention | A boss faces whoever holds its attention. Champions hold it more strongly than the player; every boss has at least one move that punishes shadows left unattended |
-| Dominance | 0–100, shown only afterwards. Perfect dodges (to 25), counters (to 15), staggers (to 15), parts broken (to 15), speed (to 10), no potions (5), few hits taken (to 15), plus up to 10 for the boss's own trick |
-| Mastery feats | Five per boss. Four are standard (no potions; under par time; every part broken; untouched). The fifth is that boss's own trick. Each feat gives a stat point; all five give a talent point and a title |
+| Dominance | 0–100, shown only afterwards. Perfect dodges (to 25), counters (to 15), staggers (to 15), parts broken (7.5 each, to 15), speed (to 10), no potions (5), few hits taken (to 15), plus up to 10 for the boss's own trick |
+| Mastery feats | Five per boss. Four are standard (no potions; under par time; two parts broken; untouched). The fifth is that boss's own trick. Each feat gives a stat point; all five give a talent point and a title |
 
 ### 2.4 Checklist for building any boss
 
@@ -138,8 +138,9 @@ not a test: an answer may be loose or deliberately broken.
 | 9 | A | Nhal, the Coiled Deep | The Cistern | serpent | The arena is its body | Fighting inside and outside |
 | 10 | S | The Architect | The Index | construct | The System turns on you | Everything |
 
-Vael was built second and Silk fourth, both as D-rank gates. The order in the game is Ashfang, the Bell
-Warden, Silk (level 6), then Vael (level 7). Silk's gate opens once the Warden has been beaten; Vael's only needs
+Vael was built second and Silk fourth, both as D-rank gates. **Thole, an eleventh boss the user asked for, is
+the final D-rank boss (v0.17.0).** The order in the game is Ashfang, the Bell Warden, Silk (level 6), Vael
+(level 7), then Thole (level 9, open once Vael has been beaten). Silk's gate opens once the Warden has been beaten; Vael's only needs
 rank D, as before. Each later boss still needs its own place in the order and a
 rank that fits. Decide both with the user before building the next one.
 
@@ -155,8 +156,9 @@ Signature shapes are owned. Do not reuse one on another boss.
 | Hale and Hollow | hook-into-cleave; the bond line between two bodies; weapon exchange |
 | Forge Colossus | channels of molten metal running in order; hand sweeps with cover behind anvils; the arm climb |
 | Vael | a boss with readable pips; the guard stance; sword rain; swords that each aim, lock and fly in turn, and fly by themselves while he keeps fighting; a cut held far too long; a harmless sidestep in mid-chain; a wide pair of cuts that closes on its gap |
+| Thole | a beam that sweeps an arc out to the wall; hands that burst up along branching veins; things thrown out that come back to wherever he is, on threads that can be cut; pairs of bolts with a gap between them; a blow that starts as one move and turns out to be another |
 | Ixa | strafing lanes from off-screen; the carried charge; wind pushing toward an edge |
-| Ysolde | a sweeping light with real cast shadows; lamps going out; stillness in the dark |
+| Ysolde | a light that stays on, moves slowly and casts real shadows to hide behind (**not a quick sweep: that's Thole's**); lamps going out; stillness in the dark |
 | Nhal | the tightening ring of coils; being swallowed; a draining arena |
 | The Architect | a tile grid; sealed skill slots; a shadow turned against its owner; replayed echoes |
 
@@ -311,8 +313,8 @@ ask the user:** whether to keep Vael's hall at D-rank or move it later. Where it
 - **Stagger check, the Larder** (at about 55%). She hauls a cocoon down from the ceiling and begins to
   feed, healing. If one of the player's shadows was cocooned earlier, it is that shadow. Break the bar
   and the cocoon falls open.
-- **Parts.** Front legs, left and right (shorter Leg Stabs; with both broken she topples for a long
-  down). Spinneret (no Web Spit; Thread Pull reels slowly).
+- **Parts.** Front legs, left and right (shorter Leg Stabs; breaking both no longer knocks
+  her down). Spinneret (no Web Spit; Thread Pull reels slowly).
 - **Acts.** I The Larder (to ~55%). II The Net: she cuts the anchor lines and the floor of web gives way
   in a staged three seconds; the fight drops to a smaller funnel of silk and stone ringed with sacs.
   III (below ~20%) she stops spinning and hunts in the open, faster, all legs.
@@ -525,6 +527,29 @@ Where it differs from the design above:
 | Sidestep (`slip`) | folds at the waist and is dragged off to the player's flank, 0.44 s | none | turn with him; the next cut comes from there | his lit swords stay lit, so count them, not the cuts |
 | Halo Volley (`volley`, Act II on) | his swords light, then each swings round to aim | 5 lanes, or 7 in Act III. Each has a 1.25 s warning and locks 0.46 s before it flies. They launch 0.46 s apart | keep moving across them | fewer if his halo is broken. Knock him down and the rest drop |
 | Shears (`shears`, Act III) | both blades crossed, then thrown wide | both sides with a gap in front, 1 s; then the gap, 0.95 s | step into the gap, then out of it | the longer one opens again at the end |
+
+### Thole, the Unyielding (D, the last of the rank)
+
+**As built (v0.17.0).** An eleventh boss, from a sprite the user asked for and then made the "final D-Rank
+boss". The full design, his moves and what changed while building are in
+`tools/corrupted-knight/FIGHT-PLAN.md`, and his look is in `DESIGN.md` there.
+
+- **Idea.** He can't put anyone down, so whatever he lets go of comes back to him or keeps hold of him.
+- **Numbers.** Level 9, 36,000 health, `might` 2.4, 12% Arise chance. Acts change at 60% and 20%. Counters on
+  Litter and Bolt. A shoulder, a blade and a spine can be broken (1,700, 1,700 and 1,500).
+- **Gate.** The Long Stair: three road rooms with Watchmen, Bearers and Clutches, then a round hall with four
+  slabs that Bolt and Rend can break. Reaching goes round the whole ones.
+- **Rewards.** Homeward (bond), Outcry (link skill, from breaking his shoulder), Hold Fast (an 11th socket),
+  five feats, and up to 10 Dominance for cut threads.
+- **Other bosses.** Ysolde's Wax Hands, the Architect's rotating beam and the Forge Colossus's flame overlap
+  with him, so **each needs a new move or shape** when it is built.
+- **Code.** `js/boss/thole*.js` and `js/monsters/watch.js`. His moves, warnings and hits share the same times.
+  **The user approved Outcry's look and timing, so don't change them.** They found Reaching's first look cartoonish, so
+  now the floor breaks, and dark red light from its cracks is the warning (`thole-floor.js`). They said that "looks great". They then asked for
+  rot on the hands and more natural body movement, so now his hands stay planted until they tear free, and rot runs off them.
+- **Tests.** `tools/thole.html` (189 checks; `&show=` films things) and `tools/duel.html?gate=stair`. Its
+  `fair` line says how long each hit's spot had been painted, and marks any that wasn't as BARE.
+- His staged moments aren't written here. Don't describe them to the user. His Red Gate version isn't built.
 
 ### 7 · Ixa, the Stormcaller (B)
 

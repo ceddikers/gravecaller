@@ -11,6 +11,8 @@ const CYCLONE = { id: 'CYCLONE', hits: 6, every: 0.2, mult: 0.6, range: 128, sta
 const KNELL = { id: 'KNELL', wind: 0.26, active: 0.08, rec: 0.26, mult: 2.4, stagger: 16, kb: 260, tier: 3, r: 340, speed: 900, his: 1, moveK: 0.4, cost: 30, cd: 10 };
 // a web thrown on the floor. reach: how far. life: how long it waits. bind: how long it holds something small
 const TRAP = { id: 'TRAP', wind: 0.16, active: 0.06, rec: 0.24, mult: 1.6, stagger: 18, kb: 40, tier: 2, r: 100, reach: 330, fly: 0.28, life: 6, bind: 2, moveK: 0.6, cost: 20, cd: 12 };
+// Thole's beam. wide: how wide it hits. span: how far round he sweeps it. len: how far it reaches
+const OUTCRY = { id: 'OUTCRY', wind: 0.6, active: 0.8, rec: 0.3, mult: 5, stagger: 20, kb: 80, tier: 3, span: 1.047, len: 520, wide: 56, moveK: 0.001, cost: 35, cd: 16 };
 // the dead get up. r: how near to him. since: how long ago they can have died. most, least: how many get
 // up. life: how long for, and gutter: how much of that they flicker for. speed: how fast the call runs out
 const GRAVE = { id: 'CALL', wind: 0.4, active: 0.12, rec: 0.34, hitAt: 0.2, moveK: 0.15, r: 520, since: 20, most: 12, least: 4, life: 10, gutter: 1.8, speed: 950, cost: 40, cd: 28 };
@@ -66,6 +68,12 @@ SKILLS.trap = {
   name: 'Web Trap', label: 'TRAP', owned: s => !!s.silkSkill, how: "Break Matron Silk's spinnerets", cost: TRAP.cost, cd: TRAP.cd,
   line: "Throw a web on the floor toward the cursor. It catches whatever walks into it. If Matron Silk's shadow is out, she comes for the first thing it catches.",
   say: p => [['DAMAGE', sum1(p, TRAP.mult)], ['WIDTH', `${TRAP.r * 2} units, for ${TRAP.life} s`], ['SMALL ENEMIES', `held for ${TRAP.bind} s`], ['THE REST', `${TRAP.stagger} Stagger`], ['CATCHES', 'each enemy once']],
+};
+
+SKILLS.outcry = {
+  name: 'Outcry', label: 'OUTCRY', owned: s => !!s.tholeSkill, how: "Break Thole's shoulder", cost: OUTCRY.cost, cd: OUTCRY.cd,
+  line: "Stand still, gather a beam, then sweep it across. Dashing stops it. If Thole's shadow is out, he sweeps back the other way.",
+  say: p => [['DAMAGE', sum1(p, OUTCRY.mult)], ['REACH', `${OUTCRY.len} units, through every enemy`], ['SWEEP', `60 degrees, in ${OUTCRY.active} s, after ${OUTCRY.wind} s`], ['STAGGER', `${OUTCRY.stagger}`], ['THOLE', 'hits for twice his damage']],
 };
 
 SKILLS.grave = {
@@ -126,6 +134,7 @@ const TRAITS = {
 };
 TRAITS.bell = { name: 'Moored', k: 0.65, arc: 1.4, say: T => `takes ${Math.round((1 - T.k) * 100)}% less damage from the front` };
 TRAITS.matron = { name: 'Larder', k: 1.3, say: T => `+${Math.round((T.k - 1) * 100)}% damage to what is held in silk, and to a fallen boss` };
+TRAITS.thole = { name: 'Last Relief', k: 1.3, half: 0.5, say: T => `+${Math.round((T.k - 1) * 100)}% damage to anything below half health` };
 const GNASH = { mult: 0.9, span: 1.9, reach: 78, wind: 0.2, dur: 0.56, stagger: 1.5 };
 
 // One signature each, for one segment of Authority. up: what changes at level 15.
@@ -138,8 +147,12 @@ const SIGS = {
   vael: { name: 'Oathless Draw', move: 'draw', say: () => `cuts straight through everything in his way: ${SIG_MULT} times his draw, adding ${SIG_STAGGER} Stagger to the first enemy he hits` },
   bell: { name: 'Toll', move: 'toll', say: () => `rings his bell: ${SIG_MULT} times his damage within 260 units, and ${SIG_STAGGER} Stagger to the first enemy. All turn to him for ${TAUNT} s` },
   matron: { name: 'Her Net', move: 'net', say: () => `throws her net, ${MS.r * 2} units wide: ${SIG_MULT} times its damage, and ${SIG_STAGGER} Stagger to the first enemy. Small ones are held for ${MS.hold} s` },
+  thole: { name: 'Reaching', move: 'reach', say: () => `brings hands up in 3 lines, or 5 from Knight: ${SIG_MULT} times his damage, and ${SIG_STAGGER} Stagger to the first enemy` },
   toller: { name: 'Small Hours', move: 'ring' },
   weaver: { name: 'Last Stitch', move: 'cast' },
+  watchman: { name: 'By the Numbers', move: 'drill' },
+  bearer: { name: 'Shared Weight', move: 'send' },
+  clutch: { name: 'Held Fast', move: 'grab' },
   oathblade: { name: 'Kept Word', move: 'fell' },
   oathlance: { name: 'Long Watch', move: 'charge' },
   thrall: { name: 'Last Rites', move: 'slam' },

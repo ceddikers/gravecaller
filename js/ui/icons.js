@@ -49,6 +49,10 @@ const ICONS = {
     '.......w........', '..w....w....w...', '...w...w...w....', '....wwwwwww.....', '...ww..w..ww....', '..w.w.www.w.w...', '..w..wwvww..w...', 'wwwwwwvvvwwwwww.',
     '..w..wwvww..w...', '..w.w.www.w.w...', '...ww..w..ww....', '....wwwwwww..vv.', '...w...w...wvVVv', '..w....w....VkkV', '.......w....vVVv', '.............vv.',
   ],
+  outcry: [
+    '..............vv', '............vvpw', '..........vvpwwp', '.v......vvpwwpvv', '..v...vvpwwpvv..', '.V.vvvpwwpvv....', '..vVkkvwpvv...b.', 'vvVkppkvv....bb.',
+    '.VkpwwpkV...bb..', '.VkpwwpkV..bb...', 'vvVkppkV..bb....', '..VVkkVvvbb.....', '.v.VVVv.bbb.....', '..v.v..v.bbb....', '...v...v........', '................',
+  ],
   grave: [
     '................', '...v........v...', '...V..v....VV...', '..vV..V..v.vV...', '..vk.vk..Vv.k...', '..kk.kk.vk.kk.v.', '..kkvkkvkk.kkvk.', '..kkkkkkkk.kkkk.',
     'v.kkkkkkkkkkkkk.', 'V..kkkkkkkkkkk..', '.V..kkpkkkpkk..v', '.vVvkkkkkkkkkvV.', '..vVVkkkkkkkVVv.', 'SSssSvVVkkVVvSss', '.SSsSSvvVVvvSsSS', '...SS..SSSS.SS..',
@@ -72,6 +76,10 @@ const ICONS = {
   position: [
     '.....rrrrrr.....', '...rrRRRRRRrr...', '..rR........Rr..', '.rR..........Rr.', '.r.....ss.....r.', '......ssss......', '......ssSS......', '.....ssssSS.....',
     '.....ssssSS.....', '......ssSS......', '.c....s..S....c.', '.cb..........bc.', '..cb........bc..', '...ccbbbbbbcc...', '.....cccccc.....', '................',
+  ],
+  parts: [
+    '................', '..ssssssssssss..', '..sSSSSkSSSSSs..', '..sSSSkSSSSSSs..', '..sSSSkkSSSSSs..', '..sSSSSkkSSSSs..', '..sSSSSSkSSSSs..', '..sSSSSkSSyySs..',
+    '...sSSSkkyYYs...', '...sSSSSkkYSs...', '....sSSSkSSs....', '.....sSkkSs.....', '......skss......', '.......ss..y....', '..........yY....', '................',
   ],
   crown: [
     '................', '.......v........', '......vpv.......', '.v....vpv....v..', '.vv..vvpvv..vv..', '.vpv.vkpkv.vpv..', '.vkpvvkkkvvpkv..', '.vkkkvkkkvkkkv..',
@@ -162,6 +170,7 @@ function drawCrown(x, y, auth, pulse) {
 // Where each face is on its sprite: across and down, 0 to 1.
 const PORTRAIT_AT = {
   toller: [0.5, 0.34], fangling: [0.5, 0.42], ridgeback: [0.5, 0.4], ashfang: [0.5, 0.48], oathblade: [0.5, 0.3], oathlance: [0.5, 0.3], thrall: [0.5, 0.3], acolyte: [0.5, 0.26], warden: [0.5, 0.32],
+  thole: [0.5, 0.26], watchman: [0.6, 0.24], bearer: [0.5, 0.42], clutch: [0.5, 0.24],
   weaver: [0.5, 0.5], matron: [0.5, 0.67], spiderling: [0.5, 0.52], leaper: [0.5, 0.56], imp: [0.5, 0.48], golem: [0.5, 0.5], stormling: [0.5, 0.42], eel: [0.5, 0.3],
 };
 const portraits = {}, portraitSprites = {};

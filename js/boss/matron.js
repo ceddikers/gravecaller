@@ -121,11 +121,7 @@ class Matron {
     this.state = 'intro'; this.t = 0; this.did = {};
     this.act = 1; this.setIdx = 0; this.queue = []; this.loops = 0; this.enrage = 0; this.gapT = 1;
     this.stagger = 0; this.flash = 0; this.stutter = 0; this.downT = 0; this.hurtT = 0; this.hitS = 0; this.hitF = 0;
-    this.parts = {
-      legR: { hp: 1300, max: 1300, broken: false },
-      legL: { hp: 1300, max: 1300, broken: false },
-      spin: { hp: 1500, max: 1500, broken: false },
-    };
+    this.parts = bossParts({ legR: 800, legL: 800, spin: 900 });
     this.shapes = []; this.next = null; this.n = 0; this.N = 0; this.T = 1; this.locked = false; this.drops = 0; this.behindT = 0;
     this.thread = null; this.check = null; this.bare = false; this.heat = 1; this.dark = 0; this.full = 1; this.hidden = false; this.planted = {};
     this.tgt = null; this.dead = false; this.log = [];
@@ -452,6 +448,7 @@ class Matron {
       }
 
       case 'recover': if (this.t > this.recoverT) this.endMove(); break;
+      case 'jar': jarBack(this, dt); if (this.t > PARTS.jar) jarDone(this); break;
 
       case 'weaveGo': case 'weave': this.updateWeave(dt); face = angTo(this, P); rate = 2; break;
       case 'turn3': this.updateTurn(dt); face = angTo(this, P); rate = 3; break;
@@ -533,6 +530,13 @@ class Matron {
     if (this.state === 'reel') this.rest(MATRON.moves.pull.rec);
   }
 
+  jar() {
+    if (['climb', 'above', 'dart'].includes(this.state)) return false;
+    this.queue = []; this.shapes = []; this.next = null; this.thread = null; this.planted = {}; this.caught = false; this.was = 0;
+    if (Web.w) Web.w.pluck = null;
+    if (this.sac && this.sac.state === 'stir') this.sac.state = 'shut';
+    this.go('jar'); this.rig.squash(0.85);
+  }
   knockDown(sec, kind = 'down') {
     this.z = 0; this.hidden = false; this.downT = sec; this.downKind = kind; this.queue = []; this.shapes = []; this.next = null; this.thread = null; this.planted = {}; this.caught = false; this.was = 0;
     if (Web.w) Web.w.pluck = null;
@@ -549,12 +553,12 @@ class Matron {
   addStagger(v) {
     if (this.down || this.staged || this.hidden || ['climb', 'above', 'dart'].includes(this.state)) return;
     this.stagger += v;
-    if (this.stagger >= 100) {
-      this.stagger = 100;
+    if (this.stagger >= PARTS.full) {
+      this.stagger = PARTS.full;
       G.run.staggers++; G.player.gainAuth(AUTH.stagger);
       Sfx.play('stagger'); feel(5, this);
       FX.ring(this.x, this.y, 30, 260, '#ffe07a', 0.5, 8);
-      this.knockDown(4, 'stagger');
+      this.knockDown(4 + holdFast(), 'stagger');
     }
   }
 
@@ -579,11 +583,7 @@ class Matron {
     }
     if (this.down) dmg *= 1.3;
     if (this.check && mine) this.check.v -= (opts.stagger || 1.5) * 1.6 + dmg / 38;
-    const name = this.partFor(src || P), part = this.parts[name];
-    if (!part.broken && mine) {
-      part.hp -= dmg * (this.down ? 1 : P.kind === 'smash' ? 0.8 : 0.4);
-      if (part.hp <= 0) this.breakPart(name);
-    }
+    if (mine) chipPart(this, this.partFor(P), dmg * partShare(this), opts.echo);
     this.hp -= dmg; this.flash = 0.07; this.hurtT = 0.16;
     const rel = angDiff(this.ang, opts.ang || 0);
     this.hitS = Math.sin(rel); this.hitF = Math.cos(rel);
@@ -594,18 +594,23 @@ class Matron {
     return 'hit';
   }
 
+  // (her legs are hit anywhere below the knee)
+  partAt(name) {
+    const J = this.rig.J;
+    if (name === 'spin') return { x: J.abd.x, y: J.abd.y, u: J.abd.u, r: 48 };
+    const [, k, f] = J[name === 'legR' ? 'l0' : 'l4'];
+    return { x: (k.x + f.x) / 2, y: (k.y + f.y) / 2, u: ((k.u || 0) + (f.u || 0)) / 2, r: 44 };
+  }
   breakPart(name) {
-    const part = this.parts[name], J = this.rig.J;
+    const part = this.parts[name];
     part.broken = true; part.hp = 0;
     G.run.parts = (G.run.parts || 0) + 1;
     G.player.gainAuth(AUTH.part);
     Sfx.play('break'); Sfx.play('matScream', 1.1); feel(5, this);
-    const at = name === 'spin' ? J.abd : J[name === 'legR' ? 'l0' : 'l4'][2];
+    const at = this.partAt(name);
     FX.burst(at.x, at.y, 30, name === 'spin' ? '#ffe4ee' : '#e6d6cc', { speed: 520, life: 0.9, size: 9, up: 380, grav: 800, z: (at.u || 0) + 20 });
     FX.bitBurst(at.x, at.y, (at.u || 0) + 20, 24, { speed: 400, up: 380, life: 0.9, cols: name === 'spin' ? MAT_COLS.gore : ['#fffaf0', '#b29fa4', '#3c2c40'] });
     if (name === 'spin' && !G.save.silkSkill && !G.trial) { G.save.silkSkill = true; learned('trap', 'LINK SKILL ACQUIRED'); writeSave(); }
-    // with neither front leg to stand on, over she goes
-    if (name !== 'spin' && !this.legs() && !this.staged && !['climb', 'above'].includes(this.state) && this.hp > 0) this.knockDown(4.5, 'toppled');
   }
 
   // ------------------------------------------------------------ staged moments
@@ -828,6 +833,14 @@ class Matron {
         const e = ease(0.1, Math.max(0.3, this.recoverT)), hold = {};
         if (t < this.recoverT * 0.45) for (const i in this.planted) if (whole(+i)) hold[i] = this.reachFor(...this.planted[i]);
         p = { crouch: 5 * (1 - e), fwd: 8 * (1 - e), tip: -0.1 * (1 - e), jaw: 0.2 + Math.abs(Math.sin(n * 12)) * 0.25, palp: 0.3, abd: 0.12, hold: Object.keys(hold).length ? hold : null, k: 1.1 };
+        break;
+      }
+      case 'jar': {
+        // rears away from it, drops on to bent legs, and shivers
+        const sd = this.hitS > 0 ? 1 : -1, on = ease(0.55, PARTS.jar);
+        p = t < 0.16 ? { tip: 0.4, roll: sd * 0.2, crouch: -3, fwd: -8, jaw: 1, palp: 1, abd: 0.35, a: 0.6, k: 4.4 }
+          : t < 0.38 ? { tip: -0.06, roll: -sd * 0.1, crouch: 11, fwd: -4, jaw: 0.8, palp: 0.7, abd: -0.1, abs: -sd * 0.12, a: 0.4, k: 2.4 }
+            : { tip: (-0.08 + Math.sin(n * 31) * 0.025) * (1 - on), roll: Math.sin(n * 27) * 0.04 * (1 - on), crouch: 9 * (1 - on), jaw: 0.5 + Math.sin(n * 9) * 0.25, palp: 0.4, abd: 0.1, abs: Math.sin(n * 5) * 0.1, k: 1.5 };
         break;
       }
       case 'down': {

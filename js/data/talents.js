@@ -6,6 +6,7 @@
 // Tooltips are built from the same numbers the fight uses, so they can't drift apart.
 
 const TN = {
+  sunder: 0.5,
   moving: 0.8,
   whetted: 1.08,
   launcher: { dmg: 1.25, hold: 300 },
@@ -25,6 +26,7 @@ const TN = {
   wolf: { k: [0.4, 0.5, 0.6, 0.75], speed: 1250, reach: 440 },
   mirror: { k: [0.4, 0.5, 0.6, 0.75], delay: 0.17 },
   silk: { slow: [0.7, 0.64, 0.58, 0.5], stagger: [3, 4, 5, 6], r: 125, life: 4 },
+  hold: [0.4, 0.6, 0.8, 1],
   res: { every: 4, stagger: [10, 13, 16, 20], mult: 0.6, r: 300, speed: 760, kb: 120, tier: 2 },
 };
 
@@ -50,8 +52,8 @@ const MUTS = {
     { id: 'B', name: 'Impale', line: 'Leaves a blade of shade in the wound. It pins small enemies. On a boss it only tears at the part it struck.', say: p => [['SMALL', `${hit1(p, IMPALE.mult)} every ${IMPALE.every} s for ${IMPALE.time} s`], ['BOSS PART', `${hit1(p, IMPALE.part)} every ${IMPALE.every} s for ${IMPALE.time} s`]] },
   ],
   cyclone: [
-    { id: 'A', name: 'Maelstrom', line: 'Drags small enemies in as you spin. Heavy ones stay where they are.', say: () => [['PULLS FROM', `${MAELSTROM.r} units`]] },
-    { id: 'B', name: 'Rising Cyclone', line: 'Ends in an upward cut that throws enemies into the air and lights two pips.', say: p => [['LAST CUT', sum1(p, RISE.mult)], ['STAGGER', `${RISE.stagger}`], ['PIPS', `+${RISE.pips}`]] },
+    { id: 'A', name: 'Maelstrom', line: 'Drags small enemies in as you spin. Large ones stay where they are.', say: () => [['PULLS FROM', `${MAELSTROM.r} units`]] },
+    { id: 'B', name: 'Rising Cyclone', line: 'Ends in an upward cut that throws enemies into the air and fills two pips.', say: p => [['LAST CUT', sum1(p, RISE.mult)], ['STAGGER', `${RISE.stagger}`], ['PIPS', `+${RISE.pips}`]] },
   ],
 };
 
@@ -68,7 +70,7 @@ const BRANCHES = {
     T_('roster1', 'Deep Roster I', 0, '+1 Command point.'),
     T_('roster2', 'Deep Roster II', 0, '+1 Command point.'),
     S_('sDread', 'howl', 'Dread Howl', 0),
-    T_('fury', 'Shared Fury', 1, 'A four-pip finisher makes every shadow attack at once.'),
+    T_('fury', 'Shared Fury', 1, 'A four-pip heavy attack makes every shadow attack at once.'),
     T_('roster3', 'Deep Roster III', 1, '+1 Command point.'),
     { ...S_('sLink1', 'link', 'any link skill', 1), name: 'Link Socket' },
     T_('form', 'Formations', 2, 'Unlocks the three formations.'),
@@ -86,21 +88,21 @@ const BRANCHES = {
     T_('ghost', 'Ghost Walk', 1, () => `After a perfect dodge, enemies lose you for ${TN.ghost} s. They turn to your shadows, or to where you were standing.`),
     S_('sVital', 'vital', 'Vital Thrust', 1),
     T_('twin', 'Twin Riposte', 2, () => `One perfect dodge readies two Ripostes. The second must also start within ${RIPOSTE.window} s.`),
-    T_('blink', 'Blink Strike', 2, p => `Hold left click as you dash to cut through everything in your way: ${p.atkP} attack × ${TN.blink.mult}${tal('whet') ? ` × ${TN.whetted}` : ''} = ${Math.round(p.atkP * TN.blink.mult * (tal('whet') ? TN.whetted : 1))}. It keeps your chain and lights a pip.`),
+    T_('blink', 'Blink Strike', 2, p => `Hold left click as you dash to cut through everything in your way: ${p.atkP} attack × ${TN.blink.mult}${tal('whet') ? ` × ${TN.whetted}` : ''} = ${Math.round(p.atkP * TN.blink.mult * (tal('whet') ? TN.whetted : 1))}. It keeps your chain and fills a pip.`),
     T_('predator', 'Predator', 2, () => `Hit the same side of an enemy, or the same part of a boss, ${TN.predator.hits} times in a row to expose it. Your hits there always crit for ${TN.predator.time} s. The same enemy can't be exposed again for ${TN.predator.rest} s after that.`),
     S_('sVeil', 'veil', 'Mirror Veil', 2),
     T_('tempo', 'Deadly Tempo', 3, () => `Each perfect dodge makes you move and attack ${TN.tempo.k * 100}% faster, up to ${TN.tempo.most} times. Being hit, or leaving the room, ends it.`),
-    T_('after', 'Afterimage', 4, () => `A perfect dodge leaves a shade of you for ${TN.after.life} s. It appears across from you and repeats your next ${TN.after.hits} lights, finishers or Ripostes for ${TN.after.k * 100}% of their normal damage. It can't crit or break parts, and enemies ignore it.`),
+    T_('after', 'Afterimage', 4, () => `A perfect dodge leaves a shade of you for ${TN.after.life} s. It appears across from you and repeats your next ${TN.after.hits} light attacks, heavy attacks or Ripostes for ${TN.after.k * 100}% of their normal damage. It can't crit or break parts, and enemies ignore it.`),
   ] },
   umbra: { name: 'Umbra', line: 'Skills and mana', col: '#6a8cff', nodes: [
     T_('well', 'Deep Well', 0, '+20 maximum mana.'),
     T_('overflow', 'Overflow', 0, 'Mana gained at full becomes Authority.'),
     S_('sSky', 'sky', 'Skybreaker', 0),
-    T_('echo', 'Echo Cast', 1, 'After a skill, your next light also fires a small shadow bolt.'),
+    T_('echo', 'Echo Cast', 1, 'After a skill, your next light attack also fires a small shadow bolt.'),
     T_('sigil', 'Sigil', 1, 'Skills leave a sigil on the floor. Standing in it restores mana.'),
     S_('sGrasp', 'grasp', 'Ruler\'s Grasp', 1),
     T_('chainSp', 'Spell Chain', 2, 'Three different skills in a row refund the first one\'s cooldown.'),
-    T_('ublade', 'Umbral Blade', 2, 'After you spend 50 mana, your lights fire short slashes for a while.'),
+    T_('ublade', 'Umbral Blade', 2, 'After you spend 50 mana, your light attacks fire short slashes for a while.'),
     T_('burn', 'Chain Burn', 2, 'A skill used at four pips spends them: it is free, and can counter.'),
     S_('sQuick', 'quick', 'Quicksilver', 2),
     T_('seal5', 'Fifth Seal', 3, 'A fifth skill slot.'),
@@ -108,9 +110,9 @@ const BRANCHES = {
   ] },
   vessel: { name: 'Vessel', line: 'Survival, risk and items', col: '#ff8a6a', nodes: [
     T_('hardy', 'Hardy', 0, '+8% maximum health.'),
-    T_('devour', 'Devour', 0, 'Killing a small enemy with a finisher restores 4% of your health.'),
+    T_('devour', 'Devour', 0, 'Killing a small enemy with a heavy attack restores 4% of your health.'),
     { ...S_('sFree1', 'free', 'any hunter skill', 0), name: 'Free Socket' },
-    T_('stone', 'Stoneblood', 1, 'Nothing can make you flinch while you wind up a finisher.'),
+    T_('stone', 'Stoneblood', 1, 'Nothing can make you flinch while you wind up a heavy attack.'),
     T_('rally', 'Rally', 1, 'Win back some of the health you lose by hitting back quickly.'),
     { ...S_('sFree2', 'free', 'any hunter skill', 1), name: 'Free Socket' },
     T_('alch', 'Field Alchemy', 2, 'Potions are thrown, and heal your shadows too. +1 potion.'),
@@ -120,20 +122,27 @@ const BRANCHES = {
     T_('berserk', 'Berserk', 3, 'Below 35% health you are faster and gain Authority twice as quickly.'),
     T_('lone', 'Lone Monarch', 4, 'With no shadows out, unused Command points make you stronger.'),
   ] },
-  blade: { name: 'Blade', line: 'Chains and finishers', col: '#ffd75a', open: true, nodes: [
-    T_('whet', 'Whetted', 0, () => `+${Math.round((TN.whetted - 1) * 100)}% damage from lights.`),
-    T_('moving', 'Moving Edge', 0, () => `You move at ${TN.moving * 100}% speed during lights, up from 60%.`),
+  blade: { name: 'Blade', line: 'Light and heavy attacks', col: '#ffd75a', open: true, nodes: [
+    T_('whet', 'Whetted', 0, () => `+${Math.round((TN.whetted - 1) * 100)}% damage from light attacks.`),
+    T_('moving', 'Moving Edge', 0, () => `You move at ${TN.moving * 100}% speed during light attacks, up from 60%.`),
     S_('sRend', 'rend', 'Umbral Rend', 0),
-    T_('launcher', 'Launcher', 1, () => `Rising Fang can launch armoured enemies, though not the heaviest. Your lights hold up anything in the air for longer and deal +${Math.round((TN.launcher.dmg - 1) * 100)}% damage to it.`),
-    T_('roll', 'Rolling Edge', 1, () => `You can follow any finisher with a light much sooner. That light starts at ${TN.roll.pips} pips.`),
+    T_('launcher', 'Launcher', 1, () => `Rising Fang can launch armoured enemies, though not the largest. Your light attacks hold up anything in the air for longer and deal +${Math.round((TN.launcher.dmg - 1) * 100)}% damage to it.`),
+    T_('roll', 'Rolling Edge', 1, () => `You can follow any heavy attack with a light attack much sooner. That light attack starts at ${TN.roll.pips} pips.`),
     S_('sCyclone', 'cyclone', 'Cyclone Cut', 1),
-    T_('fifth', 'Fifth Light', 2, p => `Your chain gains a fifth light. At five pips your finisher is Severance, a dash that cuts everything in its path a moment later: ${p.atkP} attack × ${SEVER.mult} = ${Math.round(p.atkP * SEVER.mult)}, ${SEVER.stagger} Stagger. You can't be hit during the dash.`),
-    T_('aftercut', 'Aftercut', 2, () => `After a finisher at four pips or more lands, the same cut strikes again ${TN.aftercut.delay} s later for ${TN.aftercut.k * 100}% damage.`),
-    T_('reach', 'Reaper\'s Reach', 2, p => `When a finisher kills, a crescent flies on from the body: ${p.atkP} attack × ${TN.reach.mult} = ${Math.round(p.atkP * TN.reach.mult)} to everything in its path.`),
+    T_('fifth', 'Fifth Strike', 2, p => `Your chain gains a fifth light attack. At five pips your heavy attack is Severance, a dash that cuts everything in its path a moment later: ${p.atkP} attack × ${SEVER.mult} = ${Math.round(p.atkP * SEVER.mult)}, ${SEVER.stagger} Stagger. You can't be hit during the dash.`),
+    T_('aftercut', 'Aftercut', 2, () => `After a heavy attack at four pips or more lands, the same cut strikes again ${TN.aftercut.delay} s later for ${TN.aftercut.k * 100}% damage.`),
+    T_('reach', 'Reaper\'s Reach', 2, p => `When a heavy attack kills, a crescent flies on from the body: ${p.atkP} attack × ${TN.reach.mult} = ${Math.round(p.atkP * TN.reach.mult)} to everything in its path.`),
     S_('sCuts', 'cuts', 'Thousand Cuts', 2),
-    T_('rhythm', 'Finisher\'s Rhythm', 3, () => `Land ${TN.rhythm} different finishers in a row to ready a Flourish. With fewer than four pips, your next finisher becomes the four-pip Gravebreaker and spends none. A Flourish doesn't count towards the next one.`),
+    T_('rhythm', 'Heavy Rhythm', 3, () => `Land ${TN.rhythm} different heavy attacks in a row to ready a Flourish. With fewer than four pips, your next heavy attack becomes the four-pip Gravebreaker and spends none. A Flourish doesn't count towards the next one.`),
     T_('unbroken', 'Unbroken Chain', 4, () => `Dashing no longer clears your pips, and they don't fade while an enemy is within ${TN.unbroken} units.`),
   ] },
+};
+
+// Short lines outside the branches, so any build can take them. Each talent needs the one before it, and
+// none of them counts toward a branch. steps: their names.
+const LINES = {
+  sunder: { name: 'Sunder', col: '#e8a04a', nodes: ['sunder1', 'sunder2', 'sunder3'].map((id, i) => T_(id, 'Sunder ' + 'I'.repeat(i + 1), i,
+    () => `+${Math.round(TN.sunder * 100)}% damage to the parts of bosses${i ? `, for +${Math.round(TN.sunder * (i + 1) * 100)}% in all` : ''}. Only hits aimed at a part wear it down.`)) },
 };
 
 // The ring of shadow sockets: one for each boss whose shadow has one. The rest stay unnamed until they are in the game.
@@ -142,16 +151,21 @@ const gradeOf = type => (owned_(type) || { grade: 0 }).grade;
 const RING = [
   { id: 'rWolf', boss: 'ashfang', name: 'Pack Hunter', say: () => { const k = TN.wolf.k[gradeOf('ashfang')]; return `Your dash sends a wolf of shade ahead, which bites the first enemy it reaches for ${Math.round(k * 100)}% of Ashfang's damage${owned_('ashfang') ? `: ${Math.round(wolfBite() * 10) / 10}` : ''}. A higher grade makes it stronger.`; } },
   { id: 'r0' },
-  { id: 'rResonance', boss: 'bell', name: 'Resonance', say: p => { const R = TN.res, k = R.stagger[gradeOf('bell')]; return `Every fourth finisher that lands sends out a ring: ${k} Stagger and ${Math.round(p.atkP * R.mult)} damage to everything within ${R.r} units. A higher grade adds more Stagger.`; } },
-  { id: 'rSilk', boss: 'matron', name: 'Silkstep', say: () => { const S = TN.silk, g = gradeOf('matron'); return `A perfect dodge leaves a web where you were for ${S.life} s. Small and heavy enemies on it are ${Math.round((1 - S.slow[g]) * 100)}% slower, attacks and all. A boss on it takes ${S.stagger[g]} Stagger a second instead. A higher grade makes both stronger.`; } },
+  { id: 'rResonance', boss: 'bell', name: 'Resonance', say: p => { const R = TN.res, k = R.stagger[gradeOf('bell')]; return `Every fourth heavy attack that lands sends out a ring: ${k} Stagger and ${Math.round(p.atkP * R.mult)} damage to everything within ${R.r} units. A higher grade adds more Stagger.`; } },
+  { id: 'rSilk', boss: 'matron', name: 'Silkstep', say: () => { const S = TN.silk, g = gradeOf('matron'); return `A perfect dodge leaves a web where you were for ${S.life} s. Small and large enemies on it are ${Math.round((1 - S.slow[g]) * 100)}% slower, attacks and all. A boss on it takes ${S.stagger[g]} Stagger a second instead. A higher grade makes both stronger.`; } },
   ...Array(2).fill(0).map((q, i) => ({ id: 'r' + (i + 2) })),
   { id: 'rMirror', boss: 'vael', name: 'Mirror', say: p => { const k = TN.mirror.k[gradeOf('vael')]; return `Your Riposte hits twice. The second hit deals ${Math.round(k * 100)}% of its damage: ${Math.round(p.atkP * RIPOSTE.mult * BACK.dmg * k)}, plus any perfect dodge bonus. A higher grade makes it stronger.`; } },
   ...Array(3).fill(0).map((q, i) => ({ id: 'r' + (i + 5) })),
+  // (the ten above are spoken for, so his is on its own: spot is where, in degrees and distance)
+  { id: 'rHold', boss: 'thole', name: 'Hold Fast', say: () => `Bosses you stagger stay down for ${TN.hold[gradeOf('thole')]} s longer, and so does anything you knock down. A higher grade adds more.` },
 ].map(n => ({ ring: 0, kind: 'shadow', ...n }));
 
 const TALENTS = {};
 for (const b in BRANCHES) for (const n of BRANCHES[b].nodes) { n.branch = b; TALENTS[n.id] = n; }
+for (const l in LINES) for (const n of LINES[l].nodes) { n.line = l; TALENTS[n.id] = n; }
 for (const n of RING) TALENTS[n.id] = n;
+// the branch or line it belongs to
+const talentHome = n => (n.line ? LINES[n.line] : BRANCHES[n.branch]);
 
 // ---------------------------------------------------------------- points and rules
 
@@ -167,6 +181,10 @@ const inBranch = (have, b) => BRANCHES[b].nodes.filter(n => have[n.id]).length;
 
 // Whether he has a talent. Called many times a step, so it does almost nothing.
 const tal = id => G.save.talents[id] === true;
+// How much longer something stays down.
+const holdFast = () => (tal('rHold') ? TN.hold[gradeOf('thole')] : 0);
+// How much harder his hits are on a boss's parts.
+const sunderK = () => 1 + TN.sunder * LINES.sunder.nodes.filter(n => tal(n.id)).length;
 // Which version of a skill he uses: 'A', 'B' or '' for the plain one.
 const mutOf = id => (socketFor(id) ? G.save.muts[id] || '' : '');
 const SOCKETS = {};
@@ -174,7 +192,7 @@ for (const id in TALENTS) if (TALENTS[id].kind === 'socket' && MUTS[TALENTS[id].
 const socketFor = skill => !!SOCKETS[skill] && tal(SOCKETS[skill]);
 
 // Talents that aren't in the game yet: closed branches, and sockets for skills that don't exist.
-const talentSealed = n => (n.kind === 'shadow' ? !n.boss : !BRANCHES[n.branch].open || (n.kind === 'socket' && !MUTS[n.skill]));
+const talentSealed = n => (n.line ? false : n.kind === 'shadow' ? !n.boss : !BRANCHES[n.branch].open || (n.kind === 'socket' && !MUTS[n.skill]));
 
 // Why a talent can't be learned now, or '' if it can.
 function talentBlock(s, id) {
@@ -183,6 +201,7 @@ function talentBlock(s, id) {
   if (talentSealed(n)) return 'Not in the game yet';
   if (s.talents[id]) return 'Learned';
   if (n.kind === 'shadow') { if (!s.shadows.some(q => q.type === n.boss)) return `Raise ${SHADOW_DEFS[n.boss].name} as a shadow first`; }
+  else if (n.line) { const q = LINES[n.line].nodes[n.ring - 1]; if (q && !s.talents[q.id]) return `Learn ${q.name} first`; }
   else {
     const need = RING_NEED[n.ring], got = inBranch(s.talents, n.branch);
     if (got < need) return `${need - got} more ${need - got === 1 ? 'point' : 'points'} in ${BRANCHES[n.branch].name} first`;
@@ -191,6 +210,7 @@ function talentBlock(s, id) {
 }
 // Whether every talent in a set could have been learned, from the middle outwards.
 function talentsHold(have) {
+  for (const l in LINES) if (LINES[l].nodes.some((q, i, all) => have[q.id] && i && !have[all[i - 1].id])) return false;
   for (const b in BRANCHES) {
     let n = 0;
     for (const q of [...BRANCHES[b].nodes].sort((x, y) => x.ring - y.ring)) if (have[q.id]) { if (n < RING_NEED[q.ring]) return false; n++; }

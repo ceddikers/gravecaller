@@ -1,6 +1,9 @@
 'use strict';
-// The Throne: the talent screen, opened from the hub. A seal with five arms, a ring of shadow sockets
-// round it, and a card for whichever talent is picked. Rules and numbers are in data/talents.js.
+// The Throne: the talent screen, opened from the hub. Each tree has a tab and a layout of its own, and
+// there is a card for whichever talent is picked. Rules and numbers are in data/talents.js.
+//
+// To add a talent: give it to its branch or line there, and put it in that tree's layout here (at, and
+// links if it has any). No other tree changes. tools/talents.html checks that they all have a place.
 
 // Small pictures, 9 pixels square. w: bright, c: the branch's colour, d: dark.
 const GLYPHS = {
@@ -25,7 +28,11 @@ const GLYPHS = {
   rWolf: ['w.......w', 'ww.....ww', 'wcwwwwwcw', 'wwwwwwwww', 'wwcwwwcww', '.wwwwwww.', '..wwdww..', '..wdddw..', '...www...'],
   rMirror: ['w...w...w', '.w..w..w.', '..wcccw..', '..c.d.c..', 'wwcd.dcww', '..c.d.c..', '..wcccw..', '.w..w..w.', 'w...w...w'],
   rSilk: ['w...w...w', '.w..w..w.', '..wcwcw..', '..c.w.c..', 'wwwwcwwww', '..c.w.c..', '..wcwcw..', '.w..w..w.', 'w...w...w'],
+  rHold: ['..w.w.w..', '..w.w.w..', '.ww.w.ww.', '.wwwwwww.', '.wcwwwcw.', '..wwwww..', '...www...', '..dcccd..', '..ddddd..'],
   rResonance: ['....w....', '...www...', '..wwcww..', '..wccww..', '.wwcwwww.', 'wwwwwwwww', '....d....', 'c.ccccc.c', '.cc...cc.'],
+  sunder1: ['.......ww', '......wwc', '...c.wwc.', '..cc.wc..', '.ccc.w...', 'cccc..c..', 'ccccc.cc.', '.ccc...c.', '..c......'],
+  sunder2: ['.......ww', 'cc...wwwc', 'ccc..wwc.', '.ccc.w...', '..cc...cc', '.....cccc', '.cc.c.ccc', 'cccc...cc', '.cc..c...'],
+  sunder3: ['c..w...cc', 'cc..w.ccc', '.c..ww.c.', '...ww....', 'wwwwwwwww', '....ww...', '.c..ww.c.', 'ccc..w.cc', 'cc...w..c'],
   // sockets, and what is still sealed
   rend: ['..www....', '....ww...', '.....ww..', '......wc.', '......wc.', '......wc.', '.....ww..', '....ww...', '..www....'],
   cyclone: ['..wwwww..', '.w.....w.', 'w..ccc..w', 'w.c...c.w', 'w.c.w...w', 'w.c..www.', '.w.c.....', '..w.ccc..', '...www...'],
@@ -39,21 +46,109 @@ const SEALED_GLYPH = {
   vessel: ['.........', '.cc...cc.', 'cccc.cccc', 'ccccccccc', 'ccccccccc', '.ccccccc.', '..ccccc..', '...ccc...', '....c....'],
 };
 
+// Where a tree starts on the screen and how big it can be, its talents' rows (from the bottom up, so
+// the further up, the more points it takes), and the tabs in order.
 const THRONE = {
-  cx: 426, cy: 428, kx: 1.42,
-  ring: [94, 134, 174, 216, 260], spread: [[-25, 0, 25], [-21, 0, 21], [-27, -9.5, 9.5, 27], [0], [0]],
-  arms: { sovereign: -90, phantom: -18, umbra: 54, vessel: 126, blade: 198 },
-  names: { sovereign: [382, 160, 'right'], phantom: [810, 288, 'right'], umbra: [810, 636, 'right'], vessel: [42, 636, 'left'], blade: [42, 288, 'left'] },
-  pick: 'whet', at: null, over: null, armed: 0, flash: null,
+  x: 38, y: 178, w: 792, h: 486, rows: [424, 328, 234, 140, 50],
+  tabs: ['blade', 'phantom', 'sunder', 'shadows', 'sovereign', 'umbra', 'vessel'],
+  pick: 'whet', last: {}, over: null, armed: 0, flash: null,
 };
-// Where every talent is, worked out once.
+// at: each talent's place, from the tree's corner. links: the ways between them (only for show: what a
+// talent needs is its row). shape(x, y): whether a pixel of the picture behind it is filled, x from the
+// middle (-195 to 195) and y from the top (0 to 242).
+const inPoly = (x, y, P) => { let on = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) on = !on; return on; };
+const inRound = (x, y, cx, cy, r) => (x - cx) ** 2 + (y - cy) ** 2 < r * r;
+const TREES = {
+  // a longsword, point up
+  blade: {
+    at: {
+      whet: [246, 424], moving: [396, 436], sRend: [546, 424],
+      launcher: [276, 328], roll: [396, 340], sCyclone: [516, 328],
+      aftercut: [166, 240], fifth: [322, 228], reach: [470, 228], sCuts: [626, 240],
+      rhythm: [396, 140], unbroken: [396, 46],
+    },
+    links: ['whet launcher', 'moving roll', 'sRend sCyclone', 'launcher aftercut', 'launcher fifth', 'roll fifth', 'roll reach', 'sCyclone reach', 'sCyclone sCuts', 'fifth rhythm', 'reach rhythm', 'rhythm unbroken'],
+    shape: (x, y) => { const d = Math.abs(x); return y > 6 && y < 176 && d < Math.min(26, (y - 6) * 0.8) && (d > 2 || y < 30) || y >= 176 && y < 188 && d < 116 - Math.abs(y - 182) * 3 || y >= 188 && y < 226 && d < 9 && y % 8 < 6 || inRound(x, y, 0, 232, 10); },
+  },
+  // three crescents, each further on than the last: it bends away and back
+  phantom: {
+    at: {
+      keen: [150, 424], slip: [300, 436], sShade: [450, 430],
+      wind: [222, 334], ghost: [380, 340], sVital: [540, 328],
+      twin: [256, 240], blink: [400, 246], predator: [548, 234], sVeil: [694, 222],
+      tempo: [610, 134], after: [450, 48],
+    },
+    links: ['keen wind', 'slip wind', 'slip ghost', 'sShade sVital', 'wind twin', 'ghost twin', 'ghost blink', 'sVital predator', 'sVital sVeil', 'blink predator', 'predator tempo', 'sVeil tempo', 'tempo after'],
+    shape: (x, y) => [-70, -8, 54].some(c => inRound(x, y, c + 24, 121, 112) && !inRound(x, y, c - 8, 112, 114)),
+  },
+  // a shield, split down the middle
+  sunder: {
+    plain: true, say: 'Break the parts of bosses faster. These don\'t belong to a branch, so any build can take them.',
+    at: { sunder1: [248, 350], sunder2: [396, 244], sunder3: [544, 138] },
+    links: ['sunder1 sunder2', 'sunder2 sunder3'],
+    shape: (x, y) => inPoly(x, y, [[-104, 26], [-50, 34], [0, 24], [50, 34], [104, 26], [100, 124], [62, 186], [0, 228], [-62, 186], [-100, 124]]) && Math.abs(x - (Math.abs((y + 14) % 52 - 26) - 13) * 1.1) > 2.5 + y * 0.02,
+  },
+  // a ring of sockets round the crown
+  shadows: {
+    plain: true, seal: true, name: 'Shadow Sockets', col: '#b49cff', say: 'Each one opens when you raise that boss as a shadow.',
+    get at() { return Object.fromEntries(RING.map((n, i) => { const a = (i / RING.length - 0.25) * TAU; return [n.id, [Math.round(396 + Math.cos(a) * 286), Math.round(244 + Math.sin(a) * 186)]]; })); },
+    links: [],
+  },
+  // a crown
+  sovereign: {
+    at: {
+      roster1: [246, 424], roster2: [396, 430], sDread: [546, 424],
+      fury: [196, 328], roster3: [396, 334], sLink1: [596, 328],
+      form: [150, 228], rearise: [312, 246], exchange: [480, 246], sLink2: [642, 228],
+      first: [396, 142], legion: [396, 48],
+    },
+    links: ['roster1 fury', 'roster2 roster3', 'sDread sLink1', 'fury form', 'roster3 rearise', 'roster3 exchange', 'sLink1 sLink2', 'rearise first', 'exchange first', 'first legion'],
+    shape: (x, y) => inPoly(x, y, [[-160, 62], [-92, 132], [-54, 92], [0, 14], [54, 92], [92, 132], [160, 62], [128, 190], [-128, 190]]) || y > 198 && y < 214 && Math.abs(x) < 128,
+  },
+  // a crescent moon
+  umbra: {
+    at: {
+      well: [320, 436], overflow: [470, 430], sSky: [620, 414],
+      echo: [220, 340], sigil: [370, 336], sGrasp: [520, 328],
+      chainSp: [150, 242], ublade: [296, 238], burn: [442, 234], sQuick: [588, 228],
+      seal5: [270, 142], price: [430, 50],
+    },
+    links: ['well echo', 'well sigil', 'overflow sigil', 'sSky sGrasp', 'echo chainSp', 'echo ublade', 'sigil ublade', 'sigil burn', 'sGrasp sQuick', 'chainSp seal5', 'ublade seal5', 'seal5 price'],
+    shape: (x, y) => inRound(x, y, -18, 121, 114) && !inRound(x, y, 34, 98, 96) || [[92, 60], [126, 108], [84, 150], [150, 44]].some(([a, c]) => Math.abs(x - a) + Math.abs(y - c) < 4),
+  },
+  // a heart
+  vessel: {
+    at: {
+      hardy: [276, 416], devour: [396, 440], sFree1: [516, 416],
+      stone: [222, 328], rally: [396, 344], sFree2: [570, 328],
+      alch: [150, 234], charge: [314, 244], iron: [478, 244], sFree3: [642, 234],
+      berserk: [270, 140], lone: [522, 56],
+    },
+    links: ['hardy stone', 'devour rally', 'sFree1 sFree2', 'stone alch', 'rally charge', 'rally iron', 'sFree2 sFree3', 'alch berserk', 'charge berserk', 'berserk lone'],
+    shape: (x, y) => { const a = x / 100, c = (124 - y) / 94; return (a * a + c * c - 1) ** 3 - a * a * c ** 3 < 0; },
+  },
+};
+const treeOf = id => { const n = TALENTS[id]; return n.kind === 'shadow' ? 'shadows' : n.line || n.branch; };
+const treeInfo = id => BRANCHES[id] || LINES[id] || TREES[id];
+const treeNodes = id => (id === 'shadows' ? RING : treeInfo(id).nodes);
+const treeSealed = id => !!BRANCHES[id] && !BRANCHES[id].open;
+// Where every talent is on the screen when its tree is the one shown, worked out once.
 function thronePlaces() {
   if (THRONE.at) return THRONE.at;
-  const T = THRONE, at = T.at = {}, put = (id, deg, r) => { const a = deg * Math.PI / 180; at[id] = [Math.round((T.cx + Math.cos(a) * r * T.kx) / 2) * 2, Math.round((T.cy + Math.sin(a) * r) / 2) * 2]; };
-  for (const b in BRANCHES) T.ring.forEach((r, i) => BRANCHES[b].nodes.filter(n => n.ring === i).forEach((n, j) => put(n.id, T.arms[b] + T.spread[i][j], r)));
-  RING.forEach((n, i) => put(n.id, -54 + Math.floor(i / 2) * 72 + (i % 2 ? 7.5 : -7.5), 222));
-  return at;
+  THRONE.at = {};
+  for (const id in TREES) { const at = TREES[id].at; for (const n in at) THRONE.at[n] = [Math.round((THRONE.x + at[n][0]) / 2) * 2, Math.round((THRONE.y + at[n][1]) / 2) * 2]; }
+  return THRONE.at;
 }
+// The picture behind a tree: faint, so that nothing on it is hard to read.
+const treeArt = id => uiArt(`tree${id}`, 396, 243, R => {
+  const on = (x, y) => TREES[id].shape(x - 198, y), col = treeInfo(id).col || '#34549c', sealed = treeSealed(id);
+  const rim = sealed ? '#2c3966' : toneOf(col, 0.34, 24), fill = sealed ? '#101a40' : toneOf(col, 0.1, 22);
+  for (let y = 0; y < 243; y++) for (let x = 0; x < 396; x++) {
+    if (!on(x, y)) continue;
+    if (!on(x - 1, y) || !on(x + 1, y) || !on(x, y - 1) || !on(x, y + 1)) R(x, y, 1, 1, rim);
+    else if (bayer(x, y) * 0.5 + y / 243 < 0.62) R(x, y, 1, 1, fill);
+  }
+});
 const NODE_R = { node: 8, socket: 9, notable: 10, key: 11, shadow: 9 };
 
 // A talent's plate. look: have, can, no, sealed. Each kind has its own outline: a square stud, a
@@ -70,7 +165,7 @@ function nodePlate(kind, look, col, pick) {
       return dx <= r - 1 && dy <= r - 1 && dx + dy <= r * 1.5;
     };
     const tone = (f, up = 0) => toneOf(col, f, up);
-    const [rim, hi, top, low] = { have: [tone(1), tone(0.6, 110), tone(0.42), tone(0.2)], can: ['#7cc0ff', '#e4f4ff', '#1c3880', '#0f2050'], no: ['#34508c', '#4668a8', '#101c48', '#0a1230'], sealed: ['#262c44', '#2e3654', '#0c1024', '#080b1a'] }[look];
+    const [rim, hi, top, low] = { have: [tone(1), tone(0.6, 110), tone(0.42), tone(0.2)], can: ['#7cc0ff', '#e4f4ff', '#1c3880', '#0f2050'], no: ['#34508c', '#4668a8', '#101c48', '#0a1230'], sealed: ['#3a4468', '#465280', '#0e1430', '#090e22'] }[look];
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       if (pick && inside(x, y, R0 + 3) && !inside(x, y, R0 + 2)) { R(x, y, 1, 1, '#ffffff'); continue; }
       if (!inside(x, y, R0 + 1)) continue;
@@ -82,17 +177,17 @@ function nodePlate(kind, look, col, pick) {
 function glyphArt(id, look, col) {
   const rows = GLYPHS[id] || SEALED_GLYPH[id] || GLYPHS.lock;
   return uiArt(`glyph${id}${look}${col}`, 9, 9, R => {
-    const C = { have: ['#ffffff', toneOf(col, 0.75, 70), '#05060f'], can: ['#ffffff', '#8cc8ff', '#0a1638'], no: ['#8296c4', '#4c649c', '#0a1230'], sealed: ['#3c4462', '#343c58', '#0a0d1c'] }[look];
+    const C = { have: ['#ffffff', toneOf(col, 0.75, 70), '#05060f'], can: ['#ffffff', '#8cc8ff', '#0a1638'], no: ['#8296c4', '#4c649c', '#0a1230'], sealed: ['#6c7aa4', '#505c86', '#0a0d1c'] }[look];
     rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') R(x, y, 1, 1, C['wcd'.indexOf(ch)]); }));
   });
 }
-const nodeCol = n => (n.kind === 'shadow' ? '#8a6cff' : BRANCHES[n.branch].col);
+const nodeCol = n => (n.kind === 'shadow' ? '#8a6cff' : talentHome(n).col);
 const nodeLook = (s, n) => (s.talents[n.id] ? 'have' : talentSealed(n) ? 'sealed' : talentBlock(s, n.id) ? 'no' : 'can');
 const nodeGlyph = n => (GLYPHS[n.id] ? n.id : talentSealed(n) ? (n.kind === 'node' || n.kind === 'notable' || n.kind === 'key' ? n.branch : 'lock') : n.skill);
 
-// The seal under it all: rings, and a crown in the middle.
+// The seal under the shadow sockets: rings, and a crown in the middle.
 const sealArt = () => uiArt('seal', 400, 280, (R, g, W, H) => {
-  const cx = W / 2, cy = H / 2, kx = THRONE.kx;
+  const cx = W / 2, cy = H / 2, kx = 1.42;
   const ring = (r, col, on = 1, off = 0) => { const n = Math.round(TAU * r * kx); for (let i = 0; i < n; i++) if (i % (on + off) < on) R(Math.round(cx + Math.cos(i / n * TAU) * r * kx), Math.round(cy + Math.sin(i / n * TAU) * r), 1, 1, col); };
   ring(28, '#4a6cb8'); ring(30, '#1c2f68'); ring(98, '#203672', 3, 2); ring(119, '#1c2f68'); ring(121, '#34549c', 8, 3);
   for (let i = 0; i < 60; i++) { const a = i / 60 * TAU, b = i % 5 ? 112 : 107; for (let r = b; r < 116; r++) R(Math.round(cx + Math.cos(a) * r * kx), Math.round(cy + Math.sin(a) * r), 1, 1, i % 5 ? '#1c2f68' : '#34549c'); }
@@ -104,43 +199,57 @@ function drawThronePanel() {
   const s = G.save, x = 24, y = 70, w = 1232, h = 606, T = THRONE, m = Input.mouse, at = thronePlaces();
   panel(x, y, w, h, 'THE THRONE');
   if (!throneOpen(s)) {
-    stamp(sealArt(), x + w / 2 - 400, T.cy - 280);
+    stamp(sealArt(), x + w / 2 - 400, 428 - 280);
     slab(x + w / 2 - 250, y + 450, 500, 94);
     txt('THE THRONE SLEEPS', x + w / 2, y + 484, 18, '#c8b4ff', 'center', 800, 4);
     txt('Defeat Ashfang to wake it.', x + w / 2, y + 508, 12, '#c4d8f8', 'center');
     txt('Until then, each level you gain saves up a point.', x + w / 2, y + 528, 12, '#c4d8f8', 'center');
     return;
   }
-  stamp(sealArt(), T.cx - 400, T.cy - 280);
 
-  // the ways out from the middle, lit as far as he has gone
-  const path = (a, b, on, col) => {
-    const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.floor(d / 6);
-    for (let i = 3; i < n - 2; i++) box(Math.round((a[0] + (b[0] - a[0]) * i / n) / 2) * 2 - 1, Math.round((a[1] + (b[1] - a[1]) * i / n) / 2) * 2 - 1, 2, 2, on ? col : i % 2 ? '#1c2c5c' : '#2a4080');
-  };
-  for (const b in BRANCHES) {
-    const B = BRANCHES[b], rings = T.ring.map((r, i) => B.nodes.filter(n => n.ring === i));
-    rings.forEach((list, i) => list.forEach(n => {
-      const near = (i ? rings[i - 1] : [null]).map(q => (q ? { q, p: at[q.id] } : { q, p: [T.cx + (at[n.id][0] - T.cx) * 0.3, T.cy + (at[n.id][1] - T.cy) * 0.3] })).sort((p, q) => Math.hypot(p.p[0] - at[n.id][0], p.p[1] - at[n.id][1]) - Math.hypot(q.p[0] - at[n.id][0], q.p[1] - at[n.id][1]));
-      for (const { q, p } of near.slice(0, i === 3 ? 2 : 1)) path(p, at[n.id], s.talents[n.id] && (!q || s.talents[q.id]), B.col);
-    }));
-    const [nx, ny, al] = T.names[b], got = inBranch(s.talents, b);
-    txt(B.name.toUpperCase(), nx, ny, 16, B.open ? B.col : '#4c5678', al, 800, 3, 'line');
-    txt(B.open ? `${got} ${got === 1 ? 'POINT' : 'POINTS'}` : 'SEALED', nx, ny + 18, 11, B.open ? '#c4d8f8' : '#4c5678', al, 700, 1, 'line');
+  // a tab for each tree, with the points spent in it
+  const now = treeOf(T.pick), gap = 4, tw = Math.floor((T.w - gap * (T.tabs.length - 1)) / T.tabs.length / 2) * 2;
+  T.tabs.forEach((id, i) => {
+    const bx = T.x + i * (tw + gap), name = (id === 'shadows' ? 'Sockets' : treeInfo(id).name).toUpperCase(), n = treeNodes(id).filter(q => s.talents[q.id]).length, sealed = treeSealed(id);
+    if (btn(bx, y + 66, tw, 30, name, { size: 10, gap: 0, active: id === now }) && id !== now) { T.last[now] = T.pick; T.pick = T.last[id] || treeNodes(id)[0].id; T.over = null; T.armed = 0; }
+    if (!sealed) box(bx + 8, y + 98, tw - 16, 2, id === now ? treeInfo(id).col : toneOf(treeInfo(id).col, 0.45));
+    if (n) {
+      const bw = Math.ceil(txtWidth(String(n), 10) / 2) * 2 + 8, cx = bx + tw - bw;
+      box(cx, y + 58, bw, 16, treeInfo(id).col); box(cx + 2, y + 60, bw - 4, 12, '#0a1230');
+      txt(String(n), cx + bw / 2, y + 70, 10, '#ffffff', 'center', 700);
+    }
+  });
+  const id = treeOf(T.pick), tree = TREES[id], info = treeInfo(id), nodes = treeNodes(id), sealed = treeSealed(id), got = nodes.filter(n => s.talents[n.id]).length;
+  if (tree.seal) stamp(sealArt(), T.x + 396 - 400, T.y + 244 - 280); else stamp(treeArt(id), T.x, T.y);
+
+  // its name, what it is for, and how many points each row needs
+  txt(info.name.toUpperCase(), T.x + 4, T.y + 14, 16, sealed ? '#8290bc' : info.col, 'left', 800, 3, 'line');
+  txtWrap(sealed ? 'Sealed for now' : tree.say || info.line, T.x + 4, T.y + 34, tree.seal ? 150 : 190, 11, sealed ? '#8290bc' : '#c4d8f8', 'left', 0, 15);
+  if (!tree.plain) T.rows.forEach((ry, i) => {
+    const need = RING_NEED[i], met = got >= need && !sealed;
+    if (i < 4) txt(i ? `${need} POINTS` : 'START', T.x + 4, T.y + ry + 4, 10, met ? info.col : '#8290bc', 'left', 700, 0, 'line');
+    else txt(`${need} POINTS`, T.x + T.w - 8, T.y + ry + 4, 10, met ? info.col : '#8290bc', 'right', 700, 0, 'line');
+  });
+
+  // the ways between them, lit as far as he has gone
+  for (const l of tree.links) {
+    const [p, q] = l.split(' '), a = at[p], b = at[q], on = s.talents[p] && s.talents[q], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.floor(d / 6);
+    for (let i = 4; i < n - 3; i++) box(Math.round((a[0] + (b[0] - a[0]) * i / n) / 2) * 2 - 1, Math.round((a[1] + (b[1] - a[1]) * i / n) / 2) * 2 - 1, 2, 2, on ? info.col : sealed ? '#34426e' : i % 2 ? '#2a4080' : '#3c5cac');
   }
 
-  // every talent
+  // every talent in it
   T.over = null;
-  for (const id in TALENTS) {
-    const n = TALENTS[id], [nx, ny] = at[id], R = NODE_R[n.kind] + 1;
-    if (Math.max(Math.abs(m.x - nx), Math.abs(m.y - ny)) < R * 2) T.over = id;
+  for (const n of nodes) {
+    const [nx, ny] = at[n.id], r = NODE_R[n.kind] + 1;
+    if (Math.max(Math.abs(m.x - nx), Math.abs(m.y - ny)) < r * 2) T.over = n.id;
   }
   if (T.over && m.lp) { m.lp = false; T.pick = T.over; T.armed = 0; Sfx.play('ui'); }
-  for (const id in TALENTS) {
-    const n = TALENTS[id], [nx, ny] = at[id], look = nodeLook(s, n), col = nodeCol(n), half = NODE_R[n.kind] * 2 + 6;
-    stamp(nodePlate(n.kind, look, col, T.pick === id || T.over === id ? 1 : 0), nx - half, ny - half);
+  for (const n of nodes) {
+    const [nx, ny] = at[n.id], look = nodeLook(s, n), col = nodeCol(n), half = NODE_R[n.kind] * 2 + 6, on = T.pick === n.id || T.over === n.id;
+    stamp(nodePlate(n.kind, look, col, on ? 1 : 0), nx - half, ny - half);
     stamp(glyphArt(nodeGlyph(n), look, col), nx - 8, ny - 8);
-    if (T.flash && T.flash.id === id) {
+    if (n.name) txt(n.name.toUpperCase(), nx, ny + half + 12, 10, on ? '#ffffff' : { have: toneOf(col, 0.8, 50), can: '#d7e8ff', no: '#8296c4', sealed: '#8290bc' }[look], 'center', 700, 0, 'line');
+    if (T.flash && T.flash.id === n.id) {
       const k = (G.time - T.flash.t) / 0.45;
       if (k >= 1) T.flash = null;
       else for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, r = half + easeOut(k) * 26; box(nx + Math.cos(a) * r - 1, ny + Math.sin(a) * r - 1, k < 0.6 ? 4 : 2, k < 0.6 ? 4 : 2, i % 2 ? '#ffffff' : col); }
@@ -165,7 +274,7 @@ function drawTalentCard(id, x, y, w, h) {
   stamp(glyphArt(nodeGlyph(n), look, nodeCol(n)), x + 34, ny - 8);
   const name = (n.name || 'Sealed Socket').toUpperCase(), kind = { node: 'TALENT', socket: 'SKILL SOCKET', notable: 'NOTABLE', key: 'KEYSTONE', shadow: 'SHADOW SOCKET' }[n.kind];
   txt(name, x + 78, ny - 2, txtWidth(name, 17, 1) > w - 94 ? 13 : 17, sealed ? '#8a94b4' : '#ffffff', 'left', 800, 1);
-  txt(n.kind === 'shadow' ? kind : `${BRANCHES[n.branch].name.toUpperCase()}   ${kind}`, x + 78, ny + 16, 11, sealed ? '#5c6688' : nodeCol(n), 'left', 700, 1);
+  txt(n.kind === 'shadow' ? kind : `${talentHome(n).name.toUpperCase()}   ${kind}`, x + 78, ny + 16, 11, sealed ? '#8290bc' : nodeCol(n), 'left', 700, 1);
 
   let yy = y + 126;
   yy += txtWrap(n.kind === 'socket' && have ? 'Use one version at a time.' : n.say ? n.say(p) : 'It answers to a shadow you haven\'t met.', x + 18, yy, w - 36, 13, sealed ? '#8a94b4' : '#d7e8ff', 'left', 0, 19) * 19 + 10;

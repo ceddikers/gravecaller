@@ -277,6 +277,16 @@ const FX = {
     this.texts.push({ x: x + rand(-10, 10), y, z, str: String(str), color, size, life: 0.8, max: 0.8 });
   },
 
+  // What shadows take off something, to the right of the hunter's own numbers. Blows that land within a
+  // quarter of a second of each other are added up in one number, so a big squad doesn't hide the fight.
+  tally(e, n) {
+    if (!(n > 0)) return;
+    let q = this.texts.find(t => t.of === e && t.max - t.life < 0.25);
+    if (!q) this.texts.push(q = { of: e, n: 0, x: e.x + e.r * 0.5 + rand(34, 44), y: e.y, z: e.r * 1.8 + 24, color: '#c2a0ff', size: 13, life: 0.8, max: 0.8 });
+    q.n += n;
+    q.str = String(Math.max(1, Math.round(q.n)));
+  },
+
   // A slash that hangs in the air where the blade went (see SLASHES in anim/player-poses.js). It
   // follows src, sweeps out over `sweep` seconds, then burns away from its tail.
   slash(o) {

@@ -373,7 +373,7 @@ class Slag {
     let some = false;
     const sv = { x: o.x, y: o.y };
     for (const t of hostilesOf(this.team)) if (!t.dead && Shape.hits(Shape.circle(this.tx, this.ty, this.r), t)) {
-      if (t.takeHit(this.dmg, { ...sv, x: this.tx, y: this.ty, r: 1 }, { ang: angTo(this, t), kb: 180, stagger: al ? 2 + this.extra : 0, tier: al ? 2 : 1 })) { some = true; this.extra = 0; }
+      if (landBlow(al, t, this.dmg, { ...sv, x: this.tx, y: this.ty, r: 1 }, { ang: angTo(this, t), kb: 180, stagger: al ? 2 + this.extra : 0, tier: al ? 2 : 1 })) { some = true; this.extra = 0; }
     }
     if (al && some) G.player.shadowHit();
     FX.ring(this.x, this.y, 8, this.r * 1.2, al ? '#8a6cff' : '#ff7a2a', 0.4, 8);

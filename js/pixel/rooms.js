@@ -80,6 +80,31 @@ ROOM_ART.larder = {
   amb: [0.5, 0.42, 0.62], light: [255, 186, 128], rim: '#ffc08c', cave: true,
   flame: ['#d85c28', '#ffb468', '#fff4d8'], shaft: '#f4d4e8', mist: '#7c3c68', moss: ['#2a1c38', '#48345a', '#78609a'], cloth: ['#6c607c', '#a89cb8', '#e4dcee'],
 };
+// the long stair: the way down to the watch hall. Worn grey-green stone, the watch's lamps still lit,
+// and where there would be cells, shelves with their dead on
+ROOM_ART.stair = {
+  floor: ['#15171a', '#272b2c', '#3d4341', '#586058', '#788072', '#a2a892'],
+  wall: ['#111416', '#202526', '#343b3a', '#4e5751', '#6e776b', '#969e88'],
+  amb: [0.44, 0.48, 0.54], light: [255, 206, 138], rim: '#ffcf8c', empty: true, shelves: true,
+  flame: ['#c87a24', '#ffcc70', '#fffae0'], shaft: '#d8e8c8', mist: '#4c6450', moss: ['#22301e', '#3a5028', '#5c7838'], cloth: ['#1a2620', '#2e443a', '#4c6a58'],
+};
+// the watch hall: the same stone, and every name they had, kept as a mark in the floor
+ROOM_ART.watch = {
+  floor: ['#13161a', '#22282c', '#363e42', '#50595a', '#707a74', '#9ea692'],
+  wall: ['#0e1114', '#1b2023', '#2e3538', '#465050', '#66706a', '#909a88'],
+  amb: [0.52, 0.56, 0.64], light: [255, 206, 138], rim: '#ffcf8c',
+  flame: ['#c87a24', '#ffcc70', '#fffae0'], shaft: '#d4e8c4', mist: '#46604c', moss: ['#22301e', '#3a5028', '#5c7838'], cloth: ['#1a2620', '#2e443a', '#4c6a58'],
+  gold: ['#26241c', '#4c4630', '#7c7048', '#b0a06c', '#e0d4a4'],
+};
+// Someone laid on a shelf under a sheet. (x, z) is from the middle of the shelf's front edge, and half
+// is half its length. Returns how bright it is there, or -1 if there is nothing
+function laidOut(x, z, half, seed) {
+  if (hash2(seed, 71) < 0.24) return -1;                                   // (a shelf still waiting)
+  const way = hash2(seed, 72) < 0.5 ? 1 : -1, u = x * way / (half - 3), h = Math.abs(u) > 1 ? 0 : u > 0.66 ? 6.4 * Math.sqrt(Math.max(0, 1 - ((u - 0.8) / 0.17) ** 2)) : u < -0.74 ? 5.6 - Math.abs(u + 0.87) * 22 : 4.2 + Math.sin((u + 0.8) * 2.6) * 1.5;
+  if (z >= h || z < 0) return -1;
+  const fold = modp(x * 0.8 + z * 0.6 + hash2(seed, 73) * 9, 5) < 1;
+  return 0.42 + z / Math.max(3, h) * 0.5 - (fold ? 0.22 : 0);
+}
 // A floor seen through moving water: less contrast, with a net of light over it.
 function wet(v, px, py) {
   const a = Math.sin(px * 0.083 + Math.sin(py * 0.17) * 1.7) + Math.sin(py * 0.21 + Math.sin(px * 0.061 + 2) * 2.1), b = Math.sin(px * 0.047 - py * 0.09 + 1), net = Math.abs(a + b * 0.5);
@@ -421,6 +446,13 @@ function bakeKennel(room, A) {
         } else if (d < aw && z < archTop) {
           // an opening: the dark of a cell, or the gate
           const deep = clamp(Math.min(aw - d, archTop - z) / 10, 0, 1);
+          if (A.shelves && !gate) {
+            // three shelves, deep in the wall
+            const row = Math.floor(z / 19), fz = z - row * 19, body = laidOut(bd, fz - 4, Math.min(aw, aw * Math.sqrt(Math.max(0.1, 1 - Math.max(0, (z - spring) / 24) ** 2))) - 2, Math.round(bx) * 3 + row + seed);
+            col = fz < 4 ? toneAt(WR, fz === 3 ? 0.8 : fz === 0 ? 0.1 : 0.5, px, py, 0.3) : body >= 0 && archTop - z > 2 ? toneAt(FR, body * 0.85, px, py, 0.4) : toneAt(WR, 0.02 + 0.14 * (1 - deep), px, py, 0.4);
+            K.px[py * K.w + px] = col;
+            continue;
+          }
           let v = gate ? 0.02 : 0.2 * (1 - deep) + (z < 8 ? 0.12 - z * 0.012 : 0.02);
           if (!gate && z < 26 && hash2(x >> 1, (z >> 1) + 9, 5) > 0.9) v += 0.1;
           col = toneAt(WR, v, px, py, 0.4);
@@ -836,6 +868,76 @@ ROUND_LOOK.larder = {
     return out;
   },
 };
+ROUND_LOOK.watch = {
+  // shelves for the dead, four high, between heavy piers. Over each pier is a helmet
+  wall(u, z, top) {
+    const n = Math.floor((u + 36) / 72), m = modp(u + 36, 72) - 36, am = Math.abs(m);
+    if (am > 27) {
+      const e = am - 27;
+      if (z < 11 || z > top - 18) return 0.6 + (z === 10 || z === top - 17 ? 0.3 : 0) - e * 0.02;
+      const hm = m > 0 ? m - 36 : m + 36, hz = z - 56, helm = Math.hypot(hm / 5.6, (hz - (hz > 0 ? 0 : 0)) / (hz > 0 ? 6.5 : 8));
+      if (helm < 1) return hz < 0 && hz > -3 && Math.abs(hm) < 4 ? 0.02 : Math.abs(hm) < 0.8 ? 0.95 : 0.74 - hm * 0.05;
+      return 0.44 + (m > 0 ? 0.2 - e * 0.03 : -0.08 + e * 0.02) + (hash2(u, z >> 2, 4) > 0.93 ? -0.2 : 0) + (z % 26 === 0 ? -0.26 : 0);
+    }
+    const row = Math.floor((z - 3) / 18), fz = z - 3 - row * 18;
+    if (z < 3 || row > 3) return coursed(u, z, 41, 12, 24) * 0.85;
+    if (am > 24) return am > 26 ? 0.14 : m < 0 ? 0.3 : 0.62;
+    if (fz < 4) return fz === 3 ? 0.84 : fz === 0 ? 0.12 : 0.5;
+    const body = laidOut(m, fz - 4, 24, n * 5 + row + 11);
+    return body >= 0 ? body * 0.82 : fz > 15 ? 0.03 : 0.06 + (am > 21 ? 0.08 : 0);
+  },
+  // long slabs laid in a ring, and cut into them, row on row, a short mark for everyone who was ever
+  // carried here. The rows stop part of the way round the last one
+  floor({ gx, gy, d, px, py, A }) {
+    const an = modp(Math.atan2(gy, gx) - PIT_BACK, TAU), worn = hash2(px >> 2, py >> 1, 14) > 0.86, brass = k => [toneAt(A.goldR, k + (hash2(px >> 1, py, 6) - 0.5) * 0.24, px, py, 0.5)];
+    // the middle: a lamp, held up in a hand
+    if (d < 92) {
+      if (d > 85) return worn ? 0.3 : brass(0.6);
+      if (d > 78) return 0.1;
+      const x = gx, y = -gy * 0.9, A1 = Math.abs(x);
+      if (y > 2 && y < 50 && A1 < 20 - Math.abs(y - 26) * 0.3) return A1 > 15 - Math.abs(y - 26) * 0.3 || y < 7 || y > 45 ? brass(0.72) : Math.hypot(x / 6, (y - 24) / 13) < 1 ? brass(0.95) : 0.08;
+      if (y >= 50 && Math.abs(Math.hypot(x, y - 54) - 9) < 2.4) return brass(0.6);
+      if (y <= 2 && y > -16 && A1 < 17) return modp(x + 17, 8.5) < 2 ? 0.16 : 0.72;
+      if (y <= -16 && y > -62 && A1 < 11 + (y < -40 ? 5 : 0)) return y > -42 && y < -38 ? 0.14 : 0.5 - x * 0.012;
+      return 0.24 + (hash2(px, py, 5) > 0.97 ? 0.16 : 0);
+    }
+    const band = 70, ring = Math.floor((d - 92) / band), fr = d - 92 - ring * band, n = 8 + ring * 4, fa = modp(an / TAU * n + (ring & 1) * 0.5, 1), seg = Math.floor(an / TAU * n + (ring & 1) * 0.5) % n, aw = TAU * d / n;
+    if (fr < 2.4 || fa * aw < 2.4) return 0.05;
+    let v = 0.42 + (hash2(seg, ring, 7) - 0.5) * 0.16;
+    if (fr < 5 || fa * aw < 5) v += 0.15; else if (fr > band - 4 || (1 - fa) * aw < 4) v -= 0.1;
+    // the marks: tallied in fives, two rows on each ring of slabs
+    const row = Math.floor((fr - 10) / 26), fz = fr - 10 - row * 26;
+    if (fr > 10 && row < 2 && fz < 18 && fa * aw > 12 && (1 - fa) * aw > 12 && !(ring >= 5 && an > 4.1)) {
+      const along = fa * aw - 12, g = modp(along, 62), k = Math.floor(g / 10), b = Math.abs(g - 5 - k * 10);
+      if (!worn && ((k < 4 && b < 1.6 && fz > 2 + hash2(Math.floor(along / 10), seg, ring) * 4) || (g < 44 && Math.abs(fz - 3 - g * 0.3) < 1.5))) return 0.1;
+    }
+    return hash2(px, py, 5) > 0.975 ? v - 0.14 : v;
+  },
+  kinds: [['crack', 24], ['rubble', 14], ['moss', 10]],
+  props(room, A) {
+    const out = [];
+    for (const [a, k] of [[-0.24, 0], [0.25, 1], [-0.95, 1], [0.96, 0]]) { const q = pitPoint(PIT_BACK + a, 14); out.push({ st: litterSprite(A, k), x: q.x, y: q.y, z: 0 }); }
+    return out;
+  },
+};
+// Litters stood up against the wall, their cloth worn through: two, or one that has lost a pole.
+function litterSprite(A, k) {
+  const st = {}, wood = ramp('#6a5038', 0.4, 0.7), dark = ramp('#42301f', 0.4, 0.6), cloth = A.cloth.map(PK);
+  prBegin(-34, -96, 34, 6);
+  const one = (x, lean, tall, broke) => {
+    const at = (s, u) => ({ x: x + s * 10 + u * lean, y: -u });
+    prPart();
+    for (let u = 14; u < tall - 12; u++) for (let s = -10; s <= 10; s++) {
+      if (hash2(s >> 1, u >> 2, k + 5) > 0.9 || (Math.hypot(s - 3, (u - tall * 0.45) * 0.6) < 4.5 + hash2(s, u, 4) * 2)) continue;
+      const sag = modp(u + s * s * 0.05, 7);
+      prDot({ x: Math.round(x + s + u * lean), y: -u }, cloth[sag < 1 ? 0 : s < -4 || sag > 5 ? 2 : 1]);
+    }
+    for (const s of [-1, 1]) { prPart(); prCap(at(s, 0), at(s, broke && s > 0 ? tall * 0.62 : tall), 1.7, broke && s > 0 ? 0.8 : 1.5, s < 0 ? wood : dark); }
+    for (const u of [12, tall - 11]) { if (broke && u > 20) continue; prPart(); prCap(at(-1.1, u), at(1.1, u), 1.4, 1.4, wood); }
+  };
+  if (k) one(4, 0.07, 78, true); else { one(-10, -0.1, 84, false); one(9, 0.12, 76, false); }
+  return sprKeep(st, true, null, A.rim);
+}
 const GLASS = [['#2c9c94', '#7ce8d4'], ['#1f6c8c', '#5cc0dc'], ['#8c3444', '#d8686c'], ['#b88430', '#f4d070'], ['#2c5c9c', '#7cacf0']].map(l => l.map(h => packRGB(...hexRGB(h))));
 
 // The frame a great bell hung in. Its beam is gone (he is wearing it), and one leg has split.

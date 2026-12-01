@@ -221,7 +221,7 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
 - **As built (v0.15.0): progression, Ashfang and Arise.** This isn't one of the milestones above. The
   user asked for these changes after v0.14.0, so they come before milestone 7. What was built, with the
   numbers, is in section 9 of `05-progression-gear-jobs.md`. That file also proposes gear and jobs for
-  v0.17.0 to v0.20.0 (moved by v0.16.0). **They aren't approved, so ask the user before building either them or milestone 7.**
+  v0.18.0 to v0.21.0 (moved by v0.16.0 and v0.17.0). **They aren't approved, so ask the user before building either them or milestone 7.**
 
 - **As built (v0.15.1): the kennel's rooms.** Not one of the milestones. Gear stays at v0.16.0.
   - *Rooms.* Four before Ashfang (was two), from eight layouts in `js/world/layouts.js`: yard, columns,
@@ -318,7 +318,7 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
     from 18 spots, in most of the acts that use it.
 
 - **As built (v0.16.0): squads, stronger bosses, Matron Silk, hordes and Gravecall.** This has milestone 8's boss,
-  built early, plus requests from the user. **Gear moves to v0.17.0, and jobs to v0.18.0 to v0.20.0.**
+  built early, plus requests from the user. (Gear and jobs have moved again since: see v0.17.0.)
   - *Squads and bosses.* See section 8 of `02-combat-and-skills.md`, and each boss in `03-bosses.md`.
   - *Hordes* (`js/world/horde.js`). Fanglings, Spiderlings, Slag Imps, Thralls and Oathblades are **horde
     enemies**. As enemies in a gate, they have 40% health and deal 70% damage. Shadows, the dead raised by
@@ -356,6 +356,70 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
     horde bodies burn away sooner with fewer flames.
   - *Not checked.* Nobody has heard the new sounds. **Nobody has played any of it, so ask how the hordes feel,
     and whether Vael and Silk are hard enough.**
+
+- **As built (v0.17.0): Thole, and two changes to shadows.** Not one of the milestones. **Gear moves to
+  v0.18.0, and jobs to v0.19.0 to v0.21.0.** Thole is in `03-bosses.md`.
+  - *Shadows (the user's decisions).* Every gate boss aims at shadows about 10% of the time, down from about 55%,
+    and area attacks still hit them. `landBlow` in `combat.js` shows the damage shadows deal in violet, to the
+    right of the hunter's numbers. Blows on one enemy within 0.25 s of each other add up.
+  - **The 10% rule barely changes the older bosses.** The same bot with Ashfang's shadow won this many of 10,
+    before and after (`duel.html`'s `&oldaim` brings back roughly the old rule): Ashfang 5 and 6, the Warden 6 and
+    6, Silk 6 and 5, Vael 3 and 2. With so few fights, these differences may be chance. Only Thole was retuned.
+  - *Balance.* Bot at level 9 (`smart&slow=0.5&skill=0.65`) with one Elite shadow (Ashfang, the Warden or Silk), 8
+    seeds each: it won 11 of 24 against Thole and 14 of 24 against Vael. Wins took about 3:25 against Thole
+    and 2:12 against Vael. Solo, a stronger bot (`slow=0.25&skill=0.97`) won 5 of 8 against Thole and 8 of 8
+    against Vael. A crash fix and small fixes to warnings came after these runs.
+  - *Fixed on the way.* Cutting a thread crashed the fight if it also filled his stagger bar. Outcry could hit
+    ground it had already swept. Reaching's first warning appeared late, and vanished in the pause before it hit.
+  - *Frame time.* 8 to 12 ms on average, with 6 shadows at 1920x1080. In each scene, 95% of frames took under
+    16.7 ms. This didn't include the graphics card's own work.
+  - *Not checked.* Nobody has heard the new sounds or played any of it by hand.
+  - *Later the same day: stagger and parts.* A friend said bosses stagger too easily, and the user asked for
+    longer staggers, tougher parts that need aiming, breaks that interrupt without a knockdown, and points
+    that increase part damage. The rules are in `03-bosses.md` section 2.3, and Sunder is in
+    `02-combat-and-skills.md` section 10. `js/boss/parts.js` holds the numbers.
+  - *The Throne has a tab for each tree, and players now read "light attack" and "heavy attack"* (both the
+    user's decisions, in `02-combat-and-skills.md`). Skills has a new PARTS card, and SMASH is now HEAVY.
+  - *Fixed: Vael's body.* While he calls his swords, some twitches corrupted the position data for his whole
+    body. v0.16.0 had this bug.
+  - *Parts, as tested.* The same bot fought each boss 6 times with 60% aim (`duel.html`'s `&aim=0.6`), with and
+    without all three Sunder talents, at level 4, 6, 8, 9 and 10. It won all 60 fights, so these show how parts
+    behave, not how hard the bosses are. Health left is an average. There were no errors or unmarked hits.
+
+    | Boss | Breaks per fight, without and with Sunder | Boss health left at the first break, without and with |
+    |---|---|---|
+    | Ashfang | 1.8, 2.8 | 51%, 85% |
+    | Bell Warden | 1.5, 2.3 | 47%, 83% |
+    | Matron Silk | 1.5, 2.8 | 35%, 74% |
+    | Vael | 1.2, 2.2 | 19%, 77% |
+    | Thole | 0.8, 2.3 | 32%, 80% |
+
+  - *Tests.* All pass: `thole` (189 checks), `parts` (103, new), `talents` (1,462), `play`, `soak`, the showcase
+    (25 clips), the corrupted-knight viewer (192) and the timeline check. A Thole check was wrong when his
+    shadow used Reaching twice, and it's fixed. **Nobody has played any of this by hand or heard the new sounds.**
+  - *Stats rebalanced (built; the user's yes).* Strength was worth far too much. They keep 3 points a level. The
+    rules are in section 6 of `02-combat-and-skills.md`. More starting attack alone either made Ashfang too easy or
+    left Strength far ahead, so **each level gives 2 attack**. The usual bot build (60% Strength) stays within 1
+    attack of before at levels 3 to 9. Save version 9 keeps points where they are, and tells anyone who has
+    spent some that they can reset them.
+  - *Builds.* Damage against all Strength, with 28 points at level 9 (12 fights each, a bot that attacks 40% of the
+    time, four damage skills): all Agility 76%, all Intellect 74%, all Vitality 51%, Strength with Agility 89%,
+    Strength with Intellect 94%. Under the old rules, all Agility did 24 to 28% of all Strength's damage, and all
+    Intellect 18 to 25% (from several bot setups). `duel.html` takes `&build=`, `&load=`, `&n=` and `&old2` (old formulas).
+  - **All Intellect is still weak in boss fights:** 0 of 10 wins against Vael, 1 of 10 against Thole. Half
+    Strength and half Intellect won 5 and 6. All Strength won 10 and 8, and all Agility 5 and 8 (both run before
+    the bolt fix below). Bots use skills at random, so a person may do better. Faster mana
+    recovery and shorter cooldowns didn't help, so neither was kept.
+  - *Bosses, old formulas then new* (12 fights each, stronger bot, 60% aim): Ashfang 9 and 8 wins, the Warden 12
+    and 12, Silk 12 and 11, Vael 9 and 11, Thole 10 and 11 (also before the bolt fix). Average winning times moved
+    by 10% or less. These differences may be chance. **Check stats again above level 12,** where capped Agility
+    and Intellect are worth far more than Strength.
+  - *Fixed: two of Thole's unmarked hits* (Two Abreast, near the wall). A bolt that began past the wall had no
+    warning but could hit, and on a short path one could hit up to 40 behind its line. The five replayed fights
+    with the second bug, and one with the first, are clean now. `duel.html` can still say BARE at a lane's square
+    corner. `mile.py` counts each BARE twice.
+  - *Tests after this.* All pass: `talents` (1,493), `thole` (193), `parts` (103), `play`, `soak` and the viewer (192).
+    The showcase (25 clips) passed before the last Intellect numbers and bolt fix. Not played by hand.
 
 For every boss milestone:
 

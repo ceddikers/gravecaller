@@ -61,14 +61,14 @@ class Player {
   get passing() { return this.state === 'dash' || this.state === 'rush' || (this.state === 'attack' && !!this.atk.through && this.phase() === 'active'); }
 
   recalc() {
-    const s = G.save.stats;
-    this.maxHp = 100 + s.vit * 14;
-    this.maxMp = 60 + s.int * 6;
-    this.atkP = 12 + s.str * 2;
-    this.crit = 0.05 + s.agi * 0.005;
-    this.aspd = 1 + Math.min(0.4, s.agi * 0.012);
-    this.skillP = 1 + s.int * 0.03;
-    this.dashCdMax = Math.max(0.4, DASH.cd - s.agi * 0.004);
+    const s = G.save.stats, N = STATS;
+    this.maxHp = N.hp + s.vit * N.vitHp;
+    this.maxMp = N.mp + s.int * N.intMp;
+    this.atkP = N.atk + (G.save.level - 1) * N.lvlAtk + s.str * N.strAtk;
+    this.crit = Math.min(1, N.crit + s.agi * N.agiCrit);
+    this.aspd = 1 + Math.min(N.spdMax, s.agi * N.agiSpd);
+    this.skillP = 1 + Math.min(N.skillMax, s.int * N.intSkill);
+    this.dashCdMax = Math.max(N.dashMin, DASH.cd - s.agi * N.agiDash);
   }
 
   // ctrl: { mx, my, aim:{x,y}, light, lightHeld, smash, dash, q, e, r, t, held, potion } (presses
@@ -332,7 +332,7 @@ class Player {
       else if (a === VITAL) Sfx.play('vital');
       else if (a === KNELL || a === TRAP) Sfx.play('poke');
       else if (this.kind === 'light') Sfx.play('swing', a.id.charCodeAt(1) - 49);
-      else if (a !== GRAVE) Sfx.play('skill');
+      else if (a !== GRAVE && a !== OUTCRY) Sfx.play('skill');
     }
     if (!this.hitDone && this.t >= T.air + a.active * (a.hitAt || 0)) { this.hitDone = true; this.doHit(a); }
     if (this.ringT >= 0) { this.ringT -= dt; if (this.ringT < 0) this.doRing(a); }
@@ -395,6 +395,7 @@ class Player {
   doHit(a) {
     if (a === KNELL) { this.toll(); return; }
     if (a === TRAP) { this.throwTrap(); return; }
+    if (a === OUTCRY) return;                   // (its beam does the rest: boss/thole-shadow.js)
     if (a === GRAVE) { Grave.call(this); return; }
     if (a.proj) {
       this.throwRend(this.atkP * REND.mult * this.skillP);

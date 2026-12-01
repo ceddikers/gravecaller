@@ -128,6 +128,7 @@ Object.assign(Player.prototype, {
     else if (id === 'vital') this.startAttack(VITAL, 'skill', moving);
     else if (id === 'toll') this.startAttack(KNELL, 'skill', moving);
     else if (id === 'trap') this.startAttack(TRAP, 'skill', true);
+    else if (id === 'outcry') { this.startAttack(OUTCRY, 'skill', true); G.projectiles.push(new OutcryRay(this)); Sfx.play('thGather', 1); }
     else if (id === 'grave') { this.startAttack(GRAVE, 'skill', true); Sfx.play('graveHand'); }
     else if (id === 'shade') {
       this.state = 'blink'; this.t = 0; this.blinked = false;
@@ -153,6 +154,7 @@ Object.assign(Player.prototype, {
     Web.cut(shape, whole);
     // a thread stuck to him is cut just ahead of him
     const b = G.boss;
+    if (b && b.struck) b.struck(shape, whole);
     if (b && b.thread) {
       const q = angTo(this, b);
       if (Shape.hits(shape, { x: this.x + Math.cos(q) * 60, y: this.y + Math.sin(q) * 60, r: 20 })) b.cutThread(whole ? 3 : 1);

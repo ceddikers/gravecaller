@@ -16,7 +16,7 @@ const BONDS = {
   },
   ashfang: {
     name: 'Blood Scent', cd: [3.2, 2.8, 2.4, 2], mult: 1.5, by: (B, g) => `every ${B.cd[g]} s`,
-    say: (B, g) => `when your finisher lands, he pounces on the same enemy for ${B.mult} times his damage. At most every ${B.cd[g]} s`,
+    say: (B, g) => `when your heavy attack lands, he pounces on the same enemy for ${B.mult} times his damage. At most every ${B.cd[g]} s`,
   },
   bell: {
     name: 'Sanctuary', cd: [18, 16, 14, 12], stagger: [6, 8, 10, 12], r: 240, by: (B, g) => `${B.stagger[g]} Stagger, every ${B.cd[g]} s`,
@@ -24,11 +24,15 @@ const BONDS = {
   },
   vael: {
     name: 'Second Blade', every: 3, k: [0.45, 0.55, 0.7, 0.85], delay: 0.3, by: (B, g) => `${Math.round(B.k[g] * 100)}% of its damage`,
-    say: (B, g) => `every third finisher that lands is struck again by his sword, for ${Math.round(B.k[g] * 100)}% of its damage`,
+    say: (B, g) => `every third heavy attack that lands is struck again by his sword, for ${Math.round(B.k[g] * 100)}% of its damage`,
   },
   matron: {
     name: 'Common Thread', time: 5, k: [0.3, 0.4, 0.5, 0.65], stagger: [3, 4, 5, 6], by: (B, g) => `${Math.round(B.k[g] * 100)}% shared, or ${B.stagger[g]} Stagger`,
-    say: (B, g) => `your lights tie enemies together for ${B.time} s. A finisher on one also deals ${Math.round(B.k[g] * 100)}% of its damage to the others, or adds ${B.stagger[g]} Stagger if there are none`,
+    say: (B, g) => `your light attacks tie enemies together for ${B.time} s. A heavy attack on one also deals ${Math.round(B.k[g] * 100)}% of its damage to the others, or adds ${B.stagger[g]} Stagger if there are none`,
+  },
+  thole: {
+    name: 'Homeward', most: 3, life: 8, mult: [0.8, 1, 1.2, 1.5], by: (B, g) => `${B.mult[g]} times your attack`,
+    say: (B, g) => `a heavy attack that lands leaves an orb there for ${B.life} s, up to ${B.most}. A perfect dodge calls them home to Thole, and each hits everything in its way for ${B.mult[g]} times your attack`,
   },
   leaper: {
     name: 'Snare', hold: [1.4, 1.8, 2.2, 2.6], stagger: [4, 5, 6, 8], by: (B, g) => `${B.hold[g]} s, or ${B.stagger[g]} Stagger`,
@@ -44,7 +48,7 @@ const BONDS = {
   },
   eel: {
     name: 'Lifeblood', heal: [0.02, 0.025, 0.03, 0.04], cd: 1.5, by: (B, g) => `${B.heal[g] * 100}% of your health`,
-    say: (B, g) => `each finisher that lands heals ${B.heal[g] * 100}% of your health. At most every ${B.cd} s`,
+    say: (B, g) => `each heavy attack that lands heals ${B.heal[g] * 100}% of your health. At most every ${B.cd} s`,
   },
 };
 
@@ -60,6 +64,7 @@ function bondReady(a) {
   const B = BONDS[a.type], p = G.player;
   if (a.type === 'warden') return p.stayed === G.room ? 0 : 1;
   if (a.type === 'vael') return p.bondN / (B.every - 1);
+  if (a.type === 'thole') return homeOrbs().length / B.most;
   if (!B.cd) return 1;
   const cd = Array.isArray(B.cd) ? B.cd[a.grade] : B.cd;
   return clamp(1 - (p.bondAt - G.simTime) / cd, 0, 1);
@@ -75,6 +80,7 @@ Object.assign(Player.prototype, {
     if (!w || !e || a.echo) return;
     const B = BONDS[w.type], ready = G.simTime >= this.bondAt;
     if (w.type === 'ashfang' && ready && !e.dead && bondPounce(w, e, B.mult)) this.bondAt = G.simTime + B.cd[w.grade];
+    if (w.type === 'thole') this.leaveOrb(e);
     if (w.type === 'eel' && ready && this.hp < this.maxHp) {
       this.bondAt = G.simTime + B.cd;
       const n = this.maxHp * B.heal[w.grade];
@@ -111,6 +117,8 @@ Object.assign(Player.prototype, {
 
   // He has dodged somebody at the last moment.
   bondDodge(src) {
+    const home = bondNow('thole');
+    if (home) this.callOrbs(home);
     const w = bondNow('leaper');
     if (!w || !src || src.dead || !G.enemies.includes(src)) return;
     const B = BONDS.leaper;

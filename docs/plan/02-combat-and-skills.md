@@ -6,6 +6,9 @@ not promises. Read `00-README.md` first for the rules that apply to every file.
 Terms used throughout:
 
 - **Pip**: one lit diamond of the light chain. The chain count decides which smash finisher comes out.
+- **What players read (the user's decision, 2026-12-01: "make sure it isnt confusing!"):** always "light
+  attack" and "heavy attack". Never "lights", "heavies", "smash" or "finisher" alone. A light attack
+  *fills a pip*, and big enemies are "large", not "heavy". These notes and the code still use the old words.
 - **Wind-up / active / recovery**: the three parts of every attack. Damage happens in the active part.
 - **Tag**: a property on an attack (`Stagger`, `Break`, `Counter`, `Back`, `Mobility`). Boss systems read tags.
 
@@ -194,21 +197,23 @@ built with moments where using it is the right answer.
 
 ## 6. Stats, levels, numbers
 
-Three stat points per level; feats give more.
+Three stat points per level; feats give more. **Rebalanced on 2026-12-01 (the user said yes).** The numbers are
+`STATS` in `js/data/data.js`, and the tips read them from there. Attack = 12 + 2 × level + Strength. Points can be
+reset in the hub for free (Status, RESET POINTS), but never in a gate.
 
 | Stat | Per point |
 |---|---|
-| Strength | +2 attack |
-| Agility | +1.2% attack speed (cap +40%), +0.5% crit, slightly shorter dash cooldown |
+| Strength | +1 attack (it was +2; each level now gives 2) |
+| Agility | +1.5% attack speed (cap +40%), +1% crit (up to 100%), slightly shorter dash cooldown |
 | Vitality | +14 health |
-| Intellect | +6 mana, +3% skill damage |
+| Intellect | +6 mana, +10% skill damage (cap +250%) |
 | Presence | +2% Authority gain, −2% shadow re-form time (cap −50%), +1 shadow level cap per 5 points |
 
 Presence deliberately does **not** add shadow damage: summons that scale from the owner's stats ran away
 in Hero Siege. Shadows have their own fixed per-level stats (section 8).
 
 Damage = ATK × move multiplier × crit (1.6) × back (1.15) × counter (1.5) × target vulnerability.
-ATK = weapon base + 2 × Strength.
+ATK = weapon base (14) + 2 for each level after the first + Strength.
 
 Keep numbers small. Level 1 lights hit for about 12. At level 50 a light hits for about 120 and a
 1,000 crit on a finisher is the "wow" number. No five-digit hits.
@@ -266,6 +271,7 @@ Every small enemy that died within 520 units in the last 20 s gets up and fights
 | Hale | Headsman | 30 / 11 s | Charged overhead cleave, 5× ATK, heavy Break | Hale cleaves from the other side |
 | Hollow | Gallows Hook | 20 / 8 s | Hook line, 480 px: pulls a small enemy in, or pulls the player to a boss | Hollow hooks the same target and holds it 1.5 s |
 | Forge Colossus | Forge Fist | 35 / 16 s | A giant shadow hand slams at the cursor, 6× ATK in 170 px, Break, Stagger 24 | Both hands clap instead |
+| Thole | Outcry (**built**) | 35 / 16 s | Gather for 0.6 s, then sweep a beam across 60° in 0.8 s: 5× ATK, Stagger 20, reach 520. He can't move, and a dash stops it | Thole sweeps back the other way |
 | Vael | Oathless Draw | 25 / 8 s | Iaido line dash, 4× ATK; pressed within 0.15 s of an incoming hit it becomes a counter worth 6× | Vael draws from the opposite end of the lane |
 | Ixa | Stormcall | 30 / 14 s | Mark a lane; after 1.2 s lightning strafes it for 5× ATK | Ixa flies the lane herself |
 | Lantern Saint | Black Lantern | 30 / 20 s | 260 px zone of darkness for 8 s: your cooldowns run 50% faster; enemies inside miss small enemies' attacks half the time | The zone follows her |
@@ -338,8 +344,10 @@ repeat another. The HUD shows its name and whether it's ready.
 Burning floors don't use up Broad Back or Sanctuary. Stay of Execution and Iron Will (the Vessel branch)
 do nearly the same thing, so change one before building that branch.
 
-**Attention.** A boss turns to whoever holds its attention, and the lead holds it more strongly than
-other shadows. That is what gives the player back attacks. Bosses answer with cleaves and tail moves that
+**Attention (changed in v0.17.0, the user's decision).** **A boss aims at a shadow only about 10% of the
+time** (`AT_SHADOWS` in `js/boss/ashfang.js`), and usually the lead. Before, it was about 55%. Taunts and
+shades still work, and a blow still hits every shadow in its way. **The damage shadows deal shows in violet**
+(`FX.tally`). Bosses answer with cleaves and tail moves that
 punish shadows left alone. Every mechanic also works with no shadows, so Lone Monarch stays possible.
 
 **Formations** (G, unlocked in the Sovereign branch): Spearhead (all attack the player's target),
@@ -379,7 +387,7 @@ segment. Boss shadows' signatures are small versions of the boss's most recognis
 
 ### Gear
 
-Kept deliberately light. Each boss drops materials from its broken parts. Materials forge one weapon
+See `05-progression-gear-jobs.md` for the newer plan. Kept deliberately light. Each boss drops materials from its broken parts. Materials forge one weapon
 (for one weapon type) and one armour piece per boss. Each has small stats and one effect that changes
 how something behaves. No random rolls, no upgrade treadmill.
 
@@ -399,11 +407,21 @@ Design rules:
 
 - A talent gives a new ability or changes how something behaves. At most one plain-number node per branch.
 - Free respec in the hub.
-- Five branches radiate from the centre like the arms of a seal. Each has twelve nodes: seven behaviour
-  nodes, three mutation sockets, one notable and one keystone at the tip. Ten **shadow sockets** sit on
-  a ring between the branches. 70 nodes in all.
+- **Every tree has its own tab, layout and picture (the user's idea, 2026-12-01), so each can grow alone:**
+  Blade (a sword), Phantom (crescents), Sunder (a split shield), Sockets (a ring), then the sealed
+  Sovereign (a crown), Umbra (a moon) and Vessel (a heart). Layouts are `TREES` in `js/ui/throne.js`. To add
+  a talent, put it in its branch or line in `js/data/talents.js` and give it a place in that tree's `at`.
+  `tools/talents.html` finds any that are missing, touching or off the edge, and checks row order. It also
+  checks each branch's exact mix of talents, so update that when a branch grows.
+- The links between talents are only for show. What opens a talent is the points spent in its branch,
+  shown beside each row (0, 2, 4, 6 and 8). Saves hold only talent names, so moving one on its tab is
+  safe. Changing a ring isn't: a save that breaks the new rules can lose talents, with their points returned.
+- Each of the five branches has twelve nodes: seven behaviour nodes, three mutation sockets, one notable
+  and one keystone. With eleven **shadow sockets** and three Sunder talents, there are 74 in all.
+- **Sunder I to III (built):** each adds 50% to the damage hits do to boss parts, up to 2.5x. Each needs the
+  one before it, and none counts toward a branch. Anyone can break parts; these make it faster.
 - Points: one per level from level 2 (49), plus one for completing all five feats on a boss (10). 59
-  points for 70 nodes, so most of the tree but not all of it. Reaching a keystone needs eight points in
+  points for 74 nodes, so most of the tree but not all of it. Reaching a keystone needs eight points in
   its branch.
 - Mutation sockets cost one point each and unlock both mutations of that skill; the player picks which
   is active in the hub.
@@ -416,7 +434,7 @@ Afterimage, Impale and the numbers for the longsword's Severance: see "As built 
 
 | # | Node | Effect |
 |---|---|---|
-| 1 | Fifth Light | The longsword chain gains a fifth light. At five pips the smash becomes **Severance** |
+| 1 | Fifth Strike | The longsword chain gains a fifth light. At five pips the smash becomes **Severance** |
 | 2 | Rolling Edge | The end of any finisher can be cancelled into a light that starts at two pips |
 | 3 | Launcher | Rising Fang also launches armoured enemies, and lights hold airborne enemies up longer and deal 25% more to them |
 | 4 | Aftercut | A four-pip finisher leaves an echo slash 0.6 s later for 40% |
@@ -424,7 +442,7 @@ Afterimage, Impale and the numbers for the longsword's Severance: see "As built 
 | 6 | Whetted (number) | +8% light attack damage |
 | 7 | Reaper's Reach | Finishers that kill an enemy send a crescent onward from the corpse |
 | S | Sockets | Umbral Rend, Cyclone Cut, Thousand Cuts |
-| N | **Finisher's Rhythm** | Three different finishers in a row arm a Flourish: the next smash is the four-pip version for free |
+| N | **Heavy Rhythm** | Three different finishers in a row arm a Flourish: the next smash is the four-pip version for free |
 | K | **Unbroken Chain** | Dashing no longer resets pips, and pips never decay while an enemy is within 400 px |
 
 ### Phantom: dodging, position, crits
@@ -501,6 +519,7 @@ shadow's grade. This is the tree's link to refighting bosses.
 | Hollow | Tether | Your hooks and pulls reach further, and pulled enemies arrive stunned |
 | Forge Colossus | Tempered | Three finishers in 10 s heat the blade: lights burn for a short time |
 | Vael | Mirror | The Riposte hits twice |
+| Thole | Hold Fast (**built**) | Bosses you stagger stay down 0.4, 0.6, 0.8 or 1 s longer by his grade, and so does anything you knock down. It is the 11th socket, so it has its own spot on the ring |
 | Ixa | Static | A perfect dodge charges you; the next finisher arcs lightning to nearby enemies |
 | Lantern Saint | Umbral Halo | Standing still for 1 s cloaks you in darkness: the next skill is stronger |
 | Nhal | Undertow | Finishers drag small enemies toward the impact |
