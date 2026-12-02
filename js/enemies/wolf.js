@@ -408,6 +408,7 @@ class Wolf {
     if (this.dead || this.state === 'spawn') return null;
     if (this.sh && this.type === 'ridgeback' && this.sh.level >= 5) dmg *= TRAITS.ridgeback.k;
     if (this.sh && this.type === 'bell' && this.sh.level >= 5 && src && Math.abs(angDiff(this.ang, angTo(this, src))) < TRAITS.bell.arc) dmg *= TRAITS.bell.k;
+    if (this.sh && this.type === 'serpent' && this.sh.level >= 5 && this.hp > this.maxHp * TRAITS.serpent.half) dmg *= TRAITS.serpent.k;
     this.hp -= dmg; this.flash = 0.11;
     const ang = opts.ang || 0, armor = !!this.def.armor;
     // which way the blow goes through the body: forward (+) or back, to its right (+) or left
@@ -448,7 +449,7 @@ class Wolf {
     if (this.state === 'lunge' || (this.state === 'act' && this.z > 4)) kind = 'cut';
     else if (opts.launch || tier >= 3 || this.state === 'air') kind = 'thrown';
     this.dead = true; this.releaseToken(); this.hp = 0; this.flash = 0.12;
-    if (this.team === 'ally') shadowFell(this);
+    if (this.team === 'ally') shadowFell(this); else dropLoot(this);
     this.sig = this.sigNext = null;
     this.death = { kind, t: 0, landed: kind === 'crumple' };
     // the killing cut goes right through

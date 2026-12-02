@@ -411,10 +411,9 @@ const Floor = {
 
   // ---------------------------------------------------------------- pay
 
-  // XP (and salt, by the same share of the floor) for what he has done. acc: what it's paid from
+  // XP for what he has done. acc: what it's paid from
   pay(n, from, acc = 'anchor') {
     const o = G.room.owed;
-    paySalt(n / FLOOR.xp, from);
     o[acc] = (o[acc] || 0) + n;
     const k = Math.round(o[acc]) - (o[acc + 'Paid'] || 0);
     o[acc + 'Paid'] = (o[acc + 'Paid'] || 0) + k;

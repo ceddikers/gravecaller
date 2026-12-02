@@ -71,7 +71,7 @@ function esHover(T, h = 24) {
   return { ...ES_ANGEL, ...b, k: 1.1, legs: [[-6 - y, 6, -33], [4 + x, -6, -35]], lean: 0.42 + b.d * 0.12, head: -0.08, tilt: x * 0.1, side: x * 0.05, twist: 0.08 + x * 0.08, hR: { f: 8, s: 32, u: -22 + b.d * 3 }, hL: { f: 6, s: -32, u: -20 + b.d * 3 }, rp: -0.62, lp: -0.62 };
 }
 
-const esSlash = (T, kind, o) => FX.slash({ x: T.x, y: T.y, ang: T.dir, z: 90 + T.z, cols: ES_CUT[kind], big: true, life: 0.27, sweep: 0.08, w: 58, a0: 1.5, a1: -1.5, tilt: 0.3, ...o, r: ((o && o.r) || 235) * (kind === 'silver' ? T.silverK : 1) });
+const esSlash = (T, kind, o) => FX.slash({ x: T.x, y: T.y, ang: T.dir, z: 90 + T.z, cols: ES_CUT[kind], big: true, life: 0.27, sweep: 0.08, w: 58, a0: 1.5, a1: -1.5, tilt: 0.3, ...o, r: ((o && o.r) || 235) * ES_REACH * (kind === 'silver' ? T.silverK : 1) });
 const esHit = (T, f, s, power = 12) => { const p = T.spot(f, s); Cam.shake(power, 0.35); FX.dust(p.x, p.y, 10, 0, { color: '#4a3c46' }); for (let i = 0; i < 10; i++) T.ember(p.x, p.y, 6, 170); };
 const esLane = (T, f, s, ang, len, w) => { const p = T.spot(f, s); return Shape.lane(p.x, p.y, T.dir + ang, len, w); };
 
@@ -104,7 +104,7 @@ const ES_ACTS = {
       { t: 2.9, k: 0.5, hot: 0, st: [[21, 14], [41, -13]], p: ES_LOW },
     ],
     warn: [[0.35, 1.53, T => esLane(T, 20, 0, 0, 430, 105)]],
-    ev: [[1.5, T => esSlash(T, 'silver', { a0: 2.2, a1: -0.5, tilt: 1.4, r: 245, w: 74 })], [1.56, T => { FX.slash({ ...T.spot(40, 0), ang: T.dir, z: 12, thrust: true, w: 30, len: 420 * T.silverK, sweep: 0.06, life: 0.3, cols: ES_CUT.silver }); esHit(T, 110, 0, 18); esHit(T, 170, 0, 4); }]],
+    ev: [[1.5, T => esSlash(T, 'silver', { a0: 2.2, a1: -0.5, tilt: 1.4, r: 245, w: 74 })], [1.56, T => { FX.slash({ ...T.spot(40, 0), ang: T.dir, z: 12, thrust: true, w: 30, len: 420 * ES_REACH * T.silverK, sweep: 0.06, life: 0.3, cols: ES_CUT.silver }); esHit(T, 110, 0, 18); esHit(T, 170, 0, 4); }]],
   },
   harvest: {
     name: 'Silver: Low Harvest', phase: 1, dur: 4, sw: ES_S, back: 40,
@@ -400,7 +400,7 @@ const ES_ACTS = {
 const ES_LANCE = [[118, 0], [118, 80], [49, 40], [49, -40], [118, -80], [187, -40], [187, 40]];
 
 const ES_FLAT = {
-  box: [60, 60, 40], tilt: 0.5, pal: ESCHAR.pal, light: ESCHAR.light,
+  box: [81, 81, 54], tilt: 0.5, pal: ESCHAR.pal, light: ESCHAR.light,   // room for its longer blades (ES_BLADE)
   paint(M, J, K, f) { const w = f.m.broke || {}, p = M.L(J.O), d0 = (ES_SNAP.silver = !!w.silver, ES_SNAP.crystal = !!w.crystal), d = M.norm(M.D(J.d)); ES_sword(M, f.m.id, p, d, M.norm(M.D(J.s)), 0, 0); M.flush(); },
 };
 

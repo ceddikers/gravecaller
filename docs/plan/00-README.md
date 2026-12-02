@@ -16,6 +16,7 @@ It is written so that someone with none of the conversation behind it can build 
 | `04-build-order.md` | Pace rules, technical groundwork, sixteen milestones, the "later" list |
 | `05-progression-gear-jobs.md` | Slower levels, an Ashfang buff and Arise as a chance (**built in v0.15.0**). Gear and crafting (**built in v0.19.0**). Job quests (**a proposal, not approved or built**) |
 | `06-dungeons.md` | Gates as three random floors to explore: anchors to break, and a portal to find on each floor. Approved; **step 1, one kennel floor, built in v0.21.0** |
+| `07-hunter-look-and-jobs.md` | The hunter's new base look and the two jobs, Mourncaller (robes, scythe) and Gloamblade (slim armour, sword). **A plan, not built** |
 | `SPOILERS-red-gates.md` | What each boss adds in its harder version. For the builder; the player may prefer not to read it |
 
 Read in that order. Start building at `04-build-order.md`, milestone 1.

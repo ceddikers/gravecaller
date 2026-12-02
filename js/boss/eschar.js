@@ -220,6 +220,8 @@ const ES_FIGHT = {
   hp: 640, might: 1.1, r: 50, pace: [128, 380], fly: 500,
   // how much bigger its blows (and their marks) are than its animations first gave them (bigger() in framework.js)
   reach: 1.2,
+  // its sword blows reach further again with its longer swords (ES_REACH), and the rest a little further (user, 2026-12-02)
+  swords: ['cut', 'heavy', 'sweep', 'stab', 'spin'], more: 1.1,
   gap: [[0.15, 0.4], [0.1, 0.35], [0.05, 0.25]],
   // where each act ends, and how far down its health can go before that has happened
   wings: 0.5, vigil: 0.35, last: 0.2, floor: [0.42, 0.14, 0], floorVigil: 0.26,
@@ -423,7 +425,7 @@ class Eschar {
   // Works out where each blow will land, until its mark is locked.
   remark() {
     const M = this.M, t = this.body.t, lock = M.aim.length ? M.aim[0][1] : 0;
-    for (const k of this.marks) if (!k.done && (!k.shape || t <= (k.h.lock || lock))) k.shape = bigger(k.h.at(this), ES_FIGHT.reach);
+    for (const k of this.marks) if (!k.done && (!k.shape || t <= (k.h.lock || lock))) k.shape = bigger(k.h.at(this), ES_FIGHT.reach * (ES_FIGHT.swords.includes(k.h.blow) ? ES_REACH : ES_FIGHT.more));
   }
 
   // Everything a blow touches, once each.

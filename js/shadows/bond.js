@@ -38,6 +38,10 @@ const BONDS = {
     name: 'Held Breath', most: 8, still: 0.8, mult: [0.22, 0.28, 0.35, 0.45], stagger: 0.5, by: (B, g) => `${B.mult[g]} times your attack from each`,
     say: (B, g) => `each light attack that lands leaves a bud on the enemy, up to ${B.most}. Go ${B.still} s without attacking, and they all bloom: each deals ${B.mult[g]} times your attack and adds ${B.stagger} Stagger`,
   },
+  serpent: {
+    name: 'Envenom', time: 4, tick: 0.5, k: [0.12, 0.15, 0.19, 0.24], by: (B, g) => `${B.k[g]} times your attack, twice a second`,
+    say: (B, g) => `each heavy attack that lands leaves venom on the enemy for ${B.time} s. It deals ${B.k[g]} times your attack every ${B.tick} s, and another heavy attack starts it again`,
+  },
   leaper: {
     name: 'Snare', hold: [1.4, 1.8, 2.2, 2.6], stagger: [4, 5, 6, 8], by: (B, g) => `${B.hold[g]} s, or ${B.stagger[g]} Stagger`,
     say: (B, g) => `a perfect dodge wraps your attacker in silk, and it can't move for ${B.hold[g]} s. A boss takes ${B.stagger[g]} Stagger instead`,
@@ -87,6 +91,7 @@ Object.assign(Player.prototype, {
     const B = BONDS[w.type], ready = G.simTime >= this.bondAt;
     if (w.type === 'ashfang' && ready && !e.dead && bondPounce(w, e, B.mult)) this.bondAt = G.simTime + B.cd[w.grade];
     if (w.type === 'thole') this.leaveOrb(e);
+    if (w.type === 'serpent') envenom(e);
     if (w.type === 'eel' && ready && this.hp < this.maxHp) {
       this.bondAt = G.simTime + B.cd;
       const n = this.maxHp * B.heal[w.grade];

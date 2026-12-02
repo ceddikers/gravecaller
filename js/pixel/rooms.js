@@ -96,6 +96,14 @@ ROOM_ART.watch = {
   flame: ['#c87a24', '#ffcc70', '#fffae0'], shaft: '#d4e8c4', mist: '#46604c', moss: ['#22301e', '#3a5028', '#5c7838'], cloth: ['#1a2620', '#2e443a', '#4c6a58'],
   gold: ['#26241c', '#4c4630', '#7c7048', '#b0a06c', '#e0d4a4'],
 };
+// the drowned way to the grove: black mud and rotted stone under still water, moss on everything, and the
+// light the colour of its venom
+ROOM_ART.mire = {
+  floor: ['#0e100b', '#191c13', '#25291b', '#333924', '#454c30', '#5e6542'],
+  wall: ['#0c0f0b', '#171c14', '#242c1e', '#36412b', '#4e5a3c', '#727c56'],
+  amb: [0.5, 0.58, 0.46], light: [200, 226, 140], rim: '#d8f0a0', wet: true, empty: true,
+  flame: ['#4a6a14', '#a8d030', '#f4ffc8'], shaft: '#d8e6b0', mist: '#3a4a36', moss: ['#1e2a16', '#33461c', '#4e6626'], cloth: ['#0c100a', '#1a2016', '#2c3424'],
+};
 // the cloisters round the garden: pale stone by moonlight, paper lamps, and petals in every joint
 ROOM_ART.blossom = {
   floor: ['#1a1a2c', '#2e2e46', '#484760', '#67647e', '#8b879e', '#b8b2c4'],

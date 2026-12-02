@@ -26,6 +26,7 @@ const Hub = {
       const key = SLOT_KEYS[slotOf(G.save, 'grave')];
       if (id === 'squad') G.toast = { text: 'YOUR LEAD COSTS 1 COMMAND, SO OTHERS CAN JOIN IT. SEE SHADOWS', t: 7 };
       if (id === 'stats') G.toast = { text: 'STATS HAVE CHANGED. RESET YOUR POINTS FREE IN STATUS', t: 7 };
+      if (id === 'drops') G.toast = { text: 'ENEMIES NOW DROP MATERIALS. BOSSES ONLY SOMETIMES LEAVE KEEPSAKES', t: 7 };
       if (id === 'forge') G.toast = { text: 'THE FORGE IS OPEN. GATES NOW LEAVE YOU MATERIALS', t: 7 };
       if (id === 'grave') G.toast = { text: `NEW SKILL: GRAVECALL  ${key ? `[${key}]` : '-  PUT IT ON A KEY IN SKILLS'}`, t: 7 };
     }

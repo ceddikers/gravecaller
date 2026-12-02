@@ -2,13 +2,13 @@
 // Game state, save data, and the numbers that define progression.
 
 const SAVE_KEY = 'gravecaller_save_v1';
-const SAVE_VERSION = 10;
+const SAVE_VERSION = 11;
 const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.21.0';
-const BUILD_NAME = 'The Lower Kennels';
+const GAME_VERSION = '0.22.0';
+const BUILD_NAME = 'The Fourth Cut';
 
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander'];
 const GRADE_MULT = [1, 1.3, 1.7, 2.2];
@@ -26,6 +26,7 @@ const SHADOW_DEFS = {
   vael: { name: 'Vael', cost: 5, max: 1, boss: true, big: true },
   thole: { name: 'Thole', cost: 5, max: 1, boss: true, big: true },
   chiyo: { name: 'Chiyo', cost: 5, max: 1, boss: true, big: true },
+  serpent: { name: 'The Living Sheath', cost: 5, max: 1, boss: true, big: true },
   oathblade: { name: 'Oathblade', cost: 2, max: 2 },
   oathlance: { name: 'Oathlance', cost: 2, max: 2 },
   thrall: { name: 'Thrall', cost: 1, max: 3 },
@@ -77,6 +78,11 @@ const FEATS = [
   { id: 'cParts', boss: 'chiyo', name: 'Undressed Steel', desc: 'Break two of her branch, sleeve and guard in one fight' },
   { id: 'cNohit', boss: 'chiyo', name: 'Not One Petal', desc: 'Defeat Chiyo without being hit' },
   { id: 'cSlow', boss: 'chiyo', name: 'Impatient', desc: 'Counter her slow sheathe' },
+  { id: 'sNopot', boss: 'serpent', name: 'Antivenom', desc: 'Defeat the Living Sheath without using a potion' },
+  { id: 'sFast', boss: 'serpent', name: 'Before It Sets', desc: 'Defeat the Living Sheath in under 5:00' },
+  { id: 'sParts', boss: 'serpent', name: 'Scales and Spade', desc: 'Break two of its hood, coil and tail in one fight' },
+  { id: 'sNohit', boss: 'serpent', name: 'Never Bitten', desc: 'Defeat the Living Sheath without being hit' },
+  { id: 'sSkin', boss: 'serpent', name: 'Skinned', desc: 'Stop it shedding its skin' },
 ];
 const featsOf = type => FEATS.filter(f => (f.boss || 'ashfang') === type);
 const FEAT_REWARD = 1; // stat points per feat
@@ -153,11 +159,13 @@ function newSave() {
     rank: 0,               // 0 for E, 1 for D, 2 for C: raised by exams (boss/exam.js)
     bellSkill: false, silkSkill: false, tholeSkill: false,
     tholeSeen: false,      // he only takes his time over changing once
+    serpentSeen: 0,        // 1: it has been met, 2: it has drawn the sword
     chiyoSeen: 0,          // 1: she has been met, 2: she has changed. Each only takes its time once
     escharSeen: 0,         // 1: it has arrived, 2: its wings have come. Each only takes its time once
     grudge: {},            // how many times each boss has refused to rise (boss/arise.js)
     owed: [],              // shadows won but not raised yet, kept in case the game is closed first
     mats: {}, items: {}, worn: newWorn(),  // what he has gathered, made and is wearing (data/gear.js)
+    keep: {},              // how many wins in a row each boss has left no keepsake (never shown)
     talents: {}, muts: {},                 // learned talents, and which version of each skill is used (data/talents.js)
     version: SAVE_VERSION,
   };
@@ -203,6 +211,11 @@ const MIGRATIONS = {
   9: s => {
     if (s.clears > 0 || s.level > 1) addNews(s, 'forge');
     s.version = 10; return s;
+  },
+  // Version 11 made materials drop by chance (the user's notes). Parts saved quietly become materials (fixGear).
+  10: s => {
+    if (s.clears > 0 || s.level > 1) addNews(s, 'drops');
+    s.version = 11; return s;
   },
 };
 

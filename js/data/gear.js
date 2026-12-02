@@ -2,20 +2,23 @@
 // Gear, the materials it's made from, and the Forge's rules. The screen is ui/forge.js, what the items
 // do in a fight is in player/gear.js, and how they look is in pixel/gear-art.js.
 //
-// Nothing here is luck. Every room on the road is worth the same salt, whatever its goal, paid out along
-// with its XP, so it can't be farmed. Every boss leaves its keepsake, and any part broken in that fight, as
-// long as it is beaten. Salt and keepsakes make the charms. The best pieces
-// (weapons and armour) also need broken parts.
+// Since v0.22.0 (the user's notes): enemies on the road drop salt and their gate's basic material by chance,
+// with a ceiling for each room so nothing can be farmed. Every weapon and armour needs its boss's keepsake,
+// which a beaten boss leaves 30% of the time, plus 10% for every win without one (never shown: the user wants
+// it to feel like luck). Broken parts are still certain. Charms are made of salt and basic materials.
 //
 // Tooltips are built from the same numbers the fight uses, so they can't drift apart.
 
 // What each kind of item does, in numbers. Stats are worth two stat points and stay small: what matters
 // is how an item changes the way he fights.
 const GEAR = {
-  atk: 2, hp: 28,
+  atk: 2, hp: 28, guard: 0.94,
   tooth: { k: 0.15, time: 4, every: 0.5 },
   clapper: { life: 6, most: 3, mult: 1.3, r: 150, stagger: 6, kb: 160, tier: 2 },
   oathless: { cd: 8 },
+  needle: { most: 5, life: 6, mult: 0.35, stagger: 2.5 },
+  watch: { below: 0.5, k: 1.2 },
+  pinion: { heal: 0.04, below: 0.4, k: 1.15 },
   hide: { within: 1.2, k: 0.5, cd: 8 },
   plate: { still: 3, k: 0.7 },
   helm: { time: 8, k: 0.5 },
@@ -27,14 +30,43 @@ const GEAR = {
 // Broken Leash: a low cut that covers a lot of ground. It takes the place of one light attack.
 const PROWL = { id: 'PROWL', wind: 0.1, active: 0.1, rec: 0.2, span: 2.5, range: 124, mult: 2, tier: 2, step: 0, move: 170 };
 
-const ROOM_SALT = 30;   // what each room on the road is worth
+// Each weapon's own four-light heavy attack (the plain sword keeps the big Gravebreaker). wfin: what it does
+// besides the hit, in player/gear.js
+const WFIN = {
+  tooth: { id: 'FERAL', name: 'FERAL POUNCE', wind: 0.12, air: 0.28, active: 0.08, rec: 0.36, aoe: 150, mult: 7.2, stagger: 20, kb: 460, tier: 4, leap: 230, height: 46, wfin: 'tooth' },
+  clapper: { id: 'GTOLL', name: 'GREAT TOLL', wind: 0.22, hold: 0.06, active: 0.08, rec: 0.42, aoe: 185, mult: 7, stagger: 24, kb: 380, tier: 4, wfin: 'clapper' },
+  oathless: { id: 'OATHB', name: 'OATHBREAKER', wind: 0.14, hold: 0.04, active: 0.1, rec: 0.42, span: 2.9, range: 165, mult: 7.2, stagger: 22, kb: 480, tier: 4, step: 50, wfin: 'oathless', after: 2.5, k: 1.5, keep: 2 },
+  needle: { id: 'WLINE', name: 'WIDOW\'S LINE', wind: 0.12, hold: 0.05, active: 0.1, rec: 0.38, span: 0.5, range: 245, mult: 6.4, stagger: 20, kb: 60, tier: 3, step: 30, wfin: 'needle', pull: 150 },
+  watch: { id: 'LWATCH', name: 'LAST WATCH', wind: 0.2, hold: 0.05, active: 0.09, rec: 0.44, span: 1.7, range: 132, mult: 5, stagger: 16, kb: 360, tier: 4, step: 30, wfin: 'watch', wave: { len: 400, w: 80, speed: 760, mult: 3, stagger: 10 } },
+  pinion: { id: 'BWING', name: 'BLOODWING', wind: 0.16, active: 0.24, rec: 0.36, span: Math.PI * 2, range: 178, mult: 6.8, stagger: 20, kb: 420, tier: 4, move: 60, hitAt: 0.5, spin: true, wfin: 'pinion', heal: 0.08 },
+};
+// The heavy attack that comes after n lights, with whatever weapon he has on.
+function smashFor(n) {
+  const w = G.save && G.save.worn && G.save.worn.weapon;
+  return n === 4 && WFIN[w] ? WFIN[w] : LONGSWORD.smashes[n];
+}
+
+// What enemies on the road leave. salt: the chance, and how much for each point of XP it's worth. basic:
+// the chance of its gate's material. cap: the most one room (or a whole dungeon floor) can give.
+const DROPS = { salt: 0.55, perXp: 0.4, basic: 0.2, cap: { salt: 50, basic: 3 }, floorCap: { salt: 200, basic: 10 } };
+const GATE_BASIC = { kennel: 'pelt', chapel: 'silt', silk: 'thread', hall: 'rust', stair: 'glass' };
+// A keepsake: 30% a win, and 10% more for every win without one.
+const KEEP = { base: 0.3, miss: 0.1 };
 
 // Every material. part: [boss, which of its parts]. how: where it comes from, for its tooltip.
 const MATS = {
-  salt: { name: 'Grave Salt', icon: 'mSalt', how: 'Every room on the road is worth the same amount. Clearing it pays it all out.' },
+  salt: { name: 'Grave Salt', icon: 'mSalt', how: 'Enemies on the road often leave some, and bigger ones leave more.' },
+  pelt: { name: 'Ash Pelt', icon: 'mPelt', gate: 'kennel' },
+  silt: { name: 'Chapel Silt', icon: 'mSilt', gate: 'chapel' },
+  thread: { name: 'Raw Silk', icon: 'mThread', gate: 'silk' },
+  rust: { name: 'Oath Rust', icon: 'mRust', gate: 'hall' },
+  glass: { name: 'Lamp Glass', icon: 'mGlass', gate: 'stair' },
   ember: { name: 'Kennel Ember', icon: 'mEmber', boss: 'ashfang' },
   bronze: { name: 'Drowned Bronze', icon: 'mBronze', boss: 'bell' },
   oath: { name: 'Broken Oath', icon: 'mOath', boss: 'vael' },
+  heartsilk: { name: 'Heartsilk', icon: 'mHeart', boss: 'matron' },
+  lamp: { name: 'Cold Lamp', icon: 'mLamp', boss: 'thole' },
+  pinionK: { name: 'Red Pinion', icon: 'mPinion', boss: 'eschar' },
   fang: { name: 'Alpha\'s Fang', icon: 'mFang', part: ['ashfang', 'fang'], says: 'fang' },
   mane: { name: 'Burnt Mane', icon: 'mMane', part: ['ashfang', 'mane'], says: 'mane' },
   shackle: { name: 'Shackle Bone', icon: 'mBone', part: ['ashfang', 'leg'], says: 'leg' },
@@ -44,11 +76,20 @@ const MATS = {
   gauntlet: { name: 'Oath Gauntlet', icon: 'mGlove', part: ['vael', 'gauntlet'], says: 'gauntlet' },
   visor: { name: 'Split Visor', icon: 'mVisor', part: ['vael', 'visor'], says: 'visor' },
   haloShard: { name: 'Halo Shard', icon: 'mHalo', part: ['vael', 'halo'], says: 'halo' },
+  silkLeg: { name: 'Widow Leg', icon: 'mLeg', part: ['matron', 'legR', 'legL'], says: 'legs' },
+  spinneret: { name: 'Spinneret', icon: 'mSpin', part: ['matron', 'spin'], says: 'spinneret' },
+  notch: { name: 'Notched Edge', icon: 'mNotch', part: ['thole', 'blade'], says: 'blade' },
+  pauldron: { name: 'Cracked Pauldron', icon: 'mPauldron', part: ['thole', 'shoulder'], says: 'shoulder' },
+  horn: { name: 'Black Horn', icon: 'mHorn', part: ['eschar', 'horns'], says: 'horns' },
+  crystal: { name: 'Blood Crystal', icon: 'mCrystal', part: ['eschar', 'crystal'], says: 'crystal' },
 };
+// Whether a part of a boss is one of a material's.
+const partOf = (M, type, name) => !!M.part && M.part[0] === type && M.part.slice(1).includes(name);
 const matHow = id => {
   const M = MATS[id];
   if (M.how) return M.how;
-  return M.part ? `Break ${bossPoss(M.part[0])} ${M.says}, then win.` : `Beat ${BOSSES[M.boss].name.replace(/^The /, 'the ')}.`;
+  if (M.gate) return `Enemies in the ${GATES[M.gate].name} sometimes leave it.`;
+  return M.part ? `Break ${bossPoss(M.part[0])} ${M.says}, then win.` : `${BOSSES[M.boss].name.replace(/^the /, 'The ')} sometimes leaves one when beaten.`;
 };
 const bossPoss = type => { const n = BOSSES[type].name.replace(/^The /, 'the '); return n + '\'s'; };
 
@@ -57,47 +98,65 @@ const SLOTS = { weapon: 'WEAPON', armour: 'ARMOUR', charm: 'CHARM' };
 // cost: what it takes. say(p): what it does, worked out for the hunter p.
 const ITEMS = {
   tooth: {
-    name: 'Alpha\'s Tooth', slot: 'weapon', col: '#ff6a5a', icon: 'iTooth', cost: { salt: 120, ember: 1, fang: 2, shackle: 1 },
+    name: 'Alpha\'s Tooth', slot: 'weapon', col: '#ff6a5a', icon: 'iTooth', cost: { salt: 100, pelt: 6, ember: 1, fang: 2, shackle: 1 },
     say: () => `Heavy attacks make enemies bleed for ${pctOf(GEAR.tooth.k)} of their damage over ${GEAR.tooth.time} s. If the enemy is already bleeding, the rest of that bleed hits at once, and a new one begins.`,
+    fin: () => 'A low leap that lands in three claw cuts. Every bleed it touches bursts, and a new one starts.',
   },
   clapper: {
-    name: 'The Clapper', slot: 'weapon', col: '#6fe8c0', icon: 'iClapper', cost: { salt: 160, bronze: 1, bellShard: 2, reelLink: 1 },
+    name: 'The Clapper', slot: 'weapon', col: '#6fe8c0', icon: 'iClapper', cost: { salt: 140, silt: 6, bronze: 1, bellShard: 2, reelLink: 1 },
     say: p => `A heavy attack that lands leaves a silent echo there for ${GEAR.clapper.life} s, up to ${GEAR.clapper.most}. A heavy attack that lands and touches echoes rings them all instead of leaving one. Each deals ${p.atkP} attack × ${GEAR.clapper.mult} = ${Math.round(p.atkP * GEAR.clapper.mult)} damage and ${GEAR.clapper.stagger} Stagger within ${GEAR.clapper.r} units.`,
+    fin: () => `The blade hauled down like a bell rope. It rings every echo in the room, and leaves a new one on each enemy it hits (up to ${GEAR.clapper.most}).`,
   },
   oathless: {
-    name: 'Oathless', slot: 'weapon', col: '#ffd88a', icon: 'iOathless', cost: { salt: 200, oath: 1, gauntlet: 2, haloShard: 1 },
+    name: 'Oathless', slot: 'weapon', col: '#ffd88a', icon: 'iOathless', cost: { salt: 180, rust: 6, oath: 1, gauntlet: 2, haloShard: 1 },
     say: () => `A perfect dodge fills all ${chainMax()} of your pips. At most every ${GEAR.oathless.cd} s.`,
+    fin: () => `A huge rising backhand. Within ${WFIN.oathless.after} s of a perfect dodge it deals ${pctOf(WFIN.oathless.k - 1)} more and keeps ${WFIN.oathless.keep} pips.`,
+  },
+  needle: {
+    name: "Widow's Needle", slot: 'weapon', col: '#ff8cb4', icon: 'iNeedle', cost: { salt: 160, thread: 6, heartsilk: 1, silkLeg: 2, spinneret: 1 },
+    say: p => `Light attacks that hit wind a thread round the enemy, up to ${GEAR.needle.most}, for ${GEAR.needle.life} s. A heavy attack that hits pulls them tight: each deals ${p.atkP} attack × ${GEAR.needle.mult} = ${Math.round(p.atkP * GEAR.needle.mult)} damage and ${GEAR.needle.stagger} Stagger.`,
+    fin: () => `A long thrust that drags smaller enemies in and winds every thread at once on all it hits.`,
+  },
+  watch: {
+    name: 'The Long Watch', slot: 'weapon', col: '#c8f05a', icon: 'iWatch', cost: { salt: 220, glass: 6, lamp: 1, notch: 2, pauldron: 1 },
+    say: () => `Your hits deal ${pctOf(GEAR.watch.k - 1)} more damage to enemies under ${pctOf(GEAR.watch.below)} health.`,
+    fin: p => `An overhead cut that sends a wave of lantern light along the floor: ${p.atkP} attack × ${WFIN.watch.wave.mult} = ${Math.round(p.atkP * WFIN.watch.wave.mult)} to everything in its path.`,
+  },
+  pinion: {
+    name: 'Red Pinion', slot: 'weapon', col: '#ff4a5a', icon: 'iPinion', cost: { salt: 260, rust: 4, glass: 4, pinionK: 1, horn: 2, crystal: 1 },
+    say: () => `Heavy attacks heal you for ${pctOf(GEAR.pinion.heal)} of their damage. Under ${pctOf(GEAR.pinion.below)} health, your hits deal ${pctOf(GEAR.pinion.k - 1)} more.`,
+    fin: () => `A wide spin that throws red feathers all round you. It heals you for ${pctOf(WFIN.pinion.heal)} of its damage.`,
   },
   hide: {
-    name: 'Kennel Hide', slot: 'armour', col: '#ff9a5a', icon: 'iHide', cost: { salt: 120, ember: 1, mane: 2, shackle: 1 },
+    name: 'Kennel Hide', slot: 'armour', col: '#ff9a5a', icon: 'iHide', cost: { salt: 100, pelt: 6, ember: 1, mane: 2, shackle: 1 },
     say: () => `If you are hit within ${GEAR.hide.within} s of a dash, the hit deals ${pctOf(1 - GEAR.hide.k)} less damage. At most every ${GEAR.hide.cd} s.`,
   },
   plate: {
-    name: 'Warden\'s Plate', slot: 'armour', col: '#6fd8b4', icon: 'iPlate', cost: { salt: 160, bronze: 1, helmPlate: 2, reelLink: 1 },
+    name: 'Warden\'s Plate', slot: 'armour', col: '#6fd8b4', icon: 'iPlate', cost: { salt: 140, silt: 6, bronze: 1, helmPlate: 2, reelLink: 1 },
     say: () => `If you haven't dashed for ${GEAR.plate.still} s, the next hit can't push you and deals ${pctOf(1 - GEAR.plate.k)} less damage. Then it takes another ${GEAR.plate.still} s without a dash to be ready.`,
   },
   helm: {
-    name: 'The Empty Helm', slot: 'armour', col: '#ffd88a', icon: 'iHelm', cost: { salt: 200, oath: 1, visor: 2, haloShard: 1 },
+    name: 'The Empty Helm', slot: 'armour', col: '#ffd88a', icon: 'iHelm', cost: { salt: 180, rust: 6, oath: 1, visor: 2, haloShard: 1 },
     say: () => `After a perfect dodge, that enemy's next hit on you within ${GEAR.helm.time} s deals ${pctOf(1 - GEAR.helm.k)} less damage.`,
   },
   leash: {
-    name: 'Broken Leash', slot: 'charm', col: '#ff9a4a', icon: 'iLeash', cost: { salt: 100, ember: 2 },
+    name: 'Broken Leash', slot: 'charm', col: '#ff9a4a', icon: 'iLeash', cost: { salt: 80, pelt: 8 },
     say: p => `After you run for ${GEAR.leash.run} s, your next light attack is a low, pouncing cut: ${p.atkP} attack × ${PROWL.mult}${tal('whet') ? ` × ${TN.whetted}` : ''} = ${Math.round(p.lightDmg(PROWL.mult))}. It still fills a pip.`,
   },
   chain: {
-    name: 'Loose Chain', slot: 'charm', col: '#a8e8cc', icon: 'iChain', cost: { salt: 140, bronze: 2 },
+    name: 'Loose Chain', slot: 'charm', col: '#a8e8cc', icon: 'iChain', cost: { salt: 120, silt: 8 },
     say: () => `Light and heavy attacks that hit near the end of their reach add ${pctOf(GEAR.chain.stagger - 1)} more Stagger. Ones that hit up close restore ${GEAR.chain.mana} more mana.`,
   },
   sun: {
-    name: 'Dead Sun', slot: 'charm', col: '#ffd88a', icon: 'iSun', cost: { salt: 180, oath: 2 },
+    name: 'Dead Sun', slot: 'charm', col: '#ffd88a', icon: 'iSun', cost: { salt: 160, rust: 8 },
     say: () => `Each different heavy attack you land lights a sword behind you. With all ${GEAR.sun.swords} lit, your next skill costs no mana to start and deals ${pctOf(GEAR.sun.k - 1)} more damage.`,
   },
   candle: {
-    name: 'Toller\'s Candle', slot: 'charm', col: '#ffe8b0', icon: 'iCandle', cost: { salt: 200, bronze: 1 },
+    name: 'Toller\'s Candle', slot: 'charm', col: '#ffe8b0', icon: 'iCandle', cost: { salt: 180, silt: 6, thread: 4 },
     say: () => `+${GEAR.candle.arise}% chance for a boss to rise. Enemies on the road are drawn to your shadows. Bosses aren't.`,
   },
 };
-const itemStat = it => (it.slot === 'weapon' ? `+${GEAR.atk} attack` : it.slot === 'armour' ? `+${GEAR.hp} health` : '');
+const itemStat = it => (it.slot === 'weapon' ? `+${GEAR.atk} attack` : it.slot === 'armour' ? `+${GEAR.hp} health, ${pctOf(1 - GEAR.guard)} less damage` : '');
 
 // ---------------------------------------------------------------- his
 
@@ -128,9 +187,16 @@ function wearItem(s, id) {
 // (Parts nothing uses yet are kept. See spoils.)
 function fixGear(s) {
   const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
-  const mats = obj(s.mats), items = obj(s.items), worn = obj(s.worn);
-  s.mats = {}; s.items = {}; s.worn = newWorn();
-  for (const id in mats) if ((MATS[id] || /^[a-z]+\.[a-zA-Z]+$/.test(id)) && Number.isFinite(mats[id]) && mats[id] > 0) s.mats[id] = Math.floor(mats[id]);
+  const mats = obj(s.mats), items = obj(s.items), worn = obj(s.worn), keep = obj(s.keep);
+  s.mats = {}; s.items = {}; s.worn = newWorn(); s.keep = {};
+  for (const id in mats) {
+    if (!Number.isFinite(mats[id]) || mats[id] <= 0) continue;
+    // a part saved quietly before anything was made from it (boss.part) becomes its material
+    const [type, name] = id.split('.'), m = name ? Object.keys(MATS).find(k => partOf(MATS[k], type, name)) : id;
+    if (m && MATS[m]) s.mats[m] = matCount(s, m) + Math.floor(mats[id]);
+    else if (/^[a-z]+\.[a-zA-Z]+$/.test(id)) s.mats[id] = Math.floor(mats[id]);
+  }
+  for (const id in keep) if (BOSSES[id] && Number.isInteger(keep[id]) && keep[id] > 0) s.keep[id] = Math.min(keep[id], 10);
   for (const id in ITEMS) if (items[id] === true) s.items[id] = true;
   for (const slot in SLOTS) if (Object.hasOwn(ITEMS, worn[slot]) && s.items[worn[slot]] && ITEMS[worn[slot]].slot === slot) s.worn[slot] = worn[slot];
 }
@@ -140,28 +206,46 @@ function fixGear(s) {
 const matsCount = () => !G.trial && !G.lab && G.state === 'run';
 const addMat = (s, id, n) => { s.mats[id] = matCount(s, id) + n; };
 
-// Salt for part of what this room is worth, like its XP (payRoad in world/goals.js). from: whoever it came out of
-function paySalt(part, from) {
+// Something has died on the road: it may leave salt, and its gate's material. Shadows, the dead he raised
+// and bosses leave nothing, and each room (or floor) can only give so much.
+function dropLoot(e) {
   const r = G.room;
-  if (!matsCount() || !r) return;
-  const all = r.floor ? ROOM_SALT * 4 : ROOM_SALT;   // (a dungeon floor pays what the four rooms of the road did)
-  r.saltOwed = (r.saltOwed || 0) + all * part;
-  const n = Math.min(all, Math.floor(r.saltOwed + 1e-6)) - (r.salt || 0);
-  if (n <= 0) return;
-  r.salt = (r.salt || 0) + n;
-  addMat(G.save, 'salt', n);
-  G.run.salt = (G.run.salt || 0) + n;
-  G.projectiles.push(new SaltMote(from || G.player, n));
+  if (!matsCount() || !r || !e.def || e.isBoss || e.team === 'ally' || e.raised || r.def.boss) return;
+  const cap = r.floor ? DROPS.floorCap : DROPS.cap, got = r.drops || (r.drops = { salt: 0, basic: 0 });
+  if (got.salt < cap.salt && Math.random() < DROPS.salt) {
+    const n = Math.min(cap.salt - got.salt, Math.max(1, Math.round((e.def.xp || 10) * DROPS.perXp * rand(0.6, 1.4))));
+    got.salt += n;
+    gainMat('salt', n, e);
+  }
+  const basic = GATE_BASIC[G.gate];
+  if (basic && got.basic < cap.basic && Math.random() < DROPS.basic) { got.basic++; gainMat(basic, 1, e); }
 }
-// A boss has been beaten. Returns what it left, as [material, how many], for the results. Broken parts that
-// nothing is made from yet are counted too, as boss.part, so that later recipes can use them. They aren't shown.
+function gainMat(id, n, from) {
+  addMat(G.save, id, n);
+  const run = G.run.mats || (G.run.mats = {});
+  run[id] = (run[id] || 0) + n;
+  G.projectiles.push(new SaltMote(from || G.player, n, id));
+}
+// What the road gave this run, for the results.
+const runMats = () => Object.entries(G.run.mats || {}).filter(([, n]) => n > 0);
+
+// A boss has been beaten. Returns what it left, as [material, how many], for the results: every part he broke,
+// and maybe its keepsake (see KEEP). Broken parts that nothing is made from yet are counted too, as boss.part,
+// so that later recipes can use them. They aren't shown.
 function spoils(s, b) {
   if (!matsCount() || !b) return [];
   const got = [];
   for (const id in MATS) {
     const M = MATS[id];
-    if (M.boss === b.type || (M.part && M.part[0] === b.type && b.parts && b.parts[M.part[1]] && b.parts[M.part[1]].broken)) { addMat(s, id, 1); got.push([id, 1]); }
+    if (M.part && M.part[0] === b.type) {
+      const n = M.part.slice(1).filter(name => b.parts && b.parts[name] && b.parts[name].broken).length;
+      if (n) { addMat(s, id, n); got.push([id, n]); }
+    }
+    if (M.boss === b.type) {
+      const miss = (s.keep && s.keep[b.type]) || 0;
+      if (Math.random() < KEEP.base + KEEP.miss * miss) { addMat(s, id, 1); got.unshift([id, 1]); delete s.keep[b.type]; } else s.keep[b.type] = miss + 1;
+    }
   }
-  for (const name in b.parts || {}) if (b.parts[name].broken && !Object.values(MATS).some(M => M.part && M.part[0] === b.type && M.part[1] === name)) addMat(s, b.type + '.' + name, 1);
+  for (const name in b.parts || {}) if (b.parts[name].broken && !Object.values(MATS).some(M => partOf(M, b.type, name))) addMat(s, b.type + '.' + name, 1);
   return got;
 }

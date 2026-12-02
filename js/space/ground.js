@@ -33,6 +33,8 @@ const Shape = {
   band: (x, y, ang, span, r0, r) => ({ k: 'band', x, y, ang, span, r0, r }),
 
   hits(s, t) {
+    // (something long, like the serpent, is hit anywhere along its body)
+    if (t.segs) return t.segs.some(q => Shape.hits(s, q));
     const dx = t.x - s.x, dy = t.y - s.y, tr = t.r || 0;
     if (s.k === 'circle') return Math.hypot(dx, dy) < s.r + tr;
     if (s.k === 'cone') {

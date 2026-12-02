@@ -209,6 +209,23 @@ const AP = {
   },
 };
 
+// Each weapon's four-light heavy attack (data/gear.js WFIN). Most borrow a body from an attack he already
+// has, and their effects and slashes make them their own. Feral Pounce is new: a low spring with the blade
+// trailed back at his right side, then raked across as he lands in the Leash's slide.
+Object.assign(AP, {
+  FERAL: {
+    G: AP.PROWL.G,
+    A: pz({ st: stn(11, 4, 6, 2, [9, -4, 10], [-10, 4, 18]), crouch: 6, leanF: 0.5, twist: 0.9, hR: { f: -14, s: 20, u: 66 }, hL: { f: 22, s: -8, u: 70 }, bYaw: 2.8, bPitch: 0.3,
+      feet: { L: { f: 8, s: -7, u: 16 }, R: { f: -10, s: 7, u: 22 } } }),
+    S: AP.PROWL.S, F: AP.PROWL.F,
+  },
+  GTOLL: { ...AP.KNELL, E: AP.GRAVE.E, wheel: 1 },
+  OATHB: AP.RIPOSTE,
+  WLINE: AP.VITAL,
+  LWATCH: AP.HEAVY,
+  BWING: AP.REAP,
+});
+
 // The shape each attack cuts through the air, drawn by FX.slash: from angle a0 to a1 around him
 // (0 straight ahead, + to his right) in a plane rolled by tilt (+ lifts his right side; π/2 stands the
 // plane upright, so + angles are overhead). k: reach against the attack's range, w: thickness.
@@ -226,4 +243,10 @@ const SLASHES = {
   VITAL: { thrust: true, w: 13, len: 205, z: 15, life: 0.2 },
   RIPOSTE: { a0: -2.3, a1: 2.1, tilt: 0.08, w: 46, r: 122, big: true, life: 0.26, cols: ['#05030f', '#3a1ea0', '#9a6cff', '#f0e6ff'] },
   REND: { a0: -1.7, a1: 1.6, tilt: 0.1, w: 44, r: 112, big: true },
+  FERAL: { a0: 2, a1: -1.9, tilt: 0.02, w: 50, z: 20, r: 140, big: true, life: 0.28 },
+  GTOLL: { a0: 2.6, a1: -0.2, tilt: 1.55, w: 56, r: 120, big: true, life: 0.3 },
+  OATHB: { a0: -2.3, a1: 2.2, tilt: 0.1, w: 54, r: 150, big: true, life: 0.28 },
+  WLINE: { thrust: true, w: 16, len: 245, z: 17, life: 0.22 },
+  LWATCH: { a0: 2.3, a1: -0.5, tilt: 1.3, w: 56, big: true },
+  BWING: { a0: 1.4, a1: 1.4 - TAU, tilt: 0.06, w: 52, r: 160, big: true, life: 0.28 },
 };

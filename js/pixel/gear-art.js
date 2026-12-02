@@ -27,6 +27,24 @@ const BLADES = {
     tint: { steel: ['#060508', '#15121a', '#4c3c30', '#f4d898'], guard: ['#120e12', '#4a3826', '#c8a060'], grip: '#1c1822', soul: ['#a8681c', '#ffc65a', '#fffae4'], edgeGlow: '#ffc65a' },
     slash: ['#120c08', '#8a5418', '#ffcf6a', '#fffbe8'], smear: ['#b87420', '#ffd67a', '#fffbe8'],
   },
+  // Matron Silk's needle, drawn out long: a thin pale point with a little cupped guard, wound with her thread
+  needle: {
+    half: [[0, 1, 1], [0.04, 1.2, 1.2], [0.06, 3.6, 3.6], [0.1, 1.3, 1.3], [0.5, 1.4, 1.4], [0.85, 1, 1], [1, 0.1, 0.1]], core: [0.12, 0.6],
+    tint: { steel: ['#0a0408', '#22121c', '#a07890', '#fff0f6'], guard: ['#140810', '#4c1c34', '#d08aa8'], grip: '#2a0c1c', soul: ['#c42c6c', '#ff8cb4', '#fff0f6'], edgeGlow: '#ff8cb4' },
+    slash: ['#1a0814', '#7c1c48', '#ff9cc4', '#fff6fa'], smear: ['#a02c64', '#ff9cc4', '#fff6fa'],
+  },
+  // a watchman's greatsword, broad and notched halfway up, with lantern light caught in the notch
+  watch: {
+    half: [[0, 1.4, 1.4], [0.05, 4.6, 4.6], [0.1, 3.4, 3.4], [0.3, 3.6, 3.2], [0.34, 3.6, 2.2], [0.38, 3.6, 3.4], [0.7, 3.4, 3.4], [0.86, 2.6, 2.6], [1, 0.4, 0.4]], core: [0.3, 0.4],
+    tint: { steel: ['#060806', '#161c12', '#4c5a3a', '#e8f4c8'], guard: ['#0c100a', '#3a4426', '#a8c070'], grip: '#1c2014', soul: ['#4c8418', '#a8dc3c', '#f4ffb8'], edgeGlow: '#a8dc3c' },
+    slash: ['#16300a', '#4c8418', '#c8f05a', '#f8ffe0'], smear: ['#5c9a20', '#c8f05a', '#f8ffe0'],
+  },
+  // a blade shaped like a flight feather, widest past the middle, the red of what came out of its wings
+  pinion: {
+    half: [[0, 1.2, 1.2], [0.05, 3.8, 3.8], [0.1, 2, 2], [0.3, 2.6, 3], [0.5, 3.2, 3.9], [0.56, 3.2, 2.6], [0.72, 3, 3.2], [0.86, 2, 2.2], [1, 0.1, 0.1]], core: [0.2, 0.62],
+    tint: { steel: ['#0c0406', '#2a0a10', '#8c2a34', '#ffe0e4'], guard: ['#140608', '#5c1420', '#d86a74'], grip: '#2a060c', soul: ['#a0101e', '#ff4a5a', '#ffe0e4'], edgeGlow: '#ff4a5a' },
+    slash: ['#24040a', '#8c0c1c', '#ff5a6a', '#fff0f2'], smear: ['#a8142a', '#ff6a7a', '#fff0f2'],
+  },
 };
 // iron: the plate, from almost black to one sharp glint. Most of it is nearly black, and only the last two
 // tones shine. coat is the torn cloth, and lining its other side.

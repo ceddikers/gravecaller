@@ -61,6 +61,11 @@ const ROADS = {
     marked: [['oathblade', 6, ['The Gardener', 'First Guest']], ['leaper', 5, ['Under the Eaves', 'Patient Aunt']], ['warden', 3.4, ['Who Shut the Gate']]],
     tide: ['#f8c0d0', '#e0789c', '#a83c68', '#481430'], glow: '#ff8fb4',
   },
+  grove: {
+    stone: 600, cap: 3, every: 5, spike: 24, burn: 22, brood: ['thrall', 'eel', 'weaver', 'spiderling'], traits: ['blood', 'pack', 'ward'],
+    marked: [['eel', 3.4, ['Old Mouth', 'The Drowned Bell']], ['leaper', 5, ['Reed Widow', 'Under the Water']], ['thrall', 6.4, ['The One Who Waded In']]],
+    tide: ['#f4ffc8', '#c2e040', '#6c8a1c', '#1e2a08'], glow: '#b8e03c',
+  },
 };
 const roadNow = () => ROADS[G.gate] || ROADS.kennel;
 
@@ -106,10 +111,9 @@ function setupGoal(room) {
   if (make) room.goal = new make(room);
 }
 
-// XP and salt for part of what this room is worth. XP is counted in whole points, and always adds up.
+// XP for part of what this room is worth. XP is counted in whole points, and always adds up.
 function payRoad(part, from) {
   if (G.room.floor) { Floor.pay(part * G.room.def.xp, from); return; }   // (a dungeon floor: world/floor.js)
-  paySalt(part, from);   // (first, so that it's saved along with the XP)
   const r = G.room;
   r.owed = (r.owed || 0) + r.def.xp * part;
   const n = Math.round(r.owed) - (r.paid || 0);
@@ -136,7 +140,7 @@ function clearRoom() {
   openDoors(r);
 }
 function openDoors(r) {
-  if (!G.trial) { paySalt(1); writeSave(); }   // whatever it still owes him
+  if (!G.trial) writeSave();
   const next = !G.trial && G.run.rooms && G.run.rooms[r.i + 1];
   if (!next || !next.other) { r.portal = { x: r.W / 2, y: 95 }; return; }   // before the gate in the back wall
   // one in front of the bay on each side of it

@@ -269,7 +269,7 @@ class Player {
     if (type === 'smash') {
       const { n, free } = this.nextSmash();
       this.spent = n; this.freeSwing = free;
-      this.startAttack(LONGSWORD.smashes[n], 'smash', moving);
+      this.startAttack(smashFor(n), 'smash', moving);
       if (free) this.flourish = false; else this.pips = 0;
       return true;
     }
@@ -399,7 +399,8 @@ class Player {
   endAttack() {
     const wasLight = this.kind === 'light';
     this.state = 'move'; this.z = 0; this.leap = null; this.stepIn = null;
-    this.chainT = wasLight ? 0.35 : 0;
+    this.chainT = wasLight ? 0.35 : this.keepChain ? 1.4 : 0;   // (Oathbreaker can keep pips: player/gear.js)
+    this.keepChain = false;
   }
 
   doHit(a) {
@@ -419,16 +420,20 @@ class Player {
 
     if (a.aoe) {
       this.z = 0;
-      FX.ring(this.x, this.y, 30, a.aoe, '#7fa0ff', 0.45, 14);
-      FX.ring(this.x, this.y, 10, a.aoe * 0.7, '#ffffff', 0.3, 6);
-      FX.crack(this.x, this.y, a.aoe * 0.8);
-      FX.burst(this.x, this.y, 30, '#6f8cff', { speed: 560, life: 0.6, size: 11, up: 300, grav: 700 });
-      FX.dust(this.x, this.y, 18, null, { speed: 320, size: 10, up: 120, life: 0.8 });
-      Sfx.play('slam');
       const shape = Shape.circle(this.x, this.y, a.aoe);
-      for (const e of G.enemies) if (!e.dead && (e.z || 0) <= 70 && Shape.hits(shape, e)) hit(e);
+      if (a.wfin) this.wfinBefore(a, shape); else {
+        FX.ring(this.x, this.y, 30, a.aoe, '#7fa0ff', 0.45, 14);
+        FX.ring(this.x, this.y, 10, a.aoe * 0.7, '#ffffff', 0.3, 6);
+        FX.crack(this.x, this.y, a.aoe * 0.8);
+        FX.burst(this.x, this.y, 30, '#6f8cff', { speed: 560, life: 0.6, size: 11, up: 300, grav: 700 });
+        FX.dust(this.x, this.y, 18, null, { speed: 320, size: 10, up: 120, life: 0.8 });
+        Sfx.play('slam');
+      }
+      const hits = [];
+      for (const e of G.enemies) if (!e.dead && (e.z || 0) <= 70 && Shape.hits(shape, e) && hit(e)) hits.push(e);
       this.strikeRoom(shape, a);
       if (a.ring) this.ringT = 0.12;
+      if (a.wfin) this.wfinAfter(a, hits, shape, dmg);
       if (first) { this.landFinisher(a); this.aftercut(shape, dmg, a); this.bondFinisher(first, shape, dmg, a); }
       feel(a.tier, first);
       if (!first) { Cam.shake(10, 0.3); Cam.punch(0.03); }
@@ -436,8 +441,11 @@ class Player {
     }
     const full = a.span >= TAU - 0.01;
     const shape = full ? Shape.circle(this.x, this.y, a.range) : Shape.cone(this.x, this.y, this.atkAng, a.span, a.range);
-    for (const e of G.enemies) if (!e.dead && (e.z || 0) <= 70 && Shape.hits(shape, e)) hit(e);
+    if (a.wfin) this.wfinBefore(a, shape);
+    const hits = [];
+    for (const e of G.enemies) if (!e.dead && (e.z || 0) <= 70 && Shape.hits(shape, e) && hit(e)) hits.push(e);
     this.strikeRoom(shape, a, smash, this.kind !== 'light');
+    if (a.wfin) this.wfinAfter(a, hits, shape, dmg);
     if (first && smash) { this.landFinisher(a); this.bondFinisher(first, shape, dmg, a); }
     if (first && this.kind === 'riposte' && tal('rMirror')) G.projectiles.push(new Echo(shape, dmg * TN.mirror.k[gradeOf('vael')], { id: 'ECHO', back: true, stagger: a.stagger * TN.mirror.k[gradeOf('vael')], kb: 120, tier: 3 }, TN.mirror.delay));
     if (first) feel(a.tier, first);
@@ -466,7 +474,7 @@ class Player {
     if (back) dmg *= BACK.dmg;
     if (this.counterT > 0) { crit = true; dmg *= DODGE_BONUS; }
     if (crit) dmg *= CRIT;
-    dmg *= rand(0.93, 1.07);
+    dmg *= this.gearDmg(e) * rand(0.93, 1.07);
     const ang = angTo(this, e);
     const tier = a.tier || 1;
     const res = e.takeHit(dmg, this, {
@@ -475,7 +483,9 @@ class Player {
     });
     if (!res) return false;
     if (res === 'block') { FX.text(e.x, e.y, Math.round(dmg * 0.15), 'rgba(160,170,190,0.8)', 12, e.r * 1.8 + 40); return true; }
-    if (SKF_HITS.has(a.id)) SkillFX.hit(a.id, e.x - Math.cos(ang) * e.r * 0.7, e.y - Math.sin(ang) * e.r * 0.7, e.isBoss ? 70 : (e.z || 0) + 26 * (e.def ? e.def.s : 1), ang, e);
+    // (where it was struck: a long body says which part of it was nearest)
+    const hp = e.hitPt ? e.hitPt(this) : null;
+    if (SKF_HITS.has(a.id)) SkillFX.hit(a.id, hp ? hp.x : e.x - Math.cos(ang) * e.r * 0.7, hp ? hp.y : e.y - Math.sin(ang) * e.r * 0.7, hp ? hp.z : e.isBoss ? 70 : (e.z || 0) + 26 * (e.def ? e.def.s : 1), ang, e);
     if (slip) e.slipT = 0;
     if (this.kind === 'light' && !isSkill && !a.echo && !fin) this.bondLight(e);
     if (spot && !a.echo) this.stalk(e, spot);
@@ -485,8 +495,8 @@ class Player {
     if (a.vital && !e.dead && mutOf('vital') === 'B') G.projectiles.push(new Pin(e, this));
     if (!isSkill) this.mp = Math.min(this.maxMp, this.mp + (fin ? 6 : 3));
     Sfx.play('impact', { tier, crit, big: !!e.isBoss });
-    const cz = e.isBoss ? 70 : (e.z || 0) + 26 * (e.def ? e.def.s : 1);
-    const cx = e.x - Math.cos(ang) * e.r * 0.7, cy = e.y - Math.sin(ang) * e.r * 0.7;
+    const cz = hp ? hp.z : e.isBoss ? 70 : (e.z || 0) + 26 * (e.def ? e.def.s : 1);
+    const cx = hp ? hp.x : e.x - Math.cos(ang) * e.r * 0.7, cy = hp ? hp.y : e.y - Math.sin(ang) * e.r * 0.7;
     const power = tier / 2 + (crit ? 0.5 : 0);
     FX.star(cx, cy, cz, power, ang);
     // a line of light across them, the way the blade went
@@ -498,7 +508,7 @@ class Player {
     FX.burst(cx, cy, crit ? 10 : 4 + tier, crit ? '#ffd76a' : '#9fc0ff', { speed: crit ? 420 : 260 + tier * 30, z: cz, ang, spread: 0.7 });
     if (back) this.backMark(cx, cy, cz, slant, tier);
     // damage numbers stay, and stay small: gold for a crit, pale blue from behind
-    FX.text(e.x, e.y, Math.round(dmg), crit ? '#ffd75a' : back ? '#8ff0ff' : 'rgba(235,242,255,0.92)', crit ? 19 : 14, e.r * 1.8 + 40);
+    FX.text(hp ? hp.x : e.x, hp ? hp.y : e.y, Math.round(dmg), crit ? '#ffd75a' : back ? '#8ff0ff' : 'rgba(235,242,255,0.92)', crit ? 19 : 14, hp ? hp.z + 30 : e.r * 1.8 + 40);
     if (e.isBoss) e.stutter = 0.06;
     return true;
   }
@@ -601,7 +611,7 @@ class Player {
   perfectDodge(src, opts) {
     this.perfectLock = 0.6;
     this.dashI = Math.max(this.dashI, 0.4);
-    this.counterT = 1.8;
+    this.counterT = 1.8; this.perfectAt = G.simTime;
     this.pips = Math.max(this.pips, this.savedPips); this.chainT = 1.4;   // a perfect dodge keeps the chain
     this.mp = Math.min(this.maxMp, this.mp + 10);
     G.slowT = 0.75;

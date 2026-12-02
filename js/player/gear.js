@@ -72,6 +72,8 @@ Object.assign(Player.prototype, {
   gearHit(e, dmg, a, fin, isSkill) {
     if (a.echo) return;
     if (fin && wears('tooth')) this.bleed(e, dmg);
+    if (wears('needle') && !isSkill) { if (fin) this.cinch(e); else if (this.kind === 'light') this.thread(e, 1); }
+    if (fin && wears('pinion')) this.mend(dmg * GEAR.pinion.heal);
     if (!isSkill && wears('chain') && ['light', 'smash'].includes(this.kind)) {
       const q = this.reachOf(e, a);
       if (q < GEAR.chain.near) { this.mp = Math.min(this.maxMp, this.mp + GEAR.chain.mana); FX.bitBurst(this.x, this.y, 44, 3, { speed: 110, up: 160, cols: ['#e4fbff', '#5fd8ff', '#2a6cd0'] }); }
@@ -92,12 +94,111 @@ Object.assign(Player.prototype, {
       Sfx.play('gearSun', this.suns.length);
       if (this.suns.length === GEAR.sun.swords) FX.ring(this.x, this.y, 14, 90, '#ffd88a', 0.45, 6);
     }
-    if (!wears('clapper')) return;
+    if (!wears('clapper') || a.wfin === 'clapper') return;
     const all = G.projectiles.filter(q => q instanceof Knock && !q.dead), hit = all.filter(q => !q.rung && Shape.hits(shape, { x: q.x, y: q.y, r: 34 }));
     if (hit.length) { hit.forEach((q, i) => { q.rung = 0.1 + i * 0.12; }); return; }
     if (all.length >= GEAR.clapper.most) all[0].dead = true;
     const ang = angTo(this, e), at = { x: e.x - Math.cos(ang) * e.r * 0.8, y: e.y - Math.sin(ang) * e.r * 0.8 };
     G.projectiles.push(new Knock(at.x, at.y));
+  },
+
+  // How much more one of his hits deals, for what he has on. (Called for every hit: no random numbers here.)
+  gearDmg(e) {
+    let k = 1;
+    if (wears('watch') && e.maxHp && e.hp < e.maxHp * GEAR.watch.below) k *= GEAR.watch.k;
+    if (wears('pinion') && this.hp < this.maxHp * GEAR.pinion.below) k *= GEAR.pinion.k;
+    const W = WFIN.oathless;
+    if (this.atk === W && this.kind === 'smash' && G.simTime - (this.perfectAt ?? -99) < W.after) k *= W.k;
+    return k;
+  },
+  // Health back, shown in his weapon's red.
+  mend(n) {
+    if (this.dead || n < 0.5 || this.hp >= this.maxHp) return;
+    this.hp = Math.min(this.maxHp, this.hp + n);
+    this.mendN = (this.mendN || 0) + n;
+    if (G.simTime - (this.mendAt ?? -9) > 0.25) { FX.text(this.x, this.y, '+' + Math.round(this.mendN), '#ff8a9a', 13, 100); this.mendN = 0; this.mendAt = G.simTime; }
+  },
+
+  // ---------------------------------------------------------------- each weapon's four-light heavy attack
+
+  // As it strikes, before anything is hit: how it looks, and anything it leaves.
+  wfinBefore(a, shape) {
+    const c = Math.cos(this.atkAng), n = Math.sin(this.atkAng), col = ITEMS[a.wfin].col, B = BLADES[a.wfin], air = B.slash.map(h => packRGB(...hexRGB(h)));
+    if (a.wfin === 'tooth') {
+      // three claw marks raked across where he lands
+      const sa = Math.atan2(n * TILT, c) + 1.1;
+      for (const k of [-1, 0, 1]) FX.cut(this.x + c * 30 - n * k * 26, this.y + n * 30 + c * k * 26, 10, sa, 150 - Math.abs(k) * 30, 6, { c: '#ff6a5a', dark: '#3a0610', life: 0.32 });
+      FX.crack(this.x, this.y, a.aoe * 0.7);
+      FX.ring(this.x, this.y, 20, a.aoe, '#ff6a5a', 0.35, 8);
+      FX.bitBurst(this.x, this.y, 8, 26, { speed: 420, up: 320, life: 0.7, cols: ['#fff2dc', '#ff6a3a', '#8c1c18', '#2a0808'] });
+      FX.dust(this.x, this.y, 14, null, { speed: 300, size: 9, up: 100, life: 0.7 });
+      Sfx.play('feral');
+    } else if (a.wfin === 'clapper') {
+      FX.ring(this.x, this.y, 16, a.aoe, '#6fe8c0', 0.5, 12); FX.ring(this.x, this.y, 8, a.aoe * 0.62, '#f0fff8', 0.32, 6); FX.ring(this.x, this.y, a.aoe * 0.9, a.aoe * 1.35, '#3cf0c0', 0.6, 4);
+      FX.crack(this.x, this.y, a.aoe * 0.75);
+      SkillFX.add('bell', this.x, this.y, { life: 0.6 });
+      FX.bitBurst(this.x, this.y, 10, 24, { speed: 380, up: 280, life: 0.7, cols: ['#f0fff8', '#6fe8c0', '#14705c', '#04181a'] });
+      Sfx.play('slam'); Sfx.play('greatToll');
+    } else if (a.wfin === 'oathless') {
+      const lit = G.simTime - (this.perfectAt ?? -99) < a.after, X = this.x + c * 90, Y = this.y + n * 90;
+      this.oathLit = lit;
+      SkillFX.flare(X, Y, 50, lit ? 70 : 46, { ang: this.atkAng + Math.PI / 4, life: 0.24, cols: air });
+      SkillFX.flare(X, Y, 50, lit ? 70 : 46, { ang: this.atkAng - Math.PI / 4, life: 0.24, cols: air });
+      if (lit) { FX.ring(this.x, this.y, 20, a.range, '#ffd88a', 0.4, 8); G.slowT = Math.max(G.slowT, 0.25); }
+      Sfx.play(lit ? 'oathbreakLit' : 'oathbreak');
+    } else if (a.wfin === 'needle') {
+      SkillFX.add('pierce', this.x, this.y, { ang: this.atkAng, z: 30, len: a.range, life: 0.3, cols: air });
+      for (let i = 0; i < 3; i++) FX.cut(this.x + c * (40 + i * 60), this.y + n * (40 + i * 60), 30, Math.atan2(n * TILT, c), 120, 1.6, { c: '#ff8cb4', dark: '#4c0c30', life: 0.22 + i * 0.05 });
+      Sfx.play('widowLine');
+    } else if (a.wfin === 'watch') {
+      G.projectiles.push(new WatchWave(this.x + c * 60, this.y + n * 60, this.atkAng, a.wave));
+      FX.crack(this.x + c * 80, this.y + n * 80, 60);
+      Sfx.play('slam'); Sfx.play('lastWatch');
+    } else if (a.wfin === 'pinion') {
+      FX.ring(this.x, this.y, 30, a.range, '#ff4a5a', 0.4, 10);
+      for (let i = 0; i < 10; i++) { const q = i / 10 * TAU; FX.cut(this.x + Math.cos(q) * 90, this.y + Math.sin(q) * 90, 34, Math.atan2(Math.sin(q + 1.3) * TILT, Math.cos(q + 1.3)), 70, 3, { c: '#ff4a5a', dark: '#2a040c', life: 0.3, drift: 60 }); }
+      FX.bitBurst(this.x, this.y, 40, 30, { speed: 460, up: 260, life: 0.9, cols: ['#ffe0e4', '#ff4a5a', '#8c0c1c', '#24040a'] });
+      Sfx.play('bloodwing');
+    }
+  },
+  // After it has hit: hits, everything it hit.
+  wfinAfter(a, hits, shape, dmg) {
+    if (a.wfin === 'clapper') {
+      // every echo in the room rings, a little apart, and each one it hit keeps a new one
+      G.projectiles.filter(q => q instanceof Knock && !q.dead && !q.rung).forEach((q, i) => { q.rung = 0.12 + i * 0.1; });
+      for (const e of hits.slice(0, GEAR.clapper.most)) { const ang = angTo(this, e); G.projectiles.push(new Knock(e.x - Math.cos(ang) * e.r * 0.8, e.y - Math.sin(ang) * e.r * 0.8)); }
+    } else if (a.wfin === 'oathless') {
+      if (this.oathLit && hits.length) { this.pips = Math.max(this.pips, a.keep); this.keepChain = true; FX.bitBurst(this.x, this.y, 60, 16, { speed: 220, up: 260, cols: ['#ffffff', '#ffd88a', '#c8842a'] }); }
+      this.oathLit = false;
+    } else if (a.wfin === 'needle') {
+      for (const e of hits) {
+        if (e.dead) continue;
+        this.thread(e, GEAR.needle.most);
+        if (!e.isBoss && !(e.def && (e.def.heavy || e.def.rooted))) { const ang = angTo(e, this), d = Math.max(0, dist(this, e) - e.r - this.r - 30); e.kx = Math.cos(ang) * Math.min(d * 4, a.pull * 4); e.ky = Math.sin(ang) * Math.min(d * 4, a.pull * 4); }
+      }
+    } else if (a.wfin === 'pinion') this.mend(dmg * hits.length * a.heal);
+  },
+
+  // ---------------------------------------------------------------- Widow's Needle
+
+  // Winds n more threads round e.
+  thread(e, n) {
+    if (e.dead || e.state === 'corpse' || (!e.def && !e.isBoss)) return;
+    let q = G.projectiles.find(t => t instanceof Threads && t.e === e && !t.dead);
+    if (!q) G.projectiles.push(q = new Threads(e));
+    const was = q.n;
+    q.n = Math.min(GEAR.needle.most, q.n + n); q.t = 0;
+    if (q.n > was) Sfx.play('thread', q.n);
+  },
+  // A heavy attack pulls every thread on e tight.
+  cinch(e) {
+    const q = G.projectiles.find(t => t instanceof Threads && t.e === e && !t.dead);
+    if (!q || !q.n) return;
+    const N = GEAR.needle, n = q.n;
+    q.dead = true;
+    SkillFX.add('cinch', e.x, e.y, { e, r: e.r * 2 + 40, life: 0.22 });
+    Sfx.play('cinch', n);
+    for (let i = 0; i < n; i++) if (!e.dead) this.strike(e, this.atkP * N.mult, { id: 'CINCH', echo: true, stagger: N.stagger, kb: 40, tier: 2 }, true);
   },
 
   // How ready an item is, 0 to 1, for the marks by his mana.
@@ -139,6 +240,7 @@ Object.assign(Player.prototype, {
   gearGuard(dmg, src, opts) {
     const out = { dmg, firm: false }, now = G.simTime;
     if (opts.hazard || dmg <= 0) return out;
+    if (G.save.worn && G.save.worn.armour) out.dmg *= GEAR.guard;
     const show = (col, sfx) => { FX.ring(this.x, this.y, 60, 22, col, 0.3, 7); FX.bitBurst(this.x, this.y, 50, 12, { speed: 240, up: 160, cols: ['#ffffff', col, '#1a1420'] }); Sfx.play(sfx); };
     if (wears('hide') && now >= this.hideAt && now - this.lastDash < GEAR.hide.within) { this.hideAt = now + GEAR.hide.cd; out.dmg *= GEAR.hide.k; show('#ff9a5a', 'gearHide'); }
     if (wears('plate') && this.stillT >= GEAR.plate.still) { this.stillT = 0; out.dmg *= GEAR.plate.k; out.firm = true; show('#6fd8b4', 'gearBlock'); }
@@ -247,13 +349,86 @@ class Knock {
   }
 }
 
+// ---------------------------------------------------------------- Widow's Needle
+
+// Threads wound round one enemy: pale pink loops that tighten as more are added. They fray after a while.
+class Threads {
+  constructor(e) { Object.assign(this, { e, n: 0, t: 0, x: e.x, y: e.y, z: 0, dead: false, seed: Math.floor(rand(0, 99)) }); }
+  update(dt) {
+    const e = this.e;
+    this.x = e.x; this.y = e.y; this.t += dt;
+    if (e.dead || e.state === 'corpse' || this.t > GEAR.needle.life) this.dead = true;
+  }
+  draw(ctx) {
+    const e = this.e;
+    if (e.hidden || (this.t > GEAR.needle.life - 1 && Math.floor(this.t * 10) % 2)) return;
+    const L = PixLayer.begin(ctx), X = Math.round(scrX(e.x, e.y) * ART_S), r = Math.round((e.r + 4) * ART_S * 0.55), line = packRGB(52, 10, 32), mid = packRGB(236, 120, 170), hot = packRGB(255, 236, 246);
+    for (let i = 0; i < this.n; i++) {
+      const h = (e.isBoss ? 40 : 10) + i * 7 * (e.def ? e.def.s : 2), Y = Math.round(scrY(e.x, e.y, h) * ART_S), w = r - (i % 2);
+      for (let x = -w; x <= w; x++) { const y = Y + Math.round(Math.sqrt(Math.max(0, 1 - (x / w) ** 2)) * 2); L.dot(X + x, y + 1, line); L.dot(X + x, y, (x + this.seed + i) % 5 ? mid : hot); }
+    }
+    L.end();
+  }
+}
+
+// ---------------------------------------------------------------- The Long Watch
+
+// Lantern light running along the floor away from him, a band of green flame that hits each thing once.
+class WatchWave {
+  constructor(x, y, ang, W) { Object.assign(this, { x, y, x0: x, y0: y, ang, W, z: 0, t: 0, gone: 0, hit: new Set(), dead: false, light: [120, 200, 60] }); }
+  update(dt) {
+    const W = this.W, P = G.player, c = Math.cos(this.ang), n = Math.sin(this.ang);
+    this.t += dt;
+    const step = W.speed * dt;
+    this.gone += step; this.x += c * step; this.y += n * step;
+    if (this.gone > W.len || this.x < 0 || this.y < 0 || this.x > G.room.W || this.y > G.room.H) { this.dead = true; return; }
+    if (Math.random() < 0.9) FX.bit(this.x + -n * rand(-W.w, W.w) * 0.5, this.y + c * rand(-W.w, W.w) * 0.5, { z: rand(2, 20), vx: c * 40, vy: n * 40, vz: rand(60, 160), grav: 120, life: 0.45, cols: ['#f4ffb8', '#a8dc3c', '#4c8418'] });
+    let first = null;
+    if (!P.dead) for (const e of [...G.enemies]) {
+      if (e.dead || this.hit.has(e) || (e.z || 0) > 70) continue;
+      const dx = e.x - this.x, dy = e.y - this.y, along = dx * c + dy * n, side = -dx * n + dy * c;
+      if (Math.abs(along) > 30 + e.r || Math.abs(side) > W.w / 2 + e.r) continue;
+      this.hit.add(e);
+      if (P.strike(e, P.atkP * W.mult, { id: 'WAVE', echo: true, stagger: W.stagger, kb: 260, tier: 3 }, true)) first = first || e;
+    }
+    if (first) feel(3, first);
+  }
+  drawMark(ctx) {
+    const L = PixLayer.begin(ctx), c = Math.cos(this.ang), n = Math.sin(this.ang), W = this.W, k = this.gone / W.len;
+    for (let d = 0; d < Math.min(this.gone, 140); d += 6) for (let s = -W.w / 2; s <= W.w / 2; s += 8) {
+      if (hash2(Math.floor(d / 6), Math.floor(s / 8), Math.floor(this.gone / 30)) < 0.45 + d / 300) continue;
+      const x = this.x - c * d - n * s, y = this.y - n * d + c * s;
+      L.dot(Math.round(scrX(x, y) * ART_S), Math.round(scrY(x, y) * ART_S), d < 30 ? packRGB(244, 255, 200) : d < 80 ? packRGB(168, 220, 60) : packRGB(76, 132, 24, Math.round(200 * (1 - k))));
+    }
+    L.end();
+  }
+  draw(ctx) {
+    const L = PixLayer.begin(ctx), c = Math.cos(this.ang), n = Math.sin(this.ang), W = this.W, tick = Math.floor(this.t * 20);
+    for (let s = -W.w / 2; s <= W.w / 2; s += 7) {
+      const x = this.x - n * s, y = this.y + c * s, X = Math.round(scrX(x, y) * ART_S), Y = Math.round(scrY(x, y) * ART_S), h = 4 + Math.round(hash2(Math.floor(s), tick) * 6) + (Math.abs(s) < W.w / 4 ? 4 : 0);
+      for (let j = 0; j < h; j++) { L.dot(X - 1, Y - j, packRGB(16, 48, 8)); L.dot(X + 1, Y - j, packRGB(16, 48, 8)); L.dot(X, Y - j, j > h - 3 ? packRGB(244, 255, 200) : j > h / 2 ? packRGB(168, 220, 60) : packRGB(76, 132, 24)); }
+    }
+    L.end();
+  }
+}
+
 // ---------------------------------------------------------------- salt
 
-// Grave salt flying up out of something and into his hand. It's already his: this only shows it.
+// Grave salt, or a gate's material, flying up out of something and into his hand. It's already his: this only shows it.
+// Its colours, edge to glint.
+const MOTE_COLS = {
+  salt: [[22, 34, 62], [168, 204, 240], [255, 255, 255]],
+  pelt: [[34, 18, 14], [150, 96, 70], [255, 196, 140]],
+  silt: [[6, 34, 32], [60, 190, 156], [210, 255, 240]],
+  thread: [[52, 10, 32], [236, 120, 170], [255, 236, 246]],
+  rust: [[40, 22, 6], [196, 128, 48], [255, 226, 160]],
+  glass: [[16, 34, 8], [150, 210, 70], [244, 255, 200]],
+};
 class SaltMote {
-  constructor(from, n) {
+  constructor(from, n, id = 'salt') {
     const a = rand(TAU);
-    Object.assign(this, { x: from.x, y: from.y, z: 14, vx: Math.cos(a) * rand(50, 120), vy: Math.sin(a) * rand(50, 120), vz: rand(170, 240), t: -rand(0, 0.12), dead: false, n: Math.min(3, 1 + Math.floor(n / 3)), seed: Math.floor(rand(0, 8)) });
+    Object.assign(this, { x: from.x, y: from.y, z: 14, vx: Math.cos(a) * rand(50, 120), vy: Math.sin(a) * rand(50, 120), vz: rand(170, 240), t: -rand(0, 0.12), dead: false, n: id === 'salt' ? Math.min(3, 1 + Math.floor(n / 3)) : 2, seed: Math.floor(rand(0, 8)), id, cols: (MOTE_COLS[id] || MOTE_COLS.salt).map(c => packRGB(...c)) });
+    if (id !== 'salt' && MATS[id]) FX.text(from.x, from.y, `+${n} ${MATS[id].name.toUpperCase()}`, `rgb(${MOTE_COLS[id] ? MOTE_COLS[id][1].join(',') : '255,255,255'})`, 12, 70);
   }
   update(dt) {
     const P = G.player;
@@ -267,7 +442,7 @@ class SaltMote {
     this.x = chase(this.x, P.x, k, dt); this.y = chase(this.y, P.y, k, dt); this.z = chase(this.z, 42, k, dt);
     if (this.t < 0.6 || (dist(this, P) > 20 && this.t < 1.6)) return;
     this.dead = true;
-    if (G.simTime - (SaltMote.heard || -1) > 0.07) { SaltMote.heard = G.simTime; Sfx.play('salt'); }
+    if (G.simTime - (SaltMote.heard || -1) > 0.07) { SaltMote.heard = G.simTime; Sfx.play('salt', this.id === 'salt' ? 0 : 1); }
     FX.bit(P.x, P.y, { z: 44, vx: rand(-40, 40), vy: 0, vz: 70, life: 0.25, cols: ['#ffffff', '#bfe0ff'] });
   }
   draw(ctx) {
@@ -275,8 +450,9 @@ class SaltMote {
     const L = PixLayer.begin(ctx), X = Math.round(scrX(this.x, this.y) * ART_S), Y = Math.round(scrY(this.x, this.y, this.z) * ART_S), f = (Math.floor(this.t * 14) + this.seed) % 4;
     for (let i = 0; i < this.n; i++) {
       const x = X + [0, 3, -2][i], y = Y + [0, 2, 3][i];
-      L.row(x - 1, y, 4, packRGB(22, 34, 62)); L.row(x, y - 1, 2, packRGB(22, 34, 62)); L.row(x, y + 1, 2, packRGB(22, 34, 62));
-      L.row(x, y, 2, (f + i) % 4 ? packRGB(168, 204, 240) : packRGB(255, 255, 255));
+      const [line, mid, hot] = this.cols;
+      L.row(x - 1, y, 4, line); L.row(x, y - 1, 2, line); L.row(x, y + 1, 2, line);
+      L.row(x, y, 2, (f + i) % 4 ? mid : hot);
     }
     L.end();
   }

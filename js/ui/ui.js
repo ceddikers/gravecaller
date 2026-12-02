@@ -51,7 +51,7 @@ function drawHud() {
   bar(0, VH - 6, VW, 6, s.xp / xpNeed(s.level), '#5fd0ff');
 
   // action bar: LMB and RMB light up while a Riposte is ready; a blue diamond can counter
-  const ready = p.stepT > 0, { n: nextN, free } = p.nextSmash(), next = LONGSWORD.smashes[nextN], gold = free || p.pips >= 3, most = chainMax();
+  const ready = p.stepT > 0, { n: nextN, free } = p.nextSmash(), next = smashFor(nextN), gold = free || p.pips >= 3, most = chainMax();
   const slots = [
     { key: 'LMB', icon: 'chain', hot: ready },
     { key: 'RMB', icon: 'smash', hot: ready, counter: next.counter },

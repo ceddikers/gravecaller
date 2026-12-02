@@ -395,4 +395,4 @@ class Slag {
 }
 
 // Which class a type of enemy is.
-const makeMob = (type, x, y, team, grade) => (WOLF[type] ? new Wolf(type, x, y, team, grade) : new Monster(type, x, y, team, grade));
+const makeMob = (type, x, y, team, grade) => (WOLF[type] ? new Wolf(type, x, y, team, grade) : KITS[type] && KITS[type].cls ? new KITS[type].cls(type, x, y, team, grade) : new Monster(type, x, y, team, grade));

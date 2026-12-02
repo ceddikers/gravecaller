@@ -493,15 +493,19 @@ function ES_hilt(M, id, p, d, e) {
 }
 
 const ES_LEN = { silver: 86, crystal: 84 };
+// The user asked for bigger swords (2026-12-02): every length and width along both blades is this many times
+// what it was drawn at (the hilts stay the size of its hands). ES_REACH: how much further its blows reach for it,
+// counting its arm and body as well as the longer blade. Its slashes and its sword blows' marks use it.
+const ES_BLADE = 1.35, ES_REACH = 1.2;
 function ES_sword(M, id, hand, d, side, hot, holy, floor) {
   const none = { x: 0, y: 0, u: 0 }, up = { x: 0, y: 0, u: 1 };
   let n = M.cross(d, side); n = Math.hypot(n.x, n.y, n.u) < 0.25 ? M.norm(M.cross(d, up)) : M.norm(n);
   const e = M.norm(M.cross(n, d));
   // stuck in the floor, only what is above it shows
-  const cut = d.u < -0.12 ? (hand.u - MO.floor) / -d.u : 1e9, snap = ES_SNAP[id], L = Math.min(snap ? 57 : ES_LEN[id], cut), at = (x, w = 0, z = 0) => M.add(M.add(M.add(hand, d, Math.min(x * 1.18, L)), e, w * 1.1), n, z);
+  const cut = d.u < -0.12 ? (hand.u - MO.floor) / -d.u : 1e9, snap = ES_SNAP[id], L = Math.min((snap ? 57 : ES_LEN[id]) * ES_BLADE, cut), at = (x, w = 0, z = 0) => M.add(M.add(M.add(hand, d, Math.min(x * 1.18 * ES_BLADE, L)), e, w * 1.1 * ES_BLADE), n, z * ES_BLADE);
   ES_hilt(M, id, M.add(hand, d, 5), M.sub(none, d), e);
   // (x is measured in art pixels here, along a blade that stops at the floor)
-  const P = (x, w = 0, z = 0) => M.add(M.add(M.add(hand, d, Math.min(x, L)), e, w), n, z);
+  const P = (x, w = 0, z = 0) => M.add(M.add(M.add(hand, d, Math.min(x * ES_BLADE, L)), e, w * ES_BLADE), n, z * ES_BLADE);
   if (id === 'silver') {
     // a slab: thick, squared off at a slant, with pieces broken out of its edge
     const top = [[7, 6], [20, 7], [25, 4.6], [29, 7.6], [47, 8.2], [51, 6.4], [54, 8.6], [68, 8.8], [72, 6], [76, 9.2], [86, 9.6]];
@@ -514,7 +518,7 @@ function ES_sword(M, id, hand, d, side, hot, holy, floor) {
     }
     M.poly([P(7, -5, -2.2), P(7, -5, 2.2), P(74, -6.6, 2.2), P(74, -6.6, -2.2)], 'silver', { b: 0.04 });
     for (let i = 0; i < top.length - 1; i++) M.rod(P(top[i][0], top[i][1]), P(top[i + 1][0], top[i + 1][1]), 'silver', 0.98, 1);
-    if (holy > 0.5 && L > 80) M.rod(P(8, 7), P(86, 10.4), 'ring', 0.6, 1);
+    if (holy > 0.5 && L > 80 * ES_BLADE) M.rod(P(8, 7), P(86, 10.4), 'ring', 0.6, 1);
     // what is left of its guard, bound on with cord
     M.mass(P(5, -7), P(6, 8), 2.2, 1.8, 'char', 1.1); for (const x of [-9, -5, -1]) M.mass(P(x, -0.8), P(x + 1.4, 0.8), 1.9, 1.9, 'rag', 0.9);
   } else {
@@ -526,11 +530,11 @@ function ES_sword(M, id, hand, d, side, hot, holy, floor) {
       M.poly([P(x0, a0), P(x0, b0), P(mid, w, z)], 'crystal', { b: 0 }); M.poly([P(x1, a1), P(x1, b1), P(mid, w, z)], 'crystal', { b: 0.18 });
     }
     for (const z of [-2, 2]) { M.poly([P(66, 6), P(66, 0.6, z), P(84, -1)], 'crystal', { b: 0.26 }); M.poly([P(66, 0.6, z), P(66, -4), P(84, -1)], 'crystal', { b: 0 }); }
-    for (const [x, sg, l] of [[13, 1, 13], [24, -1, 16], [38, 1, 15], [50, -1, 13], [60, 1, 11]]) if (x + l < L) for (const z of [-1.2, 1.2]) M.poly([P(x - 5, sg * 4), P(x + l, sg * 13.5), P(x + 5, sg * 5, z)], 'crystal', { b: [0.02, 0.5, z > 0 ? 0.28 : 0.1] });
+    for (const [x, sg, l] of [[13, 1, 13], [24, -1, 16], [38, 1, 15], [50, -1, 13], [60, 1, 11]]) if ((x + l) * ES_BLADE < L) for (const z of [-1.2, 1.2]) M.poly([P(x - 5, sg * 4), P(x + l, sg * 13.5), P(x + 5, sg * 5, z)], 'crystal', { b: [0.02, 0.5, z > 0 ? 0.28 : 0.1] });
     for (let i = 0; i < E.length - 1; i++) M.rod(P(E[i][0], E[i][1] + 0.3), P(E[i + 1][0], E[i + 1][1] + 0.3), 'crystal', i % 2 ? 0.95 : 0.72, 1);
     // it has grown over the hilt as well
     for (const [x, w, l] of [[3, 4, 8], [1, -4, 7], [5, 5, 6]]) M.horn(P(x, w * 0.4), M.norm(M.add(M.add(none, d, 0.3), e, w)), d, l, 2.2, 'crystal', 2, 1.6);
-    if (L > 80) { const k = (MO.tick * 0.06) % 2; if (k < 1) M.glow(P(10 + k * 62), 4, 0.3 * Math.sin(k * Math.PI), '#b8ffe8'); }
+    if (L > 80 * ES_BLADE) { const k = (MO.tick * 0.06) % 2; if (k < 1) M.glow(P(10 + k * 62), 4, 0.3 * Math.sin(k * Math.PI), '#b8ffe8'); }
   }
   // broken short: what is left ends in splinters
   if (snap && L > 50) for (const [w, l] of id === 'silver' ? [[-4, 9], [0, 4], [4, 12], [7, 6]] : [[-5, 7], [-1, 13], [3, 6], [6, 10]]) for (const z of [-1.6, 1.6]) M.poly([P(55, w - 2.4, z), P(55, w + 2.4, -z), M.add(P(L, w), d, l)], id, { b: z > 0 ? 0.4 : 0.1 });

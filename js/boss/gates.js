@@ -116,6 +116,29 @@ const GARDEN_ROOMS = [
   { W: 1600, H: 1500, art: 'garden', boss: 'chiyo' },
 ];
 
+// The drowned way to the grove: black water over the floor, and whatever lives in it. Things that like the wet.
+const GROVE_ROOMS = [
+  { art: 'mire', water: true, xp: 286, picks: ['yard', 'columns'], mixes: [
+    [[['eel', 1], ['thrall', 2]], [['watchman', 2], ['weaver', 1]]],
+    [[['leaper', 1], ['spiderling', 3]], [['eel', 1], ['oathblade', 2]]],
+    [[['clutch', 1], ['thrall', 2]], [['oathlance', 2], ['weaver', 1]]],
+    [[['warden', 1], ['eel', 1]], [['thrall', 2], ['toller', 1]]],
+  ] },
+  { art: 'mire', water: true, xp: 302, picks: ['columns', 'run', 'pens', 'yard'], mixes: [
+    [[['eel', 1], ['weaver', 1]], [['leaper', 1], ['thrall', 2]]],
+    [[['watchman', 2], ['clutch', 1]], [['eel', 1], ['acolyte', 1], ['thrall', 1]]],
+    [[['spiderling', 5], ['weaver', 1]], [['oathblade', 2], ['eel', 1]]],
+    [[['golem', 1]], [['thrall', 2], ['weaver', 1]]],
+  ] },
+  { art: 'mire', water: true, xp: 334, picks: ['run', 'broken', 'columns', 'yard'], mixes: [
+    [[['eel', 2], ['thrall', 1]], [['leaper', 2], ['weaver', 1]]],
+    [[['warden', 1], ['weaver', 1], ['thrall', 1]], [['eel', 1], ['clutch', 1], ['watchman', 1]]],
+    [[['bearer', 2], ['eel', 1]], [['oathblade', 2], ['oathlance', 1]]],
+    [[['leaper', 2], ['spiderling', 3]], [['golem', 1], ['eel', 1]]],
+  ] },
+  { W: 1600, H: 1500, art: 'grove', boss: 'serpent' },
+];
+
 const GATES = {
   kennel: { name: 'Ashen Kennel', rank: 'E-RANK GATE', boss: 'ashfang', rooms: ROOMS },
   chapel: { name: 'Drowned Chapel', rank: 'D-RANK GATE', boss: 'bell', rooms: CHAPEL_ROOMS, open: s => s.rank > 0, how: 'Pass the D-rank exam to open it', level: 4, glow: '#3cf0c0' },
@@ -124,6 +147,7 @@ const GATES = {
   hall: { name: 'Hall of Broken Oaths', rank: 'D-RANK GATE', boss: 'vael', rooms: HALL_ROOMS, open: s => s.rank > 0 || !!s.early, how: 'Pass the D-rank exam to open it', level: 7, glow: '#e0a848' },
   stair: { name: 'The Long Stair', rank: 'D-RANK GATE', boss: 'thole', rooms: STAIR_ROOMS, open: s => !!(s.bosses.vael && s.bosses.vael.clears), how: 'Beat Vael to open it', level: 9, glow: '#8fd024' },
   garden: { name: 'The Unswept Garden', rank: 'C-RANK GATE', boss: 'chiyo', rooms: GARDEN_ROOMS, open: s => s.rank > 1, how: 'Earn the C-rank promotion to open it', level: 12, glow: '#ff8fb4' },
+  grove: { name: 'The Drowned Grove', rank: 'C-RANK GATE', boss: 'serpent', rooms: GROVE_ROOMS, open: s => !!(s.bosses.chiyo && s.bosses.chiyo.clears), how: 'Beat Chiyo to open it', level: 14, glow: '#b8e03c' },
 };
 const gateOpen = (s, id) => !GATES[id].open || GATES[id].open(s);
 const gateNow = () => GATES[G.gate] || GATES.kennel;

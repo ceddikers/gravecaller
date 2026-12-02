@@ -154,6 +154,12 @@ the hub once Thole has been beaten, and takes the place of the C-rank exam.
 **Chiyo (v0.20.0), a thirteenth boss and the user's idea, is the first C-rank boss.** Her gate, the Unswept Garden (level 12), opens
 with C rank. Hale and Hollow, and the Forge Colossus, would come after her. Their levels aren't decided.
 
+**The Living Sheath (built after v0.22.0), a fourteenth boss and the user's idea, is the second C-rank boss.** A huge serpent with
+a hunter's greatsword stuck through its coil. In the first half it fights with fangs, venom and its tail (which digs and hunts you
+from under the ground). Halfway it tears the sword out of itself, and from then on holds it in its jaws or wound in its tail, and
+passes it between them. Its gate, the Drowned Grove (level 14), opens once Chiyo has been beaten. The concept, research and moves
+are in `tools/serpent/DESIGN.md`. **It must not use Nhal's shapes: no ring of coils tightening round you, and no swallowing.**
+
 ## 5. Shape ledger
 
 Signature shapes are owned. Do not reuse one on another boss.
@@ -169,6 +175,7 @@ Signature shapes are owned. Do not reuse one on another boss.
 | Thole | a beam that sweeps an arc out to the wall; hands that burst up along branching veins; things thrown out that come back to wherever he is, on threads that can be cut; pairs of bolts with a gap between them; a blow that starts as one move and turns out to be another |
 | Eschar | a random sword being put away, which changes its moves; crystal left standing that shatters later; a blow whose copy stays along its line; flying off screen and sweeping across; feathers of light that strike their marks in turn; petals of fire or light; fire breathed in, then out as a rolling wall |
 | Chiyo | a sheathe that ends a move and sets off what her cuts left behind; a giant blade somewhere else that copies her empty hand; dashes that curl round you; a cut timed by a falling petal; winding ribbons of petals; drifting clearings in a floor that's all dangerous; a branch that follows you and leaves its path behind; trees to cut down to make a safe spot; a stagger check on someone dancing between five places |
+| The Living Sheath | which of jaws or tail holds the sword decides what it can do, and passing it is a moment to hit it; something hunting you from under the ground and bursting up; a blade dragged under the floor that cuts up; venom that pools and poisons; shedding its skin (hug the coil, or stop it) |
 | Ixa | **a new signature move, because Eschar now has the off-screen flyby (the user asked for it there)**; the carried charge; wind pushing toward an edge |
 | Ysolde | a light that stays on, moves slowly and casts real shadows to hide behind (**not a quick sweep: that's Thole's**); lamps going out; stillness in the dark |
 | Nhal | the tightening ring of coils; being swallowed; a draining arena |

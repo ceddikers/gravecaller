@@ -19,7 +19,7 @@ function boot() {
   G.settings = loadSettings();
   Title.enter();
   if (/[?&]run\b/.test(location.search)) startRun();
-  if (/[?&]lab\b/.test(location.search)) { G.lab = { god: true }; if (/lab=vael/.test(location.search)) G.gate = 'hall'; if (/lab=bell/.test(location.search)) G.gate = 'chapel'; if (/lab=matron/.test(location.search)) G.gate = 'silk'; if (/lab=thole/.test(location.search)) G.gate = 'stair'; if (/lab=chiyo/.test(location.search)) G.gate = 'garden'; if (/lab=eschar/.test(location.search)) startExam('C'); else { startRun(); enterRoom(gateNow().rooms.length - 1); } }
+  if (/[?&]lab\b/.test(location.search)) { G.lab = { god: true }; if (/lab=vael/.test(location.search)) G.gate = 'hall'; if (/lab=bell/.test(location.search)) G.gate = 'chapel'; if (/lab=matron/.test(location.search)) G.gate = 'silk'; if (/lab=thole/.test(location.search)) G.gate = 'stair'; if (/lab=chiyo/.test(location.search)) G.gate = 'garden'; if (/lab=serpent/.test(location.search)) G.gate = 'grove'; if (/lab=eschar/.test(location.search)) startExam('C'); else { startRun(); enterRoom(gateNow().rooms.length - 1); } }
   // ?step: drive the loop from a timer, for automated checks in a hidden browser pane
   const stepMode = /[?&]step\b/.test(location.search);
   let last = performance.now();
@@ -327,7 +327,7 @@ function onBossDead() {
   B.won(s, run.time);
   const owned = s.shadows.find(x => x.type === type), prev = owned ? owned.grade : -1;
   const rise = settleArise(s, type, dom), left = spoils(s, G.boss);   // decided now, and saved
-  G.results = { dom, newFeats, time: run.time, xp: run.xp, prev, spoils: [...(run.salt ? [['salt', run.salt]] : []), ...left], ...rise, mastered: newFeats.length > 0 && allFeats(s, type), woke: asleep && throneOpen(s) };
+  G.results = { dom, newFeats, time: run.time, xp: run.xp, prev, spoils: [...left, ...runMats()], ...rise, mastered: newFeats.length > 0 && allFeats(s, type), woke: asleep && throneOpen(s) };
   writeSave();
   Sfx.intensity(false);
   G.sub = rise.odds || rise.won ? 'arisePrompt' : 'results';

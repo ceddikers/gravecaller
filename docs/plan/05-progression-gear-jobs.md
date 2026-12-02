@@ -171,6 +171,34 @@ those wins. The salt is the longer part: about 16 runs.
 Plate no longer needs water. The Empty Helm replaces Broken Crest, which only worked in clashes. Tollers don't leave
 wicks, because Tollers don't appear every run, and that would be luck.
 
+### 5b. The gear rework (v0.22.0, from the user's notes of 2026-12-02)
+
+The user's handwritten notes changed the rules above. **Their decisions:** small enemies drop materials by chance; every
+weapon and armour needs at least one special boss drop, at **30%, plus 10% for each miss, never shown to the player**
+("so they can feel lucky"); salt drops from enemies too, and rooms stop paying fixed salt; weapons change the L×4 heavy
+finisher (L×3 and L×4 heavy were both Gravebreaker) and bring new effects; armour is defensive stats and passives; charms
+are unique effects made from other sources. Everything below that isn't one of those is Claude's suggestion.
+
+- **Drops.** Any road enemy that dies (not a shadow and not one raised by Gravecall) may drop salt (about half the
+  time, more from bigger enemies) and its gate's basic material (about one in five): Ash Pelt (kennel), Chapel Silt,
+  Raw Silk, Oath Rust and Lamp Glass. Each room and floor has a ceiling, so a goal that keeps calling enemies can't be farmed.
+- **Keepsakes** (Kennel Ember, Drowned Bronze, Broken Oath, and new: Heartsilk, Cold Lamp, Red Pinion) are now the
+  special drop: 30% a win, +10% for each win without one, back to 30% once it drops. Broken parts are still certain.
+- **Charms** need no boss drop: salt and basic materials only.
+- **Armour** also takes 6% off every hit, on top of its health.
+- **Each weapon has its own L×4 heavy finisher.** The plain sword keeps the big Gravebreaker.
+
+| Weapon | L×4 heavy | Passive |
+|---|---|---|
+| Alpha's Tooth | **Feral Pounce**: a low leap that lands in three claw cuts. Bleeds burst, and new ones start | Heavy attacks bleed (as before) |
+| The Clapper | **Great Toll**: the blade hauled down like a bell rope. Rings every echo in the room and leaves new ones | Echoes (as before) |
+| Oathless | **Oathbreaker**: a huge rising backhand. Right after a perfect dodge it deals 50% more and keeps 2 pips | Perfect dodge fills pips (as before) |
+| **Widow's Needle** (Matron Silk) | **Widow's Line**: a long thrust that drags small enemies in and threads everything it hits to full | Light attacks wind threads (up to 5); a heavy attack cinches them for extra damage and Stagger |
+| **The Long Watch** (Thole) | **Last Watch**: an overhead cut that sends a wave of lantern light along the floor | 20% more damage to enemies under half health |
+| **Red Pinion** (Eschar) | **Bloodwing**: a wide spin of red feathers that heals him a little | Heavy attacks heal 4% of their damage; under 40% health his hits deal 15% more |
+
+New armour sets for Silk, Thole and Eschar aren't in this build (each needs a full redraw in eight facings).
+
 ## 6. Jobs
 
 ### Rules

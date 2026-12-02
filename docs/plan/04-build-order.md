@@ -496,6 +496,33 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
+- **As built (v0.22.0, with the gear rework): the Living Sheath and the Drowned Grove.** The user's C-rank serpent, built after
+  "please commence building" (2026-12-02). Not one of the milestones. Pushed with the gear rework as v0.22.0 on the user's
+  go-ahead (2026-12-02). It dies by dropping the sword from its jaws or tail and curling up (user's asks).
+  - *The fight.* `js/boss/serpent.js` (moves, aim, venom, parts, stagger check, its scenes), `serpent-body.js` (its own skeleton),
+    `serpent-acts.js` (every movement), `serpent-model.js` (its look), `serpent-swamp.js` (the grove), `serpent-shadow.js` (its
+    shadow and bond). 60,000 health, `might` 3.9, `reach` 1.12, level 14. Act I: Fang Strike, Tail Lash, Crushing Fall, Bile Fan,
+    Underfang. At 55%: the Unsheathing. Act II: Grave Cut, Grave Wheel, Furrow Cleave, Venom Lance (jaws); Tail Reap, Tail Chop (tail);
+    and Fang Strike and Bile Fan come back while the tail holds the sword. A move that needs the sword elsewhere passes it first
+    (Jaws to Tail, Tail to Jaws). At 40%: **Shedding**, its stagger check (stop it, or stand against its coil when the skin bursts off).
+    At 25%: the wound opens, the blade stays coated, and everything mixes.
+  - *Venom.* Bile, the furrow, the lance and seeping spots poison: stacks that each take 0.6% of his health every half second for
+    3 s, up to 5. **Poison can't kill.** Pools only poison (one stack every 0.8 s while he stands in one). From Act II, venom seeps up
+    under him now and then (a following hazard, like the other C-rank bosses' ones).
+  - *Moving.* It slithers to wherever it needs to be, every part on the head's own track, and coils up again head first. Each new
+    movement starts from wherever the last one left it (channels blend in, the body eases from where it lay), so nothing jumps
+    between moves. Over 90 s bot fights, the only frames where something jumps are the Crushing Fall's impact and the tail plunging in.
+  - *Shared changes.* `Shape.hits` hits a long body anywhere along it (`t.segs`), and the hunter's hit sparks and numbers appear on the
+    part struck (`e.hitPt`). `makeMob` can make a kit's own class (`cls`).
+  - *Gate.* Three drowned road rooms (`ROOM_ART.mire`, with water) of older enemies that like the wet, then the grove. `?lab=serpent`.
+  - *Its shadow.* Smaller, the sword in its jaws, its body following its head. Bond **Envenom**: heavy attacks that land leave venom
+    (0.12 to 0.24 times his attack, twice a second, for 4 s). Trait **New Skin**: 30% less damage taken above half health. Signature
+    **Grave Wheel**.
+  - *Bots (10 each, level 14, Chiyo as an Elite shadow, dodging):* 1 win (normal) and 4 (good); Chiyo at level 12 with Thole: 2 of 8
+    and 7 of 8. Lost fights ended with it at about 18%. Bots walk through pools, which a person wouldn't.
+  - *Not done:* its items, its Red Gate version, new road enemies. Its broken parts are saved quietly (`serpent.hood` and so on).
+  - *Not checked:* nobody has heard its sounds or played it by hand.
+
 - **As built (v0.21.0): the first dungeon floor.** Step 1 of `06-dungeons.md`, not one of the milestones. **Jobs move to v0.22.0 to v0.24.0.**
   **Pushed on 2026-12-02. Not yet played by the user.**
   - *What.* The kennel's road becomes one generated floor (the generator's kennel floor 3: nine places, two of three anchors). Files:

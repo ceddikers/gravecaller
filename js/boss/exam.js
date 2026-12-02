@@ -371,7 +371,7 @@ function examPassed() {
   const E = EXAMS[G.exam.id], s = G.save;
   if (G.player.dead) return;
   G.exam.passed = true;
-  if (G.boss) spoils(s, G.boss);
+  G.exam.spoils = G.boss ? spoils(s, G.boss) : [];
   // his best time against a boss is kept, whether or not he has beaten it before. Nothing is kept from the boss lab
   if (E.boss && !G.lab) { const was = s.bosses[E.boss] || { clears: 0, best: null }, t = G.run.time; G.exam.time = t; G.exam.best = was.best === null || t < was.best; s.bosses[E.boss] = { clears: was.clears + 1, best: G.exam.best ? t : was.best }; writeSave(); }
   G.exam.up = s.rank < E.rank && !G.lab;
@@ -388,6 +388,7 @@ function examPassed() {
 function drawExamPassed() {
   const E = EXAMS[G.exam.id], w = 560, h = 330, x = (VW - w) / 2, y = 170, s = G.save;
   box(0, 0, VW, VH, 'rgba(2,6,20,0.55)');
+  drawSpoils(G.exam.spoils, x + w + 16, y, 270);
   panel(x, y, w, h, G.exam.up ? E.done || E.name + ' PASSED' : 'DEFEATED AGAIN');
   if (G.exam.time !== undefined) txt(`TIME  ${fmtTime(G.exam.time)}${G.exam.up ? '' : G.exam.best ? '   A NEW BEST' : `   BEST  ${fmtTime(s.bosses[E.boss].best)}`}`, VW / 2, y + 246, 13, '#ffd75a', 'center', 600, 2);
   if (!G.exam.up) {
