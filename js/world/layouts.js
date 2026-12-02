@@ -187,8 +187,8 @@ const Blocks = {
   },
 
   // Whether nothing stands between two points, or within c of the line between them.
-  clear(a, q, c) {
-    for (const b of this.list) {
+  clear(a, q, c, list = this.list) {
+    for (const b of list) {
       const dx = q.x - a.x, dy = q.y - a.y;
       if (b.r) {
         const L2 = dx * dx + dy * dy, t = L2 > 0 ? clamp(((b.x - a.x) * dx + (b.y - a.y) * dy) / L2, 0, 1) : 0;
@@ -233,6 +233,7 @@ const Nav = {
 
   // Where e should head to reach the goal: null if it can go (or pounce) straight there.
   way(e, goal) {
+    if (G.room && G.room.floor && goal) return Floor.way(e, goal);   // (a dungeon floor: world/floor.js)
     if (!Blocks.list.length || !goal) return null;
     if (e.navGoal === goal && e.navRoom === G.room && G.simTime < e.navT) return e.navTo;
     e.navGoal = goal; e.navRoom = G.room; e.navT = G.simTime + this.every;

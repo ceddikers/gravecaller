@@ -108,6 +108,7 @@ function setupGoal(room) {
 
 // XP and salt for part of what this room is worth. XP is counted in whole points, and always adds up.
 function payRoad(part, from) {
+  if (G.room.floor) { Floor.pay(part * G.room.def.xp, from); return; }   // (a dungeon floor: world/floor.js)
   paySalt(part, from);   // (first, so that it's saved along with the XP)
   const r = G.room;
   r.owed = (r.owed || 0) + r.def.xp * part;
@@ -118,6 +119,7 @@ function payRoad(part, from) {
 // What a foe is worth: in a room on the road, its share of what the room is worth.
 function foeXp(e) {
   const def = G.room && G.room.def;
+  if (e.pack) return Floor.packXp(e);
   if (e.called) return 0;
   if (!def || !def.goal || !GOALS[def.goal].fight) return e.def.xp;
   const all = def.waves.flat().reduce((sum, [type, n]) => sum + mobDef(type).xp * n, 0);
@@ -166,14 +168,16 @@ function giveReward(what) {
 }
 
 // A clear place between two distances from him.
+// The part of the room a goal is in: all of it, or on a dungeon floor, the place of the anchor.
+const roomBox = () => G.room.box || { x: 0, y: 0, W: G.room.W, H: G.room.H };
 function spotNear(lo, hi) {
-  const r = G.room, p = G.player, q = { x: r.W / 2, y: r.H / 2 };
+  const p = G.player, b = roomBox(), q = { x: b.x + b.W / 2, y: b.y + b.H / 2 };
   for (let i = 0; i < 200; i++) {
     const a = rand(TAU), d = rand(lo, hi);
     q.x = p.x + Math.cos(a) * d; q.y = p.y + Math.sin(a) * d;
-    if (q.x > 70 && q.y > 90 && q.x < r.W - 70 && q.y < r.H - 70 && !Blocks.at(q.x, q.y, 50)) return q;
+    if (q.x > b.x + 70 && q.y > b.y + 90 && q.x < b.x + b.W - 70 && q.y < b.y + b.H - 70 && !Blocks.at(q.x, q.y, 50)) return q;
   }
-  q.x = clamp(p.x, 100, r.W - 100); q.y = Math.max(140, p.y - lo);
+  q.x = clamp(p.x, b.x + 100, b.x + b.W - 100); q.y = Math.max(b.y + 140, p.y - lo);
   return q;
 }
 // Somebody a goal brings in, on clear floor by a point. The small ones come a few at a time. Returns
@@ -184,10 +188,10 @@ function bringIn(type, at, spread = 0) {
   return w;
 }
 function bringOne(type, at, spread = 0) {
-  const r = G.room, q = { x: at.x, y: at.y };
+  const b = roomBox(), q = { x: at.x, y: at.y };
   for (let i = 0; spread && i < 60; i++) {
     const a = rand(TAU), d = rand(0.6, 1) * spread;
-    q.x = clamp(at.x + Math.cos(a) * d, 60, r.W - 60); q.y = clamp(at.y + Math.sin(a) * d, 70, r.H - 60);
+    q.x = clamp(at.x + Math.cos(a) * d, b.x + 60, b.x + b.W - 60); q.y = clamp(at.y + Math.sin(a) * d, b.y + 70, b.y + b.H - 60);
     if (!Blocks.at(q.x, q.y, 46)) break;
   }
   const w = spawnWolf(type, q.x, q.y, 'foe');
@@ -359,8 +363,8 @@ class HuntGoal {
   constructor(room) {
     const road = roadNow(), [type, k, names] = pick(road.marked);
     this.done = false; this.type = type;
-    const at = { x: room.W / 2, y: room.H * 0.3 };
-    for (let i = 0; i < 300 && (Blocks.at(at.x, at.y, 70, room.blocks) || i === 0); i++) { at.x = rand(150, room.W - 150); at.y = rand(150, room.H * 0.5); }
+    const b = roomBox(), at = { x: b.x + b.W / 2, y: b.y + b.H * 0.3 };
+    for (let i = 0; i < 300 && (Blocks.at(at.x, at.y, 70, room.blocks) || i === 0); i++) { at.x = b.x + rand(150, b.W - 150); at.y = b.y + rand(150, b.H * 0.5); }
     this.at = at; this.t = 0; this.k = k; this.name = pick(names); this.trait = G.onlyTrait || pick(road.traits);   // (onlyTrait: for tests)
     this.e = null;
   }

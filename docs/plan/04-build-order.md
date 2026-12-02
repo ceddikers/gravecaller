@@ -496,6 +496,19 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
+- **As built (v0.21.0): the first dungeon floor.** Step 1 of `06-dungeons.md`, not one of the milestones. **Jobs move to v0.22.0 to v0.24.0.**
+  **Pushed on 2026-12-02. Not yet played by the user.**
+  - *What.* The kennel's road becomes one generated floor (the generator's kennel floor 3: nine places, two of three anchors). Files:
+    `js/world/floor.js`, `js/pixel/floor-art.js`, and `js/world/dungeon-gen.js` (a copy of the test generator, which stays in `tools/dungeons`).
+  - *Shared changes.* `keepInRoom`, `Nav.way`, `payRoad`, `foeXp`, `spotNear`, `bringOne`, the marked's spawn and the wave zone use the floor's
+    walls or the anchor's place when there is a floor. `bakeKennel` can cut doorways and leave its margins clear. Torches can have their own colour.
+  - *Pay.* 425 XP, as the old road: the two anchors he needs share 75%, an extra anchor pays half of one, and the packs share 25%. Salt as four rooms.
+  - *First time.* A player who has never beaten Ashfang meets the old road's first two rooms' enemies.
+  - *Checked in the browser.* Six floors built without errors, painted in 1.0 to 1.8 s at the start. Walls hold. An enemy found its way across a whole
+    floor. All goals seal their place and pay; the portal opens after two and goes to Ashfang. Rooms with enemies shut until they're cleared.
+    Rising after death and the fire work. About 7 ms to draw a frame with 17 enemies. `?road` gives the old road.
+  - *Not checked.* The bot tests in `tools/` still expect the road of rooms in the kennel. Nobody has played a full floor by hand.
+
 - **As built (v0.20.0): Chiyo and the Unswept Garden.** Not one of the milestones. **Jobs move to v0.21.0 to v0.23.0.** The fight is in
   `03-bosses.md`. **Pushed on 2026-12-02. Not yet played by the user.**
   - *Save.* `chiyoSeen` (which scenes have been seen) is added automatically, so the save version stays 10.

@@ -294,6 +294,11 @@ Object.assign(ICONS, {
     '................', '...w....w....w..', '...w....w....w..', '..ws...ws...ws..', '..wsS..wsS..wsS.', '..wsS..wsS..wsS.', '..wsS..wsS..wsS.', '.wssS.wssS.wssS.',
     '.wssSnwssSnwssSn', '.wssSnwssSnwssSn', '.wssSnwssSnwssSn', 'nnnnnnnnnnnnnnnn', 'nSSSSSSSSSSSSSSn', 'nSrSSrSSrSSrSSSn', 'nnnnnnnnnnnnnnnn', '................',
   ],
+  // the way down: a portal in a ring of stone (dungeon floors)
+  gPortal: [
+    '.....nSSSSn.....', '...nSsddddsSn...', '..nsddbbbbddsn..', '.nsdbbccccbbdsn.', '.Sdbccwwwwccbdn.', 'nsdbcw....wcbdsn', 'Sdbcw......wcbdS', 'Sdbcw......wcbdS',
+    'Sdbcw......wcbdS', 'Sdbcw......wcbdS', 'nsdbcw....wcbdsn', '.Sdbccwwwwccbdn.', '.nsdbbccccbbdsn.', '..nsddbbbbddsn..', '...nSsddddsSn...', '.....nSSSSn.....',
+  ],
   // a small fire
   gRest: [
     '................', '.......r........', '.......rr.......', '......ryr.......', '......ryrr......', '.....ryyyr......', '.....rywyrr.....', '....ryywwyr.....',

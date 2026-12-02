@@ -144,8 +144,9 @@ const addMat = (s, id, n) => { s.mats[id] = matCount(s, id) + n; };
 function paySalt(part, from) {
   const r = G.room;
   if (!matsCount() || !r) return;
-  r.saltOwed = (r.saltOwed || 0) + ROOM_SALT * part;
-  const n = Math.min(ROOM_SALT, Math.floor(r.saltOwed + 1e-6)) - (r.salt || 0);
+  const all = r.floor ? ROOM_SALT * 4 : ROOM_SALT;   // (a dungeon floor pays what the four rooms of the road did)
+  r.saltOwed = (r.saltOwed || 0) + all * part;
+  const n = Math.min(all, Math.floor(r.saltOwed + 1e-6)) - (r.salt || 0);
   if (n <= 0) return;
   r.salt = (r.salt || 0) + n;
   addMat(G.save, 'salt', n);

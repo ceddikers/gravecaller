@@ -22,7 +22,7 @@ function drawHud() {
 
   // room label and shadow squad
   txt(G.trial ? 'TRIAL' : G.exam ? EXAMS[G.exam.id].place : gateNow().name.toUpperCase(), 28, 36, 15, '#e4f2ff', 'left', 700, 4, 'line');
-  txt(G.trial ? `${KITS[G.trial.id].name.toUpperCase()}   WAVE ${Math.max(1, r.wave + 1)} / ${r.def.waves.length}` : G.exam ? EXAMS[G.exam.id].name : `${gateNow().rank}   ${r.def.boss ? 'BOSS' : 'ROOM ' + (r.i + 1) + ' / ' + (gateNow().rooms.length - 1) + (r.def.goal && !r.doors ? '   ' + GOALS[r.def.goal].name : '')}`, 28, 58, 12, '#a4bce4', 'left', 600, 2, 'line');
+  txt(G.trial ? `${KITS[G.trial.id].name.toUpperCase()}   WAVE ${Math.max(1, r.wave + 1)} / ${r.def.waves.length}` : G.exam ? EXAMS[G.exam.id].name : `${gateNow().rank}   ${r.floor ? 'FLOOR' : r.def.boss ? 'BOSS' : 'ROOM ' + (r.i + 1) + ' / ' + (gateNow().rooms.length - 1) + (r.def.goal && !r.doors ? '   ' + GOALS[r.def.goal].name : '')}`, 28, 58, 12, '#a4bce4', 'left', 600, 2, 'line');
   // each deployed shadow, and how long until a fallen one is back
   // (the lead first, with its bond under it)
   const leads = leadOf(s.shadows), bondAt = bondNow();
@@ -135,6 +135,7 @@ function drawHud() {
   // controls reminder in the first room. H, or a click on it, folds it away (and that is remembered)
   G.keysBox = null;
   if (r.i === 0 && !G.exam) drawKeys(s);
+  if (r.floor) Floor.hud();
 }
 
 // The controls window. Attacks aren't listed: the action bar shows them, and says what each does when the
@@ -236,6 +237,13 @@ function drawDead() {
     txt(EXAMS[G.exam.id].boss ? 'YOU CAN TRY AGAIN WHENEVER YOU LIKE' : 'YOU CAN TAKE THE EXAM AGAIN WHENEVER YOU LIKE', VW / 2, 340, 14, 'rgba(255,200,190,0.8)', 'center', 600, 3);
     if (btn(VW / 2 - 270, 400, 250, 46, 'RETURN TO HUB')) endExam();
     else if (btn(VW / 2 + 20, 400, 250, 46, 'TRY AGAIN')) startExam(G.exam.id);
+    return;
+  }
+  if (G.room.floor) {
+    // on a dungeon floor he gets up at his fire, on the same floor
+    txt(G.room.fire ? 'YOU RISE AT THE FIRE. WHAT YOU BROKE STAYS BROKEN' : 'YOU RISE WHERE YOU CAME IN. WHAT YOU BROKE STAYS BROKEN', VW / 2, 340, 14, 'rgba(255,200,190,0.8)', 'center', 600, 4);
+    if (btn(VW / 2 - 270, 400, 250, 46, 'RETURN TO HUB')) Hub.enter('status');
+    if (btn(VW / 2 + 20, 400, 250, 46, 'RISE')) Floor.rise();
     return;
   }
   const boss = !G.trial && G.room.def.boss;

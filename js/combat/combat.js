@@ -81,6 +81,7 @@ function hitShape(src, shape, dmg, opts = {}) {
     if (t.dead) continue;
     if (Shape.hits(shape, t) && t.takeHit(dmg, src, opts)) any = true;
   }
+  if (G.room && G.room.floor) Floor.struck(src, shape);   // (a quiet anchor on a dungeon floor)
   return any;
 }
 
@@ -91,7 +92,7 @@ function hitCircle(src, x, y, radius, dmg, opts) {
 // most: how far it can be moved at once, if it is right inside something. (Aloft, it goes over.)
 function keepInRoom(e, margin = 0, most = 1e9) {
   if (G.room && G.room.pit) { pitClamp(e, margin); return; }
-  const m = e.r + margin, inside = () => { e.x = clamp(e.x, m, G.room.W - m); e.y = clamp(e.y, m + 10, G.room.H - m); };
+  const m = e.r + margin, inside = G.room.floor ? () => Floor.keep(e, m) : () => { e.x = clamp(e.x, m, G.room.W - m); e.y = clamp(e.y, m + 10, G.room.H - m); };
   inside();
   if (e.aloft || !Blocks.list.length) return;
   const bm = clamp(m, 4, 46);

@@ -339,6 +339,13 @@ function bakeKennel(room, A) {
   const cxR = X(W / 2), cyR = X(H * 0.52 * TILT);
   const bays = []; for (let i = 0; i < pil.length - 1; i++) bays.push((pil[i] + pil[i + 1]) / 2);
   const rng = seeded(seed), cave = !!A.cave;
+  // On a dungeon floor: doorways through the walls and ledges (gaps, in ground units along each side), with a
+  // pillar either side of each one in the back wall. What lies outside the room is left clear, for the passages.
+  const gp = room.gaps || {}, bare = room.gaps ? 0 : null;
+  const colN = new Uint8Array(K.w), colS = new Uint8Array(K.w), rowW = new Uint8Array(K.h), rowE = new Uint8Array(K.h);
+  for (const [a, b] of gp.n || []) { for (let x = X(a); x < X(b); x++) if (x - K.ox >= 0 && x - K.ox < K.w) colN[x - K.ox] = 1; pil.push(X(a) - half, X(b) + half); }
+  for (const [a, b] of gp.s || []) for (let x = X(a); x < X(b); x++) if (x - K.ox >= 0 && x - K.ox < K.w) colS[x - K.ox] = 1;
+  for (const [q, row] of [[gp.w, rowW], [gp.e, rowE]]) for (const [a, b] of q || []) for (let y = X(a * TILT) - step; y < X(b * TILT); y++) if (y - K.oy >= 0 && y - K.oy < K.h) row[y - K.oy] = 1;
 
   // what its layout puts in it
   const def = room.def || {}, blocks = room.blocks || NO_BLOCKS, rune = !cave && (!def.layout || def.rune), worn = !def.layout || def.path;
@@ -383,8 +390,8 @@ function bakeKennel(room, A) {
   for (let py = 0; py < K.h; py++) {
     const y = py + K.oy;
     for (let px = 0; px < K.w; px++) {
-      const x = px + K.ox, inX = x >= 0 && x < aW;
-      let col = dark;
+      const x = px + K.ox, inX = x >= 0 && x < aW, gN = colN[px], gS = colS[px];
+      let col = bare === null ? dark : bare;
       const board = inX && boards.length ? boards.find(q => x >= q.x0 - 3 && x < q.x1 + 3 && y >= q.y0 && y < q.y1) : null;
       if (board) {
         // boards laid across two beams, each cut and split a little differently
@@ -434,6 +441,8 @@ function bakeKennel(room, A) {
         if (shade && shade[here]) v *= 1 - shade[here] / 500;
         if (A.wet) v = wet(v, px, py);
         col = toneAt(FRS[A.wet ? 0 : f.tint], v, px, py);
+      } else if (gN && y < 0) {
+        // (a doorway: the passage is painted there)
       } else if (inX && y < 0 && y >= -step) {
         // the step up to the ledge: a face of cut stone, with stairs before the gate
         const d = Math.abs(x - mid), z = -y - 1;
@@ -506,6 +515,8 @@ function bakeKennel(room, A) {
         }
       } else if (x >= -side - 4 && x < aW + side + 4 && y < wallFoot - wallH && y >= wallFoot - wallH - 10) {
         col = toneAt(WR, y === wallFoot - wallH - 1 ? 0.7 : 0.35, px, py, 0.3);
+      } else if ((x < 0 ? rowW : rowE)[py] && ((x >= -side - 4 && x < 0) || (x >= aW && x < aW + side + 4))) {
+        // (a doorway in a side)
       } else if ((x >= -side && x < 0) || (x >= aW && x < aW + side)) {
         // side ledges, a step above the floor
         const sx = x < 0 ? -1 - x : x - aW;
@@ -513,6 +524,8 @@ function bakeKennel(room, A) {
           const f = cave ? rockFloor(x + 900, y + 700, seed + 90) : flagstone(x + 900, y + 700, seed + 90);
           col = toneAt(FR, f.v * (sx > side - 12 ? 0.45 : 0.92) + (sx === 0 ? 0.35 : 0), px, py);
         } else if (y >= aF - step && y < aF + lip) col = toneAt(WR, coursed(x, aF + lip - y, seed + 8, 11, 22) * (1 - (y - aF + step) / (lip + step) * 0.9), px, py);
+      } else if (gS && y >= aF) {
+        // (a doorway in the near edge)
       } else if (inX && y >= aF && y < aF + lip) {
         // the front edge of the floor, falling into the dark
         const k = (y - aF) / lip;
@@ -566,8 +579,8 @@ function bakeKennel(room, A) {
 
   // props, as sprites that sort with the bodies
   const props = [];
-  const ys = kennelSpots(H, [0.16, 0.5, 0.84]);
-  ys.forEach((y, i) => { for (const s of [0, 1]) props.push({ st: columnSprite(WR, A, seed + i * 3 + s, (i + s) % 3 === 1 ? 44 : 100), x: s ? W + 44 : -44, y, z: KB.ledgeH }); });
+  const ys = kennelSpots(H, [0.16, 0.5, 0.84]), inGap = (l, v, m) => (l || []).some(([a, b]) => v > a - m && v < b + m);
+  ys.forEach((y, i) => { for (const s of [0, 1]) if (!inGap(s ? gp.e : gp.w, y, 70)) props.push({ st: columnSprite(WR, A, seed + i * 3 + s, (i + s) % 3 === 1 ? 44 : 100), x: s ? W + 44 : -44, y, z: KB.ledgeH }); });
   room.arena.torches.forEach((t, i) => { if (t.stand) props.push({ st: t.camp ? campSprite(A) : brazierSprite(A), x: t.x, y: t.y, z: t.base || 0, fire: i, camp: t.camp }); });
   props.push(...blockProps(blocks, WR, A, seed));
   return { K, props };
@@ -1165,6 +1178,7 @@ function bracket(K, x, y, z) {
 // ---------------------------------------------------------------- drawing
 
 function roomArt(room) {
+  if (room.floor) return FloorArt.set(room);
   if (!room.set) {
     const own = room.def && ROOM_ART[room.def.art];
     room.art = own || (room.pit ? ROOM_ART.pit : room.i ? ROOM_ART.deep : ROOM_ART.kennel);
@@ -1177,7 +1191,7 @@ function roomArt(room) {
 // Every flame in the room: x, y, z of the fire, how lit it is, and its reach.
 function torchList(room) {
   return room.pit ? room.torches.map(t => ({ x: t.gx, y: t.gy, z: t.z, lit: t.lit, r: t.r }))
-    : room.arena.torches.map(t => ({ x: t.x, y: t.y, z: t.z, lit: 1, r: t.r }));
+    : room.arena.torches.map(t => ({ x: t.x, y: t.y, z: t.z, lit: 1, r: t.r, col: t.col, flame: t.flame }));
 }
 
 function flicker(t, x) { return 0.84 + Math.sin(t * 9 + x) * 0.08 + Math.sin(t * 23 + x * 2) * 0.06; }
@@ -1202,6 +1216,7 @@ function pixFlame(g, x, y, z, lit, cols, seed, big) {
 
 // The painted room and the cage doors, before light.
 function drawRoomPix(g, room) {
+  if (room.floor) { FloorArt.draw(g, room); return; }
   const { K } = roomArt(room), M = g.getTransform();
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -1238,11 +1253,12 @@ function drawRoomFires(g, room) {
   const A = room.art, list = torchList(room);
   g.save();
   g.globalCompositeOperation = 'lighter';
+  const v = room.floor && FloorArt.view(200);
   for (const t of list) {
-    if (t.lit <= 0.02) continue;
-    const f = flicker(G.time, t.x + t.y) * t.lit, sx = scrX(t.x, t.y), sy = scrY(t.x, t.y, t.z);
-    glow(g, sx, sy - 8, 110 * f, A.flame[0], 0.16);
-    glow(g, sx, sy - 8, 34 * f, A.flame[1], 0.34);
+    if (t.lit <= 0.02 || (v && !FloorArt.near(t.x, t.y, v))) continue;
+    const f = flicker(G.time, t.x + t.y) * t.lit, sx = scrX(t.x, t.y), sy = scrY(t.x, t.y, t.z), fl = t.flame || A.flame;
+    glow(g, sx, sy - 8, 110 * f, fl[0], 0.16);
+    glow(g, sx, sy - 8, 34 * f, fl[1], 0.34);
   }
   g.restore();
   if (room.cellEyes) {
@@ -1250,11 +1266,12 @@ function drawRoomFires(g, room) {
     room.cellEyes.length = 0;
   }
   const src = room.pit ? room.torches : room.arena.torches;
-  list.forEach((t, i) => { if (!src[i].stand) pixFlame(g, t.x, t.y, t.z, t.lit, A.flame, i * 3.7, t.z < 60); });
+  list.forEach((t, i) => { if (!src[i].stand && (!v || FloorArt.near(t.x, t.y, v))) pixFlame(g, t.x, t.y, t.z, t.lit, t.flame || A.flame, i * 3.7, t.z < 60); });
 }
 
 // Where each shaft of light from above lands on the floor
 function shaftList(room) {
+  if (room.floor) return FloorArt.shafts(room);
   const n = room.pit ? 3 : 4, out = [];
   for (let i = 0; i < n; i++) {
     const sway = Math.sin(G.time * 0.13 + i * 2) * 26, x = room.W * (0.14 + i * 0.72 / (n - 1));
@@ -1269,6 +1286,7 @@ function drawAir(g, room) {
   for (const { x, y, w, a } of shaftList(room)) {
     drawShaft(g, x, y * TILT + 20, shaftArt(400, 110, w * 0.26, w * 0.52, A.shaft, 0.26), Math.min(1, 0.77 * a * k));
   }
+  if (room.floor) return;   // (no mist round the edges of a whole floor)
   g.save();
   g.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 12; i++) {
@@ -1282,10 +1300,12 @@ function drawAir(g, room) {
 
 // Motes drifting up through the light: embers and ash in the pit, dust in the kennels.
 function drawMotes(g, room) {
-  const T = G.time, A = room.art, W = room.W, H = room.H, pit = !!room.pit, list = [];
+  const T = G.time, A = room.art, pit = !!room.pit, list = [];
+  // (on a dungeon floor, the dust drifts round wherever the camera is)
+  const X0 = room.floor ? Cam.x - 800 : 0, Y0 = room.floor ? Cam.y / TILT - 800 : 0, W = room.floor ? 1600 : room.W, H = room.floor ? 1600 : room.H;
   for (let i = 0; i < 60; i++) {
     const rise = 9 + (i % 7) * 4, span = 210, u = (i * 53.7 + T * rise) % span, life = Math.sin(Math.PI * u / span);
-    const x = ((i * 197.3) % W) + Math.sin(T * 0.7 + i) * 20, y = (i * 311.7) % H, ember = pit ? i % 2 === 0 : i % 5 === 0;
+    const x = X0 + modp(i * 197.3 - X0, W) + Math.sin(T * 0.7 + i) * 20, y = Y0 + modp(i * 311.7 - Y0, H), ember = pit ? i % 2 === 0 : i % 5 === 0;
     list.push([Math.round(scrX(x, y) * ART_S), Math.round(scrY(x, y, u) * ART_S), ember ? A.flame[1] : A.shaft, life * (ember ? 0.95 : 0.55), i % 3 === 2]);
   }
   drawMotePixels(g, list);

@@ -65,7 +65,7 @@ function hordeSpot([x0, y0, x1, y1], near, away = 380) {
 function nextWave() {
   const r = G.room;
   r.wave++;
-  r.zone = (r.def.zones && r.def.zones[Math.min(r.wave, r.def.zones.length - 1)]) || [80, 80, r.W - 80, r.H - 80];
+  r.zone = (r.def.zones && r.def.zones[Math.min(r.wave, r.def.zones.length - 1)]) || (b => [b.x + 80, b.y + 80, b.x + b.W - 80, b.y + b.H - 80])(roomBox());
   const all = r.def.waves[r.wave].flatMap(([type, n]) => Array(n).fill(type)), big = all.filter(t => !isHorde(t)), small = shuffled(all.filter(isHorde));
   const now = Math.max(0, HORDE.out - big.length), packs = Math.max(big.length, Math.ceil(Math.min(small.length, now) / HORDE.pack)), at = [];
   for (let i = 0; i < packs; i++) {

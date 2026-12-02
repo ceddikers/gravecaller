@@ -3,7 +3,7 @@
 // over, once. An enemy's is marked in red for as long as it runs, with the same shapes that hit.
 
 // Whether a point is on the floor, at least m from its edge.
-const onFloor = (x, y, m = 4) => (G.room.pit ? (x - PIT.cx) ** 2 + (y - PIT.cy) ** 2 < (PIT.R - m) ** 2 : x > m && y > m + 6 && x < G.room.W - m && y < G.room.H - m);
+const onFloor = (x, y, m = 4) => (G.room.floor ? Floor.inWalk(x, y, m) : G.room.pit ? (x - PIT.cx) ** 2 + (y - PIT.cy) ** 2 < (PIT.R - m) ** 2 : x > m && y > m + 6 && x < G.room.W - m && y < G.room.H - m);
 
 const CREST = { foe: ['#f4fffa', '#8ff0d8', '#2c9c94', '#12505c'], ally: ['#f4ecff', '#a88cff', '#4a24c0', '#12083a'] };
 

@@ -204,7 +204,8 @@ function startRun(at = 0) {
   G.state = 'run'; G.sub = 'play';
   G.results = null; G.toast = null; G.trans = null; G.cine = null; G.lvlBanner = 0;
   Hub.leave();
-  enterRoom(G.trial ? 1 : at);
+  if (!at && floorOn()) Floor.start();   // (a dungeon floor in place of the road: world/floor.js)
+  else enterRoom(G.trial ? 1 : at);
 }
 
 function enterRoom(i) {
@@ -352,6 +353,7 @@ function drawLab() {
 }
 
 function roomLogic(dt) {
+  if (G.room.floor) { Floor.logic(dt); return; }
   const r = G.room, p = G.player;
   if (!r.def.boss && !r.cleared) {
     const goal = r.goal;
@@ -473,6 +475,7 @@ function drawWorld(alpha) {
 
     if (G.exam) drawExamSeals(ctx);
     if (r.goal && r.goal.ground) r.goal.ground(ctx);
+    if (r.floor) FloorArt.ground(ctx, r);
     FX.drawGround(ctx);   // solid pixels, so it goes under everything that can hurt: burning floor, then warnings
 
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -509,8 +512,8 @@ function drawWorld(alpha) {
       const li = Light.at(e.x, e.y + 20);
       if (e.flat) { sprDraw(ctx, e.st, scrX(e.x, e.y), scrY(e.x, e.y), { shade: li.shade }); continue; }
       sprDraw(ctx, e.st, scrX(e.x, e.y), scrY(e.x, e.y, e.z), { shade: li.shade, rimL: li.L, rimR: li.R });
-      if (e.camp) drawCampFlames(ctx, fires[e.fire], r.art.flame);
-      else if (e.fire !== undefined) { const t = fires[e.fire]; pixFlame(ctx, t.x, t.y, t.z, t.lit, r.art.flame, e.fire * 3.7, true); }
+      if (e.camp) drawCampFlames(ctx, fires[e.fire], fires[e.fire].flame || r.art.flame);
+      else if (e.fire !== undefined) { const t = fires[e.fire]; pixFlame(ctx, t.x, t.y, t.z, t.lit, t.flame || r.art.flame, e.fire * 3.7, true); }
     }
     if (r.art.petals) drawLoosePetals(ctx, r.art.petals);
     if (r.goal && r.goal.over) r.goal.over(ctx);
@@ -529,6 +532,7 @@ function drawWorld(alpha) {
 function drawWorldText() {
   const r = G.room, p = G.player;
   withCam(() => {
+    if (r.floor) Floor.words();
     if (r.portal) txt(G.trial ? 'LEAVE' : 'ENTER', scrX(r.portal.x, r.portal.y), scrY(r.portal.x, r.portal.y) + 34, 13, '#d4ecff', 'center', 700, 4, 'line');
     // what is through each door, and what it pays
     for (const d of r.doors || []) {
