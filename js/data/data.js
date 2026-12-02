@@ -7,8 +7,8 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.19.0';
-const BUILD_NAME = 'Salt and Iron';
+const GAME_VERSION = '0.20.0';
+const BUILD_NAME = 'The Unswept Garden';
 
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander'];
 const GRADE_MULT = [1, 1.3, 1.7, 2.2];
@@ -25,6 +25,7 @@ const SHADOW_DEFS = {
   matron: { name: 'Matron Silk', cost: 5, max: 1, boss: true, big: true },
   vael: { name: 'Vael', cost: 5, max: 1, boss: true, big: true },
   thole: { name: 'Thole', cost: 5, max: 1, boss: true, big: true },
+  chiyo: { name: 'Chiyo', cost: 5, max: 1, boss: true, big: true },
   oathblade: { name: 'Oathblade', cost: 2, max: 2 },
   oathlance: { name: 'Oathlance', cost: 2, max: 2 },
   thrall: { name: 'Thrall', cost: 1, max: 3 },
@@ -71,6 +72,11 @@ const FEATS = [
   { id: 'tParts', boss: 'thole', name: 'Lighter Load', desc: 'Break two of his shoulder, blade and spine in one fight' },
   { id: 'tNohit', boss: 'thole', name: 'Out of Reach', desc: 'Defeat Thole without being hit' },
   { id: 'tCut', boss: 'thole', name: 'Let Go', desc: 'Cut all five of his threads before he calls them back' },
+  { id: 'cNopot', boss: 'chiyo', name: 'Dry Cup', desc: 'Defeat Chiyo without using a potion' },
+  { id: 'cFast', boss: 'chiyo', name: 'Short Spring', desc: 'Defeat Chiyo in under 4:45' },
+  { id: 'cParts', boss: 'chiyo', name: 'Undressed Steel', desc: 'Break two of her branch, sleeve and guard in one fight' },
+  { id: 'cNohit', boss: 'chiyo', name: 'Not One Petal', desc: 'Defeat Chiyo without being hit' },
+  { id: 'cSlow', boss: 'chiyo', name: 'Impatient', desc: 'Counter her slow sheathe' },
 ];
 const featsOf = type => FEATS.filter(f => (f.boss || 'ashfang') === type);
 const FEAT_REWARD = 1; // stat points per feat
@@ -147,6 +153,7 @@ function newSave() {
     rank: 0,               // 0 for E, 1 for D, 2 for C: raised by exams (boss/exam.js)
     bellSkill: false, silkSkill: false, tholeSkill: false,
     tholeSeen: false,      // he only takes his time over changing once
+    chiyoSeen: 0,          // 1: she has been met, 2: she has changed. Each only takes its time once
     escharSeen: 0,         // 1: it has arrived, 2: its wings have come. Each only takes its time once
     grudge: {},            // how many times each boss has refused to rise (boss/arise.js)
     owed: [],              // shadows won but not raised yet, kept in case the game is closed first

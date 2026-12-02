@@ -61,7 +61,7 @@ class Wolf {
     if (this.forced && !this.forced.dead && this.forcedT > 0) return this.forced;
     let best = null, bd = 1e9;
     for (const t of hostilesOf(this.team)) {
-      if (t.dead || t.state === 'corpse' || (t.isBoss && t.state === 'intro')) continue;
+      if (t.dead || t.state === 'corpse' || (t.isBoss && (t.state === 'intro' || t.untimed))) continue;   // (or it's changing)
       if (t === G.player && t.unseenT > 0) continue;   // Ghost Walk
       let d = dist(this, t);
       if (t === G.player) d *= 0.75; // enemies prefer the player a little

@@ -272,9 +272,9 @@ Sovereign branch moves to the Gravebinder build.
 | v0.17.0 | L | **Built:** Thole, the Long Stair and its three enemies, bosses that rarely aim at shadows, and shadow damage numbers (the user's requests) | Is Thole harder than Vael by the right amount? |
 | v0.18.0 | L | **Built:** Eschar, the C-rank promotion boss (from the user's notes) | Is Eschar harder than Thole by the right amount? Does solo feel right? |
 | v0.19.0 | L | **Built:** three gear slots, ten items, their looks, materials and the Forge | Does each item change how you play? Does crafting take the right time? |
-| v0.20.0 | L | The Hall of Altars, the quest system and the first job with its master | Does it feel like a new way to play? |
-| v0.21.0 | L | The second job, its quest and its master | Does it feel different from the first? |
-| v0.22.0 | L | The third job, its quest and its master. Gravebinder's build adds the Sovereign branch | Which one do you want to main? |
+| v0.21.0 | L | The Hall of Altars, the quest system and the first job with its master | Does it feel like a new way to play? |
+| v0.22.0 | L | The second job, its quest and its master | Does it feel different from the first? |
+| v0.23.0 | L | The third job, its quest and its master. Gravebinder's build adds the Sovereign branch | Which one do you want to main? |
 | Then | | The rest of `04-build-order.md` | |
 
 Each of these builds changes the save, so it needs its own save update and tests with old saves.

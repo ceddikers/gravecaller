@@ -81,7 +81,9 @@ function drawHud() {
     // Deadly Tempo: a lit tick for each step of it
     if (sl.tempo) for (let k = 0; k < TN.tempo.most; k++) box(x + 6 + k * 10, y - 8, 8, 4, k < sl.tempo ? '#8ff0ff' : '#1a2444');
     if (sl.tip && G.sub === 'status') tipFor(x, y, sw, 54, sl.tip);
+    else if (G.sub === 'play' && !sl.off) hoverTip(i, x, y, sw, 54, () => slotTip(sl, s, p, next));
   });
+  hoverTip.end();
 
   // Authority
   if (hasCrown(s)) drawCrown(x0 + slots.length * (sw + 6) + 10, VH - 112, p.auth, p.crownT);
@@ -111,7 +113,8 @@ function drawHud() {
     for (const e of [-1, 1]) barEnd(VW / 2 + e * (bw / 2 + 4), by + 7, e, hp);
     bar(bx + 110, by + 22, bw - 220, 6, b.stagger / PARTS.full, b.down ? '#ffffff' : '#ffd75a');
     if (b.parts) Object.values(b.parts).forEach((pt, i) => {
-      diamond(VW / 2 + (i - 1) * 28, by + 46, 4, '#ffd75a', pt.broken ? '#3c4258' : '#8a6630', pt.broken ? 0 : pt.hp / pt.max, pt.broken ? '#10131f' : pt.lit > G.simTime ? '#fff6d0' : '#2a2010');
+      // (the one being hit shakes a little, and its gold drains as it wears down)
+      diamond(VW / 2 + (i - 1) * 28 + (pt.broken ? 0 : partShake(pt, 1)), by + 46, 4, '#ffd75a', pt.broken ? '#3c4258' : '#8a6630', pt.broken ? 0 : pt.hp / pt.max, pt.broken ? '#10131f' : '#2a2010');
     });
   }
 
@@ -129,14 +132,46 @@ function drawHud() {
     ctx.globalAlpha = 1;
   }
 
-  // controls reminder in the first room
-  if (r.i === 0 && !G.exam) {
-    const lines = ['WASD  move', 'LMB  light attack (left click, hold to chain)', 'RMB  heavy attack (right click, stronger with more pips)', 'SPACE  dash - dodge at the last moment', s.loadout.some((q, i) => i && q) ? 'Q E R T  skills' : 'Q  Umbral Rend', ...(hasCrown(s) ? ['F  tap: order a strike   hold: signatures'] : []), '1  potion     C  status'];
-    const w = Math.ceil(Math.max(...lines.map(l => txtWidth(l, 12))) / 2) * 2 + 28, x = VW - 24 - w;
-    slab(x, 22, w, 20 + lines.length * 20);
-    lines.forEach((l, i) => txt(l, x + 14, 46 + i * 20, 12, '#cfe2ff'));
-  }
+  // controls reminder in the first room. H, or a click on it, folds it away (and that is remembered)
+  G.keysBox = null;
+  if (r.i === 0 && !G.exam) drawKeys(s);
 }
+
+// The controls window. Attacks aren't listed: the action bar shows them, and says what each does when the
+// mouse rests on it.
+function drawKeys(s) {
+  const shut = !!G.settings.keysHidden;
+  const lines = shut ? [] : ['WASD  move', 'SPACE  dash', s.loadout.some((q, i) => i && q) ? 'Q E R T  skills' : 'Q  Umbral Rend', ...(hasCrown(s) ? ['F  order   HOLD F  signatures'] : []), '1  potion   C  status'];
+  const head = shut ? 'CONTROLS  [H]  +' : 'CONTROLS  [H]  -';
+  const w = Math.ceil(Math.max(txtWidth(head, 11, 2), ...lines.map(l => txtWidth(l, 12))) / 2) * 2 + 28, x = VW - 24 - w, h = 34 + lines.length * 20;
+  slab(x, 22, w, h);
+  txt(head, x + 14, 42, 11, '#7fa8d8', 'left', 700, 2);
+  lines.forEach((l, i) => txt(l, x + 14, 64 + i * 20, 12, '#cfe2ff'));
+  G.keysBox = { x, y: 22, w, h };
+}
+function toggleKeys() { G.settings.keysHidden = !G.settings.keysHidden; writeSettings(); }
+
+// What one key of the action bar does, kept short (the Status screen has the numbers).
+function slotTip(sl, s, p, next) {
+  if (SKILLS[sl.icon]) { const S = SKILLS[sl.icon]; return [[S.name, 'title'], [S.line], [`${S.cost} mana  ·  ${S.cd} s cooldown${S.counter ? '  ·  can counter' : ''}`, 'num']]; }
+  return {
+    chain: [['Light attack', 'title'], ['Left click. Hold to keep swinging. Each one fills a pip for your heavy attack.']],
+    smash: [['Heavy attack', 'title'], ['Right click. Uses all your pips: more pips, a stronger blow.'], [`Next: ${next.name[0] + next.name.slice(1).toLowerCase()}${next.counter ? ', can counter' : ''}`, 'num']],
+    dash: [['Dash', 'title'], ['Space. Dodge just as a blow lands for a perfect dodge.']],
+    order: [['Command', 'title'], [hasCrown(s) ? 'Tap F to send your shadows at what you aim at. Hold F to spend Authority on a signature.' : 'Tap F to send your shadows at what you aim at.']],
+    potion: [['Potion', 'title'], [`Press 1 to heal. ${p.potions} left.`]],
+  }[sl.icon] || null;
+}
+
+// A tip for whatever the mouse has rested on for a moment (so one doesn't flicker up while aiming past it).
+function hoverTip(id, x, y, w, h, make) {
+  const m = Input.mouse;
+  if (m.x < x || m.x > x + w || m.y < y || m.y > y + h) return;
+  hoverTip.now = id;
+  if (hoverTip.on !== id) { hoverTip.on = id; hoverTip.since = G.time; }
+  if (G.time - hoverTip.since > 0.25) { const L = make(); if (L) Tip.lines = L; }
+}
+hoverTip.end = () => { if (hoverTip.now === undefined) hoverTip.on = undefined; hoverTip.now = undefined; };
 
 
 // The plate under each key on the action bar: 'on', 'off' or 'hot'.
@@ -296,9 +331,10 @@ function drawFeatsPanel(x, y, w, h) {
   panel(x, y, w, h, `${B.name.toUpperCase()} MASTERY`);
   // a button for each boss, as wide as its name, from the right
   if (open.length > 1) {
+    const nameOf = t => BOSSES[t].name.replace('The ', '').toUpperCase(), pad = Math.min(36, (w - 80 - 8 * (open.length - 1) - open.reduce((n, t) => n + txtWidth(nameOf(t), 11, 1), 0)) / open.length - 2);
     let bx = x + w - 40;
     for (const t of [...open].reverse()) {
-      const name = BOSSES[t].name.replace('The ', '').toUpperCase(), bw = Math.ceil((txtWidth(name, 11, 1) + 36) / 2) * 2;
+      const name = nameOf(t), bw = Math.ceil((txtWidth(name, 11, 1) + pad) / 2) * 2;
       bx -= bw;
       if (btn(bx, y + 66, bw, 28, name, { size: 11, gap: 1, active: t === type })) Hub.boss = t;
       bx -= 8;

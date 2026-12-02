@@ -85,8 +85,12 @@ These come from the user's feedback on Chalice, Emberfall and The Seven Flames, 
 | Stagger gauge | Holds 200 (`PARTS.full`; it was 100). Fills from hits with a Stagger value; drains slowly. Full: the boss is down for 4 s and takes +30% damage |
 | Stagger check | A scripted moment: the bar appears over the boss with a draining timer. Break it in time or the thing it was doing completes |
 | Counter | A blue flash on the body in wind-up. A Counter-tagged hit on the front cancels the move and knocks the boss down 2.5 s |
-| Break parts | Three per boss, with 5x their old health (Silk's about 3x). **Only aimed hits damage one:** stand on its side with the cursor on it or between it and the floor. Gold corners mark it. A part takes 40% of light attack and skill damage, 80% of heavy attack damage, and all of it while the boss is down, times Sunder. **A break interrupts but never knocks down:** the boss loses its attack, reels for 1 s, and starts its next set 0.45 s later. Staged moments can't be interrupted. Every boss needs `partAt(name)` and `jar()` (`js/boss/parts.js`). A break still changes the fight. Future crafting will use broken parts |
+| Break parts | Three per boss, with 5x their old health (Silk's about 3x). **Only aimed hits damage one:** stand on its side with the cursor on it or between it and the floor. Gold corners mark it, and shake a little (with its diamond under the boss bar) when it's hit. A part takes 40% of light attack and skill damage, 80% of heavy attack damage, and all of it while the boss is down, times Sunder. **A break interrupts but never knocks down:** the boss loses its attack, reels for 1 s, and starts its next set 0.45 s later. Staged moments can't be interrupted. Every boss needs `partAt(name)` and `jar()` (`js/boss/parts.js`). A break still changes the fight. Future crafting will use broken parts |
 | Grab | Deeper red with a hooked outline; cannot be countered; mash to escape; shadows hitting the grabber shorten it |
+| Combos | Since v0.20.0 (Thole, Eschar and Chiyo). A move can end early at its `link` time when its set has another move queued, but only once all of its hits have landed. Sets are longer, and the gaps between moves are shorter |
+| Greed answers | Thole and Eschar only. If the hunter has hit the boss in the last 0.7 s and is within 300, the boss may add one extra move to the end of a set (35%, 45% and 55% by act). It snarls and a red ring flashes first. Never twice in a row, never as an act or stagger check is due, and never in the lab |
+| Bigger blows | Since v0.20.0, after the user asked for larger attacks and warnings. `bigger()` in `framework.js` grows each blow's shape, and its warning with it, by the boss's `reach`: Thole 1.2, Eschar 1.2, Chiyo 1.15, and 1.18 for Ashfang, the Bell Warden, Matron Silk and Vael. Circles and cones reach further, lanes are longer and wider, and rings reach further out (the safe middle doesn't shrink). Safe pockets and hand-drawn shapes keep their size. **Thole's Outcry is left exactly as approved** |
+| Following hazards | Since v0.20.0. In some moves a mark appears where the hunter is standing and hits about 1.2 s later, so standing still in a safe spot isn't enough. Thole: hands from the floor (from Act II). Eschar: falling feathers (once winged). Chiyo: petal cuts, only before she reaches for her sleeve, so the sheathe stays a clear end. They vanish when the boss is down or staggered |
 | Clash | When a player smash and a clash-enabled boss strike land within 0.1 s: a short timing contest. Used sparingly, by bosses whose design calls for it |
 | Attention | A boss faces whoever holds its attention. Champions hold it more strongly than the player; every boss has at least one move that punishes shadows left unattended |
 | Dominance | 0–100, shown only afterwards. Perfect dodges (to 25), counters (to 15), staggers (to 15), parts broken (7.5 each, to 15), speed (to 10), no potions (5), few hits taken (to 15), plus up to 10 for the boss's own trick |
@@ -147,6 +151,9 @@ rank that fits. Decide both with the user before building the next one.
 **Eschar (v0.18.0) is the C-rank promotion boss,** from the user's handwritten notes. It has no gate. It's fought from
 the hub once Thole has been beaten, and takes the place of the C-rank exam.
 
+**Chiyo (v0.20.0), a thirteenth boss and the user's idea, is the first C-rank boss.** Her gate, the Unswept Garden (level 12), opens
+with C rank. Hale and Hollow, and the Forge Colossus, would come after her. Their levels aren't decided.
+
 ## 5. Shape ledger
 
 Signature shapes are owned. Do not reuse one on another boss.
@@ -161,6 +168,7 @@ Signature shapes are owned. Do not reuse one on another boss.
 | Vael | a boss with readable pips; the guard stance; sword rain; swords that each aim, lock and fly in turn, and fly by themselves while he keeps fighting; a cut held far too long; a harmless sidestep in mid-chain; a wide pair of cuts that closes on its gap |
 | Thole | a beam that sweeps an arc out to the wall; hands that burst up along branching veins; things thrown out that come back to wherever he is, on threads that can be cut; pairs of bolts with a gap between them; a blow that starts as one move and turns out to be another |
 | Eschar | a random sword being put away, which changes its moves; crystal left standing that shatters later; a blow whose copy stays along its line; flying off screen and sweeping across; feathers of light that strike their marks in turn; petals of fire or light; fire breathed in, then out as a rolling wall |
+| Chiyo | a sheathe that ends a move and sets off what her cuts left behind; a giant blade somewhere else that copies her empty hand; dashes that curl round you; a cut timed by a falling petal; winding ribbons of petals; drifting clearings in a floor that's all dangerous; a branch that follows you and leaves its path behind; trees to cut down to make a safe spot; a stagger check on someone dancing between five places |
 | Ixa | **a new signature move, because Eschar now has the off-screen flyby (the user asked for it there)**; the carried charge; wind pushing toward an edge |
 | Ysolde | a light that stays on, moves slowly and casts real shadows to hide behind (**not a quick sweep: that's Thole's**); lamps going out; stillness in the dark |
 | Nhal | the tightening ring of coils; being swallowed; a draining arena |
@@ -221,6 +229,16 @@ delayed third bite and two charges in a row. He also calls his pack earlier. See
 | Circling Run (`stalk`) | gallops round the player; a lane turns with him, then he digs in and it stops | a lane straight through them, 1.3 s | sidestep once it locks | he rears up and rakes back (0.85 s), so stay out of his way back. Act II: twice, or once on a broken leg |
 | Cage Leap (`rebound`) | runs to a door that still has bars (or any door, if none do) and hangs off it for 1 s | a circle where they stand, then a lane where he slides on, 1.6 s | go to the side, not straight back | from Act II the slide burns, unless his mane is broken |
 | Ember Shake (`shake`, Act II on) | plants his feet and shakes like a wet dog | rings of embers 180 and 335 out, 1.25 s each, which leave burning ground | stand right beside him, then hit him while he's dizzy | Act III: a third ring. With his mane broken, he pounces instead |
+
+**Changed in v0.20.0 (the user: "bump up the previous bosses (new moves, too)").** `reach` 1.18 (`bigger()`; cage doors, burning floor and
+the Call circles keep their size, and lanes he runs along only get wider), `might` unchanged at 1.2, shorter gaps, longer mixed sets, combos (45% of his
+recovery when the set goes on), a stagger bar at 85%, slightly quicker bites, and from Act II an ember lands where the hunter stands while he
+circles or hangs off a door. Health is unchanged. His bites now only hit inside their cone, and charge and lunge lanes stay painted while he runs.
+
+| Move | Tell | Shape | Answer | Twist |
+|---|---|---|---|---|
+| Scorn Kick (`kick`) | swings his rear round, haunches bunched, tail stiff, 0.65 s | a cone behind him | don't stand behind him for long | a broken hind leg: one leg, a narrower cone; from Act II, burning patches unless the mane is broken |
+| Hackle Blaze (`blaze`) | head down, hackles up, flames climb his mane and he glows hotter, then goes still, 1.4 s | a circle round him | get out, then back in (it pairs with Ember Shake) | from Act II it leaves six burning patches; with the mane broken he kicks instead |
 
 ### 2 · The Bell Warden (D)
 
@@ -295,6 +313,16 @@ ask the user:** whether to keep Vael's hall at D-rank or move it later. Where it
 | Three Rings (`out3`, `in3`) | the bell circles over his head on more or less chain | three rings, near to far or far to near: 1.3 s, then 0.95 s each | step into the ring that has just been hit | without his drum, a Short Sweep |
 | Rolling Bell (`roll`, Act II) | lays the bell on its side and draws back a foot, 1.35 s | a whole circle through the player, 2.7 s to go round | cross behind it, or stay clear | his front is open until it comes back. He fights on without it, can't start the pendulum, and won't begin anything staged |
 
+**Changed in v0.20.0 (harder, with two new moves).** `reach` 1.18 (the pendulum, the rolling bell and its rings keep their size; the whirl's
+three rings grow as a set), `might` 1.1, wind-ups ×0.92 but never under 1.2 s for area moves, combos (half his recovery when the set goes on),
+shorter gaps, longer mixed sets and a stagger bar at 85%. The rolling bell's warning now starts just behind the bell, so its back half can't
+hit outside it. The Long Sweep looks the same, with a bigger band.
+
+| Move | Tell | Shape | Answer | Twist |
+|---|---|---|---|---|
+| Skimming Bell (`skim`, then a haul) | sinks low, bell out at arm's end over the water, 1.2 s | three circles in a line toward you, where the bell hops | step off the line | a broken chain drum: one splash only |
+| Answering Bells (`answer`) | up on one leg, bell raised, listening, 1.2 s | a circle that follows you until 0.45 s before; then two drowned bells answer under you, each marked 1.2 s | keep moving | a cracked bell: one answer, not two. A long opening after |
+
 ### 3 · Matron Silk (D)
 
 - **Premise.** A brood-mother has spun a whole hollow into a larder. Everything on the floor is hers to feel.
@@ -363,6 +391,15 @@ Warden has been beaten. Three road rooms, then her larder. Code: `js/boss/matron
   closer half a second before each one.
 - *Not in the moves test.* Her staged moments. Both Arise endings were filmed after the playthrough found a crash
   in the failed one.
+
+**Changed in v0.20.0 (harder, with two new moves).** `reach` 1.18 (web patches, the pluck marks and the great web keep their size; the
+net's drawn web grows with it), `might` 2.0, quicker tells (stabs still marked at least 0.5 s), combos (half her recovery when the set goes on),
+shorter gaps, longer mixed sets, a stagger bar at 65%, and in Acts II and III venom drips from the great web onto the hunter's spot (marked 1.2 s).
+
+| Move | Tell | Shape | Answer | Twist |
+|---|---|---|---|---|
+| Cage (`cage`) | draws all eight legs in under her and sinks low; a glint when her aim locks, 1.3 s | a ring round her, 132 to 281 | stay under her belly or out past her feet | each broken front leg leaves a gap in the ring |
+| Venom Rain (`venom`) | braces wide and rears, venom dripping, 0.8 s | 3 to 5 gobs, each marked where you stood as she threw it for 1.25 s | keep moving | they leave small webs, unless her spinnerets are broken or it's Act III |
 
 ### 4 · Hale and Hollow, the Twin Executioners (C)
 
@@ -534,6 +571,16 @@ Where it differs from the design above:
 | Halo Volley (`volley`, Act II on) | his swords light, then each swings round to aim | 5 lanes, or 7 in Act III. Each has a 1.25 s warning and locks 0.46 s before it flies. They launch 0.46 s apart | keep moving across them | fewer if his halo is broken. Knock him down and the rest drop |
 | Shears (`shears`, Act III) | both blades crossed, then thrown wide | both sides with a gap in front, 1 s; then the gap, 0.95 s | step into the gap, then out of it | the longer one opens again at the end |
 
+**Changed in v0.20.0 (the user had said he was "pretty easy").** `reach` 1.18 (lanes to the wall and dash lanes only get wider; the last-stand
+clash keeps its size; his slashes are drawn bigger to match), `might` 1.7, warnings quicker by act (never under 0.45 s for a cut or 1.2 s for an
+area), combos, shorter gaps, longer chained sets and a stagger bar at 80%. The plain Dusk Wave can no longer hit someone standing just behind
+where its warning starts.
+
+| Move | Tell | Shape | Answer | Twist |
+|---|---|---|---|---|
+| Measure (`measure`) | side-on like a fencer, blade back flat at arm's end, 0.8 s | part of a ring, 2.7 rad wide, from 125 to 342: close under him is safe | step in, or stay well out | a broken visor widens the safe middle; a broken gauntlet narrows the arc |
+| Gallows (`gallows`) | bent over, hands at his hip, blade trailing back, 0.95 s | two lanes on one line through him, ahead and behind | step to the side | a broken gauntlet: both lanes 75% as long |
+
 ### Thole, the Unyielding (D, the last of the rank)
 
 **As built (v0.17.0).** An eleventh boss, from a sprite the user asked for and then made the "final D-Rank
@@ -541,7 +588,7 @@ boss". The full design, his moves and what changed while building are in
 `tools/corrupted-knight/FIGHT-PLAN.md`, and his look is in `DESIGN.md` there.
 
 - **Idea.** He can't put anyone down, so whatever he lets go of comes back to him or keeps hold of him.
-- **Numbers.** Level 9, 36,000 health, `might` 2.4, 12% Arise chance. Acts change at 60% and 20%. Counters on
+- **Numbers.** Level 9, 36,000 health, `might` 3.8 (2.4 until v0.20.0), 12% Arise chance. Acts change at 60% and 20%. Counters on
   Litter and Bolt. A shoulder, a blade and a spine can be broken (1,700, 1,700 and 1,500).
 - **Gate.** The Long Stair: three road rooms with Watchmen, Bearers and Clutches, then a round hall with four
   slabs that Bolt and Rend can break. Reaching goes round the whole ones.
@@ -555,6 +602,8 @@ boss". The full design, his moves and what changed while building are in
   rot on the hands and more natural body movement, so now his hands stay planted until they tear free, and rot runs off them.
 - **Tests.** `tools/thole.html` (189 checks; `&show=` films things) and `tools/duel.html?gate=stair`. Its
   `fair` line says how long each hit's spot had been painted, and marks any that wasn't as BARE.
+- **Harder in v0.20.0** (the user: "Eschar and Thole both feel too easy"). Combos, greed answers, hands that follow the hunter from Act II,
+  attacks 8 to 14% faster by act, harder hits and a stagger bar that fills about half as fast. Health is unchanged. **Outcry is untouched.**
 - His staged moments aren't written here. Don't describe them to the user. His Red Gate version isn't built.
 
 ### Eschar, the Burnt (C-rank promotion)
@@ -582,7 +631,39 @@ boss". The full design, his moves and what changed while building are in
   animations. Moves in a fight start with `go()`, not `play()` (the viewer's version, which resets everything).
 - **Tests.** `tools/eschar-fight.html` (`?only=` runs some of the checks and `?speed` times it), `tools/eschar/check.html` and
   `tools/duel.html?exam=C`.
+- **Harder in v0.20.0** (the user: "Eschar and Thole both feel too easy"). Combos, greed answers, phase 1 builds its sets two moves at a
+  time (the 3-or-4 rule still holds), falling feathers once winged, `might` 1.1 (was 0.74), Vigil 46% (was 62%, since everything else hits
+  harder), shorter gaps, faster walking and flying, and a stagger bar that fills more slowly. **The transformation is untouched.**
 - Its staged moments, last act and ending aren't written here. Don't describe or show them to the user.
+
+### Chiyo, "A Thousand Ages" (C, the first of the rank)
+
+**As built (v0.20.0).** Her moves, and how each is beaten, are in `tools/chiyo/MOVES.md`. Her look is in `DESIGN.md` there (both are
+only on this computer).
+
+- **Idea.** "Is it over?" Not until the sword is home. She sheathes into her sleeve after most of her moves (the user's rule), with a
+  click and a burst of petals, and never fakes it. In phase 2, that same click makes the buds her cuts left behind bloom.
+- **The blossom blade (the user's idea).** Her sword turns to petals and becomes a giant blade somewhere else. Her hand shows
+  what it will do. She can't cut anyone until it comes back.
+- **Numbers.** Level 12, 52,000 health, `might` 4.4 (2.8 at first), 10% Arise chance. Phase 2 starts at 55%, and the last act at 20%. Last Dance is a
+  stagger check at about 30%. Counters on Hidden Smile and both slow sheathes. Her hair branch, left sleeve and sword guard
+  can be broken (1,900, 1,900 and 1,700).
+- **Gate.** The Unswept Garden: three blossom-covered road rooms with older enemies (**no new ones were made**), then a
+  moonlit court under a huge weeping cherry.
+- **Rewards.** Held Breath (bond), Elsewhere (signature), First Bloom (trait), five feats, and up to 10 Dominance from Nipped in the Bud.
+  Broken parts are saved for future crafting, like Silk's and Thole's. **She has no gear, link skill or talent socket yet.**
+- **Other bosses.** Pinwheel turns slowly, so the Architect's rotating beam needs a new idea (it already did, because of Thole). Weeping
+  Branches is a ring that never closes in, so Nhal can still have his tightening coils.
+- **Code.** `js/boss/chiyo*.js`. The fight plays the same animations as the viewer (`CH_ACTS`). `CHM` adds each move's hits, buds and timed
+  events. Act options: `planted` is for anything that moves her body while her feet stay put. `wide` pulls the viewer's camera back.
+  `CH_LOOK.shade` darkens her to allow for the game's glow, so she still looks like the sprite the user approved.
+  A boss can now have a `shot`, which lets a scene control the camera.
+- **Tests.** `tools/chiyo/`: `check.py` (13 groups), `bots.py`, `speed.py`, `check.html`, and `fight.html` (`?film=`, `?screen=`, `?road=`).
+- **Made harder with Thole and Eschar,** so she stays harder than Thole and at least as hard as Eschar: combos (a move can flow into the
+  next once its hits have landed and the sword is home), petal cuts that follow the hunter, attacks 6 to 16% faster by act, shorter gaps and a
+  slower stagger bar. **The sheathe rule is untouched:** the petal cuts and the faster speed stop as she reaches for her sleeve, and the
+  click still means the move is over. She has no greed answers.
+- Her staged moments, last act and ending aren't written here. Don't describe or show them to the user. Her Red Gate version isn't built.
 
 ### 7 · Ixa, the Stormcaller (B)
 

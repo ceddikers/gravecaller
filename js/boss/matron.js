@@ -7,32 +7,50 @@
 // are in world/web.js, and her body is in boss/matron-model.js.
 
 const MATRON = {
-  hp: 21000, r: 60, speed: 250, might: 1.75,
+  hp: 21000, r: 60, speed: 250, might: 2.0,
+  // how much bigger her blows (and their marks) are than they were (bigger() in framework.js). Webs, nets
+  // and sacs keep the size they are drawn at, and lines that run to the wall still stop there
+  reach: 1.18,
+  // combos: a move followed by another in its set rests only this much of its recovery (her last move
+  // in a set always rests in full). then: the pause between them. grit: how much of each blow's Stagger she feels
+  link: 0.5, then: 0.1, grit: 0.65,
   moves: {
     // her front legs, one after the other, then both. n: how many, by act (a broken leg
     // takes one off). plant: she stops coming closer this long before each, so its mark is never late
-    stabs: { tell: 0.8, next: 0.82, last: 1.15, lock: 0.3, plant: 0.5, n: [4, 5, 6], step: 270, reach: [95, 240], r: 66, rBig: 108, dmg: 17, dmgBig: 25, rec: 0.95 },
+    stabs: { tell: 0.72, next: 0.74, last: 1.05, lock: 0.3, plant: 0.5, n: [5, 6, 7], step: 290, reach: [95, 240], r: 66, rBig: 108, dmg: 17, dmgBig: 25, rec: 0.9 },
     // a line of silk that stays
-    spit: { tell: 1.25, next: 0.95, lock: 0.38, w: 66, dmg: 15, rec: 0.8, fan: 0.52 },
+    spit: { tell: 1.12, next: 0.85, lock: 0.36, w: 66, dmg: 15, rec: 0.75, fan: 0.52 },
     // a thread, and whoever it sticks to is reeled in. slow, fast: on stone, on silk. far: it snaps
-    pull: { tell: 1.25, lock: 0.34, len: 640, w: 48, dmg: 8, hp: 3, slow: 105, fast: 225, most: 4.6, far: 560, near: 165, rec: 1.2 },
-    bite: { tell: 0.65, lock: 0.24, span: 1.35, r: 225, dmg: 27, rec: 0.9 },
+    pull: { tell: 1.12, lock: 0.34, len: 640, w: 48, dmg: 8, hp: 3, slow: 115, fast: 235, most: 4.4, far: 600, near: 165, rec: 1.1 },
+    bite: { tell: 0.6, lock: 0.24, span: 1.35, r: 225, dmg: 27, rec: 0.85 },
     // the blue flash
-    lunge: { tell: 0.85, lock: 0.3, len: 540, w: 104, dur: 0.3, dmg: 21, rec: 1 },
+    lunge: { tell: 0.78, lock: 0.3, len: 540, w: 104, dur: 0.3, dmg: 21, rec: 0.95 },
     // up out of sight; her shadow follows; and down. On silk she is up again at once
-    drop: { climb: 0.8, again: 0.42, track: 1.3, lock: 0.55, speed: 560, fall: 0.16, r: 150, dmg: 29, n: [2, 3, 4], silk: 0.4, spring: 0.5, splay: 2.4, rec: 0.9 },
-    pluck: { tell: 1.7, dmg: 22, rec: 1, least: 5 },
-    net: { tell: 1.6, lock: 0.6, r: 160, far: 620, dmg: 11, patch: 130, rec: 0.9 },
+    drop: { climb: 0.75, again: 0.4, track: 1.15, lock: 0.55, speed: 580, fall: 0.16, r: 150, dmg: 29, n: [2, 3, 4], silk: 0.4, spring: 0.45, splay: 2.2, rec: 0.85 },
+    pluck: { tell: 1.55, dmg: 22, rec: 0.95, least: 5 },
+    net: { tell: 1.45, lock: 0.6, r: 160, far: 620, dmg: 11, patch: 130, rec: 0.85 },
     // behind her
-    barbs: { tell: 0.95, span: 2.3, r: 290, dmg: 18, rec: 0.7 },
+    barbs: { tell: 0.85, span: 2.3, r: 290, dmg: 18, rec: 0.7 },
     brood: { tell: 2.1, n: [5, 6, 7], most: 9 },
+    // New. All eight legs drawn in under her, a hop, and every needle down at once in a ring round her:
+    // in under her belly, or out past her feet. coil: how long she gathers. r0, r: the ring. A broken
+    // front leg leaves a gap (gap, in radians) where it would have come down. at: how far into the ring the
+    // needles go in (the floor breaks out from there). slam: she stays down on them; rec: then pulls them out
+    cage: { tell: 1.3, coil: 0.3, lock: 0.42, r0: 132, r: 238, at: 34, gap: 0.86, dmg: 26, slam: 0.3, rec: 1.25 },
+    // New. She rears and spits gobs of venom high, one after another; each comes down where the hunter
+    // was standing as she threw it, and (wound in silk) leaves a patch of web. n: how many, by act.
+    // every: between throws. fly: how long each is up (its mark is down all that time)
+    venom: { tell: 0.8, n: [3, 4, 5], every: 0.42, fly: 1.25, r: 80, dmg: 17, patch: 62, rec: 1.45 },
   },
   acts: [
-    { name: 'The Larder', gate: 0.62, slow: 9, sets: [['stabs'], ['spit'], ['drop'], ['lunge'], ['spit', 'stabs'], ['pull'], ['spit3'], ['pluck'], ['net'], ['drop', 'lunge'], ['brood', 'stabs'], ['spit', 'pull'], ['net', 'pluck'], ['stabs', 'drop']] },
-    { name: 'The Net', gate: 0.26, slow: 9, sets: [['drop'], ['net', 'stabs'], ['pluck'], ['spit3', 'pull'], ['lunge', 'stabs'], ['brood', 'drop'], ['spit', 'pluck'], ['stabs', 'lunge'], ['net', 'drop'], ['pull', 'stabs'], ['spit3', 'pluck', 'lunge'], ['drop', 'spit']] },
-    { name: 'The Hunt', gate: 0, slow: 7, sets: [['stabs', 'lunge'], ['drop', 'stabs'], ['lunge', 'lunge', 'bite'], ['pluck', 'stabs'], ['drop', 'lunge'], ['bite', 'stabs'], ['pull', 'lunge'], ['lunge', 'drop']] },
+    { name: 'The Larder', gate: 0.62, slow: 9, sets: [['stabs'], ['spit'], ['drop'], ['cage'], ['lunge'], ['spit', 'stabs'], ['venom'], ['pull'], ['spit3', 'cage'], ['pluck'], ['net', 'venom'], ['drop', 'lunge'], ['brood', 'stabs', 'cage'], ['spit', 'pull'], ['net', 'pluck'], ['stabs', 'drop', 'venom']] },
+    { name: 'The Net', gate: 0.26, slow: 9, sets: [['drop', 'cage'], ['net', 'stabs'], ['venom', 'pluck'], ['spit3', 'pull'], ['lunge', 'stabs', 'cage'], ['brood', 'drop'], ['spit', 'venom', 'pluck'], ['stabs', 'lunge'], ['net', 'drop'], ['cage', 'venom'], ['pull', 'stabs'], ['spit3', 'pluck', 'lunge'], ['drop', 'spit', 'venom']] },
+    { name: 'The Hunt', gate: 0, slow: 7, sets: [['stabs', 'lunge'], ['drop', 'stabs'], ['cage', 'lunge', 'bite'], ['lunge', 'lunge', 'bite'], ['venom', 'drop'], ['pluck', 'stabs'], ['drop', 'lunge'], ['bite', 'stabs', 'cage'], ['pull', 'lunge'], ['lunge', 'drop', 'venom']] },
   ],
-  gap: [[0.5, 0.8], [0.4, 0.65], [0.3, 0.5]],
+  gap: [[0.3, 0.55], [0.25, 0.45], [0.2, 0.35]],
+  // New: once the great web is up (from her second act), venom drips from it on to where the hunter is standing,
+  // every so often while she is close in or striking (a Stray, framework.js). every: how often, by act
+  drip: { every: [null, [2.6, 3.6], [2.1, 3]], with: ['idle', 'stabs', 'bite', 'barbs', 'spit', 'net', 'cage', 'venom', 'lunge', 'recover'], r: 62, wait: 1.2, dmg: 14, patch: 40 },
   // the great web, drawn in round you. from, to: where its edge starts and how far it gets.
   // torn, shut: where it stays afterwards, if she was stopped or wasn't
   weave: { time: 7.5, to: 190, torn: 480, shut: 410, tell: 1.5, dmg: 36, hang: 44 },
@@ -171,6 +189,8 @@ class Matron {
       case 'pull': this.T = M0.pull.tell; Sfx.play('matGather'); break;
       case 'bite': this.T = M0.bite.tell; Sfx.play('matHiss'); break;
       case 'barbs': this.T = M0.barbs.tell; Sfx.play('matRustle'); break;
+      case 'cage': this.T = M0.cage.tell; Sfx.play('matRustle'); Sfx.play('matHiss'); break;
+      case 'venom': this.N = M0.venom.n[this.act - 1]; this.T = M0.venom.tell; Sfx.play('matGather'); break;
     }
     this.go(m);
     this.aimNow();
@@ -181,20 +201,33 @@ class Matron {
     switch (this.state) {
       case 'stabs': { this.aim = a; this.shapes = [this.spot(this.n)]; break; }
       case 'spit': { const k = this.order[this.n]; this.aim = this.N > 1 ? this.base + k * M0.spit.fan : a; this.shapes = [this.strand(this.aim)]; this.next = this.n + 1 < this.N ? this.strand(this.base + this.order[this.n + 1] * M0.spit.fan) : null; break; }
-      case 'pull': { this.aim = a; this.shapes = [Shape.lane(this.x + c(a) * 50, this.y + s(a) * 50, a, Math.min(M0.pull.len, pitRay(this.x, this.y, a, 0)) - 50, M0.pull.w)]; break; }
-      case 'bite': this.aim = a; this.shapes = [Shape.cone(this.x, this.y, a, M0.bite.span, M0.bite.r)]; break;
-      case 'lunge': { this.aim = a; const len = Math.min(M0.lunge.len, Math.max(160, pitRay(this.x, this.y, a, this.r * 0.5))); this.shapes = [Shape.lane(this.x, this.y, a, len, M0.lunge.w)]; break; }
-      case 'net': { this.aim = a; const k = Math.min(d, M0.net.far); const p = { x: this.x + c(a) * k, y: this.y + s(a) * k, r: 10 }; pitClamp(p); this.shapes = [Shape.circle(p.x, p.y, M0.net.r)]; break; }
-      case 'barbs': this.shapes = [Shape.cone(this.x, this.y, this.ang + Math.PI, M0.barbs.span, M0.barbs.r)]; break;
+      case 'pull': { this.aim = a; const wall = pitRay(this.x, this.y, a, 0) - 50; this.shapes = [this.grow(Shape.lane(this.x + c(a) * 50, this.y + s(a) * 50, a, Math.min(M0.pull.len, wall), M0.pull.w), wall)]; break; }
+      case 'bite': this.aim = a; this.shapes = [this.grow(Shape.cone(this.x, this.y, a, M0.bite.span, M0.bite.r))]; break;
+      case 'lunge': { this.aim = a; const wall = Math.max(160, pitRay(this.x, this.y, a, this.r * 0.5)); this.shapes = [this.grow(Shape.lane(this.x, this.y, a, Math.min(M0.lunge.len, wall), M0.lunge.w), wall)]; break; }
+      case 'net': { this.aim = a; const k = Math.min(d, M0.net.far); const p = { x: this.x + c(a) * k, y: this.y + s(a) * k, r: 10 }; pitClamp(p); this.shapes = [this.grow(Shape.circle(p.x, p.y, M0.net.r))]; break; }
+      case 'barbs': this.shapes = [this.grow(Shape.cone(this.x, this.y, this.ang + Math.PI, M0.barbs.span, M0.barbs.r))]; break;
+      case 'cage': this.aim = a; this.shapes = this.ring(); break;
       default: this.shapes = [];
     }
   }
-  strand(a) { const x = this.x + Math.cos(a) * 60, y = this.y + Math.sin(a) * 60; return Shape.lane(x, y, a, pitRay(x, y, a, 0), MATRON.moves.spit.w); }
+  // A blow grown by her reach. wall: how far a lane can go before it meets the wall
+  grow(s, wall) { const q = bigger(s, MATRON.reach)[0]; if (wall !== undefined && q.k === 'lane') q.len = Math.min(q.len, wall); return q; }
+  strand(a) { const x = this.x + Math.cos(a) * 60, y = this.y + Math.sin(a) * 60, w = pitRay(x, y, a, 0); return this.grow(Shape.lane(x, y, a, w, MATRON.moves.spit.w), w); }
   // Each leg comes down a little to its own side; the last time, both do.
   spot(n) {
     const S = MATRON.moves.stabs, q = this.target(), a = angTo(this, q), big = n === this.N - 1 && this.legs() === 2, sd = big ? 0 : this.side * (n % 2 && this.legs() === 2 ? -1 : 1) * 20;
     const d = clamp(dist(this, q), S.reach[0], S.reach[1]);
-    return Shape.circle(this.x + Math.cos(a) * d - Math.sin(a) * sd, this.y + Math.sin(a) * d + Math.cos(a) * sd, big ? S.rBig : S.r);
+    return this.grow(Shape.circle(this.x + Math.cos(a) * d - Math.sin(a) * sd, this.y + Math.sin(a) * d + Math.cos(a) * sd, big ? S.rBig : S.r));
+  }
+  // Where each of her eight needles comes down in the cage: round her, at each leg's own angle (from the
+  // way she faces). gaps: the front legs she no longer has
+  needles() { const R = this.rig, S = MATRON.moves.cage, d = S.r0 + S.at; return R.angs.map((q, i) => ({ i, a: this.ang + q, x: this.x + Math.cos(this.ang + q) * d, y: this.y + Math.sin(this.ang + q) * d })); }
+  ring() {
+    const S = MATRON.moves.cage, r = S.r * MATRON.reach, gaps = this.needles().filter(n => (n.i === 0 && this.parts.legR.broken) || (n.i === 4 && this.parts.legL.broken)).map(n => n.a).sort((p, q) => p - q);
+    if (!gaps.length) return [Shape.band(this.x, this.y, 0, TAU, S.r0, r)];
+    // a band from each gap round to the next
+    // (the two front legs are close together, so with both gone there is one wide gap between them)
+    return gaps.map((g, i) => { const to = i + 1 < gaps.length ? gaps[i + 1] : gaps[0] + TAU, span = to - g - S.gap; return span > 0.4 && Shape.band(this.x, this.y, g + S.gap / 2 + span / 2, span, S.r0, r); }).filter(Boolean);
   }
 
   hitAll(shapes, dmg, opts = {}) {
@@ -214,10 +247,11 @@ class Matron {
   endMove() {
     this.z = 0; this.hidden = false; this.shapes = []; this.next = null; this.thread = null; this.planted = {};
     if (this.toAct) { this.act = this.toAct; this.toAct = 0; this.setIdx = 0; this.enrage = Math.floor(this.enrage / 2); this.queue = []; }
-    this.gapT = this.queue.length ? 0.22 : rand(...MATRON.gap[this.act - 1]);
+    this.gapT = this.queue.length ? MATRON.then : rand(...MATRON.gap[this.act - 1]);
     this.go('idle');
   }
-  rest(sec) { this.shapes = []; this.next = null; this.recoverT = sec; this.go('recover'); }
+  // (another move to come in this set: she goes into it sooner, a combo)
+  rest(sec) { this.shapes = []; this.next = null; this.recoverT = this.queue.length ? Math.max(0.3, sec * MATRON.link) : sec; this.go('recover'); }
 
   // ------------------------------------------------------------ update
 
@@ -323,7 +357,7 @@ class Matron {
         face = this.aim; rate = 10;
         if (this.t < this.T) break;
         this.hitAll(this.shapes, S.dmg);
-        const p = { x: this.x + Math.cos(this.aim) * 130, y: this.y + Math.sin(this.aim) * 130 };
+        const p = { x: this.x + Math.cos(this.aim) * 150, y: this.y + Math.sin(this.aim) * 150 };
         FX.bite(p.x, p.y, 46, 60, MAT_COLS.edge); FX.bitBurst(p.x, p.y, 30, 16, { ang: this.aim, speed: 300, up: 180, cols: MAT_COLS.gore });
         Sfx.play('matBite'); Cam.shake(9, 0.25);
         this.rest(S.rec);
@@ -380,7 +414,7 @@ class Matron {
           if (d > 2) { this.x += Math.cos(a) * v * dt; this.y += Math.sin(a) * v * dt; }
           pitClamp(this, 4);
         } else if (!this.locked) { this.locked = true; Sfx.play('matGlint'); }
-        this.shapes = [Shape.circle(this.x, this.y, S.r)];
+        this.shapes = [this.grow(Shape.circle(this.x, this.y, S.r))];
         const left = this.T - this.t;
         if (left < S.fall) { this.hidden = false; this.z = 980 * Math.pow(Math.max(0, left) / S.fall, 1.2); if (this.once('fall')) Sfx.play('matFall'); }
         if (left > 0) break;
@@ -415,7 +449,7 @@ class Matron {
         if (this.t < this.T) break;
         const c = this.shapes[0], got = this.hitAll(this.shapes, S.dmg, { shove: 60 });
         Web.patch(c.x, c.y, S.patch);
-        FX.bitBurst(c.x, c.y, 10, 24, { speed: 300, up: 160, cols: SILK_BITS }); FX.ring(c.x, c.y, 30, S.r, '#e6dcf0', 0.35, 8);
+        FX.bitBurst(c.x, c.y, 10, 24, { speed: 300, up: 160, cols: SILK_BITS }); FX.ring(c.x, c.y, 30, c.r, '#e6dcf0', 0.35, 8);
         Sfx.play('webCut', 2);
         if (got === P && !P.dead) P.snagged(4);
         this.rest(S.rec);
@@ -427,9 +461,36 @@ class Matron {
         if (this.t < this.T) { if (Math.random() < dt * 40 && this.rig.J) { const A = this.rig.J.abd; FX.bit(A.x, A.y, { z: A.u + 20, vx: rand(-80, 80), vy: rand(-80, 80), vz: rand(40, 140), grav: 160, life: 0.5, cols: SILK_BITS }); } break; }
         this.hitAll(this.shapes, S.dmg);
         const s = this.shapes[0];
-        for (let i = 0; i < 18; i++) { const a = s.ang + (i / 17 - 0.5) * S.span; FX.cut(this.x + Math.cos(a) * rand(120, 200), this.y + Math.sin(a) * rand(120, 200), rand(10, 60), Math.atan2(Math.sin(a) * TILT, Math.cos(a)), rand(60, 120), 2, { c: '#f4ecff', dark: '#2a1422', life: 0.22 }); }
+        for (let i = 0; i < 18; i++) { const a = s.ang + (i / 17 - 0.5) * S.span; FX.cut(this.x + Math.cos(a) * rand(130, 260), this.y + Math.sin(a) * rand(130, 260), rand(10, 60), Math.atan2(Math.sin(a) * TILT, Math.cos(a)), rand(60, 120), 2, { c: '#f4ecff', dark: '#2a1422', life: 0.22 }); }
         Sfx.play('matBarbs'); Cam.shake(6, 0.2);
         this.rest(S.rec);
+        break;
+      }
+
+      case 'cage': {
+        // she turns to face him while she gathers, then holds still: the gaps a broken leg leaves stay put
+        const S = M0.cage;
+        if (!this.locked) { this.lookAgain(); this.aimNow(); face = this.aim; rate = 7; if (this.t >= this.T - S.lock) { this.locked = true; Sfx.play('matGlint'); this.glint(); this.aimNow(); } }
+        if (this.t > S.coil && Math.random() < dt * 30 && this.rig.J) { const q = rand(TAU); FX.dust(this.x + Math.cos(q) * 70, this.y + Math.sin(q) * 70, 1, q, { speed: 60, size: 6, life: 0.3 }); }
+        if (this.t < this.T) break;
+        if (this.once('slam')) { this.hitAll(this.shapes, S.dmg, { shove: 300 }); this.cageFx(); this.shapes = []; }
+        if (this.t >= this.T + S.slam) this.rest(S.rec - S.slam);
+        break;
+      }
+
+      case 'venom': {
+        // rearing, then a gob from her fangs at each beat; each falls where he is as she throws it
+        const S = M0.venom;
+        if (this.n < this.N) { this.lookAgain(); face = angTo(this, this.target()); rate = 6; this.aim = face; }
+        if (this.n < this.N && this.rig.J && Math.random() < dt * 26) { const h = this.head; FX.bit(h.x + rand(-8, 8), h.y + rand(-8, 8), { z: this.rig.J.O.u + 6, vx: rand(-20, 20), vy: rand(-20, 20), vz: rand(-40, 20), grav: 420, life: 0.5, cols: MAT_COLS.gore }); }
+        if (this.n < this.N && this.t >= this.T + this.n * S.every) {
+          const q = this.target(), p = { x: q.x, y: q.y, r: 10 };
+          pitClamp(p, 20);
+          G.projectiles.push(new VenomGlob(this, this.grow(Shape.circle(p.x, p.y, S.r)), S.fly, !this.parts.spin.broken && this.act < 3 ? S.patch : 0));
+          Sfx.play('matSpit'); this.rig.squash(0.96);
+          this.n++;
+        }
+        if (this.n >= this.N && this.t >= this.T + (this.N - 1) * S.every + 0.12) this.rest(S.rec);
         break;
       }
 
@@ -462,6 +523,7 @@ class Matron {
       case 'dying': this.updateDying(dt); break;
     }
 
+    if (this.act > 1) strayStep(this, dt, MATRON.drip.with.includes(this.state), MATRON.drip.every[this.act - 1], (x, y) => this.drip(x, y));
     if (face !== null) this.ang = turnToward(this.ang, face, rate * dt);
     if (this.state !== 'intro') pitClamp(this, 2);
     this.animate(dt);
@@ -476,6 +538,23 @@ class Matron {
       FX.cut(x, y, 60, -Math.PI / 2, 130, 3.4, { c: MAT_COLS.pale, dark: MAT_COLS.dark, life: 0.16 });
     }
     if (big) { FX.ring(c.x, c.y, 20, c.r * 1.1, MAT_COLS.edge, 0.4, 10); this.rig.squash(0.9); }
+  }
+  // Every needle she still has goes into the floor round her, and stays there a moment.
+  cageFx() {
+    const S = MATRON.moves.cage, r = S.r * MATRON.reach;
+    Sfx.play('matStab', 1); Sfx.play('matLand', 1); Cam.shake(15, 0.4); this.rig.squash(0.82);
+    this.planted = {};
+    for (const n of this.needles()) {
+      if ((n.i === 0 && this.parts.legR.broken) || (n.i === 4 && this.parts.legL.broken)) continue;
+      this.planted[n.i] = [n.x, n.y];
+      FX.crack(n.x, n.y, 70, 1.2); FX.dust(n.x, n.y, 6, n.a, { speed: 240, size: 9 });
+      FX.bitBurst(n.x, n.y, 4, 8, { ang: n.a, speed: 260, up: 300, life: 0.7, cols: ['#e0d0dc', '#7e6a84', '#3a2c44'] });
+      FX.cut(n.x, n.y, 50, -Math.PI / 2, 110, 3, { c: MAT_COLS.pale, dark: MAT_COLS.dark, life: 0.16 });
+    }
+    // the shock runs out through the ring, never in toward her
+    // (not through a gap a broken leg leaves)
+    if (this.shapes.length === 1 && this.shapes[0].span >= TAU - 0.01) FX.ring(this.x, this.y, S.r0, r, MAT_COLS.edge, 0.32, 10);
+    FX.dust(this.x, this.y, 10, null, { speed: 160, size: 10 });
   }
   silkShot(a, len) {
     const J = this.rig.J, o = J ? J.abd : this;
@@ -492,11 +571,11 @@ class Matron {
 
   // Down she comes. Silk throws her straight back up; stone doesn't.
   landed(S) {
-    this.hitAll([Shape.circle(this.x, this.y, S.r)], S.dmg, { shove: 520 });
+    this.hitAll([this.grow(Shape.circle(this.x, this.y, S.r))], S.dmg, { shove: 520 });
     const silk = Web.cover(this.x, this.y, 80) >= S.silk;
     this.drops--; this.shapes = [];
     this.rig.squash(0.6); Sfx.play('matLand', silk ? 0 : 1); Cam.shake(silk ? 12 : 20, 0.4);
-    FX.ring(this.x, this.y, 30, S.r * 1.2, silk ? '#e6dcf0' : MAT_COLS.edge, 0.45, 12);
+    FX.ring(this.x, this.y, 30, S.r * MATRON.reach * 1.15, silk ? '#e6dcf0' : MAT_COLS.edge, 0.45, 12);
     FX.dust(this.x, this.y, 22, null, { speed: 340, size: 12, up: 130 });
     if (!silk) {
       FX.crack(this.x, this.y, 150, 1.4);
@@ -504,6 +583,31 @@ class Matron {
       Sfx.play('matSplay'); feel(3, this);
       this.queue = []; this.downT = S.splay; this.go('splay');
     } else if (this.drops > 0) { Web.w.shiver = 0.5; this.go('spring'); Sfx.play('matSpring'); } else this.rest(S.rec);
+  }
+
+  // A drop of venom from the web overhead: its mark, then it comes down on its thread.
+  drip(x, y) {
+    const D = MATRON.drip, me = this;
+    return new Stray(this, x, y, {
+      r: D.r * MATRON.reach, wait: D.wait, stay: 0.1,
+      mark: (g, q) => Shape.draw(g, Shape.circle(q.x, q.y, q.r), q.t / q.wait),
+      land: q => {
+        q.strike(D.dmg * me.dmgMult, 90);
+        FX.ring(q.x, q.y, 8, q.r, MAT_COLS.edge, 0.28, 6); FX.bitBurst(q.x, q.y, 4, 12, { speed: 220, up: 160, life: 0.5, cols: MAT_COLS.gore });
+        Sfx.play('slag');
+        if (me.act < 3) Web.patch(q.x, q.y, D.patch);
+      },
+      // a bead on a thread, let down out of the dark in its last moment
+      paint: (g, q) => {
+        if (q.done) return;
+        const k = clamp((q.t - q.wait + 0.42) / 0.42, 0, 1);
+        if (k <= 0) return;
+        const L = PixLayer.begin(g), X = Math.round(scrX(q.x, q.y) * ART_S), Y = Math.round(scrY(q.x, q.y, 520 * (1 - k * k)) * ART_S);
+        L.row(X, Y - 400, 1, packRGB(255, 246, 252, 200)); for (let y = Y - 400; y < Y - 4; y += 1) L.dot(X, y, packRGB(220, 206, 230, 150));
+        L.oval(X, Y, 3.4, 3.8, packRGB(48, 6, 28)); L.oval(X, Y, 2.4, 2.8, packRGB(200, 40, 100)); L.dot(X - 1, Y - 1, packRGB(255, 212, 228));
+        L.end();
+      },
+    });
   }
 
   // Every web at once.
@@ -552,7 +656,7 @@ class Matron {
 
   addStagger(v) {
     if (this.down || this.staged || this.hidden || ['climb', 'above', 'dart'].includes(this.state)) return;
-    this.stagger += v;
+    this.stagger += v * MATRON.grit;
     if (this.stagger >= PARTS.full) {
       this.stagger = PARTS.full;
       G.run.staggers++; G.player.gainAuth(AUTH.stagger);
@@ -819,6 +923,34 @@ class Matron {
         break;
       }
       case 'barbs': { const r = Math.sin(n * 40) * 9; p = t > this.T - 0.06 ? { crouch: 2, tip: 0.14, abd: 0.1, jaw: 1, a: 2, hold: { 3: [-70, 34, 24], 7: [-70, -34, 24] }, k: 4.6 } : { crouch: 10, fwd: 2, tip: -0.3, abd: 0.8, abs: Math.sin(n * 20) * 0.12, jaw: 0.7, palp: 0.2, a: 1 + k, hold: { 3: [-52 + r, 22, 40], 7: [-52 - r, -22, 40] }, k: 1.6 }; break; }
+      case 'cage': {
+        // every leg drawn in under her and the abdomen cocked high: a coiled ball. Then a hop with the
+        // legs flung out and up like her crown, and all of them down at once
+        const S = MATRON.moves.cage, q = t - this.T, hold = {}, nd = this.needles(), tr = this.locked ? Math.sin(n * 70) : 0;
+        if (q >= -0.03) {
+          for (const e of nd) if (whole(e.i)) hold[e.i] = this.reachFor(e.x, e.y);
+          p = { crouch: 13, tip: -0.08, abd: -0.12, jaw: 1, palp: 0.2, a: 1.4, hold, k: 6 };
+        } else if (q > -0.13) {
+          R.angs.forEach((a, i) => { if (whole(i)) hold[i] = [Math.cos(a) * 64, Math.sin(a) * 74, 26]; });
+          p = { lift: 22, crouch: -2, tip: 0.22, abd: 0.25, jaw: 1, palp: 1, a: 1.4, hold, k: 6 };
+        } else {
+          const c = smooth(Math.min(1, t / S.coil));
+          for (const e of nd) if (whole(e.i)) { const d = lerp(125, 104, c), a = e.a; hold[e.i] = this.reachFor(this.x + Math.cos(a) * d, this.y + Math.sin(a) * d); }
+          p = { crouch: 19 * c + tr * 0.6, tip: -0.12 * c, abd: 0.38 * c + tr * 0.04, abs: Math.sin(n * 22) * 0.04 * c, jaw: 0.3 + k * 0.7, palp: 1, a: 1, hold, k: t < S.coil ? 3 : 2 };
+        }
+        break;
+      }
+      case 'venom': {
+        // front legs braced wide on the floor, head tipped up and the abdomen pumping; a snap of the head with each gob
+        const S = MATRON.moves.venom, q = t - this.T, brace = {}, last = q < 0 ? -1 : Math.min(this.N - 1, Math.floor(q / S.every)), since = q - last * S.every;
+        for (const [i, s] of [[0, 1], [4, -1]]) if (whole(i)) { const a = this.ang + s * 0.95; brace[i] = this.reachFor(this.x + Math.cos(a) * 150, this.y + Math.sin(a) * 150); }
+        // (rearing with the head right back, the abdomen low behind; each gob whips the head forward and down)
+        const e = smooth(Math.min(1, k * 1.6));
+        if (q < 0) p = { crouch: -2 * e, fwd: -8 * e, tip: 0.56 * e + Math.sin(n * 20) * 0.03 * k, abd: -0.32 * e + Math.sin(n * 16) * 0.12 * k, abs: Math.sin(n * 8) * 0.05, jaw: 0.3 + k * 0.7, palp: 0.6 + Math.sin(n * 30) * 0.3, a: 1, hold: brace, k: t < 0.15 ? 3 : 1.8 };
+        else if (since < 0.1 && last < this.N) p = { crouch: 5, fwd: 12, tip: 0.08, abd: 0.1, jaw: 1, palp: 0.2, a: 1.4, hold: brace, k: 6 };
+        else p = { crouch: 0, fwd: -4, tip: 0.44, abd: -0.24 + Math.sin(n * 16) * 0.08, jaw: 0.8, palp: 0.7, a: 1, hold: brace, k: 3 };
+        break;
+      }
       case 'brood': p = { tip: 0.4, fwd: -6, crouch: -3, jaw: 0.6 + Math.sin(n * 30) * 0.4, palp: 1, a: 1, abd: 0.3 + Math.sin(n * 34) * 0.1, hold: { 0: [40, 34, 34 + Math.sin(n * 26) * 12], 4: [40, -34, 34 - Math.sin(n * 26) * 12] }, k: 1.8 }; break;
       case 'weaveGo': p = t < 0.9 ? { legs: t < 0.25 ? 'walk' : 'leap', crouch: t < 0.25 ? 16 : 0, tip: 0.6, a: 1, jaw: 0.6, k: 3 } : { legs: 'drop', tip: -1.15, abd: 0.4, a: 0.6, jaw: 0.4, k: 2 }; break;
       case 'weave': {
@@ -874,7 +1006,7 @@ class Matron {
   drawGround(ctx) {
     const s = this.state, M0 = MATRON.moves;
     if (this.gloom && this.gloom.r > 2) this.drawGloom(ctx, this.gloom.x, this.gloom.y, this.gloom.r);
-    if (['stabs', 'spit', 'pull', 'bite', 'lunge', 'net', 'barbs', 'above'].includes(s)) {
+    if (['stabs', 'spit', 'pull', 'bite', 'lunge', 'net', 'barbs', 'above', 'cage'].includes(s)) {
       const k = clamp(this.t / this.T, 0, 1);
       for (const q of this.shapes) Shape.draw(ctx, q, k, s === 'lunge' ? '90,170,255' : undefined);
       if (this.next) Shape.draw(ctx, this.next, 0, undefined, 'next');
@@ -955,6 +1087,47 @@ class SilkNet {
       for (const f of [0.36, 0.68, 1]) { const a = at(i, f), b = at(i + 1, f); L.line(a[0], a[1] + dy, b[0], b[1] + dy, col); }
     }
     for (let i = 0; i < N; i++) { const a = at(i, 1); L.oval(a[0], a[1], 1.6, 1.4, hot); }
+    L.end();
+  }
+}
+
+// A gob of her venom, wound in a few turns of silk, thrown high. Its mark is on the floor the whole time it is
+// up, and never moves. patch: the web it leaves (none once her spinnerets are broken, or in her last act).
+// Stopping her stops it.
+class VenomGlob {
+  constructor(o, c, fly, patch) {
+    const J = o.rig.J, h = o.head, z = J ? J.O.u + 14 : 70;
+    Object.assign(this, { owner: o, team: o.team, x: h.x, y: h.y, z, sx: h.x, sy: h.y, sz: z, c, t: 0, dur: fly, patch, dead: false, light: [255, 70, 140] });
+  }
+  update(dt) {
+    const o = this.owner;
+    if (o.down || o.staged || o.dead || o.hp <= 0 || o.state === 'jar') { this.dead = true; return; }
+    this.t += dt;
+    const k = Math.min(1, this.t / this.dur);
+    this.x = lerp(this.sx, this.c.x, k); this.y = lerp(this.sy, this.c.y, k); this.z = lerp(this.sz, 0, k) + Math.sin(Math.PI * k) * 170;
+    if (Math.random() < dt * 22) FX.bit(this.x, this.y, { z: this.z, vx: rand(-20, 20), vy: rand(-20, 20), vz: rand(-60, 10), grav: 300, life: 0.4, cols: MAT_COLS.gore });
+    if (k < 1) return;
+    this.dead = true;
+    const c = this.c;
+    o.hitAll([c], MATRON.moves.venom.dmg, { shove: 140 });
+    FX.ring(c.x, c.y, 10, c.r, MAT_COLS.edge, 0.3, 7);
+    FX.bitBurst(c.x, c.y, 6, 18, { speed: 280, up: 220, life: 0.6, cols: MAT_COLS.gore });
+    FX.bitBurst(c.x, c.y, 6, 6, { speed: 160, up: 140, cols: SILK_BITS });
+    FX.dust(c.x, c.y, 5, null, { speed: 140, size: 8, life: 0.4 });
+    Sfx.play('slag'); Sfx.play('webCut', 0); Cam.shake(4, 0.12);
+    if (this.patch) Web.patch(c.x, c.y, this.patch);
+  }
+  drawMark(ctx) { Shape.draw(ctx, this.c, this.t / this.dur); }
+  // round and wet, a highlight on top, and pale silk wound over it, turning as it flies
+  draw(ctx) {
+    const L = PixLayer.begin(ctx), X = Math.round(scrX(this.x, this.y) * ART_S), Y = Math.round(scrY(this.x, this.y, this.z) * ART_S), spin = Math.floor(this.t * 14) % 4;
+    const out = packRGB(48, 6, 28), deep = packRGB(150, 20, 78), mid = packRGB(255, 92, 150), hi = packRGB(255, 212, 228), silk = packRGB(236, 226, 240), shade = packRGB(122, 104, 140);
+    // a thin trail of it behind
+    const k = Math.min(1, this.t / this.dur), back = Math.max(0, k - 0.05), bx = lerp(this.sx, this.c.x, back), by = lerp(this.sy, this.c.y, back), bz = lerp(this.sz, 0, back) + Math.sin(Math.PI * back) * 170;
+    L.line(X, Y, Math.round(scrX(bx, by) * ART_S), Math.round(scrY(bx, by, bz) * ART_S), deep);
+    L.oval(X, Y, 6.2, 5.6, out); L.oval(X, Y, 5.2, 4.6, deep); L.oval(X - 1, Y - 1, 3.4, 3, mid);
+    L.dot(X - 2, Y - 3, hi); L.dot(X - 3, Y - 2, hi); L.dot(X - 2, Y - 2, hi);
+    for (let i = 0; i < 2; i++) { const q = (spin + i * 2) % 4 - 1.5; L.line(X - 5, Y + Math.round(q * 1.4), X + 5, Y - Math.round(q * 1.4), i ? shade : silk); }
     L.end();
   }
 }

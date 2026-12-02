@@ -15,7 +15,7 @@ const ES_BLOWS = {
   cut: { dmg: 0.16 }, heavy: { dmg: 0.21, shove: 520 }, stab: { dmg: 0.2, shove: 520 }, sweep: { dmg: 0.18, shove: 420 },
   ice: { dmg: 0.17, shove: 260 }, shard: { dmg: 0.12, shove: 200 }, pulse: { dmg: 0.13, shove: 560 }, spin: { dmg: 0.16, shove: 360 },
   fire: { dmg: 0.2, shove: 300 }, wall: { dmg: 0.27, shove: 760 }, dive: { dmg: 0.2, shove: 560 }, wings: { dmg: 0.22, shove: 760 },
-  fall: { dmg: 0.26, shove: 620 }, light: { dmg: 0.16, shove: 260 }, reap: { dmg: 0.26, shove: 720 }, feather: { dmg: 0.11, shove: 180 }, vigil: { dmg: 0.62, shove: 900 },
+  fall: { dmg: 0.26, shove: 620 }, light: { dmg: 0.16, shove: 260 }, reap: { dmg: 0.26, shove: 720 }, feather: { dmg: 0.11, shove: 180 }, vigil: { dmg: 0.46, shove: 900 },
 };
 
 // Shapes, by the action's own points. raw: how far along it will have gone by then (see ahead).
@@ -36,22 +36,23 @@ const esReapLane = (b, turn = 0) => { const B = b.body, a = B.dir + turn, o = B.
 // hits: t (when it lands), w (when its mark is painted), next (when its faint outline is first shown), lock
 //   (when its mark stops following it: the first aim's end if it isn't said), to (it runs out from where it starts
 //   until then), g (painted as one with the others of the same g), at(b): its shape, or several
-// blue: [from, until] when a Counter stops it. end: when it can do something else. sfx: [when, sound, ...]
+// blue: [from, until] when a Counter stops it. end: when it can do something else. link: when it can go on to the
+// next move of a set, or answer someone greedy (see moveOver). sfx: [when, sound, ...]
 // far: how close it comes before it starts. room: how far from the edge it has to be
 const ESM = {
   // ---- silver
   bow: {
-    end: 3.3, far: 330, aim: [[0, 1.08, 2.6]], raw: [30], near: 170, fit: [0.5, 2.4],
+    end: 3.3, link: 2.1, far: 330, aim: [[0, 1.08, 2.6]], raw: [30], near: 170, fit: [0.5, 2.4],
     hits: [{ t: 1.56, w: 0.15, blow: 'heavy', at: b => esStrip(b, 30, 20, 0, 0, 430 * b.body.silverK, 105) }],
     sfx: [[0.1, 'esBreath'], [0.45, 'esBend'], [1.48, 'esCut', 0], [1.56, 'esSlam', 1]],
   },
   harvest: {
-    end: 3.1, far: 240, aim: [[0, 0.95, 3]], raw: [24], near: 140, fit: [0.5, 2.6],
+    end: 3.1, link: 1.95, far: 240, aim: [[0, 0.95, 3]], raw: [24], near: 140, fit: [0.5, 2.6],
     hits: [{ t: 1.36, w: 0.1, blow: 'sweep', at: b => esCone(b, 24, 10, 0, 0, 3.4, 285 * b.body.silverK) }],
     sfx: [[0.05, 'esBend'], [1.28, 'esCut', 0], [1.4, 'esSlam', 0]],
   },
   turned: {
-    end: 3.15, far: 330, aim: [[0, 1.05, 3.2]], raw: [92], near: 190, fit: [0.4, 1.5], blue: [0.85, 1.46],
+    end: 3.15, link: 2.1, far: 330, aim: [[0, 1.05, 3.2]], raw: [92], near: 190, fit: [0.4, 1.5], blue: [0.85, 1.46],
     // (from where it began, so that it can be countered from in front as it comes round)
     hits: [{ t: 1.5, w: 0.15, blow: 'stab', at: b => { const B = b.body, p = B.point(8, 0), q = B.ahead(92); return Shape.lane(p.x, p.y, B.dir, Math.max(60, dist(p, q)) + 310 * B.silverK, 104); } }],
     sfx: [[0.1, 'esDrag'], [0.85, 'counterTell'], [1.44, 'esCut', 0], [1.52, 'esSlam', 0]],
@@ -59,7 +60,7 @@ const ESM = {
 
   // ---- crystal
   splinter: {
-    end: 3.75, far: 250, room: 190, aim: [[0, 0.7, 3.4]], raw: [52], near: 130, fit: [0.4, 1.8],
+    end: 3.75, link: 3.2, far: 250, room: 190, aim: [[0, 0.7, 3.4]], raw: [52], near: 130, fit: [0.4, 1.8],
     hits: [
       { t: 1.14, w: 0.1, blow: 'cut', at: b => esCone(b, 38, 12, 0, 0, 1.9, 290) },
       { t: 1.68, w: 1.16, next: 0.3, blow: 'cut', at: b => esCone(b, 52, 26, 0, 0, 1.9, 270) },
@@ -68,7 +69,7 @@ const ESM = {
     sfx: [[0.1, 'esChime'], [1.08, 'esCut', 1], [1.2, 'esGrow'], [1.62, 'esCut', 1], [1.72, 'esGrow'], [2.4, 'esStrain'], [2.85, 'esShatter', 1]],
   },
   scatter: {
-    end: 4.6, far: 250, room: 130, aim: [[0, 0.74, 3.4]],
+    end: 4.6, link: 4.15, far: 250, room: 130, aim: [[0, 0.74, 3.4]],
     hits: [
       { t: 1.18, w: 0.1, blow: 'cut', at: b => esCone(b, 0, 8, 0, 0, 2.2, 245) },
       ...ES_FAN.map((q, i) => ({ t: 2.6 + i * 0.34, w: 1.25 + i * 0.1, blow: 'shard', at: b => esRound(b, 0, q[0], q[1], b.parts.crystal.broken ? 72 : 96) })),
@@ -76,7 +77,7 @@ const ESM = {
     sfx: [[0.1, 'esChime'], [1.1, 'esCut', 1], [1.3, 'esGrow'], [2.1, 'esStrain'], ...[0, 1, 2, 3, 4].map(i => [2.6 + i * 0.34, 'esShatter', 0])],
   },
   rime: {
-    end: 4.85, far: 250, room: 200, aim: [[0, 0.62, 3.2]],
+    end: 4.85, link: 4.45, far: 250, room: 200, aim: [[0, 0.62, 3.2]],
     hits: [
       { t: 1.06, w: 0.1, blow: 'cut', at: b => esCone(b, 0, 26, 38, -0.35, 1.9, 235) },
       { t: 1.81, w: 1.08, next: 0.3, blow: 'cut', at: b => esCone(b, 0, 42, -36, 0.35, 1.9, 235) },
@@ -88,17 +89,17 @@ const ESM = {
 
   // ---- both
   drawC: {
-    end: 2.75, far: 230, aim: [[0, 1.2, 2.6]], raw: [34], near: 140, fit: [0.4, 2.4],
+    end: 2.75, link: 2.2, far: 230, aim: [[0, 1.2, 2.6]], raw: [34], near: 140, fit: [0.4, 2.4],
     hits: [{ t: 1.64, w: 0.35, blow: 'cut', at: b => esCone(b, 34, 16, 0, 0, 2.3, 285) }],
     sfx: [[0.3, 'esBreath'], [1.02, 'esGrip'], [1.31, 'esUnhook'], [1.56, 'esCut', 1]],
   },
   drawS: {
-    end: 3.75, far: 260, aim: [[0, 1.5, 2]], raw: [30], near: 160, fit: [0.4, 2.4],
+    end: 3.75, link: 2.8, far: 260, aim: [[0, 1.5, 2]], raw: [30], near: 160, fit: [0.4, 2.4],
     hits: [{ t: 2.16, w: 0.6, blow: 'heavy', at: b => esStrip(b, 30, 22, 0, 0, 370 * b.body.silverK, 124) }],
     sfx: [[0.3, 'esBreath'], [1.12, 'esGrip'], [1.64, 'esUnhook', 1], [2.06, 'esCut', 0], [2.14, 'esSlam', 1]],
   },
   voices: {
-    end: 4.15, far: 260, room: 170, aim: [[0, 0.72, 2.6]], raw: [38], near: 160, fit: [0.4, 2.2],
+    end: 4.15, link: 3.85, far: 260, room: 170, aim: [[0, 0.72, 2.6]], raw: [38], near: 160, fit: [0.4, 2.2],
     hits: [
       { t: 1.14, w: 0.1, blow: 'heavy', at: b => esStrip(b, 26, 20, 0, 0, 380 * b.body.silverK, 110) },
       { t: 1.78, w: 1.14, next: 0.15, blow: 'cut', at: b => esStrip(b, 38, 32, 0, 0, 380, 110) },
@@ -108,7 +109,7 @@ const ESM = {
     sfx: [[0.1, 'esDrag'], [1.04, 'esCut', 0], [1.12, 'esSlam', 0], [1.68, 'esCut', 1], [1.8, 'esGrow'], [2.56, 'esCut', 0], [3.0, 'esStrain'], [3.5, 'esShatter', 1]],
   },
   shears: {
-    end: 3.2, far: 360, aim: [[0, 1.02, 3]], raw: [112], near: 120, fit: [0.15, 1.7],
+    end: 3.2, link: 2.9, far: 360, aim: [[0, 1.02, 3]], raw: [112], near: 120, fit: [0.15, 1.7],
     hits: [
       { t: 1.72, w: 0.1, blow: 'heavy', at: b => esCone(b, 112, 102, 0, 0, 1.5, 310) },
       { t: 2.46, w: 1.42, next: 0.9, blow: 'spin', at: b => esRound(b, 112, 112, 0, 225) },
@@ -116,7 +117,7 @@ const ESM = {
     sfx: [[0.1, 'esBend'], [1.34, 'esLeap'], [1.66, 'esSnip'], [2.38, 'esCut', 0], [2.4, 'esCut', 1]],
   },
   thresh: {
-    end: 4.35, far: 320, aim: [[0, 0.9, 2.6]], raw: [164], near: 70, fit: [0.35, 1.3],
+    end: 4.35, link: 3.4, far: 320, aim: [[0, 0.9, 2.6]], raw: [164], near: 70, fit: [0.35, 1.3],
     hits: [1.52, 2.14, 2.74].map((t, i) => ({ t, w: i ? t - 1.15 : 0.1, next: i ? 0.25 + i * 0.3 : undefined, blow: 'spin', at: b => esRound(b, ES_WHIRL[i], ES_WHIRL[i], 0, 205) })),
     sfx: [[0.1, 'esBend'], [1.15, 'esDrag'], [1.45, 'esWhirl', 0], [2.07, 'esWhirl', 1], [2.67, 'esWhirl', 2], [3.2, 'esSlam', 1]],
   },
@@ -133,19 +134,19 @@ const ESM = {
 
   // ---- fire, with either sword
   bloom: {
-    end: 4.0, far: 270, room: 130, aim: [[0, 0.9, 2.4]],
+    end: 4.0, link: 3.35, far: 270, room: 130, aim: [[0, 0.9, 2.4]],
     hits: [{ t: 2.76, to: 2.9, w: 1.0, g: 1, blow: 'fire', at: b => esPetals(b, 8, 0.5, 0.42, 400) }],
     sfx: [[0.2, 'esTear'], [1.15, 'esFlare'], [1.95, 'esSlam', 1], [2.75, 'esFire', 1]],
   },
   backdraft: {
-    end: 4.35, far: 300, aim: [[0, 0.6, 2.4], [0.6, 1.75, 0.4]],
+    end: 4.35, link: 3.4, far: 300, aim: [[0, 0.6, 2.4], [0.6, 1.75, 0.4]],
     hits: [{ t: 2.42, to: 2.72, w: 0.3, lock: 1.75, blow: 'wall', at: b => esCone(b, 0, 10, 0, 0, 2, 440) }],
     sfx: [[0.25, 'esInhale'], [1.95, 'esHush'], [2.38, 'esFire', 2], [2.5, 'esRoar', 0.6]],
   },
 
   // ---- wings
   gale: {
-    end: 4.0, far: 460, room: 300, aim: [[0, 0.62, 3], [0.95, 1.5, 2.6]], raw: [undefined, 104], near: 110, fit: [0.55, 2],
+    end: 4.0, link: 3.05, far: 460, room: 300, aim: [[0, 0.62, 3], [0.95, 1.5, 2.6]], raw: [undefined, 104], near: 110, fit: [0.55, 2],
     hits: [
       { t: 1.95, to: 2.26, w: 0.8, lock: 1.5, g: 1, blow: 'dive', at: b => { const B = b.body, p = B.ahead(-130), q = B.ahead(104); return Shape.lane(p.x, p.y, B.dir, Math.max(60, dist(p, q)), 130); } },
       { t: 2.33, w: 0.8, lock: 1.5, g: 1, blow: 'heavy', at: b => esCone(b, 104, 96, 0, 0, 1.3, 280) },
@@ -181,7 +182,7 @@ const ESM = {
     sfx: [[0.1, 'esFlap'], [0.57, 'esGust', 0], [1.3, 'esChoir'], ...ES_LANCE.map((q, i) => [1.3 + i * 0.12, 'esFeather', i]), ...ES_LANCE.map((q, i) => [esLit(i), 'esLight', 0])],
   },
   embrace: {
-    end: 3.55, far: 220, aim: [[0, 1.4, 2.4]], blue: [0.35, 1.7],
+    end: 3.55, link: 2.6, far: 220, aim: [[0, 1.4, 2.4]], blue: [0.35, 1.7],
     hits: [{ t: 1.83, w: 0.15, blow: 'wings', at: b => esRound(b, 0, 0, 0, 330) }],
     sfx: [[0.1, 'esFlap'], [0.35, 'counterTell'], [0.5, 'esCreep'], [1.76, 'esGust', 1], [1.8, 'esLight', 0]],
   },
@@ -216,20 +217,38 @@ for (const m in ESM) ESM[m].sfx = [...ESM[m].sfx].sort((a, b) => a[0] - b[0]);
 
 const ES_FIGHT = {
   // its health is this many times what the hunter's attack comes to, with his speed and critical hits
-  hp: 640, might: 0.74, r: 50, pace: [128, 330], fly: 430,
-  gap: [[0.45, 0.8], [0.4, 0.7], [0.25, 0.45]],
+  hp: 640, might: 1.1, r: 50, pace: [128, 380], fly: 500,
+  // how much bigger its blows (and their marks) are than its animations first gave them (bigger() in framework.js)
+  reach: 1.2,
+  gap: [[0.15, 0.4], [0.1, 0.35], [0.05, 0.25]],
   // where each act ends, and how far down its health can go before that has happened
   wings: 0.5, vigil: 0.35, last: 0.2, floor: [0.42, 0.14, 0], floorVigil: 0.26,
   // what it has with each sword, and with both
   decks: { silver: ['bow', 'harvest', 'turned'], crystal: ['splinter', 'scatter', 'rime'], both: ['voices', 'shears', 'thresh'], fire: ['bloom', 'backdraft'] },
   acts: [
     null,
-    { slow: 9, sets: [['gale'], ['embrace'], ['white'], ['shearsW', 'gale'], ['litany'], ['descent'], ['voicesW', 'embrace'], ['skyreap'], ['threshW', 'gale']] },
-    { slow: 8, sets: [['duet'], ['gale', 'gale'], ['skyreap2'], ['threshW', 'embrace'], ['descent', 'voicesW'], ['duet', 'shearsW'], ['litany', 'gale']] },
+    { slow: 9, sets: [['gale', 'embrace'], ['shearsW', 'gale'], ['white'], ['embrace', 'gale', 'shearsW'], ['litany'], ['descent', 'threshW'], ['voicesW', 'embrace', 'gale'], ['skyreap'], ['threshW', 'gale', 'shearsW']] },
+    { slow: 8, sets: [['duet', 'embrace'], ['gale', 'gale', 'shearsW'], ['skyreap2'], ['threshW', 'embrace', 'gale'], ['descent', 'voicesW'], ['duet', 'shearsW', 'gale'], ['litany', 'gale', 'embrace']] },
   ],
 };
 // How much of its health each part has (before PARTS.tough), and how much Vigil takes to stop: both
 // are measured against its health, so they are the same for everybody.
+// Once it has its wings, feathers fall on you while it is busy with its swords. every: how often, in each
+// act. with: the moves they fall during (and between moves). Nothing that fills the field is one of them
+const ES_FALL = { every: [null, [2.8, 4], [2.1, 3.1]], with: ['gale', 'embrace', 'shearsW', 'voicesW', 'threshW'] };
+function esFall(b, x, y) {
+  const B = b.body, f = { x0: x + rand(-70, 70), y0: y - 30, z0: 330, tx: x, ty: y, t: 0, hit: 1.3, wait: 0, k: 0.7 };
+  Sfx.play('esFeather', Math.floor(rand(7)));
+  B.lance.push(f);
+  return new Stray(b, x, y, {
+    r: 70, wait: 1.3, stay: 0.1,
+    alive: () => B.lance.includes(f),
+    gone: () => { B.lance = B.lance.filter(q => q !== f); },
+    land: q => { Sfx.play('esLight', 0); q.strike(G.player.maxHp * ES_BLOWS.feather.dmg * b.dmgMult, ES_BLOWS.feather.shove); },
+  });
+}
+// What it can answer someone greedy with: whatever suits what it is holding
+const ES_ANSWERS = { silver: ['harvest', 'turned'], crystal: ['splinter'], both: ['shears', 'thresh'], wings: ['embrace', 'shearsW'] };
 const ES_PARTS = { horns: 0.044, silver: 0.047, crystal: 0.047 };
 const ES_CHECK = { from: 1.2, until: 7.9, stagger: 1.5, dmg: 1150 };
 
@@ -289,7 +308,7 @@ class Eschar {
   noteForm() {
     const f = this.form;
     if (f === this.was || this.winged) return;
-    if (f === 'both') { this.twos = 0; this.twoN = pick([3, 4]); } else if (this.was === 'both') {
+    if (f === 'both') { this.twos = this.queue.length ? 1 : 0; this.twoN = pick([3, 4]); } else if (this.was === 'both') {
       this.stays.push(f); this.ones = 0; this.oneN = pick([2, 3]); this.fireAt = 1 + Math.floor(Math.random() * (this.oneN - 1));
       if (++this.cycles > 3) this.enrage++;
     }
@@ -298,9 +317,14 @@ class Eschar {
   nextSet() {
     const f = this.form;
     if (this.act > 1) { this.queue = nextSetOf(this, ES_FIGHT.acts[this.act - 1], 4); return; }
-    if (f === 'both') this.queue = [this.twos++ >= this.twoN ? this.putAway() : this.deal('both')];
-    else if (this.ones >= this.oneN) this.queue = [f === 'silver' ? 'drawC' : 'drawS'];
-    else { this.queue = [this.deal(this.ones === this.fireAt ? 'fire' : f)]; this.ones++; }
+    // two at a time, and with both swords out the last of them leads straight into putting one away.
+    // (with one, a draw always leads on into something with both)
+    this.queue = [];
+    if (f === 'both') {
+      for (let i = 0; i < 2 && this.twos < this.twoN; i++) { this.twos++; this.queue.push(this.deal('both')); }
+      if (this.twos >= this.twoN && this.queue.length < 2) { this.twos++; this.queue.push(this.putAway()); }
+    } else if (this.ones >= this.oneN) this.queue = [f === 'silver' ? 'drawC' : 'drawS', this.deal('both')];
+    else for (let i = 0; i < 2 && this.ones < this.oneN; i++) { this.queue.push(this.deal(this.ones === this.fireAt ? 'fire' : f)); this.ones++; }
   }
 
   // Between sets: its health can turn the act.
@@ -316,6 +340,10 @@ class Eschar {
     if (this.act === 2 && k <= ES_FIGHT.last + 2e-6) { this.turn(); return; }
     this.nextSet();
   }
+  // Whether its act, or Vigil, is due at the next seam.
+  get turning() { const k = this.hp / this.maxHp; return k <= [ES_FIGHT.wings, ES_FIGHT.last, 0][this.act - 1] + 1e-5 || (this.act === 2 && !this.vigilDone && k <= ES_FIGHT.vigil + 1e-5); }
+  snarl() { Sfx.play('esRoar', 0.6); Sfx.play('esStrain'); }
+  get answers() { return this.turning || this.gone || this.z > 30 ? [] : ES_ANSWERS[this.winged ? 'wings' : this.form]; }
   // It can't be taken past the end of an act before that act is over.
   get least() { return this.maxHp * (this.act === 2 && !this.vigilDone ? ES_FIGHT.floorVigil : ES_FIGHT.floor[this.act - 1]); }
 
@@ -325,6 +353,8 @@ class Eschar {
     if (G.lab && ESM[m]) { const A = ES_ACTS[m], w = A.phase === 2 || !!A.wings; this.body.winged = w; if (!['drawC', 'drawS'].includes(m) || this.form === 'both') this.body.sw = { ...A.sw }; this.was = this.form; }
     if (this.form === 'crystal' && (m === 'bloom' || m === 'backdraft')) m += 'C';
     if (this.form !== 'crystal' && (m === 'bloomC' || m === 'backdraftC')) m = m.slice(0, -1);
+    // (a draw that was cut off has left it with one sword, so what was to follow it can't)
+    if (!this.winged && !G.lab && this.form !== 'both' && ES_FIGHT.decks.both.includes(m)) { this.gapT = 0; return; }
     this.log.push({ m, t: G.run.time });
     if (this.log.length > 10) this.log.shift();
     this.then = m;
@@ -348,7 +378,7 @@ class Eschar {
 
   begin(m) {
     const M = ESM[m], B = this.body;
-    this.move = m; this.M = M; this.si = 0; B.marksAt = null; B.home2 = null; this.placed = false;
+    this.move = m; this.M = M; this.si = 0; this.asked = false; B.marksAt = null; B.home2 = null; this.placed = false;
     B.go(m, angTo(B, this.target()));
     this.marks = (M.hits || []).map(h => ({ h, got: new Set(), shape: null, done: false }));
     this.go('move');
@@ -393,7 +423,7 @@ class Eschar {
   // Works out where each blow will land, until its mark is locked.
   remark() {
     const M = this.M, t = this.body.t, lock = M.aim.length ? M.aim[0][1] : 0;
-    for (const k of this.marks) if (!k.done && (!k.shape || t <= (k.h.lock || lock))) { const s = k.h.at(this); k.shape = Array.isArray(s) ? s : [s]; }
+    for (const k of this.marks) if (!k.done && (!k.shape || t <= (k.h.lock || lock))) k.shape = bigger(k.h.at(this), ES_FIGHT.reach);
   }
 
   // Everything a blow touches, once each.
@@ -464,6 +494,7 @@ class Eschar {
       case 'turn': this.updateTurn(); break;
       case 'dying': this.updateDying(dt); break;
     }
+    strayStep(this, dt, this.act > 1 && !this.gone && (['idle', 'close'].includes(this.state) || (this.state === 'move' && ES_FALL.with.includes(this.move))), ES_FALL.every[this.act - 1], (x, y) => esFall(this, x, y));
     if (this.state === 'idle' || this.state === 'close') pitClamp(Object.assign(B, { r: this.r }), 10); else { B.pace = 0; B.vx = B.vy = 0; }
     B.update(dt);
     this.noteForm();
@@ -493,7 +524,7 @@ class Eschar {
       if (q >= 1) k.done = true;
     }
     if (this.move === 'vigil') this.updateVigil();
-    if (this.state === 'move' && t >= M.end) this.endMove();
+    if (this.state === 'move' && moveOver(this, b => b.answers)) this.endMove();
   }
   get blueNow() { const M = this.M, t = this.body.t; return this.state === 'move' && !!M.blue && t >= M.blue[0] && t < M.blue[1]; }
 
@@ -538,7 +569,7 @@ class Eschar {
 
   addStagger(v) {
     if (this.down || this.staged || this.check || this.gone) return;
-    this.stagger += v * 0.8;
+    this.stagger += v * 0.6;
     if (this.stagger < PARTS.full || this.z > 70) return;
     this.stagger = PARTS.full;
     G.run.staggers++; G.player.gainAuth(AUTH.stagger);
@@ -567,6 +598,7 @@ class Eschar {
       return 'hit';
     }
     if (this.down) dmg *= 1.3;
+    if (mine) this.struckAt = G.simTime;
     if (this.check && mine) this.check.v -= (opts.stagger || 1.5) * ES_CHECK.stagger + dmg / this.maxHp * ES_CHECK.dmg;
     if (mine) chipPart(this, this.partFor(P), dmg * partShare(this), opts.echo);
     this.flash = 0.07;

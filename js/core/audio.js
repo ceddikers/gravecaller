@@ -66,6 +66,14 @@ const Sfx = (() => {
   }
 
   // A creature voice: a sawtooth through a moving band-pass, which reads as a throat.
+  // a long plucked string
+  function koto(f, vol, delay = 0, dur = 1.2) {
+    tone(f, f * 0.994, dur, 'triangle', vol, delay);
+    tone(f * 2, f * 1.992, dur * 0.5, 'sine', vol * 0.4, delay);
+    tone(f * 3.01, f * 3, 0.14, 'triangle', vol * 0.25, delay);
+    noise(0.018, f * 7, f * 4, vol * 0.7, 3, 'bandpass', delay);
+  }
+
   function voice(f0, f1, dur, vol, q = 6, delay = 0) {
     if (!ac) return;
     const t = ac.currentTime + delay;
@@ -397,6 +405,43 @@ const Sfx = (() => {
     gearSunOut() { [988, 784, 659, 494].forEach((f, i) => tone(f, f * 1.02, 0.3, 'triangle', 0.08, i * 0.04)); noise(0.3, 5200, 900, 0.1, 2); },
     forge() { for (const t of [0, 0.26, 0.52]) { noise(0.06, 5200, 1500, 0.32, 1, 'bandpass', t); tone(740, 730, 0.4, 'triangle', 0.1, t); tone(92, 50, 0.16, 'sine', 0.3, t); } [392, 587, 784].forEach((f, i) => tone(f, f, 0.8, 'sine', 0.08, 0.74 + i * 0.07)); },
     wear() { noise(0.1, 1400, 500, 0.14, 1.2); tone(520, 560, 0.14, 'triangle', 0.06, 0.06); },
+    // Chiyo: strings, silk and wood. Her scale is D, E flat, G, A, B flat.
+    // the click of her sword going home, which everything she has grown is waiting for
+    chClick() { noise(0.02, 5600, 2800, 0.5, 2); noise(0.03, 2200, 1300, 0.3, 3, 'bandpass', 0.012); tone(2349, 2340, 0.07, 'square', 0.04); tone(1174.7, 1173, 1.3, 'sine', 0.12, 0.01); tone(1762, 1760, 0.8, 'sine', 0.05, 0.01); tone(120, 58, 0.22, 'sine', 0.36); },
+    chStep() { noise(0.05, 1500, 600, 0.045, 1.4); tone(240, 170, 0.04, 'sine', 0.03); },
+    chDraw() { noise(0.4, 2100, 6600, 0.16, 5); tone(1174, 1860, 0.36, 'triangle', 0.05); tone(2349, 2345, 0.7, 'sine', 0.03, 0.2); },
+    chSlide() { noise(0.7, 5600, 2400, 0.08, 6); tone(1760, 1174, 0.6, 'triangle', 0.02); },
+    chCut(v = 0) { noise(0.2 + v * 0.08, 6800, 620, 0.32, 1); tone(1570 - v * 330, 392, 0.2, 'triangle', 0.09); tone(130 - v * 24, 44, 0.24 + v * 0.1, 'sine', 0.34 + v * 0.1); koto(v ? 293.7 : 587.3, 0.05, 0.02, 0.8); },
+    chWhirl() { noise(0.5, 700, 3600, 0.16, 1.2); noise(0.3, 2600, 900, 0.1, 1.4, 'bandpass', 0.2); },
+    chDash() { noise(0.4, 900, 5200, 0.24, 1); tone(220, 587, 0.32, 'sine', 0.1); },
+    chSweep() { noise(0.6, 600, 4200, 0.16, 1.1); [293.7, 311.1, 392, 440, 466.2, 587.3].forEach((f, i) => koto(f, 0.06, i * 0.04, 0.9)); },
+    chFlow() { noise(1.5, 1600, 4600, 0.09, 1.2); noise(1.1, 3400, 1300, 0.06, 1.4, 'bandpass', 0.5); },
+    chGather() { noise(0.9, 1200, 5000, 0.11, 1.8); [392, 440, 466.2, 587.3].forEach((f, i) => tone(f, f * 1.01, 0.5, 'sine', 0.035, i * 0.12)); },
+    // the petal she lets go of: a breeze under it, and the floor
+    chBreeze() { noise(0.9, 500, 1500, 0.14, 1.4); koto(466.2, 0.07, 0.05); koto(440, 0.05, 0.3); },
+    chLand() { koto(293.7, 0.16); tone(587.3, 586, 0.5, 'sine', 0.05); },
+    // her sword going to pieces, and being something else somewhere else
+    chScatter() { for (let i = 0; i < 9; i++) { noise(0.06, 5600 - i * 300, 2600, 0.09, 4, 'bandpass', i * 0.04); tone(2349 - i * 140, 1400, 0.07, 'triangle', 0.02, i * 0.04); } },
+    chForm() { [147, 220, 293.7, 440].forEach((f, i) => tone(f, f * 1.06, 1.3, 'triangle', 0.06, i * 0.12)); noise(1.3, 400, 3600, 0.11, 1.6); },
+    chGiant() { noise(0.5, 4600, 180, 0.46, 0.8); tone(98, 26, 0.8, 'sine', 0.7); tone(587, 147, 0.4, 'triangle', 0.14); koto(147, 0.16, 0.06, 1.6); },
+    // her branches, and what happens to them
+    chGrow() { for (let i = 0; i < 9; i++) { noise(0.04, 1900 + Math.random() * 900, 700, 0.17, 4, 'bandpass', i * 0.045); tone(170 + i * 16, 110, 0.05, 'sawtooth', 0.035, i * 0.045); } noise(0.5, 260, 1500, 0.12, 1.4); },
+    chBloom() { noise(0.6, 1500, 7000, 0.3, 0.9); tone(147, 49, 0.5, 'sine', 0.5); [293.7, 392, 440, 587.3, 880].forEach((f, i) => koto(f, 0.12, i * 0.022, 1.5)); },
+    chWither() { for (let i = 0; i < 10; i++) noise(0.05, 2400 - i * 170, 700, 0.1, 3, 'bandpass', i * 0.05); [587.3, 466.2, 440, 311.1].forEach((f, i) => tone(f, f * 0.94, 0.4, 'triangle', 0.05, i * 0.07)); },
+    chScrape() { noise(0.8, 2600, 5400, 0.18, 6); tone(880, 1174, 0.7, 'sawtooth', 0.02); },
+    chSlam() { tone(84, 27, 0.7, 'sine', 0.66); noise(0.5, 900, 80, 0.42, 0.7, 'lowpass'); for (let i = 0; i < 6; i++) noise(0.05, 1300 + Math.random() * 900, 500, 0.11, 3, 'bandpass', 0.06 + i * 0.05); },
+    // wood or cord giving way (1: one of her parts)
+    chSnap(v = 0) { noise(0.06, 5200, 1500, 0.28 + v * 0.1, 1.8); tone(v ? 520 : 760, v ? 130 : 300, 0.12, 'triangle', 0.14); if (v) [587.3, 466.2, 311.1].forEach((f, i) => koto(f, 0.09, 0.04 + i * 0.05, 0.7)); },
+    // her own voice: a soft laugh (1: lower, through her nose), and the breath knocked out of her
+    chLaugh(v = 0) { (v ? [392, 349] : [523, 466, 415]).forEach((f, i) => { voice(f, f * 0.86, 0.13, 0.055, 5, i * 0.15); noise(0.1, 2600, 1600, 0.03, 2, 'bandpass', i * 0.15); }); },
+    chGasp() { voice(415, 587, 0.16, 0.1, 5); noise(0.24, 1600, 4200, 0.12, 1.6); },
+    // Last Dance: one more string for each turn. The bells and the rest are for her scenes
+    chWaltz(i = 0) { [293.7, 311.1, 392, 440, 466.2, 587.3].slice(0, 2 + i).forEach((f, k) => koto(f, 0.1, k * 0.11, 1.8)); noise(0.8, 800, 3000, 0.1, 1.2); },
+    chHush() { tone(587, 586, 2.2, 'sine', 0.06); tone(147, 146, 2.4, 'sine', 0.16); noise(0.9, 3600, 300, 0.12, 1); },
+    chBell(v = 0) { const f = [293.7, 466.2, 146.8, 587.3][v]; tone(f, f * 0.998, 3.6, 'sine', 0.22); tone(f * 2.76, f * 2.75, 2, 'sine', 0.06); tone(f * 5.4, f * 5.38, 0.8, 'sine', 0.025); noise(0.04, 3200, 1500, 0.1, 3); koto(f * 2, 0.08, 0.5, 2); koto(f * 2 * 1.4983, 0.06, 0.85, 2.2); },
+    chHeart() { tone(64, 38, 0.24, 'sine', 0.6); tone(56, 34, 0.26, 'sine', 0.42, 0.2); },
+    chGale() { noise(2.4, 400, 5600, 0.3, 0.8); noise(1.8, 3600, 500, 0.18, 1, 'bandpass', 0.5); tone(73, 36, 1.8, 'sine', 0.5); [293.7, 440, 466.2].forEach((f, i) => tone(f, f * 1.5, 1.3, 'sawtooth', 0.025, i * 0.1)); },
+    chWind() { noise(2.6, 380, 1100, 0.12, 1.2); noise(1.8, 1900, 2900, 0.03, 3, 'bandpass', 0.4); },
     // talents
     sever() { noise(0.12, 900, 5200, 0.24, 1.6); tone(130, 40, 0.2, 'sine', 0.26); },
     severCut() { noise(0.4, 6400, 260, 0.36, 1); tone(1760, 380, 0.36, 'triangle', 0.12); tone(96, 32, 0.5, 'sine', 0.5); noise(0.1, 3200, 900, 0.2, 2, 'bandpass', 0.06); },

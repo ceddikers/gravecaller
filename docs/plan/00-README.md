@@ -45,6 +45,12 @@ characters, names, story or art.
 
 ### Where it stands today
 
+- **v0.20.0 "The Unswept Garden":** **Chiyo**, the first C-rank boss, from the user's idea of a young swordswoman in a pale pink
+  kimono, with cherry blossoms and a katana kept in her sleeve. They gave feedback on her sprite three times, then saw all
+  her moves before saying "looks good let's build". The same version makes every gate boss harder, with bigger attacks and
+  warnings, and gives Ashfang, the Bell Warden, Matron Silk and Vael two new moves each (the user asked for both). Part hits shake
+  instead of flashing, and the controls window folds away. See "As built (v0.20.0)" in `04-build-order.md`. Jobs move back one
+  version. **Pushed on 2026-12-02. Not yet played by the user.**
 - **v0.19.0 "Salt and Iron":** gear and crafting together. The user chose this after saying "continue building systems".
   Rooms give salt, bosses give a keepsake and any parts broken in that fight, and all ten items are made in the hub's new
   **Forge**. Nothing is luck. The weapons and armour change how he looks. See section 5 of `05-progression-gear-jobs.md`, and
@@ -79,7 +85,7 @@ characters, names, story or art.
   now has four fight rooms before Ashfang, picked from eight layouts. See "As built (v0.15.1)" in
   `04-build-order.md`. Not yet played by the user.
 - **v0.15.0 "Grudge":** the first build of `05-progression-gear-jobs.md`: slower levels, a tougher
-  Ashfang, and Arise as a chance. The user approved it. Gear was built later (v0.19.0). Jobs (now v0.20.0 to v0.22.0) are
+  Ashfang, and Arise as a chance. The user approved it. Gear was built later (v0.19.0). Jobs (now v0.21.0 to v0.23.0) are
   still proposals. Not yet played by the user.
 - **v0.14.0 "The Drowned Chapel":** milestone 6 is built: the Bell Warden and his gate, flooded rooms,
   the Toller, hunter ranks and the D-rank exam. What differs from the design is under "As built

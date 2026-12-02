@@ -49,7 +49,9 @@ const Shape = {
     if (s.k === 'lane') {
       const c = Math.cos(s.ang), n = Math.sin(s.ang);
       const along = dx * c + dy * n, perp = -dx * n + dy * c;
-      return along > -tr && along < s.len + tr && Math.abs(perp) < s.w / 2 + tr;
+      // (how far the body's middle is outside the strip, so a body by one of its corners has to really reach it)
+      const ex = Math.max(0, -along, along - s.len), ey = Math.max(0, Math.abs(perp) - s.w / 2);
+      return tr > 0 ? Math.hypot(ex, ey) < tr : along > 0 && ex === 0 && ey < s.w / 2 && Math.abs(perp) < s.w / 2;
     }
     return false;
   },

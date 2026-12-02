@@ -93,6 +93,29 @@ const STAIR_ROOMS = [
   { W: 1600, H: 1500, art: 'watch', boss: 'thole' },
 ];
 
+// The cloisters round her garden. Nobody sweeps them. C rank starts here, so it brings the best of what came before.
+const GARDEN_ROOMS = [
+  { art: 'blossom', xp: 262, picks: ['yard', 'columns'], mixes: [
+    [[['oathblade', 2], ['weaver', 1]], [['watchman', 2], ['oathlance', 1]]],
+    [[['leaper', 2], ['spiderling', 2]], [['oathlance', 2], ['weaver', 1]]],
+    [[['watchman', 2], ['stormling', 1]], [['oathblade', 2], ['clutch', 1]]],
+    [[['warden', 1], ['weaver', 1]], [['oathblade', 2], ['oathlance', 1]]],
+  ] },
+  { art: 'blossom', xp: 278, picks: ['columns', 'cross', 'run', 'yard'], mixes: [
+    [[['oathlance', 2], ['weaver', 1]], [['leaper', 1], ['oathblade', 2]]],
+    [[['stormling', 2], ['oathblade', 1]], [['watchman', 2], ['clutch', 1]]],
+    [[['bearer', 2], ['weaver', 1]], [['oathlance', 1], ['oathblade', 2]]],
+    [[['warden', 1], ['oathblade', 2]], [['leaper', 2], ['weaver', 1]]],
+  ] },
+  { art: 'blossom', xp: 306, picks: ['cross', 'broken', 'columns', 'yard'], mixes: [
+    [[['oathblade', 2], ['oathlance', 1]], [['warden', 1], ['weaver', 1], ['oathblade', 1]]],
+    [[['leaper', 2], ['weaver', 1]], [['stormling', 2], ['oathblade', 2]]],
+    [[['bearer', 2], ['watchman', 2]], [['clutch', 2], ['oathlance', 1]]],
+    [[['golem', 1]], [['oathblade', 2], ['oathlance', 2]]],
+  ] },
+  { W: 1600, H: 1500, art: 'garden', boss: 'chiyo' },
+];
+
 const GATES = {
   kennel: { name: 'Ashen Kennel', rank: 'E-RANK GATE', boss: 'ashfang', rooms: ROOMS },
   chapel: { name: 'Drowned Chapel', rank: 'D-RANK GATE', boss: 'bell', rooms: CHAPEL_ROOMS, open: s => s.rank > 0, how: 'Pass the D-rank exam to open it', level: 4, glow: '#3cf0c0' },
@@ -100,6 +123,7 @@ const GATES = {
   // (open to anyone who had already reached it before there were exams)
   hall: { name: 'Hall of Broken Oaths', rank: 'D-RANK GATE', boss: 'vael', rooms: HALL_ROOMS, open: s => s.rank > 0 || !!s.early, how: 'Pass the D-rank exam to open it', level: 7, glow: '#e0a848' },
   stair: { name: 'The Long Stair', rank: 'D-RANK GATE', boss: 'thole', rooms: STAIR_ROOMS, open: s => !!(s.bosses.vael && s.bosses.vael.clears), how: 'Beat Vael to open it', level: 9, glow: '#8fd024' },
+  garden: { name: 'The Unswept Garden', rank: 'C-RANK GATE', boss: 'chiyo', rooms: GARDEN_ROOMS, open: s => s.rank > 1, how: 'Earn the C-rank promotion to open it', level: 12, glow: '#ff8fb4' },
 };
 const gateOpen = (s, id) => !GATES[id].open || GATES[id].open(s);
 const gateNow = () => GATES[G.gate] || GATES.kennel;
@@ -123,7 +147,7 @@ const BOSSES = {
       return new Ashfang(below.x - 20, below.y - 30);
     },
     rise(b) { Sfx.play('roar'); Sfx.play('howl'); },
-    lab: ['snap', 'snap3', 'pounce', 'pounce3', 'charge', 'charge2', 'charge5', 'lunge', 'call', 'call2', 'stalk', 'stalk2', 'rebound', 'shake'],
+    lab: ['snap', 'snap3', 'pounce', 'pounce3', 'charge', 'charge2', 'charge5', 'lunge', 'call', 'call2', 'stalk', 'stalk2', 'rebound', 'shake', 'kick', 'blaze'],
     labAct(b, a) { if (a === 3) { G.room.torches.forEach(t => { t.out = true; }); Stage.darken(0.82); } },
     labCheck: ['FEEDING CHECK', b => { if (b.act === 1) { b.queue = []; b.go('feedGo'); } }],
   },
@@ -142,7 +166,7 @@ const BOSSES = {
       return new Vael(PIT.cx, PIT.cy - 120);
     },
     rise() { Sfx.play('vaelHorn'); Sfx.play('oathLit', 7); },
-    lab: ['chain1', 'chain2', 'chain3', 'chain4', 'chain5', 'guard', 'draw3', 'draw5', 'sink', 'fan', 'fan3', 'wave', 'waveX', 'slip1', 'slip2', 'slip3', 'late1', 'late2', 'late3', 'volley', 'loose', 'shears', 'shears3'],
+    lab: ['chain1', 'chain2', 'chain3', 'chain4', 'chain5', 'guard', 'draw3', 'draw5', 'sink', 'fan', 'fan3', 'wave', 'waveX', 'slip1', 'slip2', 'slip3', 'late1', 'late2', 'late3', 'volley', 'loose', 'shears', 'shears3', 'measure', 'measure2', 'gallows', 'gallows2', 'gallows3'],
     labAct(b, a) { b.two = a === 3; Stage.darken([0.06, 0.26, 0.54][a - 1]); },
     labCheck: ['VOW', b => { b.queue = []; b.go('vowGo'); }],
   },
@@ -164,7 +188,7 @@ BOSSES.bell = {
     return b;
   },
   rise() {},                       // his shadow's bell makes no sound
-  lab: ['toll1', 'toll3', 'long', 'short', 'ls', 'lsl', 'punch', 'rush', 'peal', 'hurl', 'fetch', 'cast', 'castS', 'rushS', 'out3', 'in3', 'roll', 'mace', 'sweep', 'bash', 'dong3', 'midnight'],
+  lab: ['toll1', 'toll3', 'long', 'short', 'ls', 'lsl', 'punch', 'rush', 'peal', 'hurl', 'fetch', 'cast', 'castS', 'skim', 'answer', 'rushS', 'out3', 'in3', 'roll', 'mace', 'sweep', 'bash', 'dong3', 'midnight'],
   labAct(b, a) { b.act = Math.min(2, a); },
   labCheck: ['REQUIEM', b => { if (b.act === 1) { b.queue = []; b.go('requiemGo'); } }],
 };
@@ -182,7 +206,7 @@ BOSSES.matron = {
     return new Matron(PIT.cx, PIT.cy - 130);
   },
   rise() { Sfx.play('matScream', 0.8); },
-  lab: ['stabs', 'spit', 'spit3', 'pull', 'bite', 'lunge', 'drop', 'pluck', 'net', 'barbs', 'brood'],
+  lab: ['stabs', 'spit', 'spit3', 'pull', 'bite', 'lunge', 'drop', 'pluck', 'net', 'barbs', 'brood', 'cage', 'venom'],
   labAct(b, a) { b.bare = a === 3; b.full = a === 3 ? 0 : 1; if (a > 1) Web.pull(MATRON.weave.torn, 4000); },
   labCheck: ['GREAT WEB', b => { if (b.act === 1) { b.queue = []; b.go('weaveGo'); } }],
 };

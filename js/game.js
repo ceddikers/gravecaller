@@ -19,7 +19,7 @@ function boot() {
   G.settings = loadSettings();
   Title.enter();
   if (/[?&]run\b/.test(location.search)) startRun();
-  if (/[?&]lab\b/.test(location.search)) { G.lab = { god: true }; if (/lab=vael/.test(location.search)) G.gate = 'hall'; if (/lab=bell/.test(location.search)) G.gate = 'chapel'; if (/lab=matron/.test(location.search)) G.gate = 'silk'; if (/lab=thole/.test(location.search)) G.gate = 'stair'; if (/lab=eschar/.test(location.search)) startExam('C'); else { startRun(); enterRoom(gateNow().rooms.length - 1); } }
+  if (/[?&]lab\b/.test(location.search)) { G.lab = { god: true }; if (/lab=vael/.test(location.search)) G.gate = 'hall'; if (/lab=bell/.test(location.search)) G.gate = 'chapel'; if (/lab=matron/.test(location.search)) G.gate = 'silk'; if (/lab=thole/.test(location.search)) G.gate = 'stair'; if (/lab=chiyo/.test(location.search)) G.gate = 'garden'; if (/lab=eschar/.test(location.search)) startExam('C'); else { startRun(); enterRoom(gateNow().rooms.length - 1); } }
   // ?step: drive the loop from a timer, for automated checks in a hidden browser pane
   const stepMode = /[?&]step\b/.test(location.search);
   let last = performance.now();
@@ -97,11 +97,15 @@ function simStep(dt) {
 // doesn't see them again.
 function readCtrl() {
   const k = Input.keys, m = Input.mouse, pr = Input.pressed;
+  // the controls window folds away with H, or a click on it (which isn't an attack)
+  const kb = G.keysBox;
+  if (pr.KeyH || (m.lp && kb && m.x >= kb.x && m.x <= kb.x + kb.w && m.y >= kb.y && m.y <= kb.y + kb.h)) { if (m.lp) G.keysClick = true; toggleKeys(); pr.KeyH = false; m.lp = false; }
+  if (!m.l) G.keysClick = false;   // (and holding that click down isn't a chain of light attacks)
   // with the wheel open he can only move: the mouse is picking a shadow
   if (G.wheel) { m.lp = m.rp = false; pr.Space = pr.KeyQ = pr.KeyE = pr.KeyR = pr.KeyT = pr.Digit1 = false; }
   const c = {
     mx: (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0), my: (k.KeyS ? 1 : 0) - (k.KeyW ? 1 : 0),
-    aim: G.mouseWorld, light: m.lp, lightHeld: m.l && !G.wheel, smash: m.rp,
+    aim: G.mouseWorld, light: m.lp, lightHeld: m.l && !G.wheel && !G.keysClick, smash: m.rp,
     dash: !!pr.Space, q: !!pr.KeyQ, e: !!pr.KeyE, r: !!pr.KeyR, t: !!pr.KeyT, potion: !!pr.Digit1,
     held: SLOT_KEYS.map(s => !!k['Key' + s]),
   };
@@ -179,7 +183,7 @@ function updateCamera(rdt, alpha) {
   const px = lerp(p.px === undefined ? p.x : p.px, p.x, alpha), py = lerp(p.py === undefined ? p.y : p.py, p.y, alpha);
   let tx, ty, z = BASE_ZOOM;
   const at = (x, y, up) => { tx = scrX(x, y); ty = scrY(x, y, up); };
-  if (b && (b.state === 'intro' || b.gaze)) { at(lerp(px, b.x, 0.75), lerp(py, b.y, 0.75), 70); z = BASE_ZOOM * 1.15; }
+  if (b && (b.state === 'intro' || b.gaze)) { const S = b.shot || { z: 1.15, k: 0.75, up: 70 }; at(lerp(px, b.x, S.k), lerp(py, b.y, S.k), S.up); z = BASE_ZOOM * S.z; }
   else if (G.sub === 'arisePrompt') { const q = G.results.odds ? -75 : 0; at(lerp(px, b.x, 0.6), lerp(py, b.y, 0.6), q); z = BASE_ZOOM * 1.1; }   // above the window
   else {
     // lead the camera a little toward the cursor
@@ -337,7 +341,7 @@ function drawLab() {
   slab(x - 10, y - 30, 210, my - y + 300);
   txt(`BOSS LAB   ACT ${b.act}`, x, y - 10, 11, '#cfeaff', 'left', 700, 1);
   B.lab.forEach((m, i) => {
-    if (btn(x + (i % 2) * 96, y + Math.floor(i / 2) * step, 90, step - 2, m.toUpperCase(), { size: 10 }) && ['idle', 'recover'].includes(b.state)) { b.queue = []; b.startMove(m); }
+    if (btn(x + (i % 2) * 96, y + Math.floor(i / 2) * step, 90, step - 2, m.toUpperCase().slice(0, 8), { size: 10 }) && ['idle', 'recover'].includes(b.state)) { b.queue = []; b.startMove(m); }
   });
   [1, 2, 3].forEach((a, i) => { if (btn(x + i * 64, my, 58, 26, 'ACT ' + a, { size: 10, active: b.act === a })) { b.act = a; b.setIdx = 0; b.queue = []; B.labAct(b, a); } });
   if (btn(x, my + 32, 186, 26, B.labCheck[0], { size: 10 }) && ['idle', 'recover'].includes(b.state)) B.labCheck[1](b);
@@ -442,8 +446,8 @@ function drawWorld(alpha) {
   for (const e of [...all, ...G.enemies, ...G.allies]) if (e.hidden || all.includes(e)) e.lit = { light: Light.at(e.x, e.y), rim: r.art.rim };
 
   // the sharp band of the tilt-shift follows the hunter
-  const eye = G.state === 'bestiary' ? Bestiary.mon : p, fy = VH / 2 + Cam.zoom * (scrY(eye.x, eye.y, 30) - Cam.y);
-  Lens.focus = lerp(Lens.focus, clamp(fy, VH * 0.36, VH * 0.68), 0.12);
+  const eye = G.state === 'bestiary' ? Bestiary.mon : b && b.shot ? b : p, fy = VH / 2 + Cam.zoom * (scrY(eye.x, eye.y, 30) - Cam.y);
+  Lens.focus = lerp(Lens.focus, clamp(fy, VH * (b && b.shot ? 0.2 : 0.36), VH * 0.68), 0.12);
 
   inScene(() => {
     drawRoomPix(ctx, r);
@@ -508,6 +512,7 @@ function drawWorld(alpha) {
       if (e.camp) drawCampFlames(ctx, fires[e.fire], r.art.flame);
       else if (e.fire !== undefined) { const t = fires[e.fire]; pixFlame(ctx, t.x, t.y, t.z, t.lit, r.art.flame, e.fire * 3.7, true); }
     }
+    if (r.art.petals) drawLoosePetals(ctx, r.art.petals);
     if (r.goal && r.goal.over) r.goal.over(ctx);
     Lens.chunky(g => { FX.drawFlames(g); if (!p.absent) p.drawFront(g); FX.drawSlashes(g, G.settings.style); });
     for (const pr of G.projectiles) pr.draw(ctx);

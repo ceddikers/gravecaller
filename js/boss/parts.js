@@ -63,6 +63,8 @@ function jarBack(b, dt, far = 60) {
 }
 // And then on to the next set.
 function jarDone(b) { b.queue = []; b.endMove(); b.gapT = PARTS.gap; }
+// A part that was just hit shakes a little (the user asked for this rather than a flash): how far, in pixels, now.
+function partShake(part, px = 2) { const k = clamp((part.lit - G.simTime) / 0.16, 0, 1); return k ? Math.round(Math.sin(G.simTime * 95) * px * k) : 0; }
 const PART_CHIPS = ['#fff6d0', '#d8a84a', '#5a3c1a'];
 
 // Four small corners round the part he is aiming at.
@@ -71,8 +73,8 @@ function drawAimedPart(g) {
   if (!b || !b.parts || G.sub !== 'play' || G.lockInput || b.dead || b.hidden || b.staged || b.clash || ['intro', 'corpse', 'dying'].includes(b.state) || (b.z || 0) > 70 || dist(P, b) - b.r > PARTS.seen) return;
   const name = aimedPart(b);
   if (!name) return;
-  const p = b.partAt(name), L = PixLayer.begin(g), hot = b.parts[name].lit > G.simTime, X = Math.round(scrX(p.x, p.y) * ART_S), Y = Math.round(scrY(p.x, p.y, Math.max(0, p.u || 0)) * ART_S), r = hot ? 8 : 10;
-  for (const [d, col] of [[1, packRGB(12, 8, 6)], [0, hot ? packRGB(255, 255, 255) : packRGB(232, 190, 96)]]) for (const i of [-1, 1]) for (const j of [-1, 1]) {
+  const p = b.partAt(name), L = PixLayer.begin(g), shake = partShake(b.parts[name], 2), X = Math.round(scrX(p.x, p.y) * ART_S) + shake, Y = Math.round(scrY(p.x, p.y, Math.max(0, p.u || 0)) * ART_S), r = 10;
+  for (const [d, col] of [[1, packRGB(12, 8, 6)], [0, shake ? packRGB(255, 222, 140) : packRGB(232, 190, 96)]]) for (const i of [-1, 1]) for (const j of [-1, 1]) {
     const x = X + i * r, y = Y + j * r;
     for (let n = 0; n < 4; n++) { L.dot(x - i * n, y + d, col); L.dot(x, y - j * n + d, col); }
   }

@@ -221,7 +221,7 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
 - **As built (v0.15.0): progression, Ashfang and Arise.** This isn't one of the milestones above. The
   user asked for these changes after v0.14.0, so they come before milestone 7. What was built, with the
   numbers, is in section 9 of `05-progression-gear-jobs.md`. That file also proposes gear and jobs for
-  v0.19.0 to v0.22.0 (moved by v0.16.0, v0.17.0 and v0.18.0). Gear was chosen and built in v0.19.0. **Jobs aren't approved, so ask the user before building them or milestone 7.**
+  v0.19.0 to v0.22.0 (moved by v0.16.0, v0.17.0 and v0.18.0). Gear was chosen and built in v0.19.0, and v0.20.0 moved jobs to v0.21.0 to v0.23.0. **Jobs aren't approved, so ask the user before building them or milestone 7.**
 
 - **As built (v0.15.1): the kennel's rooms.** Not one of the milestones. Gear stays at v0.16.0.
   - *Rooms.* Four before Ashfang (was two), from eight layouts in `js/world/layouts.js`: yard, columns,
@@ -495,6 +495,51 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Fixed in that check.* Cyclone Cut, Rising Cyclone's uppercut, Alpha Lunge and the dash cut ignored the weapon's slash colour.
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
+
+- **As built (v0.20.0): Chiyo and the Unswept Garden.** Not one of the milestones. **Jobs move to v0.21.0 to v0.23.0.** The fight is in
+  `03-bosses.md`. **Pushed on 2026-12-02. Not yet played by the user.**
+  - *Save.* `chiyoSeen` (which scenes have been seen) is added automatically, so the save version stays 10.
+  - *Shared changes.* A boss can set the camera for a scene (`shot`). Shadows no longer attack a boss while it changes phase, which
+    also applies to Thole and Eschar. A grab can have its own sounds and colours for breaking free. Any room can have loose blossoms
+    (`petals`). In the hub, champions always get the roomy spots. The Mastery tab shrinks its boss buttons when there are too many to fit.
+  - *Sounds.* About 30, all made in code, including a plucked string (`koto()`).
+  - *Bots,* with human-like mistakes and at level 12 for Chiyo. With Ashfang and no gear, they won 2 of 12 (184 s). With Thole and gear (Tooth, Hide and
+    Sun), they won 8 of 12 (173 s). With Ashfang, level 10 bots beat Thole in 4 of 8 (156 s). **Nobody has played her yet, and
+    bots don't show how hard her road is.**
+  - *Fairness.* In about 1,100 hits, none landed without a warning. Standing still, fixed attacks gave at least 0.75 s of warning. Moving
+    hazards can reach you sooner.
+  - *Found late and fixed.* Her raised sword was cut off at the top of her drawing in some moves. In Garland, she turned 157 degrees in
+    about a tenth of a second between two glides. Now she turns as she winds up. Three of her road's enemy mixes had none of the small enemies
+    crowds are made of, so those rooms skipped their rush wave. Each one now has some.
+  - *Tests.* Her 13 groups (93 checks) all pass (`fair` allows for moving hazards). So do `gear` (211), Thole (195), parts (103), `play` and the
+    timeline check. `talents` had three failures. Two were those room mixes, and the third expected ten champions (there are now
+    eleven). All three groups pass now, but `talents` hasn't been rerun in full. In unhurtable mode, the bot also played the whole gate after that fix, with no errors.
+  - *Speed* in slow headless Chrome, middle frame: 14.6 ms when idle, up to 20 ms in Weeping Branches, against 13.7 ms for Thole and Vael.
+    **It hasn't been measured on the user's computer.** Painting the garden the first time takes about 1 s during loading.
+  - *Not checked.* Nobody has heard her sounds. The last act and ending were only tested with numbers, so nobody has seen them.
+  - *Harder bosses (same version).* The user said "Eschar and Thole both feel too easy, too", then suggested larger attacks and
+    warnings. Thole, Eschar and Chiyo got combos, greed answers (not Chiyo), following hazards, harder hits, slightly faster attacks,
+    slower stagger bars and bigger blows (see `03-bosses.md` section 2.3). Health is unchanged. Outcry, Eschar's transformation and
+    Chiyo's sheathe rule are untouched. Bot wins out of 10, strong bot then good bot (before, the strong bot won every fight):
+
+    | Boss | Strong bot | Good bot | Time to win | Free to attack |
+    |---|---|---|---|---|
+    | Thole | 9 | 6 | about 2 min | 26% (was 33%) |
+    | Eschar | 6 | 3 | about 2:40 | 37% (was 48%) |
+    | Chiyo | 5 | 5 | about 2:30 | 47% |
+
+    Bots only approximate a person, and they win faster than the plan's 3 to 5 minutes.
+  - *Older bosses too (same version).* The user then asked to "bump up the previous bosses (new moves, too)". Ashfang, the Bell Warden,
+    Matron Silk and Vael each got bigger blows (`reach` 1.18), combos, shorter gaps, longer sets, a slower stagger bar and two new moves
+    (see each boss in `03-bosses.md`). Ashfang's and Vael's old fairness gaps were fixed (bites outside their cone, a wave behind its
+    warning). Bot wins, weaker bot (strong bot), before → after: Ashfang 16/20 → 14/20 at level 3 (10/10 both), the Warden 9 → 7 of 10
+    (10/10 both), Silk 19/20 → 8/10 (20/20 → 9/10), Vael 9 → 6 of 10 (10/10 both). `duel.html` now checks the older bosses' hits for
+    warnings too; the only unwarned hits left are Silk's Pluck, whose warning is the web itself (as before).
+  - *HUD (the user's requests).* A part being hit shakes a little instead of flashing (its gold corners and its diamond under the
+    boss bar), and the diamond still drains as it wears down. The controls window is shorter (no attacks listed), and H or a click
+    folds it to one line, remembered between runs. Keys on the action bar show a short tip when the mouse rests on them in a fight.
+  - *Lanes.* `Shape.hits` now treats a lane's corners exactly, so a body just past a corner is no longer hit. This applies to every boss.
+    It only removes hits.
 
 For every boss milestone:
 

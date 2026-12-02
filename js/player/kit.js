@@ -174,16 +174,17 @@ Object.assign(Player.prototype, {
     const w = this.wrap;
     w.n--; w.q.strands = Math.max(2, Math.ceil(6 * w.n / w.max));
     this.rig.flinch = 0.8;
-    Sfx.play('webCut', 0);
-    FX.bitBurst(this.x, this.y, 40, 8, { speed: 190, up: 160, cols: SILK_BITS });
+    Sfx.play(w.q.snd || 'webCut', 0);
+    FX.bitBurst(this.x, this.y, 40, 8, { speed: 190, up: 160, cols: w.q.cols || SILK_BITS });
     if (w.n <= 0) this.freed();
   },
   freed() {
     if (!this.wrap) return;
-    this.wrap.q.dead = true;
+    const q = this.wrap.q;
+    q.dead = true;
     this.wrap = null;
-    FX.bitBurst(this.x, this.y, 30, 16, { speed: 260, up: 220, cols: SILK_BITS });
-    Sfx.play('webCut', 3);
+    FX.bitBurst(this.x, this.y, 30, 16, { speed: 260, up: 220, cols: q.cols || SILK_BITS });
+    Sfx.play(q.snd || 'webCut', 3);
   },
 
   // Web Trap: a net of shade, thrown to the cursor.

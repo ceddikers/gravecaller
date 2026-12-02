@@ -215,6 +215,7 @@ Object.assign(Wolf.prototype, {
     if (this.type === 'fangling') return 1 + T.k * Math.min(T.most, G.allies.filter(a => a !== this && !a.dead && a.type === 'fangling').length);
     if (this.type === 'matron') return t && (t.down || G.projectiles.some(q => q instanceof Snare && q.e === t && !q.dead)) ? T.k : 1;
     if (this.type === 'thole') return t && t.maxHp && t.hp < t.maxHp * T.half ? T.k : 1;
+    if (this.type === 'chiyo') return t && t.maxHp && t.hp > t.maxHp * T.half ? T.k : 1;
     if (this.type === 'ashfang') return t && t.ang !== undefined && Math.abs(angDiff(t.ang, angTo(t, this))) > BACK.arc ? T.k : 1;
     return 1;
   },

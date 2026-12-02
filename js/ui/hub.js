@@ -53,7 +53,7 @@ const Hub = {
     }
     for (const sh of out.sort((a, b) => SHADOW_DEFS[b.type].cost - SHADOW_DEFS[a.type].cost)) {
       if (G.allies.some(a => a.sh === sh)) continue;
-      const used = new Set(G.allies.map(a => a.spot)), big = mobDef(sh.type).r > 34, free = HUB_SPOTS.map((q, i) => i).filter(i => !used.has(i));
+      const used = new Set(G.allies.map(a => a.spot)), big = SHADOW_DEFS[sh.type].big || mobDef(sh.type).r > 34, free = HUB_SPOTS.map((q, i) => i).filter(i => !used.has(i));
       const spot = (big ? free[0] : free.find(i => i > 1)) ?? free[0] ?? 0, [dx, dy] = HUB_SPOTS[spot];
       const w = makeMob(sh.type, p.x + dx, p.y + dy, 'ally', sh.grade);
       bindShadow(w, sh);

@@ -135,6 +135,7 @@ const TRAITS = {
 TRAITS.bell = { name: 'Moored', k: 0.65, arc: 1.4, say: T => `takes ${Math.round((1 - T.k) * 100)}% less damage from the front` };
 TRAITS.matron = { name: 'Larder', k: 1.3, say: T => `+${Math.round((T.k - 1) * 100)}% damage to what is held in silk, and to a fallen boss` };
 TRAITS.thole = { name: 'Last Relief', k: 1.3, half: 0.5, say: T => `+${Math.round((T.k - 1) * 100)}% damage to anything below half health` };
+TRAITS.chiyo = { name: 'First Bloom', k: 1.25, half: 0.5, say: T => `+${Math.round((T.k - 1) * 100)}% damage to anything above half health` };
 const GNASH = { mult: 0.9, span: 1.9, reach: 78, wind: 0.2, dur: 0.56, stagger: 1.5 };
 
 // One signature each, for one segment of Authority. up: what changes at level 15.
@@ -148,6 +149,7 @@ const SIGS = {
   bell: { name: 'Toll', move: 'toll', say: () => `rings his bell: ${SIG_MULT} times his damage within 260 units, and ${SIG_STAGGER} Stagger to the first enemy. All turn to him for ${TAUNT} s` },
   matron: { name: 'Her Net', move: 'net', say: () => `throws her net, ${MS.r * 2} units wide: ${SIG_MULT} times its damage, and ${SIG_STAGGER} Stagger to the first enemy. Small ones are held for ${MS.hold} s` },
   thole: { name: 'Reaching', move: 'reach', say: () => `brings hands up in 3 lines, or 5 from Knight: ${SIG_MULT} times his damage, and ${SIG_STAGGER} Stagger to the first enemy` },
+  chiyo: { name: 'Elsewhere', move: 'away', say: () => `sweeps a giant blade of blossoms across its mark: ${SIG_MULT} times her damage, and ${SIG_STAGGER} Stagger to the first enemy` },
   toller: { name: 'Small Hours', move: 'ring' },
   weaver: { name: 'Last Stitch', move: 'cast' },
   watchman: { name: 'By the Numbers', move: 'drill' },

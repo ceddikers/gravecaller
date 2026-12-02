@@ -12,7 +12,7 @@ const rankOf = s => RANKS[s.rank || 0];
 // again: what its button says once it's passed, if it can be taken again. boss: who it's against, if not the Measure
 const EXAMS = {
   D: { rank: 1, name: 'D-RANK EXAM', place: 'THE MEASURING HALL', open: s => s.clears > 0, gates: ['chapel', 'hall'] },
-  C: { rank: 2, name: 'C-RANK PROMOTION', place: 'THE LAST FIELD', done: 'PROMOTED', boss: 'eschar', again: 'FACE ESCHAR AGAIN', open: s => !!(s.bosses.thole && s.bosses.thole.clears), gates: [] },
+  C: { rank: 2, name: 'C-RANK PROMOTION', place: 'THE LAST FIELD', done: 'PROMOTED', boss: 'eschar', again: 'FACE ESCHAR AGAIN', open: s => !!(s.bosses.thole && s.bosses.thole.clears), gates: ['garden'] },
 };
 // The exam waiting for this hunter, if there is one. If not, one he has passed that can be taken again.
 const examFor = s => Object.keys(EXAMS).find(k => EXAMS[k].rank === (s.rank || 0) + 1 && EXAMS[k].open(s)) || Object.keys(EXAMS).find(k => EXAMS[k].again && EXAMS[k].rank === s.rank) || null;

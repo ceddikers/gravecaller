@@ -48,6 +48,88 @@ function nextSetOf(b, { sets, slow }, every, once = () => false) {
   return sets[n].slice();
 }
 
+// Combos. A move with a link time goes straight into the next one of its set then, rather than playing out
+// the rest of its recovery. Every blow of it has landed by that time, and the next has its own whole warning.
+//
+// Greed: someone who is still hitting a boss as it recovers from the last move of a set can be answered
+// with one more, from the same point. It is never answered twice running, or when the act is about to turn.
+// chance: how often. near: how close he has to be. fresh: how recently he has to have hit it.
+const GREED = { chance: [0.35, 0.45, 0.55], near: 300, fresh: 0.7 };
+
+// Bigger blows (the user asked for larger attacks and warnings). A blow's shape is grown about its own starting
+// point by k: circles and cones reach further, lanes are longer and wider, and rings reach further out (standing
+// close in stays as safe as it was). Holes cut out of a shape, and shapes drawn by hand, keep their size.
+// The warning is the same object, so it grows with it.
+function bigger(s, k) {
+  const one = q => {
+    if (!q || q.polys || k === 1) return q;
+    if (q.k === 'circle' || q.k === 'cone' || q.k === 'band') return { ...q, r: q.r * k };
+    if (q.k === 'lane') return { ...q, len: q.len * k, w: q.w * k };
+    return q;
+  };
+  return Array.isArray(s) ? s.map(one) : [one(s)];
+}
+
+// Whether a boss is ready to leave its move. answers(b): what it could answer with
+function moveOver(b, answers) {
+  const M = b.M, t = b.body.t;
+  if (t >= M.end) { b.answered = false; return true; }
+  if (!M.link || t < M.link || b.body.extra > 0 || b.marks.some(k => !k.done)) return false;
+  if (b.queue.length) { b.answered = false; return true; }
+  if (b.asked || !answers || G.lab) return false;
+  const P = G.player;
+  if (P.dead || G.simTime - (b.struckAt || -9) > GREED.fresh || dist(b, P) > GREED.near) return false;
+  b.asked = true;   // (it only thinks about it once in each move)
+  if (b.answered || Math.random() > GREED.chance[b.act - 1]) return false;
+  const list = answers(b).filter(m => m !== b.move);
+  if (!list.length) return false;
+  b.queue = [pick(list)];
+  b.answered = true;
+  // it snarls, and something flares round it
+  b.snarl();
+  FX.ring(b.x, b.y, 30, 150, '#ff5a3c', 0.32, 7);
+  b.flash = 0.12;
+  return true;
+}
+
+// Strays: something that comes down (or up) on a spot of its own while the boss is busy with other things.
+// Its mark is on the floor for `wait` seconds, and never moves. Stopping the boss stops it too, and so does
+// anything staged.
+// land(q): what it does. paint(g, q): how it looks, all through. mark(g, q): its warning, if it has one of its own.
+// alive(): whether it still can
+class Stray {
+  constructor(boss, x, y, o) { Object.assign(this, { boss, x, y, z: 0, t: 0, dead: false, done: false, r: 64, wait: 1.15, stay: 0.7, id: Math.floor(rand(999)) }, o); }
+  update(dt) {
+    const b = this.boss;
+    if (!this.done && (b.down || b.staged || b.dead || b.check || b.hp <= 0 || b.state === 'jar' || (this.alive && !this.alive()))) { this.dead = true; if (this.gone) this.gone(); return; }
+    this.t += dt;
+    if (!this.done && this.t >= this.wait) { this.done = true; this.land(this); }
+    if (this.t >= this.wait + this.stay) this.dead = true;
+  }
+  // (whatever is further off than the boss is drawn behind it)
+  drawMark(g) {
+    if (!this.done && this.mark) this.mark(g, this);
+    else if (!this.done) thWarnAll(g, q => [thDisc(this.x, this.y, this.r * q)], this.t / this.wait);
+    if (this.paint && this.y < this.boss.y) this.paint(g, this);
+  }
+  draw(g) { if (this.paint && this.y >= this.boss.y) this.paint(g, this); }
+  // Hits everyone on its mark.
+  strike(dmg, shove) {
+    for (const t of hostilesOf('foe')) if (!t.dead && Shape.hits(Shape.circle(this.x, this.y, this.r), t)) t.takeHit(dmg, { x: this.x, y: this.y, r: 1, isBoss: true }, { ang: angTo(this, t), shove });
+  }
+}
+// Sends one to where the hunter is standing, every so often. on: whether this is a moment for it
+function strayStep(b, dt, on, every, make) {
+  const P = G.player;
+  if (!on || P.dead) return;
+  b.strayT = (b.strayT === undefined ? 1.5 : b.strayT) - dt;
+  if (b.strayT > 0) return;
+  b.strayT = rand(...every);
+  const q = { x: P.x, y: P.y, r: 70 };
+  pitClamp(q);
+  G.projectiles.push(make(q.x, q.y));
+}
+
 // ---------------------------------------------------------------- the pit
 
 // A round pit: everything is kept inside the circle; the far half of the wall is drawn as a face

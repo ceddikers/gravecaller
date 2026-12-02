@@ -17,7 +17,7 @@ const TH_BLOWS = {
   pair: { dmg: 17 }, drop: { dmg: 18, shove: 520 },
   bolt: { dmg: 22, shove: 560 }, smash: { dmg: 17, shove: 440 }, whip: { dmg: 24, shove: 520 }, after: { dmg: 13 }, rend: { dmg: 18 }, tear: { dmg: 12, shove: 240 },
   orbs: { dmg: 13 }, home: { dmg: 14, shove: 200 }, roots: { dmg: 18, shove: 420 }, heart: { dmg: 28, shove: 800 }, crash: { dmg: 16, shove: 440 },
-  outcry: { dmg: 29, shove: 620 }, hold: { dmg: 34, shove: 900 }, rim: { dmg: 7, shove: 460 },
+  outcry: { dmg: 29, shove: 620 }, hold: { dmg: 34, shove: 900 }, rim: { dmg: 7, shove: 460 }, grasp: { dmg: 10, shove: 170 },
 };
 
 // aim: [from, to, radians a second]: when he turns to follow you. The first one also sets how far he
@@ -26,21 +26,22 @@ const TH_BLOWS = {
 // hits: t (when it lands), w (when it is first painted), next (when its outline first shows), lock (when
 //   its mark stops following him; aim's first end if it isn't said), to (it runs along its lane from t
 //   until then), g (drawn as one with others of the same g), and at(b): its shape, or several
-// blue: until when a Counter stops it. end: when he can do something else
+// blue: until when a Counter stops it. end: when he can do something else. link: when he can go on to the
+//   next move of a set, or answer someone greedy (see moveOver)
 // spot(b): where he goes first. sfx: [when, sound, ...]
 const THM = {
   drill: {
-    end: 2.65, aim: [[0, 0.4, 4], [0.9, 1.6, 2.4]], raw: [27, 60], near: 120, fit: [0.5, 2.8],
+    end: 2.65, link: 2.36, aim: [[0, 0.4, 4], [0.9, 1.6, 2.4]], raw: [27, 60], near: 120, fit: [0.5, 2.8],
     hits: [{ t: 0.66, w: 0, blow: 'cut', at: b => thAtCone(b, 27, -8, 2.5, 190) }, { t: 2, w: 0.7, next: 0, lock: 1.6, blow: 'fell', at: b => thAtLane(b, 60, -10, 250, 100) }],
     sfx: [[0.02, 'thSteel'], [0.6, 'thCut', 0], [1.3, 'thSteel'], [1.93, 'thCut', 1], [2.02, 'thStill']],
   },
   litter: {
-    end: 2.2, aim: [[0, 0.58, 3.6]], raw: [82], near: 40, fit: [0.7, 2.2], blue: 1,
+    end: 2.2, link: 1.55, aim: [[0, 0.58, 3.6]], raw: [82], near: 40, fit: [0.7, 2.2], blue: 1,
     hits: [{ t: 0.86, to: 1.06, w: 0, blow: 'litter', at: b => thAtLaneTo(b, 0, 0, 82, 64, b.parts.blade.broken ? 72 : 104) }],
     sfx: [[0.02, 'counterTell'], [0.84, 'thCut', 2], [1.62, 'thRot']],
   },
   notmine: {
-    end: 3.4, aim: [[0, 0.46, 4], [0.6, 1.25, 2.2]], raw: [46, 46], near: 118, fit: [0.4, 3.2],
+    end: 3.4, link: 3.15, aim: [[0, 0.46, 4], [0.6, 1.25, 2.2]], raw: [46, 46], near: 118, fit: [0.4, 3.2],
     hits: [{ t: 1.71, w: 0.5, lock: 1.25, blow: 'arm', at: b => thAtCircle(b, 46, 62, -6, b.parts.shoulder.broken ? 96 : 124) }, { t: 2.9, w: 1.75, lock: 1.8, blow: 'drag', at: b => thAtLane(b, 66, -8, b.parts.shoulder.broken ? 150 : 250, 116) }],
     sfx: [[0.02, 'thSteel'], [0.5, 'thRot', 1], [1, 'thVoices'], [1.6, 'thHeave'], [1.71, 'thSlam', 1], [2.5, 'thDrag']],
   },
@@ -59,17 +60,17 @@ const THM = {
   stand: { end: 1.9, wild: 0, aim: [], sfx: [[0.1, 'thDrag'], [0.5, 'thRot', 1], [1, 'thStill']] },
 
   bolt: {
-    end: 3.05, aim: [[0, 0.82, 3]], raw: [150], near: 50, fit: [0.5, 2], blue: 1.24,
+    end: 3.05, link: 2.35, aim: [[0, 0.82, 3]], raw: [150], near: 50, fit: [0.5, 2], blue: 1.24,
     hits: [{ t: 1.12, to: 1.58, w: 0, g: 1, blow: 'bolt', at: b => thAtLaneTo(b, 0, 0, 150, 24, b.parts.blade.broken ? 76 : 112) }, { t: 1.58, w: 0, g: 1, blow: 'smash', at: b => thAtCircle(b, 150, 2, 0, 132) }],
     sfx: [[0.02, 'counterTell'], [0.1, 'thHiss'], [1.1, 'thLeap'], [1.58, 'thSlam', 1], [1.8, 'thTumble']],
   },
   whip: {
-    end: 2.75, aim: [[0, 0.95, 3]], raw: [34], near: 84, fit: [0.4, 3],
+    end: 2.75, link: 2.36, aim: [[0, 0.95, 3]], raw: [34], near: 84, fit: [0.4, 3],
     hits: [{ t: 1.34, w: 0, blow: 'whip', at: b => thAtCircle(b, 34, 44, 0, 152) }, { t: 1.97, w: 1.22, next: 0.4, blow: 'after', at: b => thAtCircle(b, 108, -12, 0, 104) }],
     sfx: [[0.1, 'thCreak'], [1.2, 'thHeave'], [1.34, 'thSlam', 1], [1.97, 'thSlam', 0]],
   },
   rend: {
-    end: 3.75, aim: [[0, 1.05, 2.4]], raw: [156], near: 60, fit: [0.8, 1.7],
+    end: 3.75, link: 3.2, aim: [[0, 1.05, 2.4]], raw: [156], near: 60, fit: [0.8, 1.7],
     hits: [{ t: 1.52, w: 0, g: 1, blow: 'rend', at: b => thAtCircle(b, 26, 52, 0, 118) }, ...[1.93, 2.23, 2.51, 2.77].map((t, i) => ({ t, w: 0, g: 1, blow: 'tear', at: b => thAtCircle(b, 50 + i * 26, 38, 0, 104) }))],
     sfx: [[0.05, 'thCreak'], [0.6, 'thHiss'], [1.4, 'thHeave'], [1.52, 'thSlam', 0], [1.92, 'thTear'], [2.22, 'thTear'], [2.5, 'thTear'], [2.76, 'thTear', 1], [3.1, 'thTumble']],
   },
@@ -100,20 +101,56 @@ function thAtLane(b, raw, f, len, w) { const p = b.body.ahead(raw, f); return Sh
 function thAtLaneTo(b, raw, f, to, past, w) { const p = b.body.ahead(raw, f), q = b.body.ahead(to, past); return Shape.lane(p.x, p.y, b.body.dir, Math.max(40, dist(p, q)), w); }
 
 const TH_FIGHT = {
-  hp: 36000, r: 50, might: 2.4, pace: [140, 470], haste: 820,
+  hp: 36000, r: 50, might: 3.8, pace: [140, 470], haste: 820,
+  // how much bigger his blows (and their marks) are than his animations first gave them (bigger() in framework.js)
+  reach: 1.2,
   acts: [
-    { name: 'His', gate: 0.6, slow: 9, sets: [['drill'], ['litter', 'drill'], ['notmine'], ['pair', 'litter'], ['drill', 'notmine'], ['spasm'], ['litter', 'pair', 'drill'], ['notmine', 'litter']] },
-    { name: 'Theirs', gate: 0.2, slow: 10, sets: [['bolt', 'whip'], ['home'], ['rend', 'bolt'], ['roots', 'whip'], ['outcry'], ['bolt', 'heart'], ['home', 'whip', 'bolt'], ['rend', 'whip']] },
+    { name: 'His', gate: 0.6, slow: 9, sets: [['drill', 'litter'], ['litter', 'drill', 'notmine'], ['pair', 'litter', 'drill'], ['drill', 'drill', 'litter'], ['notmine', 'litter'], ['spasm', 'drill'], ['litter', 'pair', 'litter', 'drill'], ['notmine', 'drill', 'litter']] },
+    { name: 'Theirs', gate: 0.2, slow: 10, sets: [['bolt', 'whip'], ['home', 'bolt'], ['rend', 'whip', 'bolt'], ['roots', 'whip', 'rend'], ['outcry'], ['bolt', 'bolt', 'heart'], ['home', 'whip', 'bolt'], ['rend', 'bolt', 'whip']] },
     // both of them, turn about
-    { name: 'Nobody Left Behind', gate: 0, slow: 8, sets: [['drill', 'pair'], ['drop', 'home'], ['outcry'], ['stand', 'notmine', 'litter'], ['drop', 'roots', 'heart'], ['bolt', 'whip'], ['stand', 'pair', 'drill']] },
+    { name: 'Nobody Left Behind', gate: 0, slow: 8, sets: [['drill', 'litter', 'pair'], ['drop', 'whip', 'home'], ['outcry'], ['stand', 'notmine', 'litter', 'drill'], ['drop', 'roots', 'heart'], ['bolt', 'whip', 'rend'], ['stand', 'pair', 'litter', 'drill']] },
   ],
-  gap: [[0.4, 0.7], [0.35, 0.6], [0.25, 0.45]],
+  gap: [[0.15, 0.4], [0.1, 0.35], [0.05, 0.25]],
   holdAt: 0.42,
+  // how much faster than its action each act's blows are (only the moves in TH_GRASP.with: the rest keep their own time)
+  tempo: [1.08, 1.11, 1.14],
   // the hands along the wall: how far in they reach, in each act, and how long you can stand among them
   rim: [0, 62, 88], grip: 0.65,
   // how much longer he stays down after Outcry or Reaching without his spine, and for each thread cut
   spine: 1.3, thread: 0.45,
 };
+// Once he has given in, hands come up out of the floor under you as well. every: how often, in each act.
+// with: the moves they come up during (and between moves). Nothing that fills the arena is one of them
+const TH_GRASP = { every: [null, [2.4, 3.4], [1.8, 2.6]], with: ['bolt', 'whip', 'rend', 'drill', 'litter', 'notmine'] };
+function thGrasp(b, x, y) {
+  Sfx.play('thTear');
+  const paint = (g, q) => {
+    const L = PixLayer.begin(g), tk = Math.floor(G.time * 14), [X, Y] = thScr(q.x, q.y).map(Math.round), age = q.t - q.wait;
+    if (age < 0) {
+      // the rot wells up through the floor first, and fingers start to show
+      const k = smooth(clamp(q.t / q.wait, 0, 1));
+      for (const [grow, c] of [[1, TH_RAY[1]], [0, TH_RAY[0]]]) for (let i = 0; i < 7; i++) { const a = hash2(i, q.id, 3) * TAU, d = 9 * k * hash2(i, q.id, 4), r = (3 + 5 * hash2(i, q.id, 5)) * k + grow; L.oval(X + Math.cos(a) * d, Y + Math.sin(a) * d * 0.55, r, r * 0.55, c); }
+      if (k > 0.35) for (let i = 0; i < 3; i++) thArmPx(L, X + (i - 1) * 10, Y + (i === 1 ? 3 : 0), 4 + 4 * k, tk, q.id + i);
+    } else {
+      const up = easeOut(clamp(age / 0.1, 0, 1)) * (1 - smooth(clamp((age - 0.34) / 0.34, 0, 1)));
+      for (const [grow, c] of [[1, TH_RAY[1]], [0, TH_RAY[0]]]) L.oval(X, Y, (14 + grow) * clamp(1.6 - age * 1.6, 0, 1) + grow, (8 + grow) * clamp(1.6 - age * 1.6, 0, 1) + grow, c);
+      for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + q.id, d = i ? 13 : 0; thArmPx(L, Math.round(X + Math.cos(a) * d), Math.round(Y + Math.sin(a) * d * 0.5), (24 + 12 * hash2(i, q.id, 6)) * up, tk, q.id + i); }
+    }
+    L.end();
+  };
+  return new Stray(b, x, y, {
+    r: 64, wait: 1.15, stay: 0.7, paint,
+    land: q => {
+      Sfx.play('thHands', 0.6); Cam.shake(6, 0.18);
+      FX.bitBurst(q.x, q.y, 6, 8, { cols: TH_ROCK_BITS[q.id % 3], speed: 190, up: 400, life: 0.7 });
+      FX.bitBurst(q.x, q.y, 8, 6, { cols: TH_GREEN, speed: 150, up: 320, life: 0.5 });
+      FX.dust(q.x, q.y, 4, null, { speed: 150, up: 120, size: 9 });
+      q.strike(TH_BLOWS.grasp.dmg * b.dmgMult, TH_BLOWS.grasp.shove);
+    },
+  });
+}
+// What he can answer someone greedy with, in each of his forms
+const TH_ANSWERS = { man: ['drill', 'litter'], wild: ['whip', 'rend'] };
 const TH_PARTS = { shoulder: 1700, blade: 1700, spine: 1500 };
 
 // A low slab set in the floor. The rot can't get through one until he breaks it.
@@ -203,7 +240,7 @@ class Thole {
 
   begin(m) {
     const M = THM[m], B = this.body, q = this.target();
-    this.move = m; this.M = M; this.si = 0; this.hand = pick([-1, 1]); this.cuts = 0; this.spared = false; this.run1 = {};
+    this.move = m; this.M = M; this.si = 0; this.asked = false; this.hand = pick([-1, 1]); this.cuts = 0; this.spared = false; this.run1 = {};
     let dir = angTo(this, q);
     if (M.way) { B.t = 0; dir = M.way(this, q, dir); }
     if (m === 'home') {
@@ -244,7 +281,7 @@ class Thole {
   // Works out where each blow will land, until its mark is locked.
   remark() {
     const t = this.body.t, lock = this.M.aim.length ? this.M.aim[0][1] : 0;
-    for (const k of this.marks) if (!k.done && (!k.shape || t <= (k.h.lock || lock))) { const s = k.h.at(this); k.shape = Array.isArray(s) ? s : [s]; }
+    for (const k of this.marks) if (!k.done && (!k.shape || t <= (k.h.lock || lock))) k.shape = bigger(k.h.at(this), this.move === 'outcry' ? 1 : TH_FIGHT.reach);   // (Outcry is as the user approved it)
   }
 
   // Everything a blow touches, once each.
@@ -269,6 +306,9 @@ class Thole {
     if (this.act === 2 && k <= A.gate) { this.rise(); return; }
     this.nextSet();
   }
+  // Whether his act, or the stagger check, is due at the next seam.
+  get turning() { const k = this.hp / this.maxHp; return !!this.toAct || k <= TH_FIGHT.acts[this.act - 1].gate || (this.act === 2 && !this.holdDone && k <= TH_FIGHT.holdAt); }
+  snarl() { Sfx.play('thHiss'); Sfx.play('thRot', 1); }
   // Back to moving round you. (Whatever he was doing, his body carries on from there.)
   roam() { const B = this.body; B.play(this.wild ? 'roam2' : 'roam1', B.ang, true); B.z = 0; B.over = 0; B.pace = B.vx = B.vy = 0; }
   endMove() {
@@ -331,8 +371,9 @@ class Thole {
         break;
       case 'dying': this.updateDying(dt); break;
     }
+    strayStep(this, dt, this.act > 1 && (['idle', 'goto'].includes(this.state) || (this.state === 'move' && TH_GRASP.with.includes(this.move))), TH_GRASP.every[this.act - 1], (x, y) => thGrasp(this, x, y));
     if (this.state === 'idle' || this.state === 'goto') pitClamp(Object.assign(B, { r: this.r }), 10); else { B.pace = 0; B.vx = B.vy = 0; }
-    B.update(dt);
+    B.update(this.state === 'move' && TH_GRASP.with.includes(this.move) ? dt * TH_FIGHT.tempo[this.act - 1] : dt);
     this.sync();
   }
 
@@ -366,7 +407,7 @@ class Thole {
     if (m === 'hold') this.updateHold(dt);
     // without his spine, it takes him longer to get up from what he has done to himself
     if (this.parts.spine.broken && this.once2('spine') && ((m === 'outcry' && t > 5.7) || (m === 'roots' && t > 5.1))) B.extra = TH_FIGHT.spine;
-    if (this.state !== 'move' || t < M.end) return;
+    if (this.state !== 'move' || !moveOver(this, b => (b.turning ? [] : TH_ANSWERS[b.wild ? 'wild' : 'man']))) return;
     if (M.wild !== undefined) this.wild = !!M.wild;
     this.endMove();
   }
@@ -484,7 +525,7 @@ class Thole {
 
   addStagger(v) {
     if (this.down || this.staged || this.check || ['drop', 'stand'].includes(this.move)) return;
-    this.stagger += v * 0.72;
+    this.stagger += v * 0.55;
     if (this.stagger >= PARTS.full) {
       this.stagger = PARTS.full;
       G.run.staggers++; G.player.gainAuth(AUTH.stagger);
@@ -516,6 +557,7 @@ class Thole {
       return 'hit';
     }
     if (this.down) dmg *= 1.3;
+    if (mine) this.struckAt = G.simTime;
     if (this.check && mine) this.check.v -= (opts.stagger || 1.5) * 1.6 + dmg / 42;
     if (mine) chipPart(this, this.partFor(P), dmg * partShare(this), opts.echo);
     this.hp -= dmg; this.flash = 0.07; this.hurtT = 0.16;

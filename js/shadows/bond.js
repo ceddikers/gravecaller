@@ -34,6 +34,10 @@ const BONDS = {
     name: 'Homeward', most: 3, life: 8, mult: [0.8, 1, 1.2, 1.5], by: (B, g) => `${B.mult[g]} times your attack`,
     say: (B, g) => `a heavy attack that lands leaves an orb there for ${B.life} s, up to ${B.most}. A perfect dodge calls them home to Thole, and each hits everything in its way for ${B.mult[g]} times your attack`,
   },
+  chiyo: {
+    name: 'Held Breath', most: 8, still: 0.8, mult: [0.22, 0.28, 0.35, 0.45], stagger: 0.5, by: (B, g) => `${B.mult[g]} times your attack from each`,
+    say: (B, g) => `each light attack that lands leaves a bud on the enemy, up to ${B.most}. Go ${B.still} s without attacking, and they all bloom: each deals ${B.mult[g]} times your attack and adds ${B.stagger} Stagger`,
+  },
   leaper: {
     name: 'Snare', hold: [1.4, 1.8, 2.2, 2.6], stagger: [4, 5, 6, 8], by: (B, g) => `${B.hold[g]} s, or ${B.stagger[g]} Stagger`,
     say: (B, g) => `a perfect dodge wraps your attacker in silk, and it can't move for ${B.hold[g]} s. A boss takes ${B.stagger[g]} Stagger instead`,
@@ -65,6 +69,7 @@ function bondReady(a) {
   if (a.type === 'warden') return p.stayed === G.room ? 0 : 1;
   if (a.type === 'vael') return p.bondN / (B.every - 1);
   if (a.type === 'thole') return homeOrbs().length / B.most;
+  if (a.type === 'chiyo') return Math.max(0, ...heldBuds().map(q => q.n)) / B.most;
   if (!B.cd) return 1;
   const cd = Array.isArray(B.cd) ? B.cd[a.grade] : B.cd;
   return clamp(1 - (p.bondAt - G.simTime) / cd, 0, 1);
@@ -112,6 +117,7 @@ Object.assign(Player.prototype, {
 
   // A light of his has landed.
   bondLight(e) {
+    if (!e.dead && e.state !== 'corpse' && bondNow('chiyo')) leaveBud(e);
     if (!e.dead && e.state !== 'corpse' && bondNow('matron')) { if (!this.tied(e)) Sfx.play('thread'); e.tieT = G.simTime + BONDS.matron.time; }
   },
   tied: e => !e.dead && !e.hidden && e.tieT > G.simTime,
