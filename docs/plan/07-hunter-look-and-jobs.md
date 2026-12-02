@@ -1,7 +1,7 @@
 # 07. The hunter's new look and the two jobs
 
 From the user's notes of 2026-12-02. This replaces the three-job altar plan in section 6 of `05-progression-gear-jobs.md`
-(Stillblade, Nightfang, Gravebinder). **Nothing here is built.** The first step is a concept sheet for the user to approve.
+(Stillblade, Nightfang, Gravebinder). **Both jobs are in the game since v0.23.0 "Two Paths" (section 10).**
 
 ## 1. What the user decided
 
@@ -391,3 +391,30 @@ the crafted weapons' finishers (waiting for the OK, as the user asked).
 
 **Open question:** whether the darkness motes and grave thread are the job gauges (section 6 of `05` gave each job a gauge, and X,
 skills and a changed finisher; those aren't designed for these two yet).
+
+## 10. In the game (user, 2026-12-02: "put them in the game")
+
+Released as v0.23.0 "Two Paths" on top of v0.22.0 (backup before it: `_backup/v0.22.0-before-jobs/`).
+
+- **Files.** `js/jobs/look.js`, `moves.js`, `finishers.js`, `abilities.js` are the concept files from `tools/jobs/`, moved
+  into the game unchanged apart from their headers (and the concept's `?oldspin` switch, removed). `js/jobs/jobs.js` puts
+  them to work. They load last in `index.html` (`?v=0.23.0`).
+- **Save.** `s.job` is `'gloam'`, `'mourn'` or null (`newSave` in `data/data.js`). No new save version is needed: old
+  saves read as no job.
+- **When.** Once he is C-rank (Eschar beaten, `s.rank >= 2`), entering the hub opens **CHOOSE YOUR PATH** (the pick screen
+  from 9.4e, with the two splash pictures in `art/jobs/`, the game's first image files). **NOT YET** (or Esc) puts it off;
+  STATUS then shows "NO PATH CHOSEN YET" and a **CHOOSE A PATH** button. The first choice is free.
+- **Changing.** STATUS shows the path and a **CHANGE PATH** button: the same screen, and picking the other card asks twice
+  and costs **400 Grave Salt** (`JOB_SWITCH`, Claude's number: a weapon costs 100 to 180). Talents stay.
+- **What a job changes.** His look in every armour set (the job looks draw their own weapon, so a crafted weapon's colours
+  don't show on him, and its slashes keep the job's colours); the five light and five heavy attacks, guard and run; each
+  crafted weapon's four-light heavy attack (the job's own version, `FIN`, its name shown in the Forge); all nine skills,
+  their upgrades and the talents that change attacks (9.4d, 9.4f).
+- **For everyone, the base hunter too** (approved in the concept): the new Cyclone Cut body, no bite mouths
+  (`FX.bite`), the new Burst Decoy and Impale.
+- **Not changed:** the base hunter's own look (the new base look in section 3 is only in the concept; the hunter with no
+  job still looks as before), the HUD's Flourish pips, the Mourncaller's planned grave wraith for when no shadow is out
+  (his moves simply go without one), and the crafted weapons' own passives (`wfin` in `player/gear.js`): a job's version of
+  a finisher does its own thing instead (9.4).
+- **Checks.** `tools/jobs/live.html` is the film harness of `moves.html` run on the real game; `tools/jobs/livecheck.py`
+  plays every move, skill, upgrade, talent and crafted finisher for both jobs and the base hunter and reports errors.

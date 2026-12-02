@@ -7,8 +7,8 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.22.0';
-const BUILD_NAME = 'The Fourth Cut';
+const GAME_VERSION = '0.23.0';
+const BUILD_NAME = 'Two Paths';
 
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander'];
 const GRADE_MULT = [1, 1.3, 1.7, 2.2];
@@ -166,6 +166,7 @@ function newSave() {
     owed: [],              // shadows won but not raised yet, kept in case the game is closed first
     mats: {}, items: {}, worn: newWorn(),  // what he has gathered, made and is wearing (data/gear.js)
     keep: {},              // how many wins in a row each boss has left no keepsake (never shown)
+    job: null,             // 'gloam' or 'mourn': the path chosen after Eschar (jobs/jobs.js)
     talents: {}, muts: {},                 // learned talents, and which version of each skill is used (data/talents.js)
     version: SAVE_VERSION,
   };

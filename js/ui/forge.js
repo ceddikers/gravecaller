@@ -41,7 +41,7 @@ function drawForgePanel(x, y, w, h) {
   let ty = top + 66;
   ty += txtWrap(it.say(p), cx + 14, ty, cw - 28, 12, '#d7e8ff', 'left', 0, 16) * 16 + 6;
   if (it.fin) {
-    txt(`4 LIGHT ATTACKS, THEN HEAVY:  ${WFIN[id].name}`, cx + 14, ty, 10, it.col, 'left', 700, 1);
+    txt(`4 LIGHT ATTACKS, THEN HEAVY:  ${wfinName(id)}`, cx + 14, ty, 10, it.col, 'left', 700, 1);
     ty += txtWrap(it.fin(p), cx + 14, ty + 16, cw - 28, 11, '#b8c8ea', 'left', 0, 15) * 15 + 22;
   }
   if (!own) {

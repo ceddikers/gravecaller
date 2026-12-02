@@ -88,7 +88,7 @@ function gearLook(base, weapon, armour) {
   return key;
 }
 // The colours of his slashes, or nothing for his own sword's.
-const slashCols = () => (G.save.worn && BLADES[G.save.worn.weapon] ? { cols: BLADES[G.save.worn.weapon].slash } : {});
+const slashCols = () => (G.save.worn && !G.save.job && BLADES[G.save.worn.weapon] ? { cols: BLADES[G.save.worn.weapon].slash } : {});
 
 // The letters and ramps of armour, added to his own. dim: a colour on the leg further away
 function gearChars(P, c, R, dim) {
