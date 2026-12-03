@@ -396,6 +396,7 @@ BOSSES.rourke = {
   name: 'Rourke', title: 'THE LAST GUN', bar: 'ROURKE, THE LAST GUN', size: 66,
   tones: ['#b474ff', '#ead4ff', '#12042a', '#d8b4ff'],
   act2: ['#ead4ff', '#8a30e0'],
+  xp: 400,
   place(room) {
     setupStreet(room);
     RkNoon.prep(room);

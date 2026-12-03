@@ -803,6 +803,7 @@ BOSSES.eschar = {
   name: 'Eschar', title: 'THE BURNT', bar: 'ESCHAR, THE BURNT', size: 66,
   tones: ['#e0357c', '#ffd8e6', '#1a0410', '#ff92b8'],
   act2: ['#ffe6a8', '#e6b25c'],
+  xp: 1500,
   place(room) {
     setupField(room);
     return new Eschar(PIT.cx, PIT.cy - 40);

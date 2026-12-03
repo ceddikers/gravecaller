@@ -7,7 +7,7 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.27.3';
+const GAME_VERSION = '0.27.4';
 const BUILD_NAME = 'The Living Edge';
 
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander'];
@@ -86,6 +86,10 @@ const FEATS = [
 ];
 const featsOf = type => FEATS.filter(f => (f.boss || 'ashfang') === type);
 const FEAT_REWARD = 1; // stat points per feat
+// The first time a boss dies, it is worth this many times its XP. (So a hunter who wins first time keeps up with
+// the gates' levels, and fighting a boss again pays no more than it did.)
+const FIRST_KILL = 3;
+const bossXp = (type, first) => (BOSSES[type].xp || 0) * (first ? FIRST_KILL : 1);
 const FEAT_SAYS = `+${FEAT_REWARD} POINT${FEAT_REWARD === 1 ? '' : 'S'}`;
 
 // What he starts with, and what levels and stat points add. Attack grows with each level as well, so

@@ -26,7 +26,8 @@ function drawHud() {
   // each deployed shadow, and how long until a fallen one is back
   // (the lead first, with its bond under it)
   const leads = leadOf(s.shadows), bondAt = bondNow();
-  [...G.allies.filter(a => !a.temp), ...G.pools].sort((a, b) => (b.sh === leads) - (a.sh === leads)).forEach((a, i) => {
+  const squad = [...G.allies.filter(a => !a.temp), ...G.pools].sort((a, b) => (b.sh === leads) - (a.sh === leads));
+  squad.forEach((a, i) => {
     const fallen = !a.maxHp, sh = a.sh, y = 84 + i * 26 + (bondAt && i ? 16 : 0);
     txt(SHADOW_DEFS[a.type].name.toUpperCase(), 28, y + 4, 11, fallen ? '#7c7898' : GRADE_COL[sh ? sh.grade : a.grade], 'left', 700, 2, 'line');
     if (sh) txt(String(sh.level), 168, y + 4, 11, fallen ? '#7c7898' : '#e4d8ff', 'right', 700, 0, 'line');
@@ -135,7 +136,7 @@ function drawHud() {
   // controls reminder in the first room. H, or a click on it, folds it away (and that is remembered)
   G.keysBox = null;
   if (r.i === 0 && !G.exam) drawKeys(s);
-  if (r.floor) Floor.hud();
+  if (r.floor) Floor.hud(88 + squad.length * 26 + (bondAt && squad.length ? 16 : 0));
 }
 
 // The controls window. Attacks aren't listed: the action bar shows them, and says what each does when the
@@ -193,7 +194,7 @@ function drawResults() {
   panel(x, y, w, h, 'GATE CLEARED');
   txt('CLEAR TIME', x + 50, y + 96, 13, 'rgba(180,210,255,0.8)', 'left', 600, 3);
   txt(fmtTime(res.time), x + w - 50, y + 96, 18, '#ffffff', 'right', 800, 2);
-  txt('EXPERIENCE', x + 50, y + 124, 13, 'rgba(180,210,255,0.8)', 'left', 600, 3);
+  txt(res.firstKill ? `EXPERIENCE   FIRST KILL: BOSS XP × ${FIRST_KILL}` : 'EXPERIENCE', x + 50, y + 124, 13, res.firstKill ? '#ffd75a' : 'rgba(180,210,255,0.8)', 'left', 600, 3);
   txt('+' + res.xp, x + w - 50, y + 124, 18, '#7fe0ff', 'right', 800, 2);
 
   txt('DOMINANCE', x + 50, y + 168, 14, '#cfeaff', 'left', 700, 4);

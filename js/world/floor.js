@@ -19,6 +19,10 @@ const FLOOR = {
 };
 // Every gate the generator knows has its floors (?road brings back the old road of rooms)
 const floorOn = () => !/[?&]road\b/.test(location.search) && typeof Dungeon !== 'undefined' && !!Dungeon.GATES[G.gate] && !G.trial && !G.exam && !G.lab;
+// Once a gate's boss is beaten, a run of it can start on its third floor (the box over ENTER GATE; kept with the settings).
+// It pays what floor 3 pays, and no more.
+const deepOpen = (s, id) => !/[?&]road\b/.test(location.search) && typeof Dungeon !== 'undefined' && !!Dungeon.GATES[id] && BOSSES[GATES[id].boss].record(s).clears > 0;
+const deepStart = () => !!G.settings.deep && deepOpen(G.save, G.gate);
 // What the gate's old road paid
 const roadXp = () => gateNow().rooms.filter(d => !d.boss).reduce((a, d) => a + (d.xp || 0), 0);
 // The old road's rooms whose enemies floor n takes: its first third, then its middle, then the rest. (His first time in
@@ -40,7 +44,7 @@ const Floor = {
   start(seed = (Math.random() * 1e9) | 0, n = 0) {
     G.bigMap = false;
     this.hookClicks();
-    if (!n) G.run.dseed = seed;
+    if (G.run.dseed === undefined) G.run.dseed = seed;   // (a run's first floor, which is its third if he starts there)
     const m = Dungeon.make(G.gate, seed, LAYOUTS, n);
     if (!m) { enterRoom(0); return; }
     const places = m.places.map(q => ({ ...q, blocks: q.lay.blocks.map(b => ({ ...b, x: b.x + q.x, y: b.y + q.y })), known: false, seen: false, packs: [] }));
@@ -292,6 +296,7 @@ const Floor = {
       if (G.trans.t >= 0.4) {
         const tr = G.trans; G.trans = null;
         if (tr.floor) { Sfx.play('stoneOpen'); this.start(G.run.dseed, tr.floor); } else enterRoom(tr.to);
+        return;   // (r is the floor he has just left: nothing more of it runs)
       }
     }
     if (r.title > 0) r.title -= dt;
@@ -629,13 +634,15 @@ const Floor = {
     if (!r.portal && dist(p, r.gate) < 1000) for (let i = 0; i < r.need; i++) diamond(scrX(r.gate.x, r.gate.y) + (i - (r.need - 1) / 2) * 22, scrY(r.gate.x, r.gate.y, 150), 6, roadNow().glow, '#04050f', i < r.broken ? 1 : 0, '#1a2444');
   },
 
-  hud() {
+  // under: where the left column is free, below the shadows' names
+  hud(under = 98) {
     const r = G.room, p = G.player, kb = G.keysBox;
     // M or Tab opens the large map over the game; he can keep moving with it open
     if ((Input.pressed.KeyM || Input.pressed.Tab) && G.sub === 'play') { G.bigMap = !G.bigMap; Input.pressed.KeyM = Input.pressed.Tab = false; Sfx.play('gift', 0.4); }
     if (p.dead || G.sub !== 'play') G.bigMap = false;
-    // anchors left, as marks under the gate's name
-    for (let i = 0; i < r.need; i++) diamond(34 + i * 20, 76, 6, roadNow().glow, '#04050f', i < r.broken ? 1 : 0, '#1a2444');
+    // anchors left, as marks after the floor's number (the line under it belongs to the shadows)
+    const ax = 28 + txtWidth(`${gateNow().rank}   FLOOR ${r.n + 1} / 3`, 12, 2) + 20;
+    for (let i = 0; i < r.need; i++) diamond(ax + i * 16, 53, 5, roadNow().glow, '#04050f', i < r.broken ? 1 : 0, '#1a2444');
     // coming onto a floor: which one it is
     if (r.title > 0) {
       ctx.save(); ctx.globalAlpha = clamp(r.title / 0.8, 0, 1) * clamp((3.2 - r.title) / 0.4, 0, 1);
@@ -643,11 +650,11 @@ const Floor = {
       txt(r.n === 2 ? 'ITS PORTAL OPENS ON THE BOSS' : 'FIND THE PORTAL DOWN', VW / 2, 196, 12, roadNow().glow, 'center', 700, 2, 'line');
       ctx.restore();
     }
-    // the run's boons so far, under them
+    // the run's boons so far, under the shadows
     const bs = (G.run && G.run.boons) || [];
     if (bs.length) {
       const n = {}; for (const b of bs) n[b] = (n[b] || 0) + 1;
-      txt(Object.keys(n).map(b => BOONS[b].name + (n[b] > 1 ? ' x' + n[b] : '')).join('   '), 26, 98, 10, '#ffd27a', 'left', 700, 1, 'line');
+      txt(Object.keys(n).map(b => BOONS[b].name + (n[b] > 1 ? ' x' + n[b] : '')).join('   '), 28, under, 10, '#ffd27a', 'left', 700, 1, 'line');
     }
     // shut in a hall that still stirs: how many are still to come
     const hq = r.places[this.regionAt(p.x, p.y)];

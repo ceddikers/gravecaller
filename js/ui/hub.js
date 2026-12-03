@@ -118,8 +118,11 @@ const Hub = {
     // which gate: the arrows go through them once there is more than one
     const ids = Object.keys(GATES), at = Math.max(0, ids.indexOf(G.gate)), gate = GATES[ids[at]], open = gateOpen(s, ids[at]);
     this.room.portal.glow = open ? gate.glow : '#4a5470';
-    txt(gate.name.toUpperCase(), 246, 586, txtWidth(gate.name.toUpperCase(), 19, 4) > 290 ? 15 : 19, open ? '#e4f2ff' : '#7886a8', 'center', 700, 4, 'line');
-    txt(open ? gate.rank + (gate.level ? `   LEVEL ${gate.level}+` : '') : (s.clears ? gate.how : 'Defeat Ashfang, then pass the exam').toUpperCase(), 246, 606, 11, open ? '#a4bce4' : '#ffd75a', 'center', 600, open ? 4 : 1, 'line');
+    // (once its boss is beaten, the box to start on its third floor sits between its name and the button)
+    const deep = open && deepOpen(s, ids[at]), up = deep ? 22 : 0;
+    if (deep && tickBox(246, 594, 'START ON FLOOR 3', !!G.settings.deep)) { G.settings.deep = !G.settings.deep; writeSettings(); }
+    txt(gate.name.toUpperCase(), 246, 586 - up, txtWidth(gate.name.toUpperCase(), 19, 4) > 290 ? 15 : 19, open ? '#e4f2ff' : '#7886a8', 'center', 700, 4, 'line');
+    txt(open ? gate.rank + (gate.level ? `   LEVEL ${gate.level}+` : '') : (s.clears ? gate.how : 'Defeat Ashfang, then pass the exam').toUpperCase(), 246, 606 - up, 11, open ? '#a4bce4' : '#ffd75a', 'center', 600, open ? 4 : 1, 'line');
     [-1, 1].forEach(d => { if (btn(246 + d * 178 - 18, 624, 36, 36, d < 0 ? '<' : '>', { size: 16 })) G.gate = ids[(at + d + ids.length) % ids.length]; });
     if (btn(96, 618, 300, 48, 'ENTER GATE', { size: 18, disabled: !open })) { startRun(); return; }
     // the exam for the next rank, once he is ready for it

@@ -205,7 +205,7 @@ function startRun(at = 0) {
   G.state = 'run'; G.sub = 'play';
   G.results = null; G.toast = null; G.trans = null; G.cine = null; G.lvlBanner = 0;
   Hub.leave();
-  if (!at && floorOn()) Floor.start();   // (a dungeon floor in place of the road: world/floor.js)
+  if (!at && floorOn()) Floor.start(undefined, deepStart() ? 2 : 0);   // (a dungeon floor in place of the road: world/floor.js)
   else enterRoom(G.trial ? 1 : at);
 }
 
@@ -324,11 +324,12 @@ function onBossDead() {
   for (const f of featsOf(type)) {
     if (earned[f.id] && !s.feats[f.id]) { s.feats[f.id] = true; s.points += FEAT_REWARD; newFeats.push(f); }
   }
-  gainXp(B.xp);
+  const firstKill = !B.record(s).clears;
+  gainXp(bossXp(type, firstKill));
   B.won(s, run.time);
   const owned = s.shadows.find(x => x.type === type), prev = owned ? owned.grade : -1;
   const rise = settleArise(s, type, dom), left = spoils(s, G.boss);   // decided now, and saved
-  G.results = { dom, newFeats, time: run.time, xp: run.xp, prev, spoils: [...left, ...runMats()], ...rise, mastered: newFeats.length > 0 && allFeats(s, type), woke: asleep && throneOpen(s) };
+  G.results = { dom, newFeats, time: run.time, xp: run.xp, firstKill, prev, spoils: [...left, ...runMats()], ...rise, mastered: newFeats.length > 0 && allFeats(s, type), woke: asleep && throneOpen(s) };
   writeSave();
   Sfx.intensity(false);
   G.sub = rise.odds || rise.won ? 'arisePrompt' : 'results';

@@ -395,6 +395,17 @@ function btn(x, y, w, h, label, o = {}) {
   return false;
 }
 
+// A box to tick, with its label beside it; x is the middle of the two together. True when either is clicked.
+function tickBox(x, y, label, on, size = 11) {
+  const m = Input.mouse, w = 26 + txtWidth(label, size, 2), x0 = Math.round((x - w / 2) / 2) * 2;
+  const hov = m.x >= x0 - 6 && m.x <= x0 + w + 6 && m.y >= y - 4 && m.y <= y + 20, edge = hov ? '#bfe0ff' : on ? '#7cc0ff' : '#5a6c98';
+  box(x0, y, 16, 16, '#04050f'); box(x0 + 2, y + 2, 12, 12, edge); box(x0 + 4, y + 4, 8, 8, '#0a1230');
+  if (on) for (const [dx, dy] of [[4, 8], [6, 10], [8, 8], [10, 6], [12, 4]]) { box(x0 + dx, y + dy - 2, 2, 4, '#04050f'); box(x0 + dx, y + dy - 2, 2, 2, '#ffd75a'); }
+  txt(label, x0 + 26, y + 13, size, hov ? '#ffffff' : on ? '#e4f2ff' : '#a4bce4', 'left', 700, 2, 'line');
+  if (hov && m.lp) { m.lp = false; Sfx.play('ui'); return true; }
+  return false;
+}
+
 const toneCache = {};
 // A colour made brighter or darker: times f, plus up.
 function toneOf(color, f, up = 0) {

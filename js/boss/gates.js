@@ -94,20 +94,21 @@ const STAIR_ROOMS = [
 ];
 
 // The cloisters round her garden. Nobody sweeps them. C rank starts here, so it brings the best of what came before.
+// (C-rank roads pay 30% more than their enemies alone would, so that late levels come at about the pace of D rank.)
 const GARDEN_ROOMS = [
-  { art: 'blossom', xp: 262, picks: ['yard', 'columns'], mixes: [
+  { art: 'blossom', xp: 341, picks: ['yard', 'columns'], mixes: [
     [[['oathblade', 2], ['weaver', 1]], [['watchman', 2], ['oathlance', 1]]],
     [[['leaper', 2], ['spiderling', 2]], [['oathlance', 2], ['weaver', 1]]],
     [[['watchman', 2], ['stormling', 1]], [['oathblade', 2], ['clutch', 1]]],
     [[['warden', 1], ['weaver', 1]], [['oathblade', 2], ['oathlance', 1]]],
   ] },
-  { art: 'blossom', xp: 278, picks: ['columns', 'cross', 'run', 'yard'], mixes: [
+  { art: 'blossom', xp: 361, picks: ['columns', 'cross', 'run', 'yard'], mixes: [
     [[['oathlance', 2], ['weaver', 1]], [['leaper', 1], ['oathblade', 2]]],
     [[['stormling', 2], ['oathblade', 1]], [['watchman', 2], ['clutch', 1]]],
     [[['bearer', 2], ['weaver', 1]], [['oathlance', 1], ['oathblade', 2]]],
     [[['warden', 1], ['oathblade', 2]], [['leaper', 2], ['weaver', 1]]],
   ] },
-  { art: 'blossom', xp: 306, picks: ['cross', 'broken', 'columns', 'yard'], mixes: [
+  { art: 'blossom', xp: 398, picks: ['cross', 'broken', 'columns', 'yard'], mixes: [
     [[['oathblade', 2], ['oathlance', 1]], [['warden', 1], ['weaver', 1], ['oathblade', 1]]],
     [[['leaper', 2], ['weaver', 1]], [['stormling', 2], ['oathblade', 2]]],
     [[['bearer', 2], ['watchman', 2]], [['clutch', 2], ['oathlance', 1]]],
@@ -118,19 +119,19 @@ const GARDEN_ROOMS = [
 
 // The drowned way to the grove: black water over the floor, and whatever lives in it. Things that like the wet.
 const GROVE_ROOMS = [
-  { art: 'mire', water: true, xp: 286, picks: ['yard', 'columns'], mixes: [
+  { art: 'mire', water: true, xp: 372, picks: ['yard', 'columns'], mixes: [
     [[['eel', 1], ['thrall', 2]], [['watchman', 2], ['weaver', 1]]],
     [[['leaper', 1], ['spiderling', 3]], [['eel', 1], ['oathblade', 2]]],
     [[['clutch', 1], ['thrall', 2]], [['oathlance', 2], ['weaver', 1]]],
     [[['warden', 1], ['eel', 1]], [['thrall', 2], ['toller', 1]]],
   ] },
-  { art: 'mire', water: true, xp: 302, picks: ['columns', 'run', 'pens', 'yard'], mixes: [
+  { art: 'mire', water: true, xp: 393, picks: ['columns', 'run', 'pens', 'yard'], mixes: [
     [[['eel', 1], ['weaver', 1]], [['leaper', 1], ['thrall', 2]]],
     [[['watchman', 2], ['clutch', 1]], [['eel', 1], ['acolyte', 1], ['thrall', 1]]],
     [[['spiderling', 5], ['weaver', 1]], [['oathblade', 2], ['eel', 1]]],
     [[['golem', 1]], [['thrall', 2], ['weaver', 1]]],
   ] },
-  { art: 'mire', water: true, xp: 334, picks: ['run', 'broken', 'columns', 'yard'], mixes: [
+  { art: 'mire', water: true, xp: 434, picks: ['run', 'broken', 'columns', 'yard'], mixes: [
     [[['eel', 2], ['thrall', 1]], [['leaper', 2], ['weaver', 1]]],
     [[['warden', 1], ['weaver', 1], ['thrall', 1]], [['eel', 1], ['clutch', 1], ['watchman', 1]]],
     [[['bearer', 2], ['eel', 1]], [['oathblade', 2], ['oathlance', 1]]],

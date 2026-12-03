@@ -496,7 +496,30 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
-- **As built (v0.27.3, not pushed): bosses pick by range, moves rest, and every boss answers greed.** The user asked for all
+- **As built (v0.27.4): levels keep pace with the gates, a floor-3 start, and a HUD fix.** The user asked how much grinding progression takes, then
+  for these three changes. A bot (`tools/runs.html`) played 56 whole runs, 8 per gate, to measure it.
+  - *Before.* XP for a level grows about 19 times from the Kennel to the Grove, and XP per run under 3 times. A hunter who cleared
+    each gate once reached the Garden at level 8 (it suggests 12) and ended at 10. Rourke and Eschar gave no XP.
+  - *Exam bosses give XP.* Rourke 400, Eschar 1,500 (`xp` on each in `BOSSES`). 700 and 1,200 were tried first and put a first-time
+    hunter two levels over the early gates.
+  - *First kill.* The first time any boss dies it is worth three times its XP (`FIRST_KILL` and `bossXp` in `data/data.js`). The
+    results window and the exam's pass window say so. Saves that have already beaten a boss get nothing for it.
+  - *C-rank roads.* Garden and Grove rooms pay 30% more XP (`GARDEN_ROOMS`, `GROVE_ROOMS`).
+  - *After.* Level on arrival with one clear of each gate, everything cleared (suggested): Chapel 5 (4), Silk 7 (6), Hall 8 (7),
+    Stair 9 (9), Garden 12 (12), Grove 13 (14), and 14 at the end. A repeat run gives 0.72 of a level in the Garden and 0.63 in the
+    Grove (0.6 and 0.5 before). The early gates are now about a level over.
+  - *Measured, not changed.* Every run reaches its salt ceiling (100 to 370 kills), so salt per run is just `RUN_SALT`. A run drops
+    18 to 30 basic materials. The bot's road takes 7 to 7.5 minutes clearing everything and about 4 on the minimum.
+  - *Fixed.* Walking through the last portal into Chiyo's fight threw an error in 3 of 8 bot runs: the floor ran one more step
+    against the boss room (`Floor.update` now returns once the room has changed).
+  - *Start on floor 3.* The user asked for the check box from `06-dungeons.md`. Once a gate's boss is beaten, START ON FLOOR 3
+    shows between the gate's name and ENTER GATE in the hub (`tickBox` in `ui/pixui.js`; `deepOpen` and `deepStart` in
+    `world/floor.js`). It is one choice for every beaten gate, kept with the settings (`G.settings.deep`). The run pays floor 3's
+    share only (45% of the doubled road) and starts with three potions. Checked in the kennel with a stand-in clear.
+  - *Fixed.* On a floor, the "anchors left" marks sat on the first shadow's name (the user's screenshot). They now follow
+    "FLOOR 1 / 3" on the gate's line, and the run's boons sit under the last shadow, not among them.
+
+- **As built (v0.27.3): bosses pick by range, moves rest, and every boss answers greed.** The user asked for all
   three. Every move is tagged close, mid or far (`RANGES` in `boss/framework.js`; Chiyo, Eschar, the serpent and Rourke are
   worked out from each move's own `far`). `nextSetOf` no longer plays an act's sets in order and then shuffles them: after the
   act's first set, each pick is weighted by how far off the hunter is (3 for a set whose opener suits the range, 1 for one range
