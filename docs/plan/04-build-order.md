@@ -498,7 +498,10 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
 
 - **As built (v0.27.0): the Living Sheath's items.** The user asked for them ("build snake items").
   - The Living Edge (weapon): light attacks leave doses of venom (class `Venom`); its finisher is Serpent's Lash (pose `LASH`),
-    a long strike that bursts the venom on everything it hits. Each job reuses its own long-reach finisher under another name.
+    a long strike that bursts the venom on everything it hits.
+  - *v0.27.1 (the user: "make them all new", with green for the venom).* Gloamblade: Black Coil, a snake of shadow thrown along
+    the floor with green fangs (`ShadowCoil`). Mourncaller: Venom Harvest, a low green reap that leaves a poisoned pool
+    (`VenomPool`) which doses whatever stands in it. Both burst venom like the base one (`venomBurst`).
   - Shed Skin (armour, three looks): a dash leaves his skin behind as a decoy, every 10 s.
   - Forked Tongue (charm): a perfect dodge envenoms the attacker.
   - New materials: Mire Scale (the grove's), Venom Sac (keepsake), Hood Plate, Coil Vertebra, Tail Barb.

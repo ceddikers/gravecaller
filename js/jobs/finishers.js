@@ -32,9 +32,12 @@ const FIN = {
   },
 };
 
-// (the Living Edge: each job strikes with its own long reach, under another name. Venom is the weapon's, so it stays)
-FIN.gloam.fangblade = { ...FIN.gloam.needle, name: 'BLACK COIL' };
-FIN.mourn.fangblade = { ...FIN.mourn.needle, name: 'COILED REAP' };
+// The Living Edge, for each job (the user: "make them all new", with green to show the venom).
+const VENOM_SLASH = ['#16300a', '#4c7a14', '#c2e84a', '#f8ffe0'];
+// the Gloamblade throws a snake of shadow out of the blade along the floor; venom bursts on all it bites
+FIN.gloam.fangblade = { id: 'GF_FANG', name: 'BLACK COIL', wind: 0.16, hold: 0.06, active: 0.1, rec: 0.5, span: 0.5, range: 300, mult: 5.4, stagger: 20, kb: 120, tier: 4, step: 20, fx: 'f_coil', burst: 0.5 };
+// the Mourncaller reaps low and wide, and the ground he swept stays poisoned
+FIN.mourn.fangblade = { id: 'MF_FANG', name: 'VENOM HARVEST', wind: 0.2, hold: 0.05, active: 0.1, rec: 0.55, span: 2.8, range: 185, mult: 4.6, stagger: 18, kb: 160, tier: 4, step: 20, fx: 'f_harvest', burst: 0.5, pool: { r: 150, life: 3.5, ahead: 70 } };
 
 // Soft shadow (user, 2026-12-02): shadows that are not shadow flame (from his hand, off his shadows) are drawn
 // soft: no outline, dithered at the edges as if see-through, and they break up into specks as they fade.
@@ -75,6 +78,10 @@ Object.assign(AP, {
   GF_NEED: { G: RAISE_HAND, S: AP.GL4.S, F: AP.GL4.F, E: AP.GL4.E },
   GF_WATCH: { G: mod(AP.GH0.G, { hL: { f: 10, s: 10, u: 60 } }), S: AP.GH0.S, F: AP.GH0.F, E: AP.GH0.E },
   GF_PIN: AP.GH2,
+  // Black Coil: wound up like the strike itself, his shadow hand out along the line; the blade thrown flat
+  GF_FANG: { G: mod(AP.LASH.G, { hL: { f: 30, s: -4, u: 76 }, crouch: 9 }), S: mod(AP.LASH.S, { hL: { f: -18, s: -22, u: 70 } }), F: mod(AP.LASH.F, { crouch: 17 }), E: AP.LASH.E },
+  // Venom Harvest: the scythe drawn right back, then swept low across everything in front of him
+  MF_FANG: { G: mod(AP.MH1.G, { crouch: 16, twist: 1.0 }), S: mod(AP.ML1.S, { crouch: 17, leanF: 0.4 }), F: mod(AP.ML1.F, { crouch: 15 }) },
   GF_KAT: { G: AP.IAI.G, S: AP.GL3.S, F: AP.IAI.F, flurry: [AP.GL3.S, AP.L5.S, AP.L3.S, AP.GL1.S, AP.RISING.S, AP.L2.F, AP.L5.G, AP.L1.F], sheathe: true },
   // the Mourncaller: the scythe goes round him every way, then its haft comes down
   MF_KAT: { G: AP.ML1.G, S: AP.ML2.S, F: AP.MH1.F, flurry: [AP.ML1.S, AP.ML2.S, AP.ML3.S, AP.MH0.S, AP.ML2.F, AP.ML1.F] },
@@ -89,6 +96,7 @@ Object.assign(SLASHES, {
   GF_TOOTH: { ...SLASHES.L4, cols: DARK_SLASH }, GF_CLAP: { ...SLASHES.HEAVY, w: 92, cols: DARK_SLASH }, GF_OATH: { ...SLASHES.L4, w: 30, cols: DARK_SLASH }, GF_NEED: { ...SLASHES.L4, cols: DARK_SLASH },
   GF_WATCH: { ...SLASHES.L1, a0: 1.6, a1: -1.7, w: 44, big: true, cols: DARK_SLASH }, GF_PIN: { ...SLASHES.REAP, w: 50, cols: DARK_SLASH },
   MF_TOOTH: { ...SLASHES.ML2, w: 40 }, MF_OATH: { ...SLASHES.RISING, w: 62, big: true, cols: GHOST_SLASH }, MF_NEED: { ...SLASHES.REAP, w: 54, cols: GHOST_SLASH },
+  GF_FANG: { thrust: true, w: 10, len: 300, z: 22, life: 0.2, cols: VENOM_SLASH }, MF_FANG: { ...SLASHES.ML1, a0: 2.1, a1: -2.1, tilt: 0.04, w: 44, big: true, cols: VENOM_SLASH },
   MF_WATCH: { ...SLASHES.ML1, a0: 2, a1: -2, w: 46, big: true, cols: GOLD_SLASH }, MF_PIN: { ...SLASHES.MH0, cols: RED_SLASH },
 });
 
@@ -367,6 +375,22 @@ Object.assign(SLASHES, {
 
     // ---- the Gloamblade
     if (a.fx === 'f_storm') G.projectiles.push(new Maelstrom(p, a));
+    if (a.fx === 'f_coil') {
+      // the shadow snake goes out along the line; whatever it reached has its venom burst
+      G.projectiles.push(new ShadowCoil(p, ang, a.range));
+      const lane = Shape.lane(p.x, p.y, ang, a.range, 70);
+      later(0.12, () => { p.venomBurst(G.enemies.filter(e => !e.dead && (e.z || 0) < 70 && Shape.hits(lane, e)), a.burst); FX.ring(p.x + Math.cos(ang) * a.range, p.y + Math.sin(ang) * a.range, 8, 60, '#b8e03c', 0.3, 5); });
+      Sfx.play('widowLine');
+    }
+    if (a.fx === 'f_harvest') {
+      // venom thrown off the scythe all along its sweep, and a pool of it left on the ground in front of him
+      const P0 = a.pool, cx = p.x + Math.cos(ang) * P0.ahead, cy = p.y + Math.sin(ang) * P0.ahead;
+      for (let i = 0; i < 9; i++) { const q = ang - 1.3 + 2.6 * i / 8; FX.cut(p.x + Math.cos(q) * a.range * 0.8, p.y + Math.sin(q) * a.range * 0.8, 20, Math.atan2(Math.sin(q) * TILT, Math.cos(q)), 46, 2.2, { c: '#b8e03c', dark: '#16300a', life: 0.22 + i * 0.015 }); }
+      FX.bitBurst(cx, cy, 14, 26, { speed: 300, up: 220, life: 0.8, cols: VENOM_BITS });
+      G.projectiles.push(new VenomPool(cx, cy, P0.r, P0.life));
+      p.venomBurst(foes(a.range + 10).filter(e => Math.abs(angDiff(ang, angTo(p, e))) < a.span / 2 + 0.2), a.burst);
+      Sfx.play('slam');
+    }
     if (a.fx === 'f_maw') {
       const e = near(p, ang, 260) || foes(300)[0];
       if (e) {

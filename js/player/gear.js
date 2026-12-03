@@ -106,6 +106,18 @@ Object.assign(Player.prototype, {
       else if (q > GEAR.chain.far) { FX.ring(e.x, e.y, e.r, e.r + 26, '#a8e8cc', 0.22, 4); Sfx.play('gearChain'); }
     }
   },
+  // The venom in each of these bursts (k of his attack for every dose), and is left at full strength.
+  venomBurst(hits, k) {
+    for (const e of hits) {
+      const q = G.projectiles.find(t => t instanceof Venom && t.e === e && !t.dead);
+      if (q && q.n && !e.dead && bleedHit(e, this.atkP * k * q.n)) {
+        FX.text(e.x, e.y, Math.round(this.atkP * k * q.n), '#c8f05a', 16, e.r * 1.8 + 50);
+        FX.bitBurst(e.x, e.y, e.isBoss ? 60 : 26, 16, { speed: 280, up: 260, life: 0.7, cols: VENOM_BITS });
+        FX.ring(e.x, e.y, e.r, e.r + 34, '#b8e03c', 0.3, 5);
+      }
+      if (!e.dead) this.envenom(e, GEAR.fang.most);
+    }
+  },
   // n more doses of venom in e.
   envenom(e, n) {
     if (e.dead || e.state === 'corpse' || (!e.measure && (!e.die || (!e.def && !e.isBoss)))) return;
@@ -221,13 +233,7 @@ Object.assign(Player.prototype, {
         if (!e.isBoss && !(e.def && (e.def.heavy || e.def.rooted))) { const ang = angTo(e, this), d = Math.max(0, dist(this, e) - e.r - this.r - 30); e.kx = Math.cos(ang) * Math.min(d * 4, a.pull * 4); e.ky = Math.sin(ang) * Math.min(d * 4, a.pull * 4); }
       }
     } else if (a.wfin === 'fangblade') {
-      for (const e of hits) {
-        const q = G.projectiles.find(t => t instanceof Venom && t.e === e && !t.dead);
-        if (q && q.n && !e.dead) {
-          if (bleedHit(e, this.atkP * a.burst * q.n)) { FX.text(e.x, e.y, Math.round(this.atkP * a.burst * q.n), '#c8f05a', 16, e.r * 1.8 + 50); FX.bitBurst(e.x, e.y, e.isBoss ? 60 : 26, 16, { speed: 280, up: 260, life: 0.7, cols: VENOM_BITS }); }
-        }
-        if (!e.dead) this.envenom(e, GEAR.fang.most);
-      }
+      this.venomBurst(hits, a.burst);
     } else if (a.wfin === 'pinion') this.mend(dmg * hits.length * a.heal);
   },
 
@@ -517,6 +523,69 @@ class Venom {
     for (let i = 0; i < this.n; i++) { const x = X + (i - (this.n - 1) / 2) * 4; L.row(x - 1, Y, 3, packRGB(22, 48, 10)); L.dot(x, Y - 1, packRGB(22, 48, 10)); L.dot(x, Y + 1, packRGB(22, 48, 10)); L.dot(x, Y, i % 2 ? packRGB(184, 224, 60) : packRGB(240, 255, 200)); }
     L.end();
   }
+}
+
+// The Gloamblade's Black Coil: a snake of shadow thrown out along the floor from his blade, weaving as it goes, its
+// head a pair of green fangs, venom running off its whole length. (It only shows it: the hit is his.)
+class ShadowCoil {
+  constructor(P, ang, len) { Object.assign(this, { x: P.x, y: P.y, z: 0, ang, len, t: 0, dead: false, seed: rand(TAU), light: [90, 150, 40] }); }
+  at(k, t) { const c = Math.cos(this.ang), n = Math.sin(this.ang), d = k * this.len, w = Math.sin(k * 11 - t * 16 + this.seed) * 16 * Math.sin(Math.PI * Math.min(1, k * 1.4)); return { x: this.x + c * d - n * w, y: this.y + n * d + c * w, z: 22 + 10 * Math.sin(Math.PI * k) }; }
+  update(dt) {
+    this.t += dt;
+    if (this.t > 0.6) { this.dead = true; return; }
+    const out = Math.min(1, this.t / 0.12);
+    // shadow fire lifting off it, and venom dripping from it
+    if (typeof JobFX !== 'undefined' && Math.random() < dt * 50) { const p = this.at(rand(0.1, out), this.t); JobFX.fire(p.x, p.y, rand(12, 22), rand(3, 4.4), rand(0.25, 0.4), p.z); }
+    for (let i = 0; i < 2; i++) if (Math.random() < dt * 60) { const p = this.at(rand(0.05, out), this.t); FX.bit(p.x, p.y, { z: p.z, vx: rand(-30, 30), vy: rand(-20, 20), vz: rand(-20, 40), grav: 420, life: rand(0.3, 0.55), cols: VENOM_BITS }); }
+  }
+  draw(ctx) {
+    const L = PixLayer.begin(ctx), out = Math.min(1, this.t / 0.12), fade = this.t > 0.42 ? 1 - (this.t - 0.42) / 0.18 : 1, N = Math.round(this.len * ART_S * 1.3);
+    const black = packRGB(5, 3, 15), edge = packRGB(74, 34, 184), hot = packRGB(154, 108, 255), green = packRGB(184, 224, 60), pale = packRGB(240, 255, 200);
+    for (let i = Math.round(N * (1 - fade) * 0.9); i <= N * out; i++) {
+      const k = i / N, p = this.at(k, this.t), X = Math.round(scrX(p.x, p.y) * ART_S), Y = Math.round(scrY(p.x, p.y, p.z) * ART_S), w = k > 0.9 ? 2 : 1 + (Math.sin(Math.PI * k) > 0.5 ? 1 : 0);
+      for (let j = -w; j <= w; j++) L.dot(X, Y + j, Math.abs(j) === w ? (i % 5 ? edge : hot) : black);
+      if (i % 9 === 0) L.dot(X, Y, i % 18 ? green : pale);   // venom in its scales
+    }
+    if (out >= 1 && fade > 0.4) {
+      // the head: two fangs and an eye
+      const h = this.at(1, this.t), X = Math.round(scrX(h.x, h.y) * ART_S), Y = Math.round(scrY(h.x, h.y, h.z) * ART_S);
+      for (const [dx, dy, c] of [[0, -3, edge], [1, -3, edge], [-1, 3, pale], [-1, 4, green], [2, 3, pale], [2, 4, green], [0, -1, pale]]) L.dot(X + dx, Y + dy, c);
+    }
+    L.end();
+  }
+}
+
+// The Mourncaller's Venom Harvest: where the scythe swept, the ground stays poisoned for a while. Anything standing in
+// it takes another dose of venom twice a second.
+class VenomPool {
+  constructor(x, y, r, life) { Object.assign(this, { x, y, z: 0, r, life, t: 0, tick: 0, dead: false, seed: Math.floor(rand(999)), light: [90, 150, 40] }); }
+  update(dt) {
+    const P = G.player;
+    this.t += dt;
+    if (this.t > this.life) { this.dead = true; return; }
+    if (Math.random() < dt * 16) { const a = rand(TAU), d = Math.sqrt(Math.random()) * this.r; FX.bit(this.x + Math.cos(a) * d, this.y + Math.sin(a) * d, { z: 2, vz: rand(60, 150), grav: 60, life: rand(0.4, 0.8), cols: VENOM_BITS }); }
+    if ((this.tick += dt) < GEAR.fang.every) return;
+    this.tick = 0;
+    if (!P.dead) for (const e of G.enemies) if (!e.dead && (e.z || 0) < 40 && dist(this, e) < this.r + e.r * 0.5) P.envenom(e, 1);
+  }
+  // a broken ring of green on the floor, bubbles inside it
+  drawMark(ctx) { this.paint(ctx); }
+  paint(ctx) {
+    const L = PixLayer.begin(ctx), k = this.t / this.life, grow = Math.min(1, this.t / 0.15), fade = k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1, tick = Math.floor(this.t * 8), n = 170;
+    const dark = packRGB(22, 48, 10, 200), mid = packRGB(140, 190, 60), hot = packRGB(240, 255, 200);
+    for (let i = 0; i < n; i++) {
+      if (hash2(i, tick, this.seed) > 0.9 * fade) continue;
+      const a = i / n * TAU, r = this.r * grow * (0.95 + 0.05 * hash2(i, 2, this.seed)), x = this.x + Math.cos(a) * r, y = this.y + Math.sin(a) * r;
+      L.dot(Math.round(scrX(x, y) * ART_S), Math.round(scrY(x, y) * ART_S), i % 6 ? mid : hot);
+    }
+    for (let i = 0; i < 60; i++) {
+      if (hash2(i, Math.floor(this.t * 3 + i), this.seed) > 0.7 * fade) continue;
+      const a = hash2(i, 7, this.seed) * TAU, d = Math.sqrt(hash2(i, 9, this.seed)) * this.r * 0.9 * grow, X = Math.round(scrX(this.x + Math.cos(a) * d, this.y + Math.sin(a) * d) * ART_S), Y = Math.round(scrY(this.x + Math.cos(a) * d, this.y + Math.sin(a) * d) * ART_S);
+      L.row(X - 1, Y, 3, dark); L.dot(X, Y - 1, dark); L.dot(X, Y, i % 3 ? mid : hot);
+    }
+    L.end();
+  }
+  draw() {}
 }
 
 // ---------------------------------------------------------------- the Sleeved Katana
