@@ -145,7 +145,7 @@ class Monster extends Wolf {
   // Keeps the distance it likes, circling or standing its ground, and picks its moment.
   roam(dt, tg) {
     const kit = this.kit, d = this.def, ally = this.team === 'ally', goal = tg || (ally ? G.player : null), R = kit.roam;
-    const spd = d.speed * (this.buffed ? 1.3 : 1) * (kit.gaitSpeed ? kit.gaitSpeed(this) : 1);
+    const spd = d.speed * (this.buffed ? 1.3 : 1) * (kit.gaitSpeed ? kit.gaitSpeed(this) : 1) * (ally && !tg ? 1 + (SPRINT.k - 1) * ((G.player && G.player.sprintK) || 0) : 1);   // (keeping up with him on a sprint)
     let wx = 0, wy = 0, a = this.ang;
     if (this.flairT > 0) this.flairT -= dt;
     if (goal) {

@@ -695,9 +695,9 @@ function jobFrame(st, J, P, f, opts) {
   const x0 = Math.round(cS * pf), y0 = Math.round(nS * pf * TILT);
   const deg = clamp(pt * NOD.body + pd * NOD.neck, -NOD.max, NOD.max) * NOD.tilt, far = pt * 0.35 + pd - Math.sin(deg * Math.PI / 180) * NOD.reach;
   const bx = Math.round(cS * pt) - Math.round(n * (f.look || 0)), by = Math.round(nS * pt * TILT + Math.abs(pt) * 0.16);
-  const at0 = [f.stance, f.dS, f.dB, x0 + bx, y0 + by - hip].join(), nx = Math.round(cS * far), ny = Math.round(nS * far * TILT + Math.abs(pt + far) * 0.12);
+  const sw = f.swing || [0, 0], at0 = [f.stance, f.dS, f.dB, x0 + bx, y0 + by - hip, sw].join(), nx = Math.round(cS * far), ny = Math.round(nS * far * TILT + Math.abs(pt + far) * 0.12);
   if (!st.neck || st.neck.at !== at0 || Math.abs(nx - st.neck.x) > 1 || Math.abs(ny - st.neck.y) > 1) st.neck = { at: at0, x: nx, y: ny, tip: 0 };
-  if (st.neck.tip === 0) Object.assign(st.neck, { tip: 1, roll: Math.round(deg * cS / NOD.step) * NOD.step + 0, nod: clamp(Math.round(deg * nS / NOD.row), -1, 1) + 0 });
+  if (st.neck.tip === 0) Object.assign(st.neck, { tip: 1, roll: clamp(Math.round(deg * cS / NOD.step) * NOD.step + sw[0], -NOD.max, NOD.max) + 0, nod: clamp(Math.round(deg * nS / NOD.row) + sw[1], -1, 1) + 0 });   // (and goes with the swing: pixel/hunter.js)
   const hx = x0 + bx + st.neck.x, hy = y0 + by + st.neck.y;
   const P0 = { x: x0, g: y0 / TILT, u: 0 };
   const toViewer = n > 0.3, away = n < -0.3;

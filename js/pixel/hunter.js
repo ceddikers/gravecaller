@@ -122,6 +122,9 @@ function carried(mem, key, v) {
 // eyes up. reach: how many pixels above its base his face is. `tilt` scales it (0 is the old, upright head).
 // Past 16 degrees, or 1 pixel of nod, the small face falls apart: tools/head.html shows every tilt.
 const NOD = { tilt: 1, body: 2, neck: 4, max: 16, step: 8, row: 10, reach: 5 };
+// Swinging: the head turns a step toward the blade once the sword hand is `turn` units out to a side (back under
+// `back`), tips `roll` degrees per unit it is out, and nods back with the blade raised over `high`, forward under `low`.
+const SWING_HEAD = { turn: 18, back: 9, roll: 0.75, high: 12, low: -22 };
 // The rows a nod repeats and drops in each view: [crown, jaw or nape]. The eyes and fringe are never cut.
 const NOD_ROWS = { S: [6, 16], SE: [6, 16], E: [6, 16], NE: [6, 11], N: [6, 11] };
 const HEAD_PAD = 6, HEAD_PIVOT = [7.5, 15.5];
@@ -202,11 +205,11 @@ function hunterFrame(st, J, P, f, opts) {
   const deg = clamp(pt * NOD.body + pd * NOD.neck, -NOD.max, NOD.max) * NOD.tilt, far = pt * 0.35 + pd - Math.sin(deg * Math.PI / 180) * NOD.reach;
   const bx = Math.round(cS * pt) - Math.round(n * (f.look || 0)), by = Math.round(nS * pt * TILT + Math.abs(pt) * 0.16);
   // The neck only bends in a frame where the shoulders move too (or if it is far out).
-  const at = [f.stance, f.dS, f.dB, x0 + bx, y0 + by - hip].join(), nx = Math.round(cS * far), ny = Math.round(nS * far * TILT + Math.abs(pt + far) * 0.12);
+  const sw = f.swing || [0, 0], at = [f.stance, f.dS, f.dB, x0 + bx, y0 + by - hip, sw].join(), nx = Math.round(cS * far), ny = Math.round(nS * far * TILT + Math.abs(pt + far) * 0.12);
   if (!st.neck || st.neck.at !== at || Math.abs(nx - st.neck.x) > 1 || Math.abs(ny - st.neck.y) > 1) st.neck = { at, x: nx, y: ny, tip: 0 };
   // The head tips with the spine, from the same held numbers, and only in a frame where the neck moves
   if (st.neck.tip === 0) {
-    Object.assign(st.neck, { tip: 1, roll: Math.round(deg * cS / NOD.step) * NOD.step + 0, nod: clamp(Math.round(deg * nS / NOD.row), -1, 1) + 0 });
+    Object.assign(st.neck, { tip: 1, roll: clamp(Math.round(deg * cS / NOD.step) * NOD.step + sw[0], -NOD.max, NOD.max) + 0, nod: clamp(Math.round(deg * nS / NOD.row) + sw[1], -1, 1) + 0 });
   }
   const hx = x0 + bx + st.neck.x, hy = y0 + by + st.neck.y;
   const P0 = { x: x0, g: y0 / TILT, u: 0 };
@@ -492,7 +495,23 @@ function pixBiped(g, J, styleKey, opts = {}) {
   const rest = opts.rest !== undefined ? opts.rest : clamp(Math.ceil((now - mem.busyT - 1.8) / 0.045), 0, 12) / 12;
   // at rest he looks about him, and taps the sword on his shoulder
   const idle = rest === 1 && opts.rest === undefined && !J.st, beat = Math.floor(now * 10), tap = idle ? [0.14, 0.26, 0.12][beat % 47] || 0 : 0;
-  const look = idle && beat % 90 > 68 ? 1 : 0, dH = (mem.dB + look) % 8;
+  // Swinging, his head goes with the blade: it turns a step toward the side the sword is out on (never away from
+  // the viewer), and hunterFrame tips it after the blade and nods it with the blade's height.
+  // (only while a weapon is swung: a dash, a step or a flinch keeps the head as it was)
+  const swg = !!opts.swing, sx = swg ? J.grip.x - J.chest.x : 0, su = swg ? J.grip.u - J.chest.u : 0;
+  if (!swg || mem.tw) mem.hk = 0;
+  else if (!mem.hk && Math.abs(sx) > SWING_HEAD.turn) {
+    const k = [-1, 1].find(k => Math.sign(Math.cos((mem.dB + k) * DIR_ANG) - Math.cos(mem.dB * DIR_ANG)) === Math.sign(sx) && open(k));
+    mem.hk = k || 0;
+  } else if (mem.hk && Math.abs(sx) < SWING_HEAD.back) mem.hk = 0;
+  const look = idle && beat % 90 > 68 ? 1 : 0, dH = (mem.dB + look + (mem.hk || 0) + 8) % 8;
+  // (the tip sweeps there a step at a time, at most one step a frame, so a fast cut never snaps the head across)
+  // (and only once the blade has moved well past a step, so the tremble of a wind-up doesn't shake it)
+  const raw = sx * SWING_HEAD.roll;
+  if (!swg) mem.swWant = 0; else if (Math.abs(raw - (mem.swWant || 0)) > NOD.step * 0.85) mem.swWant = clamp(Math.round(raw / NOD.step) * NOD.step, -NOD.max, NOD.max);
+  const want = mem.swWant || 0, ftick = Math.floor(now * 30);
+  if (mem.swTick !== ftick) { mem.swTick = ftick; mem.swr = (mem.swr || 0) + clamp(want - (mem.swr || 0), -NOD.step, NOD.step); }
+  const swing = [mem.swr || 0, swg ? (su > SWING_HEAD.high ? -1 : su < SWING_HEAD.low ? 1 : 0) : 0];
   const gait = moving ? Math.floor(rig.phase * 8) % 8 : Math.max(0, stride);
   // the legs face with the rest of him, unless he has been running another way for a moment (fighting
   // on the run): a quick turn never splits him at the waist
@@ -505,10 +524,10 @@ function pixBiped(g, J, styleKey, opts = {}) {
   const tick = Math.floor(now * (opts.act || J.st ? 30 : moving || (rest > 0 && rest < 1) ? 20 : 10));
   const blink = !opts.act && now % 4.3 < 0.12;
   const tk = opts.tint && opts.tint.a > 0 ? Math.ceil(opts.tint.a * 6) / 6 : 0;
-  const key = [mem.dS, mem.dB, dH, mem.dL, opts.cue, stance, gait, back, rest, !!opts.act, tick, blink, tk, styleKey, opts.dead ? 1 : 0, opts.rim].join();
+  const key = [mem.dS, mem.dB, dH, swing, mem.dL, opts.cue, stance, gait, back, rest, !!opts.act, tick, blink, tk, styleKey, opts.dead ? 1 : 0, opts.rim].join();
   if (mem.key !== key || opts.fresh) {
     mem.key = key;
-    hunterFrame(mem, J, P, { dS: mem.dS, dB: mem.dB, dH, dL: mem.dL, look, stance, gait, back, rest, tap, hot: !!opts.act, tick: Math.floor(now * 10), blink, dead: opts.dead },
+    hunterFrame(mem, J, P, { dS: mem.dS, dB: mem.dB, dH, swing, dL: mem.dL, look, stance, gait, back, rest, tap, hot: !!opts.act, tick: Math.floor(now * 10), blink, dead: opts.dead },
       { tint: tk ? { color: opts.tint.color, a: tk } : null, rim: opts.rim });
   }
   const x = scrX(J.root.x, J.root.y), y = scrY(J.root.x, J.root.y, J.z || 0);

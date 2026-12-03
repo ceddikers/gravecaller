@@ -7,7 +7,7 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.23.0';
+const GAME_VERSION = '0.23.1';
 const BUILD_NAME = 'Two Paths';
 
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander'];

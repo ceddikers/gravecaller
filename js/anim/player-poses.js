@@ -33,6 +33,8 @@ const PP = {
   guard: pz({ crouch: 3, leanF: 0.06, twist: 0.18, hR: { f: 13, s: 11, u: 55 }, hL: { f: 6, s: -12, u: 57 }, bYaw: 0.55, bPitch: -0.45 }),
   // running: leaning in, sword hand low at the hip, blade trailing behind and down toward the floor
   run: pz({ crouch: 7, leanF: 0.42, twist: -0.06, hR: { f: -4, s: 12, u: 46 }, hL: { f: 4, s: -10, u: 54 }, bYaw: 2.9, bPitch: -0.62 }),
+  // sprinting out of a fight: low and far forward, the free arm pumping, the blade swept back along his side
+  sprint: pz({ crouch: 10, leanF: 0.66, twist: -0.12, hR: { f: -12, s: 13, u: 43 }, hL: { f: 6, s: -9, u: 57 }, bYaw: 3.05, bPitch: -0.78 }),
   dash: pz({ st: stn(8, 2, 9, 3, [-13, -3, 4], [10, 3, 4]),
     crouch: 10, leanF: 0.55, twist: -0.15, hR: { f: -14, s: 14, u: 50 }, hL: { f: -10, s: -13, u: 54 }, bYaw: 2.75, bPitch: -0.12, k: 1.6,
     feet: { L: { f: -18, s: -6, u: 7 }, R: { f: 7, s: 6, u: 13 } },

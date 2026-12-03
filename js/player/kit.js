@@ -152,6 +152,7 @@ Object.assign(Player.prototype, {
   // silk, where a light attack takes three.
   strikeRoom(shape, a, smash = true, whole = smash) {
     for (const c of G.room.cages || []) if (Shape.hits(shape, c)) c.hit(a, smash);
+    if (G.room.floor) Floor.struck(this, shape);   // (a quiet anchor on a dungeon floor)
     Web.cut(shape, whole);
     // a thread stuck to him is cut just ahead of him
     const b = G.boss;

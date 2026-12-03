@@ -143,8 +143,8 @@ class Wolf {
     this.flash -= dt; this.t += dt; this.forcedT -= dt; this.buffT -= dt; this.howlCd -= dt; this.hopT += dt;
     if (this.sigNext) trySignature(this);
     const d = this.def, ally = this.team === 'ally';
-    const spd = d.speed * (this.buffed ? 1.3 : 1);
     const tg = this.pickTarget();
+    const spd = d.speed * (this.buffed ? 1.3 : 1) * (ally && !tg ? 1 + (SPRINT.k - 1) * ((G.player && G.player.sprintK) || 0) : 1);   // (keeping up with him on a sprint)
     const ox = this.x, oy = this.y;
     let face = null;   // where the body should turn this step
 

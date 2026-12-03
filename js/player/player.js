@@ -5,6 +5,9 @@
 // smash recovery 50%). Only a smash's strike plants the feet, and leaps are steered in the air.
 
 const RUN_SPEED = 300, ACCEL = 3750, DECEL = 5000;
+// Out of a fight he breaks into a sprint after a moment of running: faster, lower, the blade trailing. Any foe
+// close by (or a room shut round him) brings him straight back to his fighting run.
+const SPRINT = { k: 1.6, after: 0.35, up: 2.2, down: 9, near: 900 };
 const DASH = { dur: 0.18, speed: 944, iframes: 0.22, perfect: 0.14, cd: 0.6 };
 const DEATH = { fall: 1.15, lie: 1.42 };   // how he dies: kneels until fall, has gone over by lie
 const WIND_TURN = 12.57;   // rad/s the attack can still re-aim during wind-up (720°/s)
@@ -40,7 +43,7 @@ class Player {
     this.accLean = 0; this.pvx = 0; this.pvy = 0;
     this.smear = []; this.slashed = false; this.brakeT = 0; this.gest = null; this.deadT = 0; this.hurtFwd = false;
     this.rig = new Biped(0, 0, this.thU);
-    this.rig.onStep = (ft, sp) => { if (sp > 180) FX.dust(ft.x, ft.y, 1, null, { speed: 50, size: 5, life: 0.35 }); };
+    this.rig.onStep = (ft, sp) => { if (sp > 180) FX.dust(ft.x, ft.y, sp > 400 ? 3 : 1, null, { speed: sp > 400 ? 110 : 50, size: sp > 400 ? 7 : 5, life: sp > 400 ? 0.5 : 0.35 }); };
     this.recalc();
     this.hp = this.maxHp; this.mp = this.maxMp; this.hpLag = this.hp;
   }
@@ -123,7 +126,8 @@ class Player {
     const ml = Math.hypot(mx, my);
     if (ml > 0) { mx /= ml; my /= ml; }
     const lock = G.lockInput;
-    const mult = lock || this.wrap ? 0 : this.moveMult() * this.haste * Water.drag * Web.drag(this);
+    this.updateSprint(dt, ml, lock);
+    const mult = lock || this.wrap ? 0 : this.moveMult() * this.haste * Water.drag * Web.drag(this) * (1 + (SPRINT.k - 1) * this.sprintK);
     const tx = mx * RUN_SPEED * mult, ty = my * RUN_SPEED * mult;
     const dvx = tx - this.vx, dvy = ty - this.vy, dl = Math.hypot(dvx, dvy);
     const acc = (Math.hypot(tx, ty) > Math.hypot(this.vx, this.vy) ? ACCEL : DECEL) * dt;
@@ -197,6 +201,21 @@ class Player {
     const swing = this.state === 'attack' && this.kind === 'smash' && this.slashed && this.phase() === 'active';
     const trail = ['dash', 'rush', 'spin'].includes(this.state) || swing || (this.leap && this.leap.on && !this.leap.landed);
     if (trail) { this.ghostT -= dt; if (this.ghostT <= 0) { this.ghostT = 0.04; R.wantGhost = true; } }
+  }
+
+  // Whether he can sprint now: running, not fighting, and nothing hostile near
+  calm() {
+    const r = G.room;
+    if (!r || !r.def || r.def.boss || G.boss || G.exam || G.trial || this.state !== 'move' || this.hurtFlash > 0) return false;
+    if (r.floor ? r.locked.size > 0 : !r.cleared) return false;
+    for (const e of G.enemies) if (!e.dead && !e.stone && !e.hidden && e.team === 'foe' && dist(this, e) < SPRINT.near) return false;
+    return true;
+  }
+  updateSprint(dt, ml, lock) {
+    this.sprintT = ml > 0 && !lock ? (this.sprintT || 0) + dt : 0;
+    const want = this.sprintT > SPRINT.after && this.calm() ? 1 : 0;
+    this.sprintK = chase(this.sprintK || 0, want, want > (this.sprintK || 0) ? SPRINT.up : SPRINT.down, dt);
+    if (want && this.sprintK > 0.9 && Math.random() < dt * 6) FX.dust(this.x - this.vx * 0.05, this.y - this.vy * 0.05, 1, Math.atan2(this.vy, this.vx) + Math.PI, { speed: 90, size: 6, life: 0.4 });
   }
 
   moveMult() {
@@ -637,10 +656,11 @@ class Player {
     if (this.state === 'blink') return this.blinkPose();
     const sp = Math.hypot(this.vx, this.vy);
     const runK = smooth(clamp(sp / RUN_SPEED, 0, 1));
-    const base = mixPose(PP.guard, PP.run, runK);
+    const sprK = smooth(clamp((sp - RUN_SPEED) / (RUN_SPEED * (SPRINT.k - 1)), 0, 1));
+    const base = sprK > 0 ? mixPose(mixPose(PP.guard, PP.run, runK), PP.sprint, sprK) : mixPose(PP.guard, PP.run, runK);
     // Arms swing against the legs: the left hand is back when the left foot is forward. The sword
-    // hand swings less because it carries the blade.
-    const R = this.rig, g = Math.cos(TAU * R.phase), a = R.amp;
+    // hand swings less because it carries the blade. (Sprinting, the free arm pumps hard.)
+    const R = this.rig, g = Math.cos(TAU * R.phase), a = R.amp * (1 + sprK * 0.7);
     base.hL.f -= g * 11 * a; base.hL.u += Math.max(0, -g) * 5 * a; base.hL.s -= Math.max(0, -g) * 2 * a;
     base.hR.f += g * 5 * a; base.hR.u += Math.max(0, g) * 3 * a;
     base.bPitch += g * 0.06 * a;
@@ -745,7 +765,7 @@ class Player {
     const blink = !this.dead && this.iframes > 0 && this.dashI <= 0 && Math.floor(G.time * 30) % 2 === 0;
     const coil = this.state === 'attack' && !this.slashed && this.atk.wind >= 0.14;
     const act = !this.dead && (this.state !== 'move' || this.skidT > 0);
-    renderBiped(ctx, J, gearStyle(), { rig: this.rig, act, coil, cue: this.state === 'attack' ? this.atk.id + this.phase() + this.slashed : this.state === 'blink' ? 'blink' + (this.t > BLINK.sink + 0.08) : this.state + (this.cutting ? 'cut' : ''), dead: this.dead && this.deadT >= DEATH.lie, jolt: G.hitstop > 0 && this.hurtFlash > 0 ? 1 : 0, alpha: blink ? 0.45 : this.unseenT > 0 ? 0.6 : 1, ghost: this.rig.wantGhost, ...this.lit });
+    renderBiped(ctx, J, gearStyle(), { rig: this.rig, act, coil, swing: !this.dead && this.state === 'attack', cue: this.state === 'attack' ? this.atk.id + this.phase() + this.slashed : this.state === 'blink' ? 'blink' + (this.t > BLINK.sink + 0.08) : this.state + (this.cutting ? 'cut' : ''), dead: this.dead && this.deadT >= DEATH.lie, jolt: G.hitstop > 0 && this.hurtFlash > 0 ? 1 : 0, alpha: blink ? 0.45 : this.unseenT > 0 ? 0.6 : 1, ghost: this.rig.wantGhost, ...this.lit });
     this.rig.wantGhost = false;
   }
 

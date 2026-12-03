@@ -466,7 +466,7 @@ const Floor = {
     // over a quiet anchor, its goal
     for (const a of r.anchors) if (!a.on && !a.broken && dist(p, a) < 900) {
       stamp(iconArt(GOALS[a.goal].icon), scrX(a.x, a.y) - 9, scrY(a.x, a.y, 150) - 9);
-      if (dist(p, a) < 260) txt(GOALS[a.goal].name, scrX(a.x, a.y), scrY(a.x, a.y, 120), 12, '#ffffff', 'center', 700, 2, 'line');
+      if (dist(p, a) < 320) { txt(GOALS[a.goal].name, scrX(a.x, a.y), scrY(a.x, a.y, 120), 12, '#ffffff', 'center', 700, 2, 'line'); txt('STRIKE IT TO BEGIN', scrX(a.x, a.y), scrY(a.x, a.y, 104), 10, '#b8ccec', 'center', 600, 1, 'line'); }
     }
     // the shut portal: a dark mark for each anchor still needed
     if (!r.portal && dist(p, r.gate) < 1000) for (let i = 0; i < r.need; i++) diamond(scrX(r.gate.x, r.gate.y) + (i - (r.need - 1) / 2) * 22, scrY(r.gate.x, r.gate.y, 150), 6, roadNow().glow, '#04050f', i < r.broken ? 1 : 0, '#1a2444');

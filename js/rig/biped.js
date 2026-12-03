@@ -379,12 +379,13 @@ class Biped {
   // speed duty drops under 0.5, so both feet are briefly off the ground: a real run, not a shuffle.
   //   left foot: phase 0 lands, phase duty lifts off; right foot: half a cycle later
   _gait(dt, sp, aL) {
-    const r = clamp((sp - 40) / 260, 0, 1);                // 0 walk .. 1 sprint
-    const cad = lerp(2.6, 4.6, r);                          // steps per second
+    const r = clamp((sp - 40) / 260, 0, 1);                // 0 walk .. 1 run
+    const fast = clamp((sp - 300) / 180, 0, 1);             // .. and on into a sprint
+    const cad = lerp(2.6, 4.6, r) + fast * 1.1;             // steps per second
     const stepLen = sp / cad;
-    const stance = clamp(stepLen * 1.1, 14, 38);            // ground the body covers over a planted foot
-    const duty = clamp(stance / (2 * stepLen), 0.26, 0.62);
-    const lift = lerp(3.5, 15, r);
+    const stance = clamp(stepLen * 1.1, 14, 38 + fast * 10); // ground the body covers over a planted foot
+    const duty = clamp(stance / (2 * stepLen), 0.24, 0.62);
+    const lift = lerp(3.5, 15, r) + fast * 5;
     this.duty = duty;
     this.phase = (this.phase + dt * cad / 2) % 1;
     const dx = this.vx / sp, dy = this.vy / sp;
@@ -401,7 +402,7 @@ class Biped {
         }
         ft.u = 0;
         // planted; on a hard turn, let it drag rather than over-stretch the leg
-        const ex = ft.x - hx, ey = ft.y - hy, d = Math.hypot(ex, ey), maxR = 27;
+        const ex = ft.x - hx, ey = ft.y - hy, d = Math.hypot(ex, ey), maxR = 27 + fast * 8;
         if (d > maxR) { ft.x = hx + ex / d * maxR; ft.y = hy + ey / d * maxR; }
       } else {
         if (ft.stance) { ft.stance = false; ft.sx = ft.x; ft.sy = ft.y; }
