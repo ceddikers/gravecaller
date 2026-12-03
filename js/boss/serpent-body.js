@@ -274,7 +274,7 @@ class SpBody {
       this.x = p.x; this.y = p.y; this.ang = this.dir;
       this.wave = (A.wave ? A.wave(this, this.t) : this.clock * 20);
     }
-    const S = A.path ? this.track(ch) : this.shape(ch);
+    const S = A.path ? this.track(ch) : A.hoop ? A.hoop(this, ch) : this.shape(ch);   // (hoop: Hoop Roll, serpent-moves.js)
     // turned round as a whole
     const rot = ch.rot, rc = Math.cos(rot), rn = Math.sin(rot);
     const turn = p => ({ f: p.f * rc - p.s * rn, s: p.f * rn + p.s * rc, u: p.u });

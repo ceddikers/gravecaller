@@ -29,7 +29,7 @@ function spHand(b, ch) {
   }
   if (ch.tg > 0.001 && b.hat) { const m = spLocal(b, b.hat(-2, 17, -3)); ch.tx = lerp(ch.tx, m.f, ch.tg); ch.ts = lerp(ch.ts, m.s, ch.tg); ch.tu = lerp(ch.tu, m.u, ch.tg); }
   if (ch.hg > 0.001 && S) {
-    if (b.holder === 't') { const w = b.biteAt(S.g), yw = Math.atan2(S.d.y, S.d.x) - Math.PI / 2; b.hgAt = { ...w, hy: angDiff(b.ang, yw), sp: Math.asin(clamp(S.d.u, -1, 1)) }; }
+    if (b.holder === 't' || b.holder === 'w') { const w = b.biteAt(S.g), yw = Math.atan2(S.d.y, S.d.x) - Math.PI / 2; b.hgAt = { ...w, hy: angDiff(b.ang, yw), sp: Math.asin(clamp(S.d.u, -1, 1)) }; }
     const m = b.hgAt; if (m) { ch.hx = lerp(ch.hx, m.f, ch.hg); ch.hs = lerp(ch.hs, m.s, ch.hg); ch.hu = lerp(ch.hu, m.u, ch.hg); ch.hy = lerp(ch.hy, m.hy, ch.hg); ch.hp = lerp(ch.hp, -0.1, ch.hg); ch.sy = lerp(ch.sy, 0, ch.hg); ch.sp = lerp(ch.sp, m.sp, ch.hg); }
   }
 }
@@ -565,6 +565,44 @@ Object.assign(SP_ACTS, {
       if (b.swW) { ch.ww = 1; ch.wm = ch.wt = 0; }
     },
     ev: [[3.62, b => { const m = b.mouth(); FX.dust(m.x, m.y, 8, null, { speed: 120, size: 9, color: SP_DUST, life: 0.7 }); FX.ring(b.x, b.y, 30, 150, '#8a9a5a', 0.35, 5); Cam.shake(8, 0.45); }]],   // (the head comes down on its coils)
+  },
+});
+
+// ---- Millstone (the user's move, 2026-12-03): it flings the sword into the middle of the arena, where it
+// spins flat round its hilt, and goes round the arena itself while it spins; then it pulls it out of the
+// ground. The fight (serpent.js, updateMill) puts the sword where it is and steers the slither.
+Object.assign(SP_ACTS, {
+  mill: {
+    name: 'Millstone: the fling', phase: 2, dur: 2.0, armed: true, torn: true, isNew: true, fight: true,
+    line: 'Jaw grip: it turns its head away and back, then whips it round and lets the sword fly into the middle of the arena.',
+    keys: [
+      { t: 0, p: {} },
+      { t: 0.55, p: { hy: 1.4, hs: 14, hu: 72, hx: 22, hp: 0.18, sy: 0.5, sp: 0.4, hood: 1, lit: 0.7, rc: 24, k: 13, sway: 0 }, e: 'snap' },
+      { t: 1.0, p: { hy: 1.55, hs: 16, hu: 76 } },
+      { t: 1.2, p: { hy: -0.7, hs: -12, hx: 48, hu: 62, hp: -0.1, jaw: 0.7, k: 42 }, e: 'in' },
+      { t: 1.5, p: { hy: -0.85, hs: -14, jaw: 0.5 }, e: 'carry' },
+      { t: 1.95, p: { hy: 0, hs: -4, hx: 36, hu: 40, hp: 0.05, jaw: 0.15, hood: 0.5, lit: 0.2, rc: 27, k: 11, sway: 0.4 } },
+    ],
+    ev: [[1.16, () => { Cam.shake(4, 0.2); }]],
+  },
+  millRun: {
+    name: 'Millstone: round the arena', phase: 2, loop: 99, trail: true, path: spTrack, speed: 120, turn: 3.0, swing: 0.7, wl: 96, torn: true, fight: true,
+    keys: [{ t: 0, p: { hu: 17, hp: -0.1, hy: 0, hs: 0, hood: 0.9, lit: 0.5, sway: 0.1, k: 36, coil: 0, jaw: 0.35 } }],
+    tick: b => { if (Math.random() < 0.5) { const p = b.J.pts[Math.floor(Math.random() * SP_N)]; FX.dust(p.x, p.y, 1, null, { speed: 70, size: 6, color: SP_DUST, life: 0.45 }); } },
+  },
+  millCatch: {
+    name: 'Millstone: pulled out', phase: 2, dur: 1.9, armed: true, torn: true, fight: true,
+    line: 'It lowers its head over the sword standing in the ground, bites the grip, draws the blade straight up out of the mud along its own line, and swings it up into its jaws.',
+    // (hg: the jaws go onto the grip, wherever the sword stands; the fight lifts them as it pulls: pullStep)
+    keys: [
+      { t: 0, p: { hg: 0 } },
+      { t: 0.45, p: { hg: 1, jaw: 0.9, hood: 1, lit: 0.4, rc: 25, k: 12, sway: 0 }, e: 'out' },
+      { t: 0.56, p: { jaw: 0.9 } },
+      { t: 0.63, p: { jaw: 0.12 } },
+      { t: 1.0, p: { hg: 1, hood: 0.9 } },
+      { t: 1.75, p: { ...SP_ARMED, hg: 0, hs: -4, rc: 27, k: 11, sway: 1, lit: 0 }, e: 'out' },
+    ],
+    live: (b, ch) => spHand(b, ch),
   },
 });
 

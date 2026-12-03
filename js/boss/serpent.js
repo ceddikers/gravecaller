@@ -17,6 +17,7 @@ const SP_BLOWS = {
   erupt: { dmg: 19, shove: 420 }, eruptBig: { dmg: 25, shove: 640 }, seep: { dmg: 12, shove: 200, venom: 1 }, pool: { dmg: 3, shove: 0, venom: 1 },
   cut: { dmg: 24, shove: 540 }, wheel: { dmg: 27, shove: 640 }, chop: { dmg: 29, shove: 520 }, furrow: { dmg: 24, shove: 560, venom: 2 }, lance: { dmg: 31, shove: 720, venom: 1 }, reap: { dmg: 25, shove: 580 },
   shed: { share: 0.42, shove: 700, venom: 3 },
+  mill: { dmg: 21, shove: 600 }, ram: { dmg: 20, shove: 640 },   // Millstone: the spinning sword, and its body going round
 };
 const SP_FIGHT = {
   hp: 60000, r: 60, might: 3.9, reach: 1.12,
@@ -28,13 +29,15 @@ const SP_FIGHT = {
   turn: [1.5, 1.9, 2.3],   // how fast it turns to face you between moves (radians a second)
   acts: [
     { slow: 10, sets: [['strike', 'lash'], ['spit'], ['strike', 'strike'], ['burrow'], ['slam', 'lash'], ['spit', 'strike'], ['lash', 'slam'], ['burrow', 'strike'], ['strike', 'slam']] },
-    { slow: 9, sets: [['cut', 'wheel'], ['lunge'], ['cleave'], ['reap', 'chop'], ['cut', 'cut'], ['strike', 'reap'], ['chop', 'spit'], ['wheel', 'lunge'], ['cut', 'slam']] },
-    { slow: 8, sets: [['burrow', 'cut'], ['cleave', 'wheel'], ['reap', 'strike', 'chop'], ['lunge', 'lunge'], ['lash', 'wheel'], ['spit', 'chop', 'reap'], ['cut', 'lunge'], ['cleave'], ['slam', 'cut', 'wheel']] },
+    { slow: 9, sets: [['cut', 'wheel'], ['lunge'], ['cleave'], ['reap', 'chop'], ['cut', 'cut'], ['strike', 'reap'], ['chop', 'spit'], ['wheel', 'lunge'], ['cut', 'slam'], ['mill']] },
+    { slow: 8, sets: [['burrow', 'cut'], ['cleave', 'wheel'], ['reap', 'strike', 'chop'], ['lunge', 'lunge'], ['lash', 'wheel'], ['spit', 'chop', 'reap'], ['cut', 'lunge'], ['cleave'], ['slam', 'cut', 'wheel'], ['mill', 'cut']] },
   ],
 };
 const SP_PARTS = { hood: 1900, coil: 2300, tail: 1700 };
 const SP_VENOM = { tick: 0.5, last: 3, k: 0.006, most: 5, pool: 0.8 };   // poison: each stack takes k of his health every tick. pool: how often standing in venom adds one
 const SP_SEEP = { wait: 1.2, r: 66, every: [[9, 9], [2.6, 3.6], [1.9, 2.8]] };
+const SP_MILL = { len: 10 + SP_BLADE, spin: 14, fly: 0.6, run: 6.2, fast: 2.1, drift: 110, r: [290, 100] };   // Millstone: the blade's reach (art px), its spin (rad/s), how long it goes round, how fast, how fast its loop drifts, and how near the middle and the wall it goes
+const SP_MILL_ACTS = ['mill', 'millRun', 'millCatch'];
 const SP_SHED = { time: 8, stagger: 1.4, dmg: 1 / 55, down: 6.5, safe: 150 };   // the stagger check
 
 const spZ = b => AU * b.body.sc;
@@ -104,6 +107,8 @@ const SPM = {
     hits: [{ t: 1.27, w: 0.55, blow: 'chop', at: b => { const B = b.body; return Shape.lane(B.base.x, B.base.y, B.dir, 335, 78); } }],
     link: 2.0, at: [[0.55, () => Sfx.play('spGrind')], [1.24, () => Sfx.play('spSlam')]],
   },
+  // Millstone: the sword spins in the middle while it goes round the arena (updateMill does the rest)
+  mill: { needs: 'm', far: 2000, aim: 0.9, hits: [], custom: true, grip: 'm', at: [[0.5, () => Sfx.play('spGrind')], [1.15, () => Sfx.play('spWhip')]] },
   // passing the sword (a moment to hit it)
   swapT: { needs: 'm', face: false, far: 2000, hits: [], grip: 't', at: [[0.7, () => Sfx.play('spWrap')], [1.0, () => Sfx.play('spClick')]] },
   swapM: { needs: 't', face: false, far: 2000, hits: [], grip: 'm', at: [[0.95, () => Sfx.play('spClick')], [1.15, () => Sfx.play('spWrap')]] },
@@ -212,20 +217,25 @@ class Serpent {
   // the act it rests in, and the one it slithers in, for wherever the sword is
   get stance() { return this.grip === 'm' ? 'guard' : this.grip === 't' ? 'guardT' : 'rest'; }
   get slither() { return this.grip === 'm' ? 'travelM' : this.grip === 't' ? 'travelT' : 'travel'; }
-  play(id, dir = this.body.dir, o = {}) { this.body.play(id, dir, { keep: true, grip: this.grip, coat: this.coated, ...o }); }
+  play(id, dir = this.body.dir, o = {}) {
+    if (this.mill && !SP_MILL_ACTS.includes(id)) this.endMill();   // (anything else that starts stops Millstone)
+    if (this.cm && !this.cm.acts.includes(id)) this.endCm();         // (and the other set pieces: serpent-moves.js)
+    this.body.play(id, dir, { keep: true, grip: this.grip, coat: this.coated, ...o });
+  }
 
   // ------------------------------------------------------------ choosing what to do
 
   // Whether the sword is where a move needs it.
   fits(m) {
     const n = SPM[m].needs, g = this.grip;
-    return !n || (n === 'm' ? g === 'm' : n === 't' ? g === 't' : n === 'mouth' ? g !== 'm' : g !== 't');
+    return !n || (n === 'm' ? g === 'm' : n === 't' ? g === 't' : n === 'bare' ? !g : n === 'mouth' ? g !== 'm' : g !== 't');
   }
   seam() {
     const k = this.hp / this.maxHp - 1e-6;
     if (this.act === 1 && k <= SP_FIGHT.change) { this.change(); return; }
-    if (this.act === 2 && !this.shedDone && k <= SP_FIGHT.shed) { if (this.grip !== 'm') { this.queue = ['swapM']; return; } this.shed(); return; }
-    if (this.act === 2 && this.shedDone && k <= SP_FIGHT.last) { if (this.grip !== 'm') { this.queue = ['swapM']; return; } this.turn(); return; }
+    const back = this.grip === 'x' ? 'fetch' : 'swapM';
+    if (this.act === 2 && !this.shedDone && k <= SP_FIGHT.shed) { if (this.grip !== 'm') { this.queue = [back]; return; } this.shed(); return; }
+    if (this.act === 2 && this.shedDone && k <= SP_FIGHT.last) { if (this.grip !== 'm') { this.queue = [back]; return; } this.turn(); return; }
     this.queue = nextSetOf(this, SP_FIGHT.acts[this.act - 1], 3);
   }
   get least() { return this.maxHp * (this.act === 2 && !this.shedDone ? SP_FIGHT.floorShed : SP_FIGHT.floor[this.act - 1]); }
@@ -233,10 +243,11 @@ class Serpent {
   startMove(m) {
     this.choose();
     if (G.lab && this.act < 2 && SPM[m].needs && ['m', 't'].includes(SPM[m].needs)) this.labForm(2);
+    if (G.lab && SPM[m].needs === 'bare' && this.grip && this.grip !== 'x') this.labForm(1);
     if (!this.fits(m)) {
       // the sword has to change hands first
       if (!this.grip) { this.gapT = 0; return; }
-      this.queue.unshift(m); m = this.grip === 'm' ? 'swapT' : 'swapM';
+      this.queue.unshift(m); m = this.grip === 'x' ? 'fetch' : this.grip === 'm' ? 'swapT' : 'swapM';
     }
     this.log.push({ m, t: G.run.time });
     if (this.log.length > 10) this.log.shift();
@@ -295,6 +306,7 @@ class Serpent {
     // it keeps turning to follow you until its mark is down
     if (M.aim && t < M.aim && M.face !== false) { const want = angDiff(B.dir, angTo(B, this.target())); B.turnBy(clamp(want, -3 * dt, 3 * dt)); }
     while (this.ai < (M.at || []).length && t >= M.at[this.ai][0]) M.at[this.ai++][1](this);
+    if (M.custom) { (M.run ? this[M.run] : this.updateMill).call(this, dt); return; }
     for (const k of this.marks) {
       const h = k.h;
       if (k.done) continue;
@@ -342,6 +354,93 @@ class Serpent {
     if (this.coated) this.body.pool(T.x, T.y, 46, 3);
   }
 
+  // ------------------------------------------------------------ Millstone
+  // The user's move: it flings the sword into the middle of the arena, where it spins flat round its hilt
+  // and cuts whatever touches it, and goes round the arena itself, clockwise or the other way (whichever
+  // way it already faces). Its loop drifts toward however far from the middle he stands, so he has to
+  // step in or out of its way as the head comes round, or dash through it; it never closes in (that's
+  // Nhal's). Then the sword slows, tips and sticks point first, and it comes back and wrenches it out.
+  // ph: throw, fly, spin, home, catch.
+  updateMill(dt) {
+    const B = this.body, c = { x: PIT.cx, y: PIT.cy }, L = SP_MILL.len * AU, P = this.target();
+    const S = this.mill || (this.mill = { ph: 'throw', t: 0, a: 0, w: 0, tip: 0, snd: 0, hit: new Map(), ram: new Map() });
+    S.t += dt;
+    if (S.ph === 'throw' && B.t >= 1.16) {
+      // let go: it flies from right where it was
+      const o = B.swOut, rx = B.x - c.x, ry = B.y - c.y, z = rx * Math.sin(B.dir) - ry * Math.cos(B.dir);
+      S.g0 = o ? { ...o.g } : { x: B.x, y: B.y, u: 90 }; S.d0 = o ? o.d : { x: 1, y: 0, u: 0 };
+      S.a = Math.atan2(S.d0.y, S.d0.x); S.s = Math.abs(z) > 20 ? Math.sign(z) : pick([-1, 1]);
+      S.ph = 'fly'; S.t = 0; S.w = SP_MILL.spin;
+      B.over = { wb: 0, wm: 0, wt: 0, ww: 1 }; B.wDur = 0.01;
+    }
+    if (S.ph === 'throw') return;
+    // the sword: in the air, spinning, slowing, then stuck point first
+    S.a += S.w * S.s * dt;
+    let g, d, n = { x: 0, y: 0, u: 1 };
+    if (S.ph === 'fly') {
+      const k = Math.min(1, S.t / SP_MILL.fly), e = smooth(k);
+      g = { x: lerp(S.g0.x, c.x, e), y: lerp(S.g0.y, c.y, e), u: lerp(S.g0.u, 36, e) + 150 * Math.sin(Math.PI * k) };
+      d = { x: Math.cos(S.a), y: Math.sin(S.a), u: S.d0.u * (1 - e) };
+      if (k >= 1) {
+        S.ph = 'spin'; S.t = 0; S.r = clamp(dist(P, c), SP_MILL.r[0], PIT.R - SP_MILL.r[1]);
+        Sfx.play('spSlam'); Cam.shake(5, 0.25); FX.dust(c.x, c.y, 8, null, { speed: 200, size: 10, color: SP_DUST, life: 0.6 });
+        B.navSlow = SP_MILL.fast; this.play('millRun', B.dir, { blend: 0.3 });
+      }
+    } else {
+      if (S.ph !== 'spin' || S.t > SP_MILL.run - 0.8) S.w = Math.max(0, S.w - SP_MILL.spin * dt / 0.9);
+      if (S.w < 1.5) S.tip = Math.min(1, S.tip + dt / 0.45);
+      const e = smooth(S.tip), dn = { x: Math.cos(S.a) * 0.12, y: Math.sin(S.a) * 0.12, u: -1 }, side = { x: -Math.sin(S.a), y: Math.cos(S.a), u: 0 };
+      g = { x: c.x, y: c.y, u: lerp(36 + Math.sin(this.t * 6) * 3, (SP_BLADE * 0.62 + 10) * AU, e) };
+      d = { x: lerp(Math.cos(S.a), dn.x, e), y: lerp(Math.sin(S.a), dn.y, e), u: lerp(0.04, dn.u, e) };
+      n = { x: side.x * e, y: side.y * e, u: 1 - e };
+      if (S.tip >= 1 && !S.stuck) { S.stuck = true; Sfx.play('spClang'); FX.dust(c.x, c.y, 6, null, { speed: 90, size: 7, color: SP_DUST, life: 0.6 }); FX.ring(c.x, c.y, 6, 80, '#8a9a5a', 0.3, 4); B.dig(c.x, c.y, 22); }
+    }
+    const nl = v => { const l = Math.hypot(v.x, v.y, v.u) || 1; return { x: v.x / l, y: v.y / l, u: v.u / l }; };
+    if (S.ph !== 'catch' || !S.caught) B.swW = { g, d: nl(d), n: nl(n) };
+    // spinning, it cuts whatever comes near the middle
+    if (S.w > 4) {
+      S.snd += S.w * dt; if (S.snd > TAU * 2) { S.snd = 0; Sfx.play('spSwing', 0); }
+      if (S.ph !== 'fly') for (const t of hostilesOf('foe')) {
+        if (t.dead || (t.z || 0) > 60 || (S.hit.get(t) || 0) > G.simTime || dist(t, c) > L + (t.r || 0)) continue;
+        if (this.blow(t, SP_BLOWS.mill, { ang: angTo(c, t), shove: SP_BLOWS.mill.shove })) S.hit.set(t, G.simTime + 0.55);
+      }
+    }
+    // going round: the body hits whatever it runs into
+    if ((S.ph === 'spin' || S.ph === 'home') && B.segs) for (const t of hostilesOf('foe')) {
+      if (t.dead || (t.z || 0) > 50 || (S.ram.get(t) || 0) > G.simTime) continue;
+      const q = B.segs.find(v => Math.hypot(v.x - t.x, v.y - t.y) < v.r + (t.r || 0));
+      if (q && this.blow(t, SP_BLOWS.ram, { ang: angTo(q, t), shove: SP_BLOWS.ram.shove })) S.ram.set(t, G.simTime + 0.8);
+    }
+    if (S.ph === 'spin') {
+      // round the arena, its loop drifting toward how far out he stands
+      S.r += clamp(clamp(dist(P, c), SP_MILL.r[0], PIT.R - SP_MILL.r[1]) - S.r, -SP_MILL.drift * dt, SP_MILL.drift * dt);
+      const h = B.J.head, th = Math.atan2(h.y - c.y, h.x - c.x) + S.s * 0.6;
+      B.navTo = { x: c.x + Math.cos(th) * S.r, y: c.y + Math.sin(th) * S.r };
+      if (S.t > SP_MILL.run) { S.ph = 'home'; S.t = 0; B.navSlow = 1.1; Sfx.play('spHiss', 1); }
+    } else if (S.ph === 'home') {
+      // back for the sword: it waits, slowing, until the sword has stuck
+      const h = B.J.head, dh = dist(h, c);
+      B.navTo = c; B.navSlow = S.stuck ? 1.1 : dh < 320 ? 0.25 : 1.1;
+      if ((S.stuck && dh < SP_PICK.near) || S.t > 4) {
+        const { at } = this.stopHere('mill');
+        S.ph = 'catch'; S.t = 0;
+        this.play('millCatch', angTo(at, c), { at, gather: 0.8, blend: 0.25 });
+      }
+    } else if (S.ph === 'catch') {
+      if (!S.caught && B.t >= SP_PICK.bite) { S.caught = true; S.d0 = B.swW ? B.swW.d : null; B.over = null; B.swW = null; Sfx.play('spBite'); Cam.shake(3, 0.15); }
+      this.pullStep(S, c);   // (serpent-moves.js)
+      if (B.done) this.endMove();
+    }
+  }
+  endMill() { const B = this.body; B.over = this.away ? SP_AWAY : null; B.navSlow = 1; this.mill = null; }
+  drawMill(ctx) {
+    const S = this.mill, B = this.body, c = { x: PIT.cx, y: PIT.cy };
+    if (!S || S.ph === 'throw' || S.ph === 'catch') return;
+    // the circle the sword cuts (a dashed edge: the blade itself is the warning, and so is its head)
+    if (S.w > 4 && S.ph !== 'fly') Shape.draw(ctx, Shape.circle(c.x, c.y, SP_MILL.len * AU), 1, undefined, 'next');
+    void B;
+  }
+
   // Back to its stance where it is.
   rest() { this.play(this.stance, this.body.dir, { blend: 0.4 }); }
   endMove() {
@@ -363,8 +462,9 @@ class Serpent {
     if (!this.down) this.stagger = Math.max(0, this.stagger - 2.5 * dt);
     const rate = ['move', 'close', 'face'].includes(this.state) ? SP_FIGHT.tempo[this.act - 1] : 1;
     // venom seeping up under him, once the wound is open
-    strayStep(this, dt, this.act > 1 && ['move', 'idle', 'close', 'face'].includes(this.state) && !['swapT', 'swapM'].includes(this.move), SP_SEEP.every[this.act - 1], (x, y) => spSeep(this, x, y));
+    strayStep(this, dt, this.act > 1 && ['move', 'idle', 'close', 'face'].includes(this.state) && !['swapT', 'swapM'].includes(this.move) && !this.cm && !this.mill && !this.away, SP_SEEP.every[this.act - 1], (x, y) => spSeep(this, x, y));
     this.poolHurt();
+    this.stepExtras(dt);   // (serpent-moves.js)
     switch (this.state) {
       case 'intro': this.updateIntro(); break;
       case 'idle': {
@@ -405,6 +505,7 @@ class Serpent {
       case 'turn': this.updateTurn(); break;
       case 'dying': this.updateDying(dt); break;
     }
+    if (this.away) this.awayPose();   // (the sword lying somewhere: serpent-moves.js)
     B.update(dt * rate);
     if (this.state === 'close') { const h = B.J.head; if (Math.hypot(h.x - PIT.cx, h.y - PIT.cy) > PIT.R - 60) B.navTo = { x: PIT.cx, y: PIT.cy }; }
     this.sync();
@@ -585,6 +686,7 @@ class Serpent {
   die() {
     if (this.state === 'dying') return;
     this.hp = 0; this.check = null; this.queue = []; this.ci = 0; this.marks = []; this.move = null; this.M = null;
+    this.stopExtras();   // (serpent-moves.js: waves and husks go, a sword in the air comes down)
     G.lockInput = true; Stage.letterbox(true);
     feel(6, this); Sfx.intensity(false);
     FX.ring(this.x, this.y, 40, 600, '#ffffff', 0.8, 12);
@@ -649,6 +751,8 @@ class Serpent {
         if (t < end) for (const s of k.shape) Shape.draw(ctx, s, clamp((t - h.w) / Math.max(0.05, h.t - h.w), 0, 1));
       }
     }
+    if (this.state === 'move' && this.mill) this.drawMill(ctx);
+    this.drawExtras(ctx);   // (serpent-moves.js)
     if (this.state === 'shed' && this.check) {
       const k = 1 - this.check.left / this.check.time;
       if (k > 0.55) Shape.draw(ctx, Shape.band(this.x, this.y, 0, TAU, SP_SHED.safe, PIT.R), (k - 0.55) / 0.45);
@@ -663,7 +767,14 @@ class Serpent {
     let tint = null;
     if (this.flash > 0) tint = { color: '#ffffff', a: Math.min(0.16, this.flash * 3) };
     B.lit = this.lit;
+    for (const h of this.husks || []) h.draw(ctx);
+    // (a sword away from it is drawn on its own, in front of or behind the body: serpent-moves.js)
+    const SW = this.loose(), front = SW && SW.g.y + SW.d.y * 80 > B.y;
+    if (SW && !front) this.drawLoose(ctx, SW);
+    if (SW) B.J.sword = null;
     B.draw(ctx, { tint, alpha: (this.corpseFade === undefined ? 1 : this.corpseFade) * this.alpha, jolt: G.hitstop > 0 && this.flash > 0 ? 1.5 : 0 });
+    if (SW) { B.J.sword = SW; if (front) this.drawLoose(ctx, SW); }
+    this.drawTrail(ctx);   // (a thrown or spinning sword's smear: serpent-moves.js)
     if (this.check) drawCheckBar(ctx, this.check, { x: this.x, y: this.y, u: 150 }, 60);
   }
 }
@@ -694,7 +805,7 @@ BOSSES.serpent = {
     return new Serpent(PIT.cx, PIT.cy - 330);
   },
   rise() { Sfx.play('spHiss', 1); },
-  lab: ['strike', 'lash', 'slam', 'spit', 'burrow', 'cut', 'wheel', 'cleave', 'lunge', 'reap', 'chop', 'swapT', 'swapM'],
+  lab: ['strike', 'lash', 'slam', 'spit', 'burrow', 'cut', 'wheel', 'cleave', 'lunge', 'reap', 'chop', 'mill', 'swapT', 'swapM'],
   labAct(b, a) { b.labForm(a); },
   labCheck: ['SHEDDING', b => { if (b.act === 1) b.labForm(2); b.queue = []; if (b.state === 'idle') b.shed(); }],
 };

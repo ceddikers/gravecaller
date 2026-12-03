@@ -496,6 +496,20 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
+- **As built (v0.23.2): the Living Sheath's twenty attacks.** After v0.22.0 the user asked for "at least 20 attacks", then gave
+  their own (**Millstone**: the sword spins in the middle while the body goes round the arena), then "build some more creative moves
+  like that", then "make them look more clean" and a natural pickup. Pushed on "lets push it to live" (2026-12-03).
+  - *The moves.* `js/boss/serpent-moves.js`. First half: Hoop Roll, Playing Dead, Venom Wake, Mire Wave. With the sword: Millstone
+    (`updateMill` in serpent.js), Javelin (tail), Sky Toss (jaws), Undertow (tail), Shed Husk (any grip). A thrown sword lies where it
+    lands until it goes back for it (`fetch`): it lowers its jaws onto the grip, bites, draws the blade out along its line and swings
+    it up (`millCatch`, `pullStep`). 20 attacks in all, plus the two passes.
+  - *Clean.* A sword away from the body is drawn as its own sprite (the body's box cut it off), eases out of the grip, lands at the
+    slant it flew at, and leaves a short pale smear instead of strobing. No crescents on the throws, no sparkles, no blue cracks on
+    the mud. Venom stops seeping up under the hunter while a set piece runs.
+  - *Death.* It drops the sword from whatever holds it (it falls, sticks point first and rings) and curls up on its coils.
+  - *Checked.* Bots: normal 2/10, good 4/10 (the same as before the new moves); long bot fights in all acts with no errors.
+    *Not checked:* the sounds, and play by hand.
+
 - **As built (v0.22.0, with the gear rework): the Living Sheath and the Drowned Grove.** The user's C-rank serpent, built after
   "please commence building" (2026-12-02). Not one of the milestones. Pushed with the gear rework as v0.22.0 on the user's
   go-ahead (2026-12-02). It dies by dropping the sword from its jaws or tail and curling up (user's asks).
