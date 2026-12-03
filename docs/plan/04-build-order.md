@@ -496,6 +496,13 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
+- **As built (v0.25.1): boss moves keep out of bodies.** The user asked for it, and added that ending inside a body is fine
+  when it makes sense.
+  - Thole, Eschar and Chiyo stop a step at the edge of whoever they're going at (`Path.keep`). Eschar's dive still lands on you.
+  - A boss that has come to rest inside the hunter or a decoy eases back out the way it came (`Path.bossClear`). It doesn't
+    while he's held, while it's down, or for the serpent.
+  - Shadow Step comes out past a body if in range, and stops short of it if not. Aiming it at a boss used to land him in its middle.
+  - Measured with `tools/duel.html &overlap`. Bot win rates are unchanged.
 - **As built (v0.23.2): the Living Sheath's twenty attacks.** After v0.22.0 the user asked for "at least 20 attacks", then gave
   their own (**Millstone**: the sword spins in the middle while the body goes round the arena), then "build some more creative moves
   like that", then "make them look more clean" and a natural pickup. Pushed on "lets push it to live" (2026-12-03).

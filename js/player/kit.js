@@ -232,8 +232,16 @@ Object.assign(Player.prototype, {
       this.thU = turnToward(this.thU, this.aim, 20 * dt);
       if (this.t < BLINK.sink) return;
       this.blinked = true;
-      const d = Math.min(BLINK.range, Math.max(70, dist(this, this.aimPt)));
-      const to = { x: this.x + Math.cos(this.aim) * d, y: this.y + Math.sin(this.aim) * d, r: this.r };
+      let d = Math.min(BLINK.range, Math.max(70, dist(this, this.aimPt)));
+      // never out of the floor inside somebody: past them if the step reaches that far, short of them if not
+      const c = Math.cos(this.aim), n = Math.sin(this.aim);
+      if (!POS.off) for (let k = 0; k < 3; k++) {
+        const e = [...G.enemies, ...G.allies].find(e => !e.dead && !e.hidden && !e.stone && e.state !== 'corpse' && (e.z || 0) < 70 && Math.hypot(this.x + c * d - e.x, this.y + n * d - e.y) < (e.r || 20) + this.r * 0.8);
+        if (!e) break;
+        const along = (e.x - this.x) * c + (e.y - this.y) * n, lat = -(e.x - this.x) * n + (e.y - this.y) * c, body = (e.r || 20) + this.r * 0.8 + POS.gap, h = Math.sqrt(Math.max(0, body * body - lat * lat));
+        d = along + h <= BLINK.range + body ? along + h : Math.max(0, along - h);
+      }
+      const to = { x: this.x + c * d, y: this.y + n * d, r: this.r };
       keepInRoom(to, 2);
       if (!twinStep()) G.decoys.push(new Decoy(this));
       const was = { x: this.x, y: this.y }, pic = twinStep() ? shadeCopy(this.rig.spr) : null;

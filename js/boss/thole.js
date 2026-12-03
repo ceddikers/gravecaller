@@ -285,7 +285,8 @@ class Thole {
       const raw = M.raw && M.raw[i];
       if (raw === undefined) return;
       const left = (raw - B.rawAt) * AU, at = B.ahead(B.rawAt), d = Math.hypot(q.x - at.x, q.y - at.y) * Math.max(0, Math.cos(angDiff(B.dir, angTo(at, q)))), room = pitRay(at.x, at.y, B.dir, 60);
-      if (left > 20) B.fit = Math.min(clamp((d - M.near) / left, ...M.fit), Math.max(0.1, room / left));
+      // (never so far that he ends inside whoever he's going at)
+      if (left > 20) B.fit = Math.min(clamp((d - M.near) / left, ...M.fit), Math.max(0.1, room / left), M.onto ? 1e9 : Math.max(0.05, Path.keep(this, at, B.dir, q, left)));
     });
   }
   // Works out where each blow will land, until its mark is locked.

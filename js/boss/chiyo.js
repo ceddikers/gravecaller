@@ -569,7 +569,8 @@ class Chiyo {
       if (dt) B.aim(turnToward(B.dir, angTo(B, q), rate * dt));
       if (i || M.raw === undefined) return;
       const d = dist(B, q) * Math.max(0, Math.cos(angDiff(B.dir, angTo(B, q)))), room = pitRay(B.x, B.y, B.dir, 50);
-      B.fit = Math.min(clamp((d - M.near) / (M.raw * AU), ...M.fit), Math.max(0.1, room / (M.raw * AU)));
+      // (never so far that she ends inside whoever she's going at)
+      B.fit = Math.min(clamp((d - M.near) / (M.raw * AU), ...M.fit), Math.max(0.1, room / (M.raw * AU)), M.onto ? 1e9 : Math.max(0.05, Path.keep(this, B, B.dir, q, M.raw * AU)));
     });
   }
   // Works out where each blow will land, until its mark is locked.

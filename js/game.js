@@ -126,6 +126,7 @@ function stepWorld(dt) {
   const edt = dt * (slow ? 0.25 : 1);
   p.update(dt * (slow ? 0.85 : 1));
   for (const e of G.enemies) e.update(e.webT > G.simTime ? edt * e.webK : edt);   // (slower on a web of his)
+  if (G.boss && edt > 0) Path.bossClear(G.boss, edt);
   for (const a of G.allies) a.update(edt);
   Grave.step(dt);
   for (const q of G.decoys) q.update(dt);

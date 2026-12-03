@@ -125,6 +125,38 @@ const Path = {
     R.face = Math.atan2(e.y - R.y1, e.x - R.x1);
     return R;
   },
+  // A boss that has come to rest inside the hunter (or a decoy of his) eases back out, the way it came. While it is
+  // still going fast it carries on through. Not while it holds him, or lands on him on purpose (b.pin), or lies
+  // down, and not the serpent, whose long body has its own rules. (Shadows keep themselves out of bosses.)
+  bossClear(b, dt) {
+    if (POS.off || !b || b.dead || b.hidden || b.gone || b.staged || b.pin || (b.z || 0) > 40 || b.type === 'serpent') return;
+    if (['intro', 'dying', 'corpse', 'turn', 'down', 'hold', 'show'].includes(b.state) || b.down) return;
+    const P = G.player, B = b.body;
+    if (P.wrap) return;
+    const vx = (b.x - (b.px === undefined ? b.x : b.px)) / dt, vy = (b.y - (b.py === undefined ? b.y : b.py)) / dt;
+    if (Math.hypot(vx, vy) > 260) return;
+    for (const o of [P, ...G.decoys]) {
+      if (!o || o.dead || o.hidden || (o.z || 0) > 40) continue;
+      // (its r is its footprint: he's inside once his middle is in it)
+      const dx = b.x - o.x, dy = b.y - o.y, d = Math.hypot(dx, dy), min = (b.r || 20) + (o.r || 16) * 0.5;
+      if (d >= min) continue;
+      // back the way it came, or straight away from him if it isn't going anywhere
+      const v = Math.hypot(vx, vy), ax = v > 5 ? -vx / v : d > 0.01 ? dx / d : -Math.cos(b.ang || 0), ay = v > 5 ? -vy / v : d > 0.01 ? dy / d : -Math.sin(b.ang || 0);
+      const k = Math.min(1, 10 * dt) * (min - d), mx = ax * k, my = ay * k;
+      if (B && B.base) { B.x += mx; B.y += my; B.base.x += mx; B.base.y += my; if (b.sync) b.sync(); }
+      else if (!B) { b.x += mx; b.y += my; }
+    }
+  },
+  // A boss's step: how much of left (the distance it still has to go along dir, from at) it can take without ending
+  // inside q. Something it passes beside doesn't stop it. (A move that is meant to go through, or to land on
+  // somebody, doesn't ask.)
+  keep(me, at, dir, q, left) {
+    if (POS.off || !q || left <= 0) return 1e9;
+    const dx = q.x - at.x, dy = q.y - at.y, c = Math.cos(dir), n = Math.sin(dir), along = dx * c + dy * n, lat = Math.abs(-dx * n + dy * c);
+    const body = (q.r || 16) + (me.r || 20) * 0.75 + POS.gap;
+    if (lat >= body || along <= 0) return 1e9;
+    return Math.max(0, along - Math.sqrt(body * body - lat * lat)) / left;
+  },
   at(R, k) { const a = (1 - k) * (1 - k), b = 2 * k * (1 - k), c = k * k; return { x: a * R.x0 + b * R.cx + c * R.x1, y: a * R.y0 + b * R.cy + c * R.y1 }; },
   dir(R, k) { const p = Path.at(R, Math.max(0, k - 0.03)), q = Path.at(R, Math.min(1, k + 0.03)); return Math.atan2(q.y - p.y, q.x - p.x); },
 

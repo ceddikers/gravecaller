@@ -154,7 +154,7 @@ const ESM = {
     sfx: [[0.1, 'esFlap'], [0.72, 'esGust', 0], [1.9, 'esGust', 1], [2.28, 'esSnip'], [2.32, 'esSlam', 0]],
   },
   descent: {
-    end: 5.2, far: 560, room: 60, aim: [[0, 0.7, 3], [0.7, 1.9, 2.8]], raw: [undefined, 96], near: 20, fit: [0.1, 3.4],
+    end: 5.2, far: 560, room: 60, onto: true, aim: [[0, 0.7, 3], [0.7, 1.9, 2.8]], raw: [undefined, 96], near: 20, fit: [0.1, 3.4],
     hits: [
       { t: 2.67, w: 1.0, lock: 1.9, blow: 'fall', at: b => esRound(b, 96, 106, 0, 175) },
       { t: 3.6, w: 2.4, next: 1.9, lock: 1.9, g: 1, blow: 'light', at: b => [0, 1, 2, 3].map(i => esStrip(b, 96, 106, 0, Math.PI / 4 + i * Math.PI / 2, 480, 92)) },
@@ -399,7 +399,8 @@ class Eschar {
       const raw = M.raw && M.raw[i];
       if (raw === undefined) return;
       const left = (raw - B.rawAt) * AU, at = B.ahead(B.rawAt), d = Math.hypot(q.x - at.x, q.y - at.y) * Math.max(0, Math.cos(angDiff(B.dir, angTo(at, q)))), room = pitRay(at.x, at.y, B.dir, 70);
-      if (left > 20) B.fit = Math.min(clamp((d - M.near) / left, ...M.fit), Math.max(0.1, room / left));
+      // (never so far that it ends inside whoever it's going at, unless it means to come down on them)
+      if (left > 20) B.fit = Math.min(clamp((d - M.near) / left, ...M.fit), Math.max(0.1, room / left), M.onto ? 1e9 : Math.max(0.05, Path.keep(this, at, B.dir, q, left)));
     });
     if (M.fly) this.soar(t);
     if (this.move === 'litany' && t > 1.28 && !B.marksAt) B.marksAt = this.litMarks();
