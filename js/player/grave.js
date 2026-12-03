@@ -22,9 +22,12 @@ const Grave = {
   // Those that would answer, the nearest first.
   ready(r = GRAVE.r) {
     const p = G.player, d = f => Math.hypot(f.e.x - p.x, f.e.y - p.y);
-    return this.fallen.filter(f => G.simTime - f.t < GRAVE.since && d(f) < r).sort((a, b) => d(a) - d(b)).slice(0, GRAVE.most);
+    return this.fallen.filter(f => G.simTime - f.t < GRAVE.since && d(f) < r).sort((a, b) => d(a) - d(b)).slice(0, this.most);
   },
   get out() { return this.risers.length + G.allies.filter(a => a.temp && !a.dead).length; },
+  // Standing Orders (a memory): fewer rise, they stay, and there are never more than that many at once
+  get most() { return hasMem('orders') ? Math.max(0, MEM.orders.most - this.out) : GRAVE.most; },
+  get least() { return hasMem('orders') ? Math.min(MEM.orders.least, this.most) : GRAVE.least; },
 
   // (looks only) A gate opens under his hand as he reaches down.
   gateFx(p) {
@@ -38,7 +41,7 @@ const Grave = {
     const up = list.map(f => ({ x: f.e.x, y: f.e.y, type: f.type }));
     this.fallen = this.fallen.filter(f => !list.includes(f));
     const a0 = rand(TAU);
-    for (let i = up.length, n = 0; i < GRAVE.least; i++, n++) {
+    for (let i = up.length, n = 0, least = this.least; i < least; i++, n++) {
       const q = { x: p.x, y: p.y, r: 20 };
       for (let tries = 0; tries < 30; tries++) {
         const a = a0 + n / GRAVE.least * TAU + rand(-0.4, 0.4) + tries * 0.2, d = rand(110, 190);
@@ -62,7 +65,7 @@ const Grave = {
 
   rise(q) {
     const w = spawnWolf(q.type, q.x, q.y, 'ally', 0), tg = w.pickTarget();
-    w.temp = { from: G.simTime, to: G.simTime + GRAVE.life };
+    w.temp = { from: G.simTime, to: hasMem('orders') ? Infinity : G.simTime + GRAVE.life };
     w.state = 'chase'; w.t = 0; w.wait = rand(0.15, 0.5);   // (it comes up out of the floor, not the way its kind usually arrives)
     keepInRoom(w);
     if (tg) w.ang = w.rig.ang = angTo(w, tg);

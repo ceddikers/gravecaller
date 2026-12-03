@@ -14,6 +14,7 @@ const Hub = {
 
   enter(tab) {
     G.state = 'hub'; G.sub = 'view'; G.exam = null;
+    Run.clear();   // he is home: the run is over (world/run.js)
     G.hubTab = tab || G.hubTab || 'status';
     const W = 1400, H = 1300;
     G.run = { xp: 0, time: 0, hits: 0, potions: 0, perfects: 0, staggers: 0 };

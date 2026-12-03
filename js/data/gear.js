@@ -313,7 +313,8 @@ function spoils(s, b) {
     }
     if (M.boss === b.type) {
       const miss = (s.keep && s.keep[b.type]) || 0;
-      if (Math.random() < KEEP.base + KEEP.miss * miss) { addMat(s, id, 1); got.unshift([id, 1]); delete s.keep[b.type]; } else s.keep[b.type] = miss + 1;
+      // (three grave lights, and its shadow already his: a sure one)
+      if ((lightsAll() && s.shadows.some(x => x.type === b.type)) || Math.random() < KEEP.base + KEEP.miss * miss) { addMat(s, id, 1); got.unshift([id, 1]); delete s.keep[b.type]; } else s.keep[b.type] = miss + 1;
     }
   }
   for (const name in b.parts || {}) if (b.parts[name].broken && !Object.values(MATS).some(M => partOf(M, b.type, name))) addMat(s, b.type + '.' + name, 1);

@@ -47,7 +47,7 @@ function resize() {
 // ------------------------------------------------------------------ frame and step
 
 function simRunning() {
-  return G.state === 'run' && G.sub !== 'status' && G.sub !== 'cine';
+  return G.state === 'run' && G.sub !== 'status' && G.sub !== 'cine' && G.sub !== 'choose';
 }
 
 function frame(rdt) {
@@ -81,6 +81,7 @@ function frameUpdate(rdt) {
   const pause = Input.pressed.KeyC || Input.pressed.Escape;
   if (G.sub === 'play' && pause) G.sub = 'status';
   else if (G.sub === 'status' && pause) G.sub = 'play';
+  else if (G.sub === 'choose' && pause) RunUI.close();
   else if (G.sub === 'arisePrompt') {
     G.hold = Input.keys.KeyF ? G.hold + rdt : Math.max(0, G.hold - rdt * 2);
     if (G.hold >= 1) startCine();
@@ -156,6 +157,8 @@ function stepWorld(dt) {
     }
   }
 
+  Run.step(dt);   // (what he carries this run: world/run.js)
+
   // souls, fallen shadows, and holding F by them
   if (G.sub === 'play' && !G.lockInput && !p.dead) updateHolds(dt);
 
@@ -198,13 +201,22 @@ function updateCamera(rdt, alpha) {
 
 // ------------------------------------------------------------------ run flow
 
-// at: which room he starts in
-function startRun(at = 0) {
-  G.run = { xp: 0, time: 0, hits: 0, potions: 0, perfects: 0, staggers: 0, fang: false };
+// at: which room he starts in. keep: what he still carries from this run (TRY AGAIN at the boss, or a run he left
+// and has come back to: world/run.js). from: that saved run, to pick up where it was written
+function startRun(at = 0, keep = null, from = null) {
+  if (!keep && !G.trial) Run.clear();
+  G.run = { xp: 0, time: 0, hits: 0, potions: 0, perfects: 0, staggers: 0, fang: false, ...Run.fresh(), ...(keep || {}) };
   G.player = new Player();
   G.state = 'run'; G.sub = 'play';
   G.results = null; G.toast = null; G.trans = null; G.cine = null; G.lvlBanner = 0;
   Hub.leave();
+  if (from) {
+    const p = G.player;
+    p.hp = clamp(from.hp || p.maxHp, 1, p.maxHp); p.hpLag = p.hp; p.mp = clamp(from.mp ?? p.maxMp, 0, p.maxMp); p.potions = clamp(from.potions ?? 3, 0, potionCap());
+    if (from.at === 'boss') enterRoom(gateNow().rooms.length - 1);
+    else { G.run.owes = G.run.floorXp || 0; Floor.start(G.run.dseed, from.at); }
+    return;
+  }
   if (!at && floorOn()) Floor.start(undefined, deepStart() ? 2 : 0);   // (a dungeon floor in place of the road: world/floor.js)
   else enterRoom(G.trial ? 1 : at);
 }
@@ -236,6 +248,8 @@ function enterRoom(i) {
     const side = k % 2 ? 1 : -1;
     spawnWolf(s.type, p.x + side * (80 + Math.floor(k / 2) * 70), p.y + 30, 'ally', s.grade, s);
   });
+  if (!G.exam && !G.trial) Run.guestIn();
+  if (def.boss) Run.save('boss');   // (he can close the game at its door, and die to it, without losing the run)
   if (def.boss) {
     G.enemies.push(G.boss);
     G.lockInput = true;
@@ -330,6 +344,7 @@ function onBossDead() {
   const owned = s.shadows.find(x => x.type === type), prev = owned ? owned.grade : -1;
   const rise = settleArise(s, type, dom), left = spoils(s, G.boss);   // decided now, and saved
   G.results = { dom, newFeats, time: run.time, xp: run.xp, firstKill, prev, spoils: [...left, ...runMats()], ...rise, mastered: newFeats.length > 0 && allFeats(s, type), woke: asleep && throneOpen(s) };
+  Run.clear();   // the run is over: nothing of it waits for him now
   writeSave();
   Sfx.intensity(false);
   G.sub = rise.odds || rise.won ? 'arisePrompt' : 'results';
@@ -547,6 +562,7 @@ function drawWorldText() {
       txt(`HOLD [F]  ${GIFTS[q.id].name}`, scrX(q.x, q.y), scrY(q.x, q.y, 146), 13, GIFT_LIGHT[q.id], 'center', 700, 2, 'line');
       txt(GIFTS[q.id].say(r), scrX(q.x, q.y), scrY(q.x, q.y, 126), 11, '#e4ecff', 'center', 600, 0, 'line');
     }
+    Run.words();
     if (!G.wheel) for (const s of G.souls) {
       if (dist(p, s) < 90) txt('HOLD [F]  ARISE', scrX(s.x, s.y), scrY(s.x, s.y, 78), 13, '#d8ccff', 'center', 700, 2, 'line');
     }
@@ -596,12 +612,14 @@ function drawRun(alpha) {
   if (G.sub === 'status') {
     box(0, 0, VW, VH, 'rgba(0,0,0,0.6)');
     drawStatusPanel(270, 80, 740, 540);
+    RunUI.status(1020, 80, 244, 540);
     if (G.trial && btn(VW / 2 - 120, 678, 240, 32, 'LEAVE TRIAL', { size: 12 })) { endTrial(); return; }
     if (G.exam && btn(VW / 2 - 120, 678, 240, 32, EXAMS[G.exam.id].leave || (EXAMS[G.exam.id].boss ? 'LEAVE THE FIELD' : 'LEAVE THE EXAM'), { size: 12 })) { endExam(); return; }
     txt('C / ESC  -  RESUME', VW / 2, 638, 14, '#dcecff', 'center', 700, 3, 'line');
   }
   if (G.sub === 'arisePrompt') drawArisePrompt();
   if (G.wheel) drawWheel();
+  if (G.sub === 'choose') RunUI.draw();
   if (G.sub === 'results') drawResults();
   if (G.sub === 'dead') drawDead();
   if (G.sub === 'passed') drawExamPassed();

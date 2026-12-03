@@ -60,7 +60,7 @@ function drawHud() {
     ...SLOT_KEYS.map((key, i) => {
       const id = s.loadout[i], S = SKILLS[id];
       const twin = id === 'shade' && twinStep();
-      return S ? { key, icon: id, cd: twin && p.shadeN > 0 ? 0 : p.cd[id], max: S.cd, count: twin ? p.shadeN : id === 'grave' && p.cd.grave <= 0 && !G.exam ? Math.max(GRAVE.least, Grave.ready().length) : undefined, dim: p.mp < S.cost, counter: S.counter, tip: () => skillTip(id) } : { key, off: true };
+      return S ? { key, icon: id, cd: twin && p.shadeN > 0 ? 0 : p.cd[id], max: S.cd, count: twin ? p.shadeN : id === 'grave' && p.cd.grave <= 0 && !G.exam ? Math.max(Grave.least, Grave.ready().length) : undefined, dim: p.mp < S.cost, counter: S.counter, tip: () => skillTip(id) } : { key, off: true };
     }),
     { key: 'F', icon: 'order', cd: p.cd.f, max: 8, off: !s.ariseUnlocked },
     { key: '1', icon: 'potion', count: p.potions, dim: p.potions === 0 },
@@ -136,7 +136,9 @@ function drawHud() {
   // controls reminder in the first room. H, or a click on it, folds it away (and that is remembered)
   G.keysBox = null;
   if (r.i === 0 && !G.exam) drawKeys(s);
-  if (r.floor) Floor.hud(88 + squad.length * 26 + (bondAt && squad.length ? 16 : 0));
+  const under = 88 + squad.length * 26 + (bondAt && squad.length ? 16 : 0);
+  if (r.floor) Floor.hud(under);
+  RunUI.hud(under);   // (what he carries this run, on floors and at the boss)
 }
 
 // The controls window. Attacks aren't listed: the action bar shows them, and says what each does when the
@@ -242,20 +244,22 @@ function drawDead() {
   }
   if (G.room.floor) {
     // on a dungeon floor he gets up at his fire, on the same floor
-    txt(G.room.fire ? 'YOU RISE AT THE FIRE. WHAT YOU BROKE STAYS BROKEN' : 'YOU RISE WHERE YOU CAME IN. WHAT YOU BROKE STAYS BROKEN', VW / 2, 340, 14, 'rgba(255,200,190,0.8)', 'center', 600, 4);
+    txt(hasDeal('pall') && !G.room.pallUsed ? 'THE PALL: YOU RISE WHERE YOU FELL. WHAT YOU BROKE STAYS BROKEN' : G.room.fire ? 'YOU RISE AT THE FIRE. WHAT YOU BROKE STAYS BROKEN' : 'YOU RISE WHERE YOU CAME IN. WHAT YOU BROKE STAYS BROKEN', VW / 2, 340, 14, 'rgba(255,200,190,0.8)', 'center', 600, 4);
     if (btn(VW / 2 - 270, 400, 250, 46, 'RETURN TO HUB')) Hub.enter('status');
     if (btn(VW / 2 + 20, 400, 250, 46, 'RISE')) Floor.rise();
     return;
   }
   const boss = !G.trial && G.room.def.boss;
   if (!G.trial) txt('EXPERIENCE, SHADOWS AND SALT ARE KEPT' + (boss ? `. TRY AGAIN STARTS AT ${bossInfo().name.toUpperCase()}` : ''), VW / 2, 340, 14, 'rgba(255,200,190,0.8)', 'center', 600, 4);
+  if (boss && Run.on() && (G.run.mems.length || G.run.deals.length)) txt("AND YOU KEEP THIS RUN'S MEMORIES AND BOONS", VW / 2, 364, 12, '#9fd0ff', 'center', 600, 3);
   if (G.trial) {
     if (btn(VW / 2 - 270, 400, 250, 46, 'LEAVE TRIAL')) endTrial();
     else if (btn(VW / 2 + 20, 400, 250, 46, 'TRY AGAIN')) startTrial(G.trial.id);
     return;
   }
   if (btn(VW / 2 - 270, 400, 250, 46, 'RETURN TO HUB')) Hub.enter('status');
-  if (btn(VW / 2 + 20, 400, 250, 46, 'TRY AGAIN')) startRun(boss ? G.room.i : 0);
+  // (at the boss, he keeps what the run gave him: memories, boons and grave lights)
+  if (btn(VW / 2 + 20, 400, 250, 46, 'TRY AGAIN')) startRun(boss ? G.room.i : 0, boss && Run.on() ? Run.kept() : null);
 }
 
 // ------------------------------------------------------------------ Menus
@@ -271,7 +275,7 @@ function drawStatusPanel(x, y, w, h) {
   bar(x + 250, y + 116, w - 300, 8, s.xp / xpNeed(s.level), '#5fd0ff');
   txt(`${s.xp} / ${xpNeed(s.level)} XP`, x + w - 50, y + 106, 12, 'rgba(200,220,255,0.7)', 'right', 600, 1);
 
-  const derived = [['HEALTH', p.maxHp], ['MANA', p.maxMp], ['ATTACK', p.atkP], ['CRIT', Math.round(p.crit * 100) + '%'], ['SPEED', Math.round(p.aspd * 100) + '%']];
+  const derived = [['HEALTH', p.maxHp], ['MANA', p.maxMp], ['ATTACK', Math.round(p.atkP)], ['CRIT', Math.round(p.crit * 100) + '%'], ['SPEED', Math.round(p.aspd * 100) + '%']];
   derived.forEach((d, i) => {
     const dx = x + 50 + i * ((w - 100) / 5);
     tipFor(dx - 6, y + 156, (w - 100) / 5, 54, () => derivedTip(d[0], p, s.stats));
@@ -318,7 +322,7 @@ function statTip(st, p, n) {
   G.save = real;
   const N = STATS, then = (a, b) => (a === b ? `${a} (as high as it goes)` : `${a}, then ${b}`);
   return [[st.name[0] + st.name.slice(1).toLowerCase(), 'title'], ...{
-    str: () => [[`Attack: +${N.strAtk} a point`], [then(p.atkP, q.atkP), 'num']],
+    str: () => [[`Attack: +${N.strAtk} a point`], [then(Math.round(p.atkP), Math.round(q.atkP)), 'num']],
     agi: () => [[`Attack speed: +${pc(N.agiSpd)} a point, up to +${pc(N.spdMax)}`], [then(pc(p.aspd), pc(q.aspd)), 'num'], [`Crit chance: +${pc(N.agiCrit)} a point`], [then(pc(p.crit), pc(q.crit)), 'num'], [`Dash cooldown: -${N.agiDash} s a point, down to ${N.dashMin} s`], [then(p.dashCdMax.toFixed(3) + ' s', q.dashCdMax.toFixed(3) + ' s'), 'num']],
     vit: () => [[`Health: +${N.vitHp} a point`], [then(p.maxHp, q.maxHp), 'num']],
     int: () => [[`Mana: +${N.intMp} a point`], [then(p.maxMp, q.maxMp), 'num'], [`Skill damage: +${pc(N.intSkill)} a point, up to +${pc(N.skillMax)}`], [then(pc(p.skillP), pc(q.skillP)), 'num']],
@@ -329,7 +333,7 @@ function derivedTip(name, p, n) {
   return {
     HEALTH: () => [['Health', 'title'], [`${N.hp} + ${n.vit} Vitality × ${N.vitHp}${G.save.worn.armour ? ` + ${GEAR.hp} armour` : ''} = ${p.maxHp}`, 'num']],
     MANA: () => [['Mana', 'title'], [`${N.mp} + ${n.int} Intellect × ${N.intMp} = ${p.maxMp}`, 'num'], ['Back each second: 2. Light attack hit: 3. Heavy attack hit: 6. Perfect dodge: 10.']],
-    ATTACK: () => [['Attack', 'title'], [`${N.atk} + ${(L - 1) * N.lvlAtk} levels + ${n.str * N.strAtk} Strength${G.save.worn.weapon ? ` + ${GEAR.atk} weapon` : ''} = ${p.atkP}`, 'num'], [`Each level gives ${N.lvlAtk} attack, whatever you spend points on.`], ['Every hit is attack × the move\'s own number, give or take 7%.']],
+    ATTACK: () => [['Attack', 'title'], [`${N.atk} + ${(L - 1) * N.lvlAtk} levels + ${n.str * N.strAtk} Strength${G.save.worn.weapon ? ` + ${GEAR.atk} weapon` : ''} = ${Math.round(p.atkP)}`, 'num'], [`Each level gives ${N.lvlAtk} attack, whatever you spend points on.`], ['Every hit is attack × the move\'s own number, give or take 7%.']],
     CRIT: () => [['Crit chance', 'title'], [`${pc(N.crit)} + ${n.agi} Agility × ${pc(N.agiCrit)} = ${pc(p.crit)}`, 'num'], [`A crit deals × ${CRIT} damage. From behind, the chance is ${BACK.crit * 100}% higher.`]],
     SPEED: () => [['Attack speed', 'title'], [`100% + ${n.agi} Agility × ${pc(N.agiSpd)}, up to ${pc(1 + N.spdMax)} = ${pc(p.aspd)}`, 'num']],
   }[name]();

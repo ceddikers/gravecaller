@@ -7,8 +7,8 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.27.4';
-const BUILD_NAME = 'The Living Edge';
+const GAME_VERSION = '0.28.0';
+const BUILD_NAME = 'What They Remember';
 
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander'];
 const GRADE_MULT = [1, 1.3, 1.7, 2.2];
@@ -159,6 +159,8 @@ function newSave() {
     ariseUnlocked: false, linkSkill: false,
     bosses: {},            // clears and best time of every boss after Ashfang
     feats: {}, shadows: [], command: 3,
+    run: null,             // a run in progress, kept between floors and tries (world/run.js)
+    mems: [],              // every memory he has ever taken (the unseen are offered first)
     loadout: ['rend', null, null, null],   // the skills on Q, E, R and T (data/skills.js)
     rank: 0,               // 0 for E, 1 for D, 2 for C: raised by exams (boss/exam.js)
     bellSkill: false, silkSkill: false, tholeSkill: false,
@@ -254,6 +256,7 @@ function loadSave() {
 
 function writeSave() {
   if (G.trial || G.state === 'bestiary') return;   // nothing done in the bestiary or its trials counts
+  if (typeof Run !== 'undefined') Run.sync();       // (a run under way is kept with it: world/run.js)
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(G.save)); } catch (e) { /* ignore */ }
 }
 

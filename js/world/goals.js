@@ -156,7 +156,7 @@ function doorAt(r, p) {
 function giveReward(what) {
   const p = G.player, R = REWARDS[what];
   let say = R.say;
-  if (what === 'potion') p.potions = Math.min(REWARD.potions, p.potions + 1);
+  if (what === 'potion') p.potions = Math.min(potionCap(), p.potions + 1);
   else if (what === 'mend') p.hp = Math.min(p.maxHp, p.hp + p.maxHp * REWARD.mend);
   else {
     const types = what === 'soul' ? soulTypes() : [];
@@ -719,7 +719,7 @@ function grantBoon(at) {
   FX.ring(p.x, p.y, 10, 200, '#ffd27a', 0.7, 10);
   FX.burst(p.x, p.y, 24, '#ffd27a', { speed: 240, up: 380, life: 0.9, size: 9 });
   FX.text(p.x, p.y, `${BOONS[id].name}  ${BOONS[id].say.toUpperCase()}`, '#ffd27a', 20, 150);
-  G.toast = { text: `BOON FOR THIS RUN: ${BOONS[id].name} - ${BOONS[id].say}`, t: 4 };
+  G.toast = { text: `MARK FOR THIS RUN: ${BOONS[id].name} - ${BOONS[id].say}`, t: 4 };
 }
 
 // ---------------------------------------------------------------- a quiet fire
@@ -744,15 +744,19 @@ class RestGoal {
 function takeGift(q) {
   const p = G.player, r = G.room;
   if (q.used) return;
-  for (const o of r.gifts) { o.used = true; o.hold = 0; }
+  // (Banked Coals: a fire can be rested at more than once, but never the same gift twice)
+  r.rests = (r.rests || 0) + 1;
+  const last = r.rests >= (hasDeal('coals') ? DEAL.coals : 1);
+  for (const o of r.gifts) { if (last || o === q) o.used = true; o.hold = 0; }
   if (q.id === 'spring') { p.hp = p.maxHp; FX.text(p.x, p.y, 'HEALED', '#ff9a8a', 20, 135); }
-  else if (q.id === 'flask') { p.potions = Math.min(REWARD.potions, p.potions + 1); FX.text(p.x, p.y, REWARDS.potion.say, REWARDS.potion.color, 20, 135); }
+  else if (q.id === 'flask') { p.potions = Math.min(potionCap(), p.potions + 1); FX.text(p.x, p.y, REWARDS.potion.say, REWARDS.potion.color, 20, 135); }
   else {
     // it never kills him
     p.hp = Math.max(1, p.hp - p.maxHp * PACT); p.hurtFlash = 0.25;
     FX.bitBurst(p.x, p.y, 50, 26, { speed: 260, up: 240, cols: ['#ff8a7a', '#c02a30', '#4c0c18'] });
     FX.text(p.x, p.y, `+${r.def.xp} XP`, '#7fe0ff', 20, 135);
     payRoad(1);
+    if (r.floor && G.run.paid) G.run.paid['pact' + r.n] = true;
   }
   p.gesture('raise', 0.6);
   Sfx.play('gift');

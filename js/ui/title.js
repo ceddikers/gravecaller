@@ -34,7 +34,7 @@ const Title = {
   },
 
   act(id) {
-    if (id === 'continue') this.toHub('status');
+    if (id === 'continue') { if (Run.saved()) this.panel = this.panel === 'resume' ? null : 'resume'; else this.toHub('status'); }
     else if (id === 'new') {
       if (!this.hasProgress() || this.confirmNew > G.time) {
         G.save = newSave(); writeSave(); this.confirmNew = 0;
@@ -189,6 +189,7 @@ const Title = {
 
     if (this.panel === 'controls') drawControlsPanel(520, 70, 710, 580);
     else if (this.panel === 'options') drawOptionsPanel(520, 70, 710, 580);
+    else if (this.panel === 'resume') RunUI.resume(520, 110, 710, 460);
 
     if (this.fade > 0) box(0, 0, VW, VH, `rgba(0,0,0,${this.fade})`);
   },

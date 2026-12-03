@@ -18,6 +18,7 @@ function ariseOdds(s, type, dom) {
     ['FEATS', featsOf(type).filter(f => s.feats[f.id]).length * ARISE.feat],
     ['GRUDGE', (s.grudge[type] || 0) * ARISE.grudge],
     ...(wears('candle') ? [['CANDLE', GEAR.candle.arise]] : []),
+    ...(lightsAll() ? [['GRAVE LIGHTS', LIGHTS.arise]] : []),   // all three of this run's lit (world/run.js)
   ];
   return { parts, total: Math.min(100, parts.reduce((a, p) => a + p[1], 0)) };
 }

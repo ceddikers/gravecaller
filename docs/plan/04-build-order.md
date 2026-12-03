@@ -496,6 +496,53 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
+- **As built (v0.28.0, "What They Remember"): run rewards.** Build 1 of `09-home-runs-red-gates.md` (Part A), after the user said
+  "Start build 1". **Not pushed, and not played by the user yet.**
+  - *The run is kept.* `G.save.run` is written at the start of each floor and at the boss's door (gate, seed, floor, health, mana,
+    potions, memories, boons, lights, what has been paid). With a run saved, the title's CONTINUE asks RESUME THE RUN or GO HOME.
+    Resuming starts that floor again from its way in. Memories, finds, lights and the fire's blood pact are never given twice, and
+    the floor's experience already paid is owed back first. TRY AGAIN at a boss keeps memories, boons, lights and the borrowed dead.
+    Coming home, or winning, clears the run. Code: `js/world/run.js`.
+  - *Fallen hunters.* One kneels in each floor's memory place. Once its pack is dead, hold F and choose one of two memories.
+    A memory lasts until he comes home. Ones he has never taken are offered first, and the two on offer never share a trigger.
+  - *Eight memories* (`js/data/memories.js`, `js/player/memories.js`): Kindling (dash leaves black flame for 2 s, 35% attack every
+    0.4 s), Old Grip (third light attack of a chain throws a knife, 90% attack), First Blood (after 6 s without landing a hit, the
+    next heavy attack strikes as if from behind and always crits), Empty Flask (a potion throws the flask: 60% attack, 30 Stagger),
+    Grief (a shadow falling fills one piece of the crown), Blood Debt (the next heavy attack adds 2 times the last hit he took, at
+    most 4 times his attack), Twin Signature (a second shadow uses its signature at 50%, free), Standing Orders (Gravecall raises
+    at most 6 and they stay).
+  - *Changed from the plan.* A check against the talents, gear and bonds found seven of the twelve planned memories repeated
+    something that exists or is planned: First Blood's wave (Long Watch), Shared Breath (Field Alchemy), Long Shadow (Aftercut and
+    Vael's bond), Last Word (Gloamblade's Gravecall), Opened Door (Shared Fury), Borrowed Time (Snare, Silkstep) and Ash Cloak
+    (Sanctuary, Widow's Shroud). First Blood was reworked and the other six were dropped. Empty Flask, Grief and Blood Debt are new.
+    Splinters is left for later.
+  - *Grave lights.* One pale flame per floor, lit by touch. Three diamonds by the floor number show them, and an arrow at the edge
+    of the screen points to an unlit one within 1,100 units (the plan's "hum" was not built). All three in one run: +10 to the
+    boss's Arise chance, or a sure keepsake if he already leads that boss's shadow. A run started on floor 3 can't light all three.
+  - *The fire shows the floor.* Reaching a floor's fire puts the fallen hunter, the find and the grave light on the map and its legend.
+  - *The Undertaker.* He stands by floor 2's fire with three boons: one free, a second for 80 Grave Salt. Ten boons: Spare Flask,
+    Lantern Oil, Banked Coals, Restless Dead, Grave Tithe (6 salt a pack), Black Banner, Pall, Second Candle, Paid Toll and
+    Heavy Coffin (+1 Command, never free, undone at home). **Black Banner was changed:** fallen shadows already re-form after 20 s, so
+    it now re-forms all of them at once when the last one falls, at most once a minute.
+  - *Their looks.* The first Undertaker and fallen hunter were flat hand-typed maps, and the user said they "look very out of
+    place". Both were rebuilt in `js/pixel/run-art.js` the way the hunter is drawn: shaded shapes from the rasteriser with
+    hand-picked ramps, a hand-drawn face, the coloured outline and upper-left light. The Undertaker faces us (wide dented hat, gold
+    glint in his eyes, oxblood muffler, long charcoal coat, lantern low, a spade to lean on; one breathing frame). The fallen
+    hunter kneels side-on, hooded head bowed onto a planted sword, ash on the cloak. The user approved them: "They fit".
+  - *Finds.* The find place holds a Sealed Vault (four blows; a fifth of the gate's run salt, and one enemy sealed inside) or the
+    Borrowed Dead (a strong enemy that fights as an Elite two levels under him until he comes home; no Command; only once Arise is
+    unlocked). The Old Wound, Lost Hunter and Leak finds from `06-dungeons.md` are not built.
+  - *On screen.* Memory and boon icons under the squad list with tooltips, on floors and at the boss. The status screen lists them
+    (a short list with tooltips when there are many). The hazard-room boons are now called "marks" on screen, so "boon" means the
+    Undertaker's.
+  - *Checked in a browser, by script and by hand-driven clicks:* resume from the title on floors 1, 2 and 3; the memory choice by
+    mouse; all eight memories in a fight; Second Candle; the shop's free and paid picks; Banked Coals; Grave Tithe; Black Banner;
+    Pall; Heavy Coffin and its undoing; a vault broken with real swings; the Borrowed Dead; TRY AGAIN at Ashfang; a brand-new save.
+    No console errors. `node tools/dungeons/test.js 60` passes.
+  - *Fixed on the way.* The status screen showed attack with a long decimal after a Mark of Might.
+  - *Not checked.* Nobody has played a whole run with it. Paid Toll, Restless Dead and Lantern Oil were only read in the code. The
+    numbers are first guesses. No new sounds were made (it reuses existing ones). Only the kennel was driven; the other gates share the code.
+
 - **As built (v0.27.4): levels keep pace with the gates, a floor-3 start, and a HUD fix.** The user asked how much grinding progression takes, then
   for these three changes. A bot (`tools/runs.html`) played 56 whole runs, 8 per gate, to measure it.
   - *Before.* XP for a level grows about 19 times from the Kennel to the Grove, and XP per run under 3 times. A hunter who cleared
@@ -677,6 +724,11 @@ For every boss milestone:
 ## 4. The later list
 
 Ideas that are good and not for now. Add to this instead of to the current milestone.
+
+**What comes next (2026-12-03):** the user asked for a plan covering run rewards, Red Gates, a boss rush, a walkable
+home, the training yard, one shadow of each type with Dispatch, and an options menu with rebinding. It is
+`09-home-runs-red-gates.md`: eight builds, v0.28.0 to v0.35.0. Build 1 (run rewards, v0.28.0) is built and waits for the user to
+play it. The rest are not started.
 
 - A hidden eleventh boss.
 - A fourth weapon.

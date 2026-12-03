@@ -42,8 +42,10 @@ function shadowXp(n) {
 
 // A fallen shadow becomes a pool of shade where it fell.
 function shadowFell(w) {
-  if (w.sigNext) G.player.auth = Math.min(AUTH.max, G.player.auth + AUTH.seg);   // it never got to it
+  if (w.sigNext && !w.sigNext.free) G.player.auth = Math.min(AUTH.max, G.player.auth + AUTH.seg);   // it never got to it
   if (!w.sh || G.state !== 'run') return;
+  if (hasMem('grief')) { G.player.gainAuth(AUTH.seg); FX.ring(G.player.x, G.player.y, 10, 110, '#b49cff', 0.4, 6); }   // Grief: a piece of his crown for it
+  Run.fell(w);
   G.pools.push({ x: w.x, y: w.y, r: w.r, sh: w.sh, type: w.type, t: 0, hold: 0, seed: rand(9) });
   Sfx.play('fallen');
 }
@@ -59,7 +61,7 @@ function reform(q, byHand) {
 function holdTarget() {
   const p = G.player;
   let near = null, nd = 90;
-  for (const s of [...G.souls, ...G.pools, ...(G.room.gifts || []).filter(q => !q.used)]) {
+  for (const s of [...G.souls, ...G.pools, ...(G.room.gifts || []).filter(q => !q.used), ...(G.room.picks || []).filter(q => !q.used && q.ready())]) {
     const d = dist(p, s);
     if (d < nd && (!s.sh || p.mp >= REFORM.cost)) { nd = d; near = s; }
   }
@@ -67,12 +69,14 @@ function holdTarget() {
 }
 function updateHolds(dt) {
   const near = G.wheel ? null : holdTarget(), holding = near && Input.keys.KeyF && !(G.fKey && G.fKey.on);
-  for (const s of G.souls) { s.life -= dt; if (s !== near) s.hold = 0; }
+  const stay = hasDeal('restless') && !!G.room.floor;   // Restless Dead: flames wait for him
+  for (const s of G.souls) { if (!stay) s.life -= dt; if (s !== near) s.hold = 0; }
   const pack = packOnly(G.save.shadows) && G.allies.some(a => a.sh && !a.dead);
   for (const q of G.pools) { q.t += dt * (pack ? PACK_REFORM : 1); if (q !== near) q.hold = 0; }
   for (const q of G.room.gifts || []) if (q !== near) q.hold = 0;
+  for (const q of G.room.picks || []) if (q !== near) q.hold = 0;
   if (near) near.hold = holding ? near.hold + dt : 0;
-  if (near && near.hold >= REFORM.hold) { if (near.gift) takeGift(near); else if (near.sh) reform(near, true); else raiseSoul(near); }
+  if (near && near.hold >= REFORM.hold) { if (near.pick) near.take(); else if (near.gift) takeGift(near); else if (near.sh) reform(near, true); else raiseSoul(near); }
   for (const q of G.pools) if (!q.done && q.t >= REFORM.time) reform(q, false);
   G.pools = G.pools.filter(q => !q.done);
 }
@@ -159,9 +163,10 @@ function trySignature(w) {
   if (w.dead || !SIG_FREE.includes(w.state) || !w.rig.J) return;
   const S = SIGS[w.type], hi = !!w.sh && w.sh.level >= 15;
   let tg = w.sigNext.target;
+  const free = !!w.sigNext.free;   // (set off by another's: Twin Signature)
   if (!tg || tg.dead || tg.state === 'corpse') tg = enemyNear(w);
   w.sigNext = null;
-  if (!tg && w.type !== 'ashfang') { G.player.auth = Math.min(AUTH.max, G.player.auth + AUTH.seg); return; }
+  if (!tg && w.type !== 'ashfang') { if (!free) G.player.auth = Math.min(AUTH.max, G.player.auth + AUTH.seg); return; }
   if (w.kit) w.stop(); else { w.move = null; w.rig.paw = null; }
   w.sig = { tg, hi };
   if (tg) { w.forced = tg; w.forcedT = 5; }
@@ -184,6 +189,13 @@ function trySignature(w) {
     near(M.range[0], M.range[1]);
     w.sig.stagger = SIG_STAGGER; w.boost = SIG_MULT;
     w.begin(S.move, tg);
+  }
+  // Twin Signature: the nearest other shadow follows with its own, weaker and for nothing
+  if (free) { w.sig.half = MEM.twin.k; if (w.boost) w.boost *= MEM.twin.k; if (w.sig.stagger) w.sig.stagger *= MEM.twin.k; }
+  else if (hasMem('twin') && tg) {
+    let o = null, od = MEM.twin.reach;
+    for (const a of G.allies) { const d = dist(a, w); if (a !== w && !a.dead && !a.temp && SIGS[a.type] && a.type !== 'ashfang' && !a.sig && !a.sigNext && d < od) { od = d; o = a; } }
+    if (o) o.sigNext = { target: tg, free: true };
   }
 }
 
@@ -247,7 +259,7 @@ Object.assign(Wolf.prototype, {
       FX.dust(this.x, this.y, 18, null, { speed: 300, size: 12, life: 0.8, up: 120 });
       for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; FX.flame(this.x + Math.cos(a) * r * 0.7, this.y + Math.sin(a) * r * 0.7, { h: rand(30, 54), w: rand(8, 12), life: rand(0.35, 0.6) }); }
       Sfx.play('slam'); Cam.shake(14, 0.4);
-      if (hitCircle(this, this.x, this.y, r, this.dmg * S.mult * (this.buffed ? 1.3 : 1), { ang: this.lungeAng, kb: 520, stagger: S.stagger, tier: 4 })) G.player.shadowHit();
+      if (hitCircle(this, this.x, this.y, r, this.dmg * S.mult * (this.buffed ? 1.3 : 1) * ((this.sig && this.sig.half) || 1), { ang: this.lungeAng, kb: 520, stagger: S.stagger, tier: 4 })) G.player.shadowHit();
     } else if (t > Q.wind + Q.air + Q.rec) this.toChase();
     return this.lungeAng;
   },

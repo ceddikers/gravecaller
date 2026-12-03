@@ -44,7 +44,7 @@ const Floor = {
   start(seed = (Math.random() * 1e9) | 0, n = 0) {
     G.bigMap = false;
     this.hookClicks();
-    if (G.run.dseed === undefined) G.run.dseed = seed;   // (a run's first floor, which is its third if he starts there)
+    if (G.run.dseed === undefined) { G.run.dseed = seed; G.run.deep = n > 0; }   // (a run's first floor, which is its third if he starts there)
     const m = Dungeon.make(G.gate, seed, LAYOUTS, n);
     if (!m) { enterRoom(0); return; }
     const places = m.places.map(q => ({ ...q, blocks: q.lay.blocks.map(b => ({ ...b, x: b.x + q.x, y: b.y + q.y })), known: false, seen: false, packs: [] }));
@@ -56,7 +56,9 @@ const Floor = {
       floor: m, n, xp: roadXp() * FLOOR.times * FLOOR.share[n], i: 0, W: m.W, H: m.H, def: { xp: 0 }, wave: -1, cleared: true, portal: null, title: 3.2,
       places, ways, blocks: places.flatMap(q => q.blocks), things: [], threads: [], shut: new Set(), locked: new Set(), active: null, broken: 0, need: m.G.need,
       fire: null, firePots: 3, owed: {},
+      debt: G.run.owes || 0,   // (a floor he left and came back to pays nothing until this much is earned again)
     };
+    G.run.floorXp = r.debt; G.run.owes = 0;
     r.def.xp = Math.round(r.xp * FLOOR.pact);
     this.rects(r);
     // the anchors: a dark splinter of the gate in the middle of each, quiet until he strikes it
@@ -98,7 +100,9 @@ const Floor = {
     const E = places[m.start];
     r.start = { x: E.cx, y: E.y + E.H - 170 };
     FloorArt.build(r);
+    Run.populate(r);   // the fallen hunter, the grave light, the find, the Undertaker (world/run.js)
     this.enter(r.start, true);
+    Run.save(n);
   },
 
   // He comes in at (at), with everything not his cleared away.
@@ -119,6 +123,7 @@ const Floor = {
       keepInRoom(q);
       spawnWolf(s.type, q.x, q.y, 'ally', s.grade, s);
     });
+    Run.guestIn();
     Sfx.intensity(false);
     this.look(true);
   },
@@ -447,9 +452,19 @@ const Floor = {
     const near = { things: [] };
     new RestGoal(near);
     for (const g of near.gifts) { g.x += q.x; g.y += q.y; r.things.push(g); }
-    r.gifts = near.gifts;
+    r.gifts = near.gifts; r.rests = 0;
+    for (const g of r.gifts) if (g.id === 'pact' && G.run.paid['pact' + r.n]) g.used = true;   // (he has bled here already this run)
+    this.chart();   // by its light he can read the floor: the fallen hunter, the find and the grave light go on his map
     Sfx.play('gift');
     FX.ring(camp.x, camp.y, 20, 220, '#ffb03c', 0.7, 10);
+  },
+
+  // The floor's fallen hunter, find and grave light go on his map, and their places with them
+  chart() {
+    const r = G.room;
+    if (!r || !r.floor || r.charted) return;
+    r.charted = true;
+    for (const k of r.marks || []) r.places[k.place].known = true;
   },
 
   // ---------------------------------------------------------------- the shadow road (fast travel)
@@ -534,14 +549,17 @@ const Floor = {
   // A blow of his (shape) has landed somewhere: did it strike a quiet anchor?
   struck(src, shape) {
     const r = G.room;
-    if (!r || !r.floor || src !== G.player || r.active || G.player.dead) return;
+    if (!r || !r.floor || src !== G.player || G.player.dead) return;
+    const v = r.things.find(q => q.vault && !q.used && Shape.hits(shape, q));
+    if (v) v.hit();
+    if (r.active) return;
     const a = r.anchors.find(q => !q.on && !q.broken && Shape.hits(shape, q));
     if (a) this.wakeAnchor(a);
   },
   wakeAnchor(a) {
     const r = G.room, q = r.places[a.place], lay = q.lay, at = l => (l || []).map(([x, y, ...more]) => [x + q.x, y + q.y, ...more]);
     a.on = true; a.jolt = 1;
-    a.xp = r.broken < r.need ? a.full : a.full / 2;
+    a.xp = r.broken < r.need || hasDeal('toll') ? a.full : a.full / 2;
     r.active = a; r.base = r.def;
     const mixes = floorRooms(r.n).flatMap(d => d.mixes), spots = lay.spots ? at(lay.spots) : [[q.cx - q.W * 0.3, q.cy], [q.cx + q.W * 0.3, q.cy], [q.cx, q.y + 300]];
     r.def = { xp: a.xp, goal: a.goal, hazard: q.hazard, layout: q.layout, spots, plates: at(lay.plates), zones: lay.zones && lay.zones.map(([x0, y0, x1, y1]) => [x0 + q.x, y0 + q.y, x1 + q.x, y1 + q.y]), waves: GOALS[a.goal].fight ? swell(pick(mixes), false) : [] };
@@ -584,8 +602,11 @@ const Floor = {
   pay(n, from, acc = 'anchor') {
     const o = G.room.owed;
     o[acc] = (o[acc] || 0) + n;
-    const k = Math.round(o[acc]) - (o[acc + 'Paid'] || 0);
+    let k = Math.round(o[acc]) - (o[acc + 'Paid'] || 0);
     o[acc + 'Paid'] = (o[acc + 'Paid'] || 0) + k;
+    const r = G.room, cut = Math.min(k, r.debt || 0);
+    r.debt -= cut; k -= cut;
+    G.run.floorXp = (G.run.floorXp || 0) + k;
     gainXp(k);
   },
   // A foe from a pack has died: its share of what the packs pay
@@ -612,10 +633,13 @@ const Floor = {
     r.locked.clear(); r.shut.clear(); r.travel = null;
     for (const k of r.packs) if (k.awake) { k.left = k.members.filter(w => !w.dead).map(w => w.type); k.awake = false; k.members = []; }
     const keep = G.player;
+    // Pall: once a floor, he gets up where he fell
+    const pall = hasDeal('pall') && !r.pallUsed && keep ? { x: keep.x, y: keep.y } : null;
+    if (pall) r.pallUsed = true;
     G.player = new Player();
     G.player.potions = r.fire ? r.firePots : 3;
     G.sub = 'play';
-    this.enter(r.fire || r.start, false);
+    this.enter(pall || r.fire || r.start, false);
     G.player.hurtFlash = 0;
     if (keep) Sfx.play('soul');
   },
@@ -650,12 +674,9 @@ const Floor = {
       txt(r.n === 2 ? 'ITS PORTAL OPENS ON THE BOSS' : 'FIND THE PORTAL DOWN', VW / 2, 196, 12, roadNow().glow, 'center', 700, 2, 'line');
       ctx.restore();
     }
-    // the run's boons so far, under the shadows
-    const bs = (G.run && G.run.boons) || [];
-    if (bs.length) {
-      const n = {}; for (const b of bs) n[b] = (n[b] || 0) + 1;
-      txt(Object.keys(n).map(b => BOONS[b].name + (n[b] > 1 ? ' x' + n[b] : '')).join('   '), 28, under, 10, '#ffd27a', 'left', 700, 1, 'line');
-    }
+    // an unlit grave light within reach: its glow shows at the edge of the screen
+    const gl = r.things.find(t => t instanceof GraveLight && !t.on);
+    if (gl && !r.active && !G.bigMap && dist(p, gl) < LIGHTS.reach) goalPointer(gl, 'uLight', '#cfe6ff');
     // shut in a hall that still stirs: how many are still to come
     const hq = r.places[this.regionAt(p.x, p.y)];
     if (hq && hq.flow && r.locked.has(hq.i) && this.stirs(hq) && !G.bigMap) {
@@ -690,6 +711,9 @@ const Floor = {
     const camp = r.places.find(q => q.job === 'camp'), gate = r.places[r.gate.place];
     if (camp && camp.seen) { if (big) icon('gRest', X(camp.cx), Y(camp.cy), !r.fire); else if (r.fire) diamond(X(camp.cx), Y(camp.cy), 3, '#ffb03c'); }
     if (gate.known) { if (big && gate.seen) icon('gPortal', X(r.gate.x), Y(r.gate.y), !r.portal); else diamond(X(r.gate.x), Y(r.gate.y), big ? 5 : 3, r.portal ? glow : '#4a5478', '#04050f', r.portal ? 1 : 0, '#1a2444'); }
+    // what the fire showed him (or the Undertaker's oil): the fallen hunter, the find, the grave light
+    if (r.charted) for (const k of r.marks) { if (big) icon(k.icon, X(k.x), Y(k.y), k.done()); else if (!k.done()) diamond(X(k.x), Y(k.y), 3, k.col); }
+    if (r.taker && camp && camp.seen) { if (big) icon('uTaker', X(r.taker.x) + 14, Y(r.taker.y) + 10); }
     for (const s of G.souls) diamond(X(s.x), Y(s.y), big ? 4 : 2, '#b49cff');
     // him: a mark that breathes, and on the large map a pointer the way he faces
     const px = Math.round(X(p.x)), py = Math.round(Y(p.y)), beat = Math.floor(T * 6) % 6;
@@ -719,7 +743,8 @@ const Floor = {
   legend(x, y, w, h) {
     const r = G.room, glow = roadNow().glow, rows = [], art = [];
     let at = y + 58;
-    const row = (kind, draw, name, say) => { rows.push({ kind, ly: at + 19, draw, name, say }); art.push({ kind, y: Math.round((at + 19 - y) * UI_S) }); at += 39; };
+    const pitch = r.charted ? (r.taker ? 30 : 32) : 39;   // (more to list once the floor is charted)
+    const row = (kind, draw, name, say) => { rows.push({ kind, ly: at + 19, draw, name, say }); art.push({ kind, y: Math.round((at + 19 - y) * UI_S) }); at += pitch; };
     const head = text => { art.push({ kind: 'sep', y: Math.round((at + 6 - y) * UI_S) }); rows.push({ head: text, ly: at + 22 }); at += 30; };
     const icon = (id, dim) => (px, py) => stamp(iconArt(id, dim), px - 18, py - 18);
     row('med', (px, py) => { for (let t = 0; t <= 10; t += 2) for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) box(px + sx * t - 1, py + sy * (10 - t) - 1, 2, 2, '#7a5cff'); diamond(px, py, 4, '#ffffff', '#140a34'); }, 'YOU', 'Points the way you face');
@@ -729,6 +754,8 @@ const Floor = {
     row('med', icon('gRest', !r.fire), 'FIRE', r.fire ? 'Lit. You rise here if you fall' : 'Light it to rest, and to rise here');
     row('med', icon('gPortal', !r.portal), 'PORTAL', r.portal ? 'Open. The way to the boss' : 'Opens once enough anchors break');
     row('med', (px, py) => diamond(px, py, 4, '#b49cff'), 'FLAME', 'A fallen foe to raise as a shadow');
+    if (r.charted) for (const k of r.marks) row('med', icon(k.icon, k.done()), k.name + (k.done() ? (k.icon === 'uLight' ? '  -  LIT' : '  -  DONE') : ''), k.say);
+    if (r.taker) row('med', icon('uTaker', false), 'THE UNDERTAKER', 'Three boons by the fire. One is free');
     head('ROOMS');
     row('slab', null, 'EXPLORED', 'Click one to travel there');
     row('chalk', null, 'GLIMPSED', 'Seen, but not yet entered');

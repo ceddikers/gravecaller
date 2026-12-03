@@ -105,6 +105,7 @@ class Player {
     this.tickKit(dt);
     this.tickTalents(dt);
     this.tickGear(dt);
+    this.tickMem(dt);                               // (a fallen hunter's memories: player/memories.js)
     this.hpLag = Math.max(this.hp, this.hpLag - 40 * dt);
     this.mp = Math.min(this.maxMp, this.mp + 2 * dt);
 
@@ -292,6 +293,7 @@ class Player {
       if (this.pips >= chainMax()) this.pips = 0;
       this.startAttack(this.nextLight(), 'light', moving);
       this.pips++;
+      this.memLight();
       return true;
     }
     if (type === 'smash') {
@@ -526,16 +528,18 @@ class Player {
 
   // One hit on one enemy, with the bonuses for crits, perfect dodges and where he is standing.
   strike(e, dmg, a, isSkill) {
-    const slip = e.slipT > G.simTime, side = a.back || slip ? 'back' : this.sideOf(e), back = side === 'back';
+    const slip = e.slipT > G.simTime, open = this.memOpen(a, isSkill), side = a.back || slip || open ? 'back' : this.sideOf(e), back = side === 'back';
     const light = this.kind === 'light' && !isSkill, fin = a.finisher || (this.kind === 'smash' && !isSkill && !!a.id), air = light && tal('launcher');
     const spot = tal('predator') ? this.spotOf(e) : null;
     let crit = Math.random() < this.crit + (back ? BACK.crit + (tal('keen') ? TN.keen : 0) : 0);
-    if ((a.vital && back) || (spot && this.exposed(e, spot))) crit = true;
+    if ((a.vital && back) || (spot && this.exposed(e, spot)) || open) crit = true;
     if (air && e.state === 'air') dmg *= TN.launcher.dmg;
     if (back) dmg *= BACK.dmg;
     if (this.counterT > 0) { crit = true; dmg *= DODGE_BONUS; }
     if (crit) dmg *= CRIT;
     dmg *= this.gearDmg(e) * rand(0.93, 1.07);
+    const owed = this.memDebt(fin, a);   // (Blood Debt)
+    dmg += owed;
     const ang = angTo(this, e);
     const tier = a.tier || 1;
     const res = e.takeHit(dmg, this, {
@@ -548,6 +552,8 @@ class Player {
     const hp = e.hitPt ? e.hitPt(this) : null;
     if (SKF_HITS.has(a.id)) SkillFX.hit(a.id, hp ? hp.x : e.x - Math.cos(ang) * e.r * 0.7, hp ? hp.y : e.y - Math.sin(ang) * e.r * 0.7, hp ? hp.z : e.isBoss ? 70 : (e.z || 0) + 26 * (e.def ? e.def.s : 1), ang, e);
     if (slip) e.slipT = 0;
+    this.memLanded(e, open);
+    if (owed) this.memPaid(e, owed);
     if (this.kind === 'light' && !isSkill && !a.echo && !fin) this.bondLight(e);
     if (spot && !a.echo) this.stalk(e, spot);
     this.gearHit(e, dmg, a, fin, isSkill);
@@ -635,6 +641,7 @@ class Player {
     this.potions--;
     this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.4);
     if (G.boss) G.run.potions++;
+    this.memPotion();
     Sfx.play('potion');
     FX.burst(this.x, this.y, 16, '#5cff9a', { speed: 160, up: 260, life: 0.8 });
     FX.text(this.x, this.y, '+' + Math.round(this.maxHp * 0.4), '#5cff9a', 22, 110);
@@ -656,6 +663,7 @@ class Player {
     const kept = this.gearGuard(left, src, opts);
     dmg = kept.dmg;
     this.hp -= dmg; this.tempo = 0;
+    this.memHurt(dmg);
     this.iframes = 0.5; this.hurtFlash = 0.25;
     this.rig.flinch = 1;
     if (G.boss) G.run.hits++;
@@ -727,7 +735,7 @@ class Player {
     const over = (P, k) => { const p = mixPose(base, P, k); p.feet = null; p.k = P.k; if (!still) p.st = null; return p; };
     if (this.hurtFlash > 0) return over(this.hurtFwd ? PP.hurtB : PP.hurt, smooth(clamp(this.hurtFlash / 0.14, 0, 1)));
     if (this.gest) return over(PP[this.gest.id], smooth(clamp(this.gest.t / 0.18, 0, 1)));
-    if (still && [...G.souls, ...G.pools].some(q => q.hold > 0)) return clonePose(PP.call);
+    if (still && [...G.souls, ...G.pools, ...((G.room && G.room.picks) || [])].some(q => q.hold > 0)) return clonePose(PP.call);
     if (still && this.brakeT > 0) return over(PP.brake, smooth(clamp(this.brakeT / 0.13, 0, 1)));
     return base;
   }
