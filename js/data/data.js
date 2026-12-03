@@ -7,7 +7,7 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.28.0';
+const GAME_VERSION = '0.28.1';
 const BUILD_NAME = 'What They Remember';
 
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander'];

@@ -7,13 +7,15 @@
 // a stagger check. Returns whether it landed.
 function bleedHit(e, dmg) {
   if (e.dead || e.hidden || e.absent || e.gone || e.staged || e.clash || ['spawn', 'intro', 'dying', 'corpse'].includes(e.state)) return false;
-  if (e.def && !e.isBoss && !e.measure) {
+  // (a gatestone has no death of its own: it breaks, through its own takeHit. Something that can't be hit at all isn't.)
+  if (e.def && !e.isBoss && !e.measure && e.die) {
     if (e.marked && e.marked.ward) dmg *= MARK.ward;
     e.hp -= dmg; e.flash = Math.max(e.flash || 0, 0.06);
     if (e.hp <= 0) e.die({ tier: 1, ang: angTo(G.player, e) });
     return true;
   }
-  const back = (e.ang || 0) + Math.PI, src = { team: 'ally', x: e.x + Math.cos(back) * 80, y: e.y + Math.sin(back) * 80, r: 10 };
+  if (!e.takeHit) return false;
+  const back = (e.ang || 0) + Math.PI, src ={ team: 'ally', x: e.x + Math.cos(back) * 80, y: e.y + Math.sin(back) * 80, r: 10 };
   return e.takeHit(dmg, src, { ang: e.ang || 0, tier: 1, kb: 0.001, stagger: 0.01, echo: true }) === 'hit';
 }
 
