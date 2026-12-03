@@ -259,7 +259,7 @@ class Eschar {
     const P = G.player;
     this.isBoss = true; this.team = 'foe'; this.type = 'eschar'; this.name = 'ESCHAR'; this.r = ES_FIGHT.r; this.z = 0;
     this.maxHp = this.hp = Math.round(P.atkP * (1 + P.crit * 0.8) * Math.pow(P.aspd, 0.75) * ES_FIGHT.hp);
-    this.first = (G.save.escharSeen || 0) < 1;
+    this.first = sceneSeen('escharSeen') < 1;
     this.body = new EsBody(x, y);
     this.body.play(this.first ? 'arrive' : 'arrive2', Math.PI / 4);
     this.body.real = true;
@@ -651,7 +651,7 @@ class Eschar {
 
   // The wings. All of it the first time, and a shorter version after that.
   change() {
-    const B = this.body, long = (G.save.escharSeen || 0) < 2;
+    const B = this.body, long = sceneSeen('escharSeen') < 2;
     this.hush(); this.queue = []; this.move = null; this.marks = []; this.ci = 0; this.long = long;
     Stage.letterbox(true); Stage.darken(0.16);
     for (const q of G.projectiles) if (q.team === 'foe') q.dead = true;

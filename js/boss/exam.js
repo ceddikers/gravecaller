@@ -1,17 +1,19 @@
 'use strict';
-// The rank exams. A short fight, alone, in the measuring hall, against the Measure: the hunter's own
-// shape in pale stone, using his own sword. It is as strong as whoever faces it, so his levels and his
-// gear make no difference; only how well he fights does. He can try as often as he likes.
+// The rank exams. A fight, alone, against someone as strong as whoever faces it, so his levels and his gear
+// make no difference; only how well he fights does. He can try as often as he likes.
 //
 // Passing raises his rank, which opens that rank's gates, and adds a Command point.
 //
-// For C rank, what he faces is Eschar (boss/eschar.js), in its own field. That works the same way.
+// For D rank, he faces Rourke (boss/rourke.js) in his street; for C rank, Eschar (boss/eschar.js) in its field.
+// The Measure, below (the hunter's own shape in pale stone, using his own sword, in the measuring hall), was the
+// D-rank exam until Rourke took its place. It is kept for any exam that has no boss of its own.
 
 const RANKS = ['E', 'D', 'C', 'B', 'A', 'S'];
 const rankOf = s => RANKS[s.rank || 0];
-// again: what its button says once it's passed, if it can be taken again. boss: who it's against, if not the Measure
+// again: what its button says once it's passed, if it can be taken again. boss: who it's against, if not the Measure.
+// art: the look of the boss's room. leave: what the button to walk out says
 const EXAMS = {
-  D: { rank: 1, name: 'D-RANK EXAM', place: 'THE MEASURING HALL', open: s => s.clears > 0, gates: ['chapel', 'hall'] },
+  D: { rank: 1, name: 'D-RANK EXAM', place: 'THE HOLLOW STREET', boss: 'rourke', art: 'street', again: 'FACE ROURKE AGAIN', leave: 'LEAVE THE STREET', open: s => s.clears > 0, gates: ['chapel', 'hall'] },
   C: { rank: 2, name: 'C-RANK PROMOTION', place: 'THE LAST FIELD', done: 'PROMOTED', boss: 'eschar', again: 'FACE ESCHAR AGAIN', open: s => !!(s.bosses.thole && s.bosses.thole.clears), gates: ['garden'] },
 };
 // The exam waiting for this hunter, if there is one. If not, one he has passed that can be taken again.
@@ -19,7 +21,7 @@ const examFor = s => Object.keys(EXAMS).find(k => EXAMS[k].rank === (s.rank || 0
 const examPast = (s, k) => (s.rank || 0) >= EXAMS[k].rank;
 
 const EXAM_ROOM = { W: 1600, H: 1500, art: 'measure', pit: true, waves: [] };
-const examRoom = id => (EXAMS[id].boss ? { W: 1600, H: 1500, art: 'field', boss: EXAMS[id].boss, waves: [] } : EXAM_ROOM);
+const examRoom = id => (EXAMS[id].boss ? { W: 1600, H: 1500, art: EXAMS[id].art || 'field', boss: EXAMS[id].boss, waves: [] } : EXAM_ROOM);
 const MEAS = {
   hp: 112, hit: 0.74,  // its health is this many times the hunter's attack; how hard its blows are overall
   speed: 235, near: 120, far: 210, seals: 3, rest: [0.95, 0.75, 0.6], sealT: 1.7, down: 2.6, guard: 1.3,

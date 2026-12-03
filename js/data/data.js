@@ -7,8 +7,8 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.23.2';
-const BUILD_NAME = 'Two Paths';
+const GAME_VERSION = '0.24.0';
+const BUILD_NAME = 'The Last Gun';
 
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander'];
 const GRADE_MULT = [1, 1.3, 1.7, 2.2];
@@ -254,8 +254,11 @@ function writeSave() {
 }
 
 function loadSettings() {
-  try { return Object.assign({ style: 'A', blur: true }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { return { style: 'A' }; }
+  try { return Object.assign({ style: 'A', blur: true, scenes: 'short' }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { return { style: 'A', scenes: 'short' }; }
 }
+// How much of a boss's scenes the hunter has already watched (its save's ...Seen), as far as playing them goes: with
+// the cutscenes option on 'full', none, so every scene plays whole every time. What's saved is never changed by it
+const sceneSeen = k => (G.settings && G.settings.scenes === 'full' ? 0 : G.save[k] || 0);
 
 function writeSettings() {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(G.settings)); } catch (e) { /* ignore */ }

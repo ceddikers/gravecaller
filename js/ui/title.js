@@ -342,9 +342,16 @@ function drawOptionsPanel(x, y, w, h) {
   const bl = G.settings.blur !== false;
   if (btn(x + 360, y + 262, 280, 40, `DEPTH BLUR: ${bl ? 'ON' : 'OFF'}`, { size: 12, active: bl })) { G.settings.blur = !bl; writeSettings(); }
 
-  txt('BUILD', x + 60, y + 350, 14, '#7fe0ff', 'left', 800, 3);
-  txt(`Version ${GAME_VERSION}  ·  ${BUILD_NAME}`, x + 60, y + 378, 13, 'rgba(215,232,255,0.85)', 'left', 600, 0.5);
-  txt('Progress saves in this browser automatically.', x + 60, y + 400, 13, 'rgba(215,232,255,0.85)', 'left', 600, 0.5);
+  // a boss's scenes, once seen: sped up and cut short (as they were made), or whole every time
+  txt('CUTSCENES', x + 60, y + 334, 14, '#7fe0ff', 'left', 800, 3);
+  const full = G.settings.scenes === 'full';
+  if (btn(x + 60, y + 352, 280, 40, 'SPED UP ON REPEAT', { size: 12, active: !full })) { G.settings.scenes = 'short'; writeSettings(); }
+  if (btn(x + 360, y + 352, 280, 40, 'ALWAYS FULL', { size: 12, active: full })) { G.settings.scenes = 'full'; writeSettings(); }
+  txtWrap('Once you have watched a boss arrive or transform, it can play a quicker version next time, or the whole scene every time.', x + 60, y + 410, w - 120, 13, '#d7e8ff', 'left', 0, 20);
+
+  txt('BUILD', x + 60, y + 470, 14, '#7fe0ff', 'left', 800, 3);
+  txt(`Version ${GAME_VERSION}  ·  ${BUILD_NAME}`, x + 60, y + 496, 13, 'rgba(215,232,255,0.85)', 'left', 600, 0.5);
+  txt('Progress saves in this browser automatically.', x + 60, y + 516, 13, 'rgba(215,232,255,0.85)', 'left', 600, 0.5);
 
   if (btn(x + w - 200, y + h - 62, 150, 34, 'CLOSE', { size: 12 })) Title.panel = null;
 }

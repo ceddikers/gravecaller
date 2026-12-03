@@ -226,6 +226,24 @@ function prOutline() {
 }
 
 // Wash every pixel toward one colour (hit flash, the shade of a spawning body).
+// A ghost's lower half: from frame row top down to bot the body passes into smoke. Its rows wave sideways, its
+// pixels thin out to nothing (in a pattern that drifts up, so it flows rather than flickers), and its colours go over
+// to col. k: how far (0 to 1). Set as PR.ghost before sprKeep; it's applied after any tint, so the smoke keeps its colour.
+function prGhost({ top, bot, k, col, t }) {
+  const { w, h, SW } = PR, C = PR.col, rgb = hexRGB(col), span = Math.max(4, bot - top), row = PR.grow || (PR.grow = new Uint32Array(PR.SW)), drift = Math.floor(t * 14);
+  for (let y = 0; y < h; y++) {
+    const Y = y + PR.oy, f = clamp((Y - top) / span, 0, 1.25) * k;
+    if (f <= 0) continue;
+    const o = y * SW, sh = Math.round(Math.sin(Y * 0.3 + t * 5.5) * f * 2.6 + Math.sin(Y * 0.11 - t * 2.7) * f * 1.6);
+    for (let x = 0; x < w; x++) row[x] = C[o + x];
+    for (let x = 0; x < w; x++) {
+      const sx = x - sh, c = sx >= 0 && sx < w ? row[sx] : 0;
+      if (!c || hash2(x >> 1, Y + drift, 41) < f * f * 0.9) { C[o + x] = 0; continue; }
+      const a = Math.min(0.9, f * 1.15), r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255;
+      C[o + x] = packRGB(r + (rgb[0] - r) * a, g + (rgb[1] - g) * a, b + (rgb[2] - b) * a);
+    }
+  }
+}
 function prTint(rgb, a) {
   a = clamp(a, 0, 1);
   const { w, h, SW, col } = PR;
@@ -299,14 +317,15 @@ function sprKeep(st, outline, tint, rim = '#ffffff') {
   }
   if (outline) prOutline();
   if (tint && tint.a > 0) prTint(hexRGB(tint.color), tint.a);
+  if (PR.ghost) { prGhost(PR.ghost); PR.ghost = null; }
   for (let y = 0; y < h; y++) {
     const o = (y + y0) * SW + x0, d = y * ST;
     for (let x = 0; x < w; x++) {
       const c = col[o + x], m = lit[y * w + x];
       out[d + x] = c;
       out[d + w + x] = c ? SIL : 0;
-      out[d + w * 2 + x] = m & 1 ? rc : 0;
-      out[d + w * 3 + x] = m & 2 ? rc : 0;
+      out[d + w * 2 + x] = c && m & 1 ? rc : 0;
+      out[d + w * 3 + x] = c && m & 2 ? rc : 0;
     }
   }
   if (!st.c) { st.c = document.createElement('canvas'); st.g = st.c.getContext('2d'); }

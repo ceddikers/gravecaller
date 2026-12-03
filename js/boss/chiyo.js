@@ -292,7 +292,7 @@ class Chiyo {
   constructor(x, y) {
     this.isBoss = true; this.team = 'foe'; this.type = 'chiyo'; this.name = 'CHIYO'; this.r = CH_FIGHT.r; this.z = 0;
     this.maxHp = this.hp = CH_FIGHT.hp;
-    this.first = (G.save.chiyoSeen || 0) < 1;
+    this.first = sceneSeen('chiyoSeen') < 1;
     const B = (this.body = new ChBody(x, y));
     B.real = true; B.play(this.first ? 'arrive' : 'arrive2', -Math.PI / 2);
     B.rim = () => this.growRim();
@@ -944,7 +944,7 @@ class Chiyo {
   // All of it the first time, and a shorter version after that.
   change() {
     const B = this.body, P = G.player;
-    this.long = (G.save.chiyoSeen || 0) < 2;
+    this.long = sceneSeen('chiyoSeen') < 2;
     this.drop(); this.queue = []; this.ci = 0;
     Stage.letterbox(true); Stage.darken(0.12);
     for (const q of G.projectiles) if (q.team === 'foe') q.dead = true;

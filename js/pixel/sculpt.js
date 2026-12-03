@@ -223,6 +223,8 @@ function pixMon(g, J, styleKey, kit, opts = {}) {
     if (opts.shadow) burnShadow(Math.floor(G.time * 12), kit.burn || 1);
     const h = M.L(J.head || J.O), c = M.Q(J.chest ? M.L(J.chest) : J.O ? M.L(J.O) : h), q = M.Q(h);
     mem.at = { hx: q.x, hy: q.y, cx: c.x, cy: c.y, b: mem.dB, h: mem.dB };   // for tools/sync.html
+    // (a ghost: below the hips it passes into smoke, gone by about the feet. opts.ghost: { k, col })
+    if (opts.ghost && opts.ghost.k > 0.02 && J.O && J.l0) { const hy = M.Q(M.L(J.O)).y, fy = Math.max(M.Q(M.L(J.l0[2])).y, M.Q(M.L(J.l1[2])).y); PR.ghost = { top: hy - 3, bot: hy + Math.max(8, fy - hy) * 0.8, k: opts.ghost.k, col: opts.ghost.col, t: G.time }; }
     sprKeep(mem, true, tk ? { color: opts.tint.color, a: tk } : null, opts.rim);
   }
   sprDone();

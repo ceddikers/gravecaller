@@ -174,7 +174,7 @@ class Serpent {
   constructor(x, y) {
     this.isBoss = true; this.team = 'foe'; this.type = 'serpent'; this.name = 'THE LIVING SHEATH'; this.r = SP_FIGHT.r; this.z = 0;
     this.maxHp = this.hp = SP_FIGHT.hp;
-    this.first = (G.save.serpentSeen || 0) < 1;
+    this.first = sceneSeen('serpentSeen') < 1;
     const B = (this.body = new SpBody(x, y, { first: this.first ? 'arrive' : 'arrive2', dir: Math.PI / 2 }));
     B.real = true; B.reach = SP_FIGHT.reach;
     B.hunt = () => { const t = this.target(); return { x: t.x, y: t.y }; };
