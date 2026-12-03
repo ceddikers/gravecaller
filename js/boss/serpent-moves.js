@@ -169,7 +169,8 @@ SPP.runHoop = function (dt) {
     // off the wall, and back at him
     const w = { x: B.x + Math.cos(S.dir) * 80, y: B.y + Math.sin(S.dir) * 80 };
     Cam.shake(7, 0.3); Sfx.play('spThud'); FX.dust(w.x, w.y, 10, S.dir + Math.PI, { speed: 200, up: 120, size: 9, color: SP_DUST, life: 0.6 }); FX.ring(w.x, w.y, 8, 70, '#8a9a5a', 0.3, 4);
-    if (++S.leg >= SP_HOOP.legs) { S.ph = 'stop'; S.len = S.gone + 120; return; }
+    // (it rolls on a little as it slows, but never over the wall)
+    if (++S.leg >= SP_HOOP.legs) { S.ph = 'stop'; S.len = S.gone + Math.min(120, pitRay(B.x, B.y, S.dir, 75)); return; }
     const nd = angTo(B, P) + rand(-0.12, 0.12), here = { x: B.x, y: B.y };
     B.rollD = 0; this.play('hoopOn', nd, { at: here, blend: 0.01 });
     leg(nd); S.v *= 0.5;

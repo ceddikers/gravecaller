@@ -24,6 +24,11 @@ Object.assign(Player.prototype, {
     this.lastDash = -9; this.stillT = 0;      // when he last dashed, and how long since (for the plate)
     this.runT = 0; this.prowlT = 0;           // how long he has been running, and how long the pounce is kept
     this.helmOn = null; this.helmT = 0;       // who the helm is watching, and until when
+    this.shroudAt = this.mantleAt = 0;        // when the shroud and the mantle are next ready
+    this.vigilUsed = false;                   // the Long Vigil has saved him in this room
+    this.robeAt = G.simTime + GEAR.robe.calm; // when the robe is calm again
+    this.blossomT = 0;                        // until when a blossom is on his blade
+    this.swungAt = -9; this.drawCut = false;  // when he last attacked, and whether this light is a draw cut
     const boost = this.sunK > 1;
     this.suns = []; this.sunK = 1;            // which heavy attacks have lit a sword, and how much his skill gains
     if (boost) this.recalc();
@@ -57,6 +62,10 @@ Object.assign(Player.prototype, {
   },
   // The light attack that comes out next.
   nextLight() {
+    // the katana: out of its sheath after a rest, the first light attack is a draw cut
+    this.drawCut = wears('katana') && G.simTime - this.swungAt > GEAR.katana.rest; this.drawShown = false;
+    this.swungAt = G.simTime;
+    if (this.drawCut) { Sfx.play('thread', 5); FX.bitBurst(this.x, this.y, 40, 6, { speed: 160, up: 120, life: 0.5, cols: ['#fff0f6', '#ff8fb4', '#a02c64'] }); }
     if (this.prowlT <= 0) return LONGSWORD.lights[this.pips];
     this.prowlT = this.runT = 0;
     FX.dust(this.x, this.y, 8, this.aim + Math.PI, { speed: 200 });
@@ -71,6 +80,13 @@ Object.assign(Player.prototype, {
   // One of his own hits has landed. fin: it was a heavy attack
   gearHit(e, dmg, a, fin, isSkill) {
     if (a.echo) return;
+    this.swungAt = G.simTime;
+    if (this.drawCut && this.kind === 'light' && !this.drawShown) {
+      this.drawShown = true;
+      const sa = Math.atan2(Math.sin(this.atkAng + 1.2) * TILT, Math.cos(this.atkAng + 1.2));
+      FX.cut(e.x, e.y, e.isBoss ? 60 : 26, sa, 110, 2.4, { c: '#ff8fb4', dark: '#4c0c30', life: 0.26 });
+      FX.bitBurst(e.x, e.y, 30, 10, { speed: 220, up: 200, life: 0.7, cols: ['#fff0f6', '#ff8fb4', '#a02c64'] });
+    }
     if (fin && wears('tooth')) this.bleed(e, dmg);
     if (wears('needle') && !isSkill) { if (fin) this.cinch(e); else if (this.kind === 'light') this.thread(e, 1); }
     if (fin && wears('pinion')) this.mend(dmg * GEAR.pinion.heal);
@@ -94,6 +110,7 @@ Object.assign(Player.prototype, {
       Sfx.play('gearSun', this.suns.length);
       if (this.suns.length === GEAR.sun.swords) FX.ring(this.x, this.y, 14, 90, '#ffd88a', 0.45, 6);
     }
+    if (this.blossomT > G.simTime) { this.blossomT = 0; FX.bitBurst(e.x, e.y, 40, 14, { speed: 260, up: 240, life: 0.8, cols: ['#fff0f6', '#ff8fb4', '#a02c64'] }); }
     if (!wears('clapper') || a.wfin === 'clapper') return;
     const all = G.projectiles.filter(q => q instanceof Knock && !q.dead), hit = all.filter(q => !q.rung && Shape.hits(shape, { x: q.x, y: q.y, r: 34 }));
     if (hit.length) { hit.forEach((q, i) => { q.rung = 0.1 + i * 0.12; }); return; }
@@ -107,6 +124,8 @@ Object.assign(Player.prototype, {
     let k = 1;
     if (wears('watch') && e.maxHp && e.hp < e.maxHp * GEAR.watch.below) k *= GEAR.watch.k;
     if (wears('pinion') && this.hp < this.maxHp * GEAR.pinion.below) k *= GEAR.pinion.k;
+    if (this.drawCut && this.kind === 'light') k *= GEAR.katana.k;
+    if (wears('blossom') && this.kind === 'smash' && this.blossomT > G.simTime) k *= GEAR.blossom.k;
     const W = WFIN.oathless;
     if (this.atk === W && this.kind === 'smash' && G.simTime - (this.perfectAt ?? -99) < W.after) k *= W.k;
     return k;
@@ -154,6 +173,10 @@ Object.assign(Player.prototype, {
       G.projectiles.push(new WatchWave(this.x + c * 60, this.y + n * 60, this.atkAng, a.wave));
       FX.crack(this.x + c * 80, this.y + n * 80, 60);
       Sfx.play('slam'); Sfx.play('lastWatch');
+    } else if (a.wfin === 'katana') {
+      // the cuts begin, all round him
+      G.projectiles.push(new Maelstrom(this, a));
+      Sfx.play('widowLine');
     } else if (a.wfin === 'pinion') {
       FX.ring(this.x, this.y, 30, a.range, '#ff4a5a', 0.4, 10);
       for (let i = 0; i < 10; i++) { const q = i / 10 * TAU; FX.cut(this.x + Math.cos(q) * 90, this.y + Math.sin(q) * 90, 34, Math.atan2(Math.sin(q + 1.3) * TILT, Math.cos(q + 1.3)), 70, 3, { c: '#ff4a5a', dark: '#2a040c', life: 0.3, drift: 60 }); }
@@ -209,6 +232,12 @@ Object.assign(Player.prototype, {
     if (id === 'plate') return clamp(this.stillT / GEAR.plate.still, 0, 1);
     if (id === 'leash') return this.prowlT > 0 ? 1 : clamp(this.runT / GEAR.leash.run, 0, 1);
     if (id === 'sun') return this.suns.length / GEAR.sun.swords;
+    if (id === 'katana') return clamp((now - this.swungAt) / GEAR.katana.rest, 0, 1);
+    if (id === 'shroud') return clamp(1 - (this.shroudAt - now) / GEAR.shroud.cd, 0, 1);
+    if (id === 'vigil') return this.vigilUsed ? 0 : 1;
+    if (id === 'mantle') return clamp(1 - (this.mantleAt - now) / GEAR.mantle.cd, 0, 1);
+    if (id === 'robe') return clamp(1 - (this.robeAt - now) / GEAR.robe.calm, 0, 1);
+    if (id === 'blossom') return this.blossomT > now ? 1 : 0;
     return 1;
   },
 
@@ -234,6 +263,12 @@ Object.assign(Player.prototype, {
       FX.bitBurst(this.x, this.y, 60, 16, { speed: 220, up: 260, cols: ['#ffffff', '#ffd88a', '#c8842a'] });
     }
     if (wears('helm') && src && G.enemies.includes(src) && !src.dead) { this.helmOn = src; this.helmT = G.simTime + GEAR.helm.time; Sfx.play('gearHelm'); }
+    if (wears('mantle') && G.simTime >= this.mantleAt) {
+      this.mantleAt = G.simTime + GEAR.mantle.cd;
+      this.mend(this.maxHp * GEAR.mantle.heal);
+      FX.bitBurst(this.x, this.y, 50, 14, { speed: 240, up: 200, life: 0.9, cols: ['#ffe0e4', '#ff4a5a', '#8c0c1c', '#24040a'] });
+    }
+    if (wears('blossom')) { this.blossomT = G.simTime + GEAR.blossom.time; FX.bitBurst(this.x, this.y, 60, 8, { speed: 140, up: 180, life: 0.8, cols: ['#fff0f6', '#ff8fb4', '#a02c64'] }); }
   },
 
   // Before he is hurt, and after his bond. Returns how much of the hit is left, and whether it can push him.
@@ -245,6 +280,21 @@ Object.assign(Player.prototype, {
     if (wears('hide') && now >= this.hideAt && now - this.lastDash < GEAR.hide.within) { this.hideAt = now + GEAR.hide.cd; out.dmg *= GEAR.hide.k; show('#ff9a5a', 'gearHide'); }
     if (wears('plate') && this.stillT >= GEAR.plate.still) { this.stillT = 0; out.dmg *= GEAR.plate.k; out.firm = true; show('#6fd8b4', 'gearBlock'); }
     if (wears('helm') && src && src === this.helmOn) { this.helmOn = null; out.dmg *= GEAR.helm.k; show('#ffd88a', 'gearBlock'); }
+    if (wears('robe')) { if (now >= this.robeAt) { out.dmg *= GEAR.robe.k; show('#ff8fb4', 'gearHide'); } this.robeAt = now + GEAR.robe.calm; }
+    // the shroud: a thread back along the blow, and whoever struck it is slowed
+    if (wears('shroud') && now >= this.shroudAt && src && G.enemies.includes(src) && !src.dead) {
+      this.shroudAt = now + GEAR.shroud.cd;
+      src.webT = now + GEAR.shroud.time; src.webK = src.isBoss ? GEAR.shroud.boss : GEAR.shroud.k;
+      FX.slash({ src: this, ang: angTo(this, src), thrust: true, len: Math.min(260, dist(this, src)), w: 3, z: 40, sweep: 0.05, life: 0.3, cols: ['#4c0c30', '#a02c64', '#ff9cc4', '#fff6fa'] });
+      FX.ring(src.x, src.y, src.r + 30, src.r, '#ff8cb4', 0.35, 5); Sfx.play('thread', 3);
+    }
+    // the Long Vigil: once in a room, what would have killed him doesn't
+    if (wears('vigil') && !this.vigilUsed && this.hp > 1 && out.dmg >= this.hp) {
+      this.vigilUsed = true; out.dmg = this.hp - 1; out.firm = true;
+      FX.ring(this.x, this.y, 20, 150, '#c8f05a', 0.6, 10); FX.ring(this.x, this.y, 10, 90, '#f4ffb8', 0.4, 6);
+      FX.bitBurst(this.x, this.y, 50, 22, { speed: 320, up: 300, life: 0.9, cols: ['#f4ffb8', '#a8dc3c', '#4c8418'] });
+      FX.text(this.x, this.y, 'THE VIGIL HOLDS', '#c8f05a', 14, 110); Sfx.play('lastWatch'); G.slowT = Math.max(G.slowT, 0.5);
+    }
     return out;
   },
 
@@ -412,6 +462,125 @@ class WatchWave {
   }
 }
 
+// ---------------------------------------------------------------- the Sleeved Katana
+
+// Maelstrom: while he cuts, cuts open in every direction round him, and stay there, hanging in the air. Each hits what
+// is near a little as it is made. When the blade goes home they all open at once: the big hit, on everything inside.
+// style: 'edge' the katana's own (violet), 'dark' the Gloamblade's (black, burning), 'reap' the Mourncaller's scythe
+// (pale crescents, which close in on him and drag everything with them when the haft comes down).
+const STORM_BITS = ['#f6ecff', '#c090ff', '#6a2ac0', '#1a0a30', '#ff9cc0'];
+const STORM_LOOK = {
+  edge: { line: [26, 10, 48], mid: [176, 112, 255], hot: [246, 236, 255], c: '#b070ff', bits: STORM_BITS },
+  dark: { line: [4, 2, 10], mid: [74, 34, 184], hot: [154, 108, 255], c: '#7a5cff', bits: ['#9a6cff', '#4a22b8', '#1a0a3a', '#05030f'] },
+  reap: { line: [34, 28, 52], mid: [191, 174, 224], hot: [246, 240, 255], c: '#bfaee0', bits: ['#f6f0ff', '#bfaee0', '#4a3a6a'] },
+};
+class Maelstrom {
+  constructor(P, a) { Object.assign(this, { P, a, S: a.storm, K: STORM_LOOK[a.storm.style] || STORM_LOOK.edge, x: P.x, y: P.y, z: 0, t: 0, n: 0, next: 0, cuts: [], marked: new Set(), dead: false, light: [120, 70, 220] }); }
+  // one more cut, hanging where it was made: its middle, the way it runs on the floor, how it slants, how long
+  cut(x, y, z, len) {
+    // (the user: simple blade slashes. A straight thin line, a little thicker in its middle, at any slant and height)
+    const a = rand(TAU), reap = this.S.style === 'reap';
+    const q = { x, y, z, a, dz: rand(-0.5, 0.5) * len * 0.5, len, t: this.t, bend: reap ? pick([-1, 1]) * rand(0.3, 0.5) : rand(-0.06, 0.06), seed: Math.floor(rand(999)) };
+    this.cuts.push(q);
+    if (this.S.style === 'dark') this.flame(q, 2, 0.5);
+  }
+  update(dt) {
+    const P = this.P, S = this.S, a = this.a, sp = P.aspd * P.haste, on = a.active / sp;
+    this.x = P.x; this.y = P.y; this.t += dt;
+    if (P.dead || (this.t > 0.1 && (P.state !== 'attack' || P.atk !== a))) { this.fade(); return; }   // (knocked out of it: they just go out)
+    if (this.t < on) {
+      if (S.style === 'dark' && Math.random() < dt * 40) this.bladeWisp();
+      if ((this.next -= dt) <= 0) {
+        this.next = S.style === 'reap' ? 0.05 : 0.034;
+        const q = rand(TAU), r = rand(10, S.r) * Math.sqrt(Math.random() * 0.6 + 0.4);
+        this.cut(P.x + Math.cos(q) * r, P.y + Math.sin(q) * r, rand(4, 96), S.style === 'reap' ? rand(110, 190) : rand(90, 240));
+        if (Math.random() < 0.5) FX.bit(P.x + Math.cos(q) * r, P.y + Math.sin(q) * r, { z: rand(10, 50), vx: rand(-200, 200), vy: rand(-140, 140), vz: rand(40, 180), grav: 300, life: 0.4, cols: this.K.bits });
+        if (Math.random() < 0.3) Sfx.play('thread', 1 + Math.floor(rand(5)));
+      }
+      if (this.t >= (this.n + 0.6) * on / S.ticks && this.n < S.ticks) {
+        this.n++;
+        const shape = Shape.circle(P.x, P.y, S.r);
+        let first = null;
+        for (const e of [...G.enemies]) {
+          if (e.dead || (e.z || 0) > 70 || !Shape.hits(shape, e)) continue;
+          if (P.strike(e, P.atkP * S.mult, { id: 'STORM', echo: true, stagger: S.stagger, kb: 8, tier: 1 }, true)) { first = first || e; this.marked.add(e); this.cut(e.x + rand(-10, 10), e.y + rand(-6, 6), (e.isBoss ? 60 : 26) + rand(-8, 8), rand(90, 130)); }
+        }
+        if (first) feel(1, first);
+      }
+      return;
+    }
+    if (S.style === 'dark' && this.cuts.length && Math.random() < dt * 14) this.flame(pick(this.cuts), 1, 0.45);
+    // the blade goes home (or the haft comes down), and every cut opens
+    const end = on + S.sheathe / sp;
+    if (this.t < end) return;
+    // (they have opened: each flares where it hangs for a moment, then it is over)
+    if (this.blown !== undefined) { if (this.t - this.blown > 0.2) this.dead = true; return; }
+    this.blown = this.t;
+    const shape = Shape.circle(P.x, P.y, S.r + 30);
+    for (const e of G.enemies) if (!e.dead && (e.z || 0) <= 70 && Shape.hits(shape, e)) this.marked.add(e);
+    // the burst comes off every slash, where it is now: sparks thrown out all along it
+    for (const q of this.cuts) {
+      const c = Math.cos(q.a), n = Math.sin(q.a);
+      if (S.style === 'dark') this.flame(q, Math.max(3, Math.round(q.len / 40)), 0.7, 1.9);
+      for (let i = 0; i < 7; i++) { const k = rand(-0.5, 0.5), sd = pick([-1, 1]); FX.bit(q.x + c * k * q.len, q.y + n * k * q.len, { z: q.z + q.dz * k * 2, vx: -n * sd * rand(120, 420), vy: c * sd * rand(120, 420), vz: rand(-40, 200), grav: 260, life: rand(0.3, 0.6), n: Math.random() < 0.3 ? 2 : 1, cols: this.K.bits }); }
+    }
+    let first = null;
+    for (const e of this.marked) {
+      if (e.dead || e.state === 'corpse') continue;
+      const z = e.isBoss ? 62 : 26;
+      if (P.strike(e, P.atkP * S.burst, { id: 'SHEATHE', echo: true, stagger: S.burstStagger, kb: 320, tier: 4 }, true)) first = first || e;
+      FX.bitBurst(e.x, e.y, z, 12, { speed: 300, up: 260, life: 0.7, cols: this.K.bits });
+    }
+    Sfx.play(S.style === 'reap' ? 'slam' : 'chLand'); Sfx.play('cinch', 5);
+    if (first) { feel(4, first); G.hitstop = Math.max(G.hitstop, 0.09); Cam.shake(9, 0.3); }
+  }
+  // shadow flame on a slash, the same fire as Eclipse's (JobFX.fire), but thin: a few wisps lifting off its length
+  flame(q, n, life, tall = 1) {
+    if (typeof JobFX === 'undefined') return;
+    const c = Math.cos(q.a), s = Math.sin(q.a);
+    for (let i = 0; i < n; i++) { const k = (i + 0.5) / n - 0.5 + rand(-0.08, 0.08); JobFX.fire(q.x + c * k * q.len, q.y + s * k * q.len, rand(16, 30) * tall, rand(3.4, 5.2), life * rand(0.7, 1.1), Math.max(0, q.z + q.dz * k * 2)); }
+  }
+  // (and off the blade itself while it is out: wisps torn from it as it goes)
+  bladeWisp() {
+    const J = this.P.rig.J;
+    if (typeof JobFX === 'undefined' || !J || !J.tip || !J.grip) return;
+    const k = rand(0.35, 1);
+    JobFX.fire(lerp(J.grip.x, J.tip.x, k), lerp(J.grip.y, J.tip.y, k), rand(14, 26), rand(3, 4.6), rand(0.28, 0.42), Math.max(0, lerp(J.grip.u, J.tip.u, k)));
+  }
+  fade() { this.dead = true; for (const q of this.cuts) FX.bit(q.x, q.y, { z: q.z, vz: 60, grav: 100, life: 0.35, n: 2, cols: this.K.bits }); }
+  // the slashes, hanging: thin bright lines, drawn out fast from one end. When they open, each swells white along its
+  // whole length, where it is, and thins away again.
+  draw(ctx) {
+    const L = PixLayer.begin(ctx), K = this.K, tick = Math.floor(this.t * 18), dark = this.S.style === 'dark';
+    const line = packRGB(...K.line), mid = packRGB(...K.mid), hot = packRGB(...K.hot), white = packRGB(255, 255, 255);
+    const blow = this.blown === undefined ? -1 : (this.t - this.blown) / 0.2;
+    for (const q of this.cuts) {
+      const age = this.t - q.t, c = Math.cos(q.a), n = Math.sin(q.a), N = Math.max(8, Math.round(q.len * ART_S * 1.4)), shown = Math.min(1, age / 0.05);
+      const grow = blow < 0 ? 1 : 1 + 0.5 * Math.sin(Math.PI * Math.min(1, blow)), fat = blow < 0 ? 0 : Math.round(2.2 * (1 - blow) ** 1.5);
+      for (let i = 0; i <= N * shown; i++) {
+        const k = (i / N - 0.5) * grow, b = q.bend * (0.25 - k * k) * q.len;
+        const wx = q.x + c * k * q.len - n * b, wy = q.y + n * k * q.len + c * b, X = Math.round(scrX(wx, wy) * ART_S), Y = Math.round(scrY(wx, wy, q.z + q.dz * k * 2) * ART_S);
+        const e = 1 - Math.abs(k) / (0.5 * grow), w = (e > 0.45 ? 1 : 0) + Math.round(fat * e);
+        if (blow >= 0) { for (let j = -w; j <= w; j++) L.dot(X, Y + j, j === 0 ? white : Math.abs(j) < w ? hot : mid); continue; }
+        L.dot(X, Y + 1, line);
+        if (w) L.dot(X, Y - 1, e > 0.7 ? hot : dark ? line : mid);
+        L.dot(X, Y, age < 0.09 || e > 0.35 || (i + tick + q.seed) % 13 === 0 ? (dark && age >= 0.09 ? mid : hot) : mid);
+      }
+    }
+    L.end();
+  }
+  // each one it has cut carries a small mark until then
+  drawMark(ctx) {
+    const L = PixLayer.begin(ctx), f = Math.floor(this.t * 16) % 2, mid = packRGB(...this.K.mid), hot = packRGB(...this.K.hot);
+    for (const e of this.marked) {
+      if (e.dead || e.hidden) continue;
+      const X = Math.round(scrX(e.x, e.y) * ART_S), Y = Math.round(scrY(e.x, e.y, (e.isBoss ? 60 : 26) + e.r) * ART_S);
+      for (const [dx, dy] of [[0, -2], [-2, 0], [2, 0], [0, 2], [0, 0]]) L.dot(X + dx, Y + dy, dx || dy ? mid : f ? hot : mid);
+    }
+    L.end();
+  }
+}
+
 // ---------------------------------------------------------------- salt
 
 // Grave salt, or a gate's material, flying up out of something and into his hand. It's already his: this only shows it.
@@ -423,6 +592,7 @@ const MOTE_COLS = {
   thread: [[52, 10, 32], [236, 120, 170], [255, 236, 246]],
   rust: [[40, 22, 6], [196, 128, 48], [255, 226, 160]],
   glass: [[16, 34, 8], [150, 210, 70], [244, 255, 200]],
+  petal: [[76, 12, 48], [255, 143, 180], [255, 240, 246]],
 };
 class SaltMote {
   constructor(from, n, id = 'salt') {

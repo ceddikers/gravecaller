@@ -314,7 +314,7 @@ function hunterFrame(st, J, P, f, opts) {
     bd = { x: Math.cos(A) * L, g: bd.g * (1 - flat), u: Math.sin(A) * L };
   }
   let blade = null;
-  const weapon = () => { const a0 = PR.cur; blade = hunterSword(Q(gl), Q(add(gl, bd)), P, f.hot, f.tick); blade.ids = [a0 + 1, PR.cur]; };
+  const weapon = () => { const a0 = PR.cur, sk = sheathLen(P); blade = hunterSword(Q(gl), Q(add(gl, { x: bd.x * sk, g: bd.g * sk, u: bd.u * sk })), P, f.hot, f.tick); blade.ids = [a0 + 1, PR.cur]; };
 
   const [tv, tf] = VIEW8[f.dB], [hv, hf] = VIEW8[f.dH];
   // an action's legs are built from the hip, knee and foot, in the same colours as the drawn ones
@@ -397,9 +397,11 @@ function hunterFrame(st, J, P, f, opts) {
   if (padFar) pauldron();
   if (padFarL) padL();
   if (!toViewer && !away) { cape(); skirt(); }
+  gearSheath(P, AB, true);
   drawLegs();
   if (away) skirt();
   torso();
+  gearSheath(P, AB, false);
   if (away) cape();
   // arms in front of the body go under the chin, unless a hand is raised past it
   // (dark plate would blot out his face or the helm's eyes, so there the arm goes behind his head)

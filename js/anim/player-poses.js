@@ -211,9 +211,8 @@ const AP = {
   },
 };
 
-// Each weapon's four-light heavy attack (data/gear.js WFIN). Most borrow a body from an attack he already
-// has, and their effects and slashes make them their own. Feral Pounce is new: a low spring with the blade
-// trailed back at his right side, then raked across as he lands in the Leash's slide.
+// Each weapon's four-light heavy attack (data/gear.js WFIN), each with a body of its own. Feral Pounce: a low
+// spring with the blade trailed back at his right side, then raked across as he lands in the Leash's slide.
 Object.assign(AP, {
   FERAL: {
     G: AP.PROWL.G,
@@ -221,11 +220,64 @@ Object.assign(AP, {
       feet: { L: { f: 8, s: -7, u: 16 }, R: { f: -10, s: 7, u: 22 } } }),
     S: AP.PROWL.S, F: AP.PROWL.F,
   },
-  GTOLL: { ...AP.KNELL, E: AP.GRAVE.E, wheel: 1 },
-  OATHB: AP.RIPOSTE,
-  WLINE: AP.VITAL,
-  LWATCH: AP.HEAVY,
-  BWING: AP.REAP,
+  // Great Toll: up on his toes with both hands stretched high on the grip, like a man taking a bell rope; then
+  // his whole weight hauls it down, hips dropped back into a wide squat, the blade slammed in at a slant in front
+  // of him. It rings back up out of the floor (E, and a turn over at his side).
+  GTOLL: {
+    G: pz({ st: stn(16.5, -2, -6, -3, [5, -5, 3], [-5, 5, 2]), crouch: -6, leanF: -0.22, twist: 0.05, hR: { f: 2, s: 5, u: 126 }, hL: { f: 3, s: 0, u: 119 }, bYaw: 0.2, bPitch: 1.5 }),
+    S: pz({ st: stn(5, -5, 9, 5, [9, -9], [-6, 9]), crouch: 26, leanF: 0.3, twist: 0, hR: { f: 25, s: 3, u: 34 }, hL: { f: 22, s: -3, u: 40 }, bYaw: 0, bPitch: -1.05,
+      feet: { L: { f: 9, s: -12, u: 0 }, R: { f: -6, s: 12, u: 0 } } }),
+    F: pz({ st: stn(5.2, -5, 8, 6, [9, -9], [-6, 9]), crouch: 25, leanF: 0.24, twist: 0, hR: { f: 24, s: 3, u: 36 }, hL: { f: 21, s: -3, u: 42 }, bYaw: 0, bPitch: -1.12 }),
+    E: pz({ st: stn(13, -1, -3, -1, [6, -6], [-6, 6]), crouch: 4, leanF: -0.12, twist: 0.4, hR: { f: 10, s: 16, u: 78 }, hL: { f: 8, s: -12, u: 64 }, bYaw: 0.6, bPitch: 1.1 }),
+    wheel: 1,
+  },
+  // Oathbreaker: he turns his back on them, the blade low behind his left hip and his head turned to look
+  // over his shoulder; then it all unwinds into one huge rising backhand that ends up on his toes, tall,
+  // the blade straight up over his right shoulder and the free arm flung out the other way.
+  OATHB: {
+    G: pz({ st: stn(7, -4, 6, 2, [7, -5], [-10, 6]), crouch: 17, leanF: 0.22, twist: -1.35, hR: { f: -6, s: -16, u: 36 }, hL: { f: -2, s: -12, u: 40 }, bYaw: -2.9, bPitch: -0.55 }),
+    S: pz({ st: stn(13, 7, 1, -2, [-9, -4, 2], [15, 4]), crouch: 2, leanF: 0.08, twist: 0.75, hR: { f: 20, s: 20, u: 96 }, hL: { f: -12, s: -24, u: 66 }, bYaw: 1.0, bPitch: 1.0 }),
+    F: pz({ st: stn(16.5, 6, -5, -3, [-8, -4, 5], [14, 4, 1]), crouch: -5, leanF: -0.1, twist: 1.0, hR: { f: 6, s: 18, u: 118 }, hL: { f: -6, s: -30, u: 70 }, bYaw: 1.5, bPitch: 1.5 }),
+    E: pz({ st: stn(12, 2, 1, 0, [-6, -4], [9, 4]), crouch: 5, leanF: 0.06, twist: 0.4, hR: { f: 8, s: 22, u: 54 }, hL: { f: 2, s: -16, u: 58 }, bYaw: 1.2, bPitch: -0.6 }),
+  },
+  // Widow's Line: a fencer's guard, the blade level at his ear with the point on them and two fingers of the
+  // free hand out along it; then the longest lunge he has, front knee far forward and the back leg straight,
+  // and he rocks back onto his back foot to reel in whatever is on the end of it.
+  WLINE: {
+    G: pz({ st: stn(10.5, -5, -1, 1, [9, -4], [-11, 5]), crouch: 9, leanF: -0.04, twist: 0.7, hR: { f: -4, s: 12, u: 82 }, hL: { f: 22, s: -6, u: 74 }, bYaw: -0.15, bPitch: 0.06 }),
+    S: pz({ st: stn(4.8, 11, 9, 2, [22, -3], [-14, 5]), crouch: 24, leanF: 0.56, twist: -0.55, hR: { f: 40, s: 14, u: 50 }, hL: { f: -24, s: -14, u: 72 }, bYaw: 0.5, bPitch: -0.04,
+      feet: { L: { f: 24, s: -4, u: 0 }, R: { f: -17, s: 6, u: 0 } } }),
+    F: pz({ st: stn(8, -2, -3, 0, [17, -3], [-13, 5]), crouch: 15, leanF: -0.18, twist: 0.1, hR: { f: 20, s: 10, u: 58 }, hL: { f: 12, s: -12, u: 60 }, bYaw: 0.2, bPitch: 0.04 }),
+    E: pz({ st: stn(11.5, -1, 0, 0, [9, -4], [-8, 4]), crouch: 7, leanF: 0, twist: 0.5, hR: { f: 4, s: 18, u: 58 }, hL: { f: 14, s: -12, u: 60 }, bYaw: 0.8, bPitch: -0.4 }),
+  },
+  // Last Watch: square to them, the blade held straight up over his head like a lantern on a pole; then one
+  // straight cut down the middle into a long lunge, the point run along the floor ahead of him to send the
+  // light, and his free hand pushing out after it.
+  LWATCH: {
+    G: pz({ st: stn(15, -1, -4, -2, [5, -5], [-6, 5]), crouch: 0, leanF: -0.1, twist: 0, hR: { f: 6, s: 4, u: 122 }, hL: { f: 6, s: -2, u: 114 }, bYaw: 0, bPitch: 1.52 }),
+    S: pz({ st: stn(6, 9, 10, 4, [18, -4], [-10, 5, 1]), crouch: 20, leanF: 0.6, twist: -0.05, hR: { f: 36, s: 2, u: 24 }, hL: { f: 32, s: -3, u: 28 }, bYaw: 0, bPitch: -0.62 }),
+    F: pz({ st: stn(5.5, 10, 11, 4, [19, -4], [-11, 5, 1]), crouch: 22, leanF: 0.62, twist: 0.2, hR: { f: 38, s: 6, u: 20 }, hL: { f: 30, s: -16, u: 44 }, bYaw: 0.05, bPitch: -0.46 }),
+    E: pz({ st: stn(13, 1, -2, -1, [7, -5], [-6, 5]), crouch: 5, leanF: -0.12, twist: 0.4, hR: { f: 10, s: 20, u: 62 }, hL: { f: 6, s: -16, u: 58 }, bYaw: 0.6, bPitch: 0.5 }),
+  },
+  // Maelstrom (the katana): sunk low with the blade back at his left hip and both hands on it, as if sheathed. Then
+  // cut after cut, each a different way (flurry: the poses he flickers through while it is out). Then he stands,
+  // quite calm, and slides it home at his hip.
+  IAI: {
+    G: pz({ st: stn(6, -3, 8, 4, [10, -5], [-10, 5]), crouch: 20, leanF: 0.42, twist: -0.85, hR: { f: 12, s: -15, u: 44 }, hL: { f: 5, s: -17, u: 45 }, bYaw: -2.6, bPitch: -0.2 }),
+    S: AP.L2.S,
+    F: pz({ st: stn(13.5, 1, -2, -1, [6, -4], [-6, 4]), crouch: 2, leanF: -0.04, twist: -0.35, hR: { f: 8, s: -12, u: 52 }, hL: { f: 3, s: -15, u: 48 }, bYaw: -2.75, bPitch: -0.38 }),
+    flurry: [AP.L2.S, AP.L5.S, AP.L3.S, AP.L1.S, AP.RISING.S, AP.L2.F, AP.L5.G, AP.L1.F], sheathe: true,
+  },
+  // Bloodwing: bent low with both arms spread like wings, the blade one of them; the spin goes round leaning
+  // into it, the blade held high and flat; and he comes out of it low, wings wide again, the blade swept
+  // back behind him.
+  BWING: {
+    G: pz({ st: stn(7, -3, 8, 3, [8, -7], [-10, 7]), crouch: 18, leanF: 0.5, twist: 0.9, hR: { f: -4, s: 32, u: 66 }, hL: { f: -2, s: -32, u: 68 }, bYaw: 2.0, bPitch: 0.25 }),
+    S: pz({ st: stn(9, 1, 3, 1, [8, -7], [-10, 7]), crouch: 11, leanS: 0.3, twist: 0, hR: { f: 4, s: 34, u: 78 }, hL: { f: -4, s: -30, u: 76 }, bYaw: 1.5, bPitch: 0.3,
+      feet: { L: { f: 4, s: -7, u: 0 }, R: { f: -8, s: 8, u: 6 } } }),
+    F: pz({ st: stn(5.5, 4, 8, 3, [14, -6], [-12, 6]), crouch: 22, leanF: 0.44, twist: -0.7, hR: { f: 10, s: -30, u: 60 }, hL: { f: -10, s: 30, u: 64 }, bYaw: -2.4, bPitch: 0.15 }),
+    E: pz({ st: stn(11, 0, -1, 0, [9, -5], [-8, 5]), crouch: 6, leanF: 0, twist: 0.5, hR: { f: 8, s: 24, u: 58 }, hL: { f: 4, s: -18, u: 58 }, bYaw: 1.4, bPitch: -0.35 }),
+  },
 });
 
 // The shape each attack cuts through the air, drawn by FX.slash: from angle a0 to a1 around him
@@ -247,8 +299,10 @@ const SLASHES = {
   REND: { a0: -1.7, a1: 1.6, tilt: 0.1, w: 44, r: 112, big: true },
   FERAL: { a0: 2, a1: -1.9, tilt: 0.02, w: 50, z: 20, r: 140, big: true, life: 0.28 },
   GTOLL: { a0: 2.6, a1: -0.2, tilt: 1.55, w: 56, r: 120, big: true, life: 0.3 },
-  OATHB: { a0: -2.3, a1: 2.2, tilt: 0.1, w: 54, r: 150, big: true, life: 0.28 },
+  OATHB: { a0: -2.5, a1: 1.7, tilt: 0.95, w: 54, r: 150, big: true, life: 0.28 },
   WLINE: { thrust: true, w: 16, len: 245, z: 17, life: 0.22 },
-  LWATCH: { a0: 2.3, a1: -0.5, tilt: 1.3, w: 56, big: true },
+  LWATCH: { a0: 1.75, a1: -0.6, tilt: 1.57, w: 56, big: true },
   BWING: { a0: 1.4, a1: 1.4 - TAU, tilt: 0.06, w: 52, r: 160, big: true, life: 0.28 },
+  // (Maelstrom's first cut out of the scabbard; the rest are its own: Maelstrom in player/gear.js)
+  IAI: { a0: -1.2, a1: 1.1, tilt: 0.16, w: 9, r: 84, life: 0.1, cols: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'] },
 };

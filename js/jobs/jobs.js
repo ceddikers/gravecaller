@@ -30,7 +30,7 @@ gearStyle = function () {
   if (!j) return gearStyle0();
   const w = { ...(G.save.worn || newWorn()) };
   if (G.state === 'hub' && G.hubTab === 'forge' && ITEMS[Hub.tryOn]) w[ITEMS[Hub.tryOn].slot] = Hub.tryOn;
-  return jobLook(j, SETS[j][w.armour] ? w.armour : null);
+  return jobLook(j, SETS[j][w.armour] ? w.armour : null, w.weapon);
 };
 // (a job's cuts keep the job's colours, whatever weapon he holds: slashCols in pixel/gear-art.js)
 // a crafted weapon's four-light heavy attack: each job has its own

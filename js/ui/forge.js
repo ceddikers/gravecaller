@@ -11,11 +11,15 @@ function drawForgePanel(x, y, w, h) {
   panel(x, y, w, h, 'FORGE');
   if (!ITEMS[Hub.item]) Hub.item = Object.keys(ITEMS).find(id => canForge(s, id)) || Object.keys(ITEMS)[0];
 
-  // every item, by where it's worn
-  let yy = y + 66;
-  for (const slot in SLOTS) {
-    txt(SLOTS[slot], x + 32, yy + 11, 11, '#8fb4e8', 'left', 700, 2);
-    yy += 15;
+  // every item of one kind at a time (there are too many for one list): a tab for each place it's worn
+  if (!SLOTS[Hub.slot]) Hub.slot = ITEMS[Hub.item].slot;
+  Object.keys(SLOTS).forEach((slot, i) => {
+    const ready = Object.keys(ITEMS).some(id => ITEMS[id].slot === slot && canForge(s, id));
+    if (btn(x + 30 + i * 88, y + 64, 86, 26, SLOTS[slot] + 'S', { active: Hub.slot === slot, size: 10, gap: 1 })) { Hub.slot = slot; Hub.item = Object.keys(ITEMS).find(id => ITEMS[id].slot === slot && canForge(s, id)) || Object.keys(ITEMS).find(id => ITEMS[id].slot === slot); Hub.tryOn = Hub.item; }
+    if (ready && Hub.slot !== slot) diamond(x + 30 + i * 88 + 78, y + 70, 3, Math.floor(G.time * 2) % 2 ? '#fff0b0' : '#ffd75a');
+  });
+  let yy = y + 98;
+  for (const slot of [Hub.slot]) {
     for (const id in ITEMS) {
       const it = ITEMS[id];
       if (it.slot !== slot) continue;
@@ -71,7 +75,7 @@ function drawForgePanel(x, y, w, h) {
   }
 
   // everything he has: salt and what the gates leave, the keepsakes, then the parts
-  const my = top + ph + 6, mh = y + h - 20 - my, per = 9, cell = (cw - 12) / per;
+  const my = top + ph + 6, mh = y + h - 20 - my, per = 11, cell = (cw - 12) / per;
   rowPlate(cx, my, cw, mh);
   Object.keys(MATS).forEach((m, i) => {
     const mx = cx + 6 + i % per * cell, yt = my + 2 + Math.floor(i / per) * 42, n = matCount(s, m);

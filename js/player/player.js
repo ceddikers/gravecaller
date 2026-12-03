@@ -694,6 +694,7 @@ class Player {
   // ------------------------------------------------------------------ animation
 
   computePose() {
+    this.sheathK = 0;
     if (this.state === 'dash') return clonePose(this.cutting ? PP.rush : PP.dash);
     if (this.state === 'rush') return clonePose(PP.rush);
     if (this.state === 'blink') return this.blinkPose();
@@ -734,6 +735,9 @@ class Player {
       if (this.kind === 'smash') { p.hR.u += rand(-0.8, 0.8); p.hR.s += rand(-0.8, 0.8); }   // strain
     } else if (t < go) {
       p = mixPose(K.G, K.A, easeOut(clamp((t - T.h) / a.air * 2.6, 0, 1))); p.k = 1.8;
+    } else if (K.flurry && t >= T.air && t < T.act) {
+      // too fast to follow: a different cut every few hundredths of a second
+      p = clonePose(K.flurry[Math.floor((t - T.air) / 0.07) % K.flurry.length]); p.k = 7; p.feet = null;
     } else if (t < done) {
       const k = (t - go) / strike;
       p = mixPose(K.A || K.G, K.S, smooth(k));
@@ -743,6 +747,8 @@ class Player {
     } else {
       const k = clamp((t - done) / (T.end - done), 0, 1);
       const held = K.E ? 0.46 : 0.55, u = (k - held) / (1 - held);
+      // (a blade that is sheathed: how far in it is, for the drawing. It comes out again as he straightens up)
+      if (K.sheathe) this.sheathK = u < 0 ? smooth(clamp((t - T.act) / (a.storm ? a.storm.sheathe : 0.3), 0, 1)) : 1 - smooth(clamp(u / 0.6, 0, 1));
       if (u < 0) {
         // the weight behind a blow carries him further than he meant to go, and back
         const over = this.kind === 'light' ? 0.15 : 0.35;

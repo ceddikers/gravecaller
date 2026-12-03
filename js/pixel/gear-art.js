@@ -39,6 +39,14 @@ const BLADES = {
     tint: { steel: ['#060806', '#161c12', '#4c5a3a', '#e8f4c8'], guard: ['#0c100a', '#3a4426', '#a8c070'], grip: '#1c2014', soul: ['#4c8418', '#a8dc3c', '#f4ffb8'], edgeGlow: '#a8dc3c' },
     slash: ['#16300a', '#4c8418', '#c8f05a', '#f8ffe0'], smear: ['#5c9a20', '#c8f05a', '#f8ffe0'],
   },
+  // Chiyo's katana: long, narrow and a little curved to the eye, a small round guard, a wrapped grip, and a pale
+  // edge the colour of her blossom
+  katana: {
+    half: [[0, 1, 1], [0.03, 1.1, 1.1], [0.05, 3, 3], [0.075, 3, 3], [0.09, 1.4, 1.2], [0.5, 1.5, 1.2], [0.8, 1.5, 1], [0.93, 1.2, 0.6], [1, 0.1, 0.1]], core: [0.12, 0.7],
+    sheath: ['#1a0a14', '#4a1830', '#8c3058', '#f0b8cc'],
+    tint: { steel: ['#0a060c', '#241824', '#b89cac', '#fff4f8'], guard: ['#0c080c', '#3a2a22', '#c8a070'], grip: '#2a1020', soul: ['#c8386c', '#ff8fb4', '#fff0f6'], edgeGlow: '#ff8fb4' },
+    slash: ['#1a0814', '#8c2456', '#ff9cc0', '#fff6fa'], smear: ['#a83068', '#ff9cc0', '#fff6fa'],
+  },
   // a blade shaped like a flight feather, widest past the middle, the red of what came out of its wings
   pinion: {
     half: [[0, 1.2, 1.2], [0.05, 3.8, 3.8], [0.1, 2, 2], [0.3, 2.6, 3], [0.5, 3.2, 3.9], [0.56, 3.2, 2.6], [0.72, 3, 3.2], [0.86, 2, 2.2], [1, 0.1, 0.1]], core: [0.2, 0.62],
@@ -63,10 +71,48 @@ const COATS = {
     coat: ['#0c0408', '#1e0912', '#38111f', '#541b2c', '#7a3346'], lining: ['#16040c', '#48101f'],
   },
 };
+// (v0.26.0) fur is each set's second cloth: silk strands, feathers, petals
+Object.assign(COATS, {
+  // Matron Silk's: plum chitin, with her pale silk hanging from it
+  shroud: {
+    iron: ['#07040a', '#140a16', '#24122a', '#3e2248', '#9a7aa8', '#f0e2f4'], fur: ['#2a1826', '#5c3a54', '#b08aa4', '#f4e4ee'],
+    coat: ['#07050a', '#100a14', '#1c1222', '#2e1e36', '#5c466a'], lining: ['#3a0c24', '#8c2458'],
+  },
+  // Thole's: a watchman's plate, gone green-black with rot
+  vigil: {
+    iron: ['#050705', '#0e120c', '#1a2016', '#2e3a26', '#8a9a6c', '#eaf4c8'],
+    coat: ['#060705', '#0e100b', '#191c14', '#2a2e20', '#565c44'], lining: ['#141c08', '#3a5418'],
+  },
+  // Eschar's: black iron under a mantle of its feathers
+  mantle: {
+    iron: ['#070304', '#14080a', '#241014', '#3e1c22', '#a06a70', '#f6dcdc'], fur: ['#0a0406', '#1c0a0e', '#3c141c', '#8c2a34'],
+    coat: ['#080405', '#120809', '#1e0d10', '#30161a', '#5e2c32'], lining: ['#2a040a', '#a0101e'],
+  },
+  // Chiyo's: dark lacquer and night-blue cloth, lined with her blossom
+  robe: {
+    iron: ['#07050a', '#120c14', '#20141f', '#3a2434', '#b08a9c', '#fdeaf0'], fur: ['#3a1c2a', '#8c4a66', '#e8a0b8', '#ffe6ee'],
+    coat: ['#08060c', '#120e1a', '#1e1830', '#2e2648', '#5a4e7c'], lining: ['#5c1c38', '#ff8fb4'],
+  },
+});
 for (const C of Object.values(COATS)) {
   const k = C.iron;
   Object.assign(C, { trim: [k[2], k[3]], leather: [k[0], k[2]], belt: k[0], buckle: k[4], legs: [k[0], k[1], k[2]], boots: [k[0], k[2], k[4]], plate: [k[1], k[2], k[3], k[4]] });
 }
+
+// A katana's scabbard, thrust through his belt at his left hip: its mouth forward, its end down behind him. (The
+// Maelstrom's last pose lays the blade along it, and the blade is drawn shorter as it slides in.) under: whether this
+// is the pass behind his body.
+function gearSheath(P, B, under) {
+  const S = P.blade && P.blade.sheath;
+  if (!S || (B.near(-0.3, -1) < -0.15) !== under) return;
+  const R = { d: PK(S[0]), m: PK(S[1]), l: PK(S[2]), h: PK(S[3]), sep: PK(S[0]), rgb: hexRGB(S[1]) };
+  const a = B.at(4.4, -6.2, 2), b = B.at(-12.4, -8.8, -5.6), mid = { x: lerp(a.x, b.x, 0.3), y: lerp(a.y, b.y, 0.3) };
+  prPart(); prCap(a, b, 1.7, 1.2, R, 0.8);
+  prLine({ x: a.x, y: a.y - 0.6 }, { x: lerp(a.x, b.x, 0.8), y: lerp(a.y, b.y, 0.8) - 0.5 }, R.l, true);
+  prDot(a, R.h); prDot(mid, PK(P.soul[1])); prDot({ x: mid.x, y: mid.y + 1 }, PK(P.soul[0])); prDot(b, R.l);
+}
+// How much of a blade shows: all of it, or less as it goes into its scabbard.
+const sheathLen = P => (P.blade && P.blade.sheath && G.player && G.player.sheathK > 0 ? 1 - 0.86 * G.player.sheathK : 1);
 
 // The name of his look: the style in the settings, and whatever he has on. (In the Forge he tries on the
 // item he is looking at.) Each look's colours are made once.
@@ -223,6 +269,44 @@ function gearShoulder(P, B, sd) {
     // the ridge along the top of it, and a burning crack
     prLine(s(0, 5, 8), s(0, 13.4, 12), R.l, true); prDot(s(0, 13.4, 12), R.h);
     for (const [a, b, q] of [[[1.6, 12.8, 5], [-0.6, 11.6, 7], 0], [[-0.6, 11.6, 7], [1, 10.6, 8.6], 1]]) prLine(s(...a), s(...b), PK(P.soul[q]), true);
+  } else if (P.armour === 'shroud') {
+    // a cap of chitin, and her legs: two long jointed ones arched up over his sword shoulder, one short hooked one
+    // on the other
+    const legs = sd > 0 ? [[[0.6, 6.4, 7.4], [-1.6, 10.6, 15.6], [2.6, 15.4, 6.4], 1.5], [[-2, 6, 7], [-7.4, 9.6, 13.4], [-9.6, 14, 4.6], 1.4]] : [[[-1, 6, 7], [-5.4, 9.6, 12], [-7, 12.6, 6.4], 1.3]];
+    if (!hidden) for (const [a, k, t, r] of legs) {
+      const q = [s(...a), s(...k), s(...t)];
+      prPart(); prChain(q, [r, r * 0.9, 0.4], R, 0.7);
+      prLine({ x: q[0].x, y: q[0].y - 0.6 }, { x: q[1].x, y: q[1].y - 0.6 }, R.l, true); prLine(q[1], q[2], R.l, true);
+      prDot(q[1], R.h); prDot(q[2], R.h);
+    }
+    gearSlab([s(-2.8, 4.6, 7.4), s(2.8, 4.6, 7.4), s(-3, 9.4, 8.6), s(3, 9.4, 8.2), s(-2.6, 11, 4.6), s(2.6, 11, 4.6), s(0, 11.6, 1.6)], R);
+    prDot(s(0.6, 9.6, 6), PK(P.soul[1]));
+  } else if (P.armour === 'vigil') {
+    // a watchman's pauldron: one great round plate over a smaller one, cracked right across, with his weapon's
+    // fire down in the crack. The other shoulder has only the small one
+    gearSlab([s(-3, 4.8, 6.6), s(3, 4.8, 6.6), s(-3.4, 10.4, 5.4), s(3.4, 10.4, 5.4), s(0, 11, 0.8)], R);
+    if (sd > 0) {
+      gearSlab([s(-4.6, 4.4, 8.6), s(4.6, 4.4, 8.4), s(-5.6, 9.6, 12.4), s(5.4, 9.6, 12), s(-5, 13.6, 7.6), s(5, 13.6, 7.4), s(0, 14, 3.4)], R, 0.5);
+      prLine(s(-4.6, 9.6, 11.6), s(4.4, 9.6, 11.4), R.l, true);
+      for (const [a, b, q] of [[[-2.4, 9, 11.6], [-0.4, 11, 9], 1], [[-0.4, 11, 9], [-1.6, 12.4, 7], 0], [[-0.4, 11, 9], [1.6, 12.6, 6.4], 1], [[1.6, 12.6, 6.4], [0.8, 13.4, 4.6], 0]]) prLine(s(...a), s(...b), PK(P.soul[q]), true);
+      // (and the broken rivets along its rim)
+      for (const f of [-3.6, 0, 3.6]) prDot(s(f, 13.2, 6.6 - Math.abs(f) * 0.2), R.h);
+    } else prLine(s(-2.6, 9.6, 5.6), s(2.6, 9.6, 5.6), R.l, true);
+  } else if (P.armour === 'mantle') {
+    // long black flight feathers swept back off each shoulder, and one of its horns on the sword side
+    const F = P.furR;
+    if (!hidden) for (const [a, b, d, r] of [[[0.6, 5.4, 5.6], [-3.4, 10.4, 5], [-10.6, 13.4, 1.6], 1.9], [[0.4, 5.2, 7.2], [-3, 10.6, 7.6], [-11.6, 14.6, 6.4], 2.1], [[0.2, 5, 8.6], [-2.4, 10.4, 10.4], [-10, 14.4, 12.4], 1.9]]) {
+      const q = [s(...a), s(...b), s(...d)];
+      prPart(); prChain(q, [r, r, 0.5], F, 0.7);
+      prLine({ x: q[0].x, y: q[0].y - 0.5 }, { x: q[2].x, y: q[2].y - 0.3 }, F.l, true); prDot(q[2], F.h);
+    }
+    if (sd > 0 && !hidden) gearSpike(s(1.4, 9, 8.6), s(4.6, 12.6, 17.4), 2.2, R);
+    gearSlab([s(-2.6, 4.6, 8.2), s(3, 4.6, 8), s(3.4, 9.4, 8), s(-2.6, 9.6, 8.4), s(0.6, 9.8, 2.6)], R, 0);
+  } else if (P.armour === 'robe') {
+    // the square shoulder plate of a lacquered harness, laced with her blossom's colour, hanging flat down each arm
+    gearSlab([s(-3.6, 5, 8.6), s(3.6, 5, 8.6), s(-3.8, 9.8, 8), s(3.8, 9.8, 8), s(-3.8, 11.4, 0.6), s(3.8, 11.4, 0.6)], R, 0);
+    for (const u of [6.2, 3.6, 1.2]) prLine(s(-3.2, 10.2 + (8 - u) * 0.14, u), s(3.2, 10.2 + (8 - u) * 0.14, u), PK(P.lining[u === 3.6 ? 1 : 0]), true);
+    prLine(s(-3.4, 5.4, 8.8), s(3.4, 5.4, 8.8), R.h, true);
   } else if (P.armour === 'hide') {
     if (sd > 0) {
       // a wolf's skull bites down over the sword arm. It looks out from his shoulder (never straight at the viewer).
@@ -276,6 +360,55 @@ function gearCollar(P, B, under) {
         prLine({ x: lerp(mid.x, tip.x, 0.2), y: lerp(mid.y, tip.y, 0.2) }, tip, k % 2 ? F.l : F.m, true);
         prDot({ x: lerp(mid.x, tip.x, 0.7), y: lerp(mid.y, tip.y, 0.7) }, F.h); prDot(tip, F.h);
       }
+    }
+  } else if (P.armour === 'shroud') {
+    // her silk, hanging from his collar in a short mantle of pale strands
+    const F = P.furR;
+    for (let k = 0; k < 11; k++) {
+      const a = (0.25 + 1.5 * k / 10) * Math.PI, ca = Math.cos(a), sa = Math.sin(a);
+      if ((B.near(ca, sa) < -0.35) !== under) continue;
+      const len = 1 + ((k * 7) % 4) * 0.1, root = B.at(ca * 2.4, sa * 3.8, 8.8), tip = B.at(ca * 4.4 * len, sa * 6.8 * len, 3.6 - ((k * 5) % 3) * 1.4);
+      prLine(root, tip, k % 3 ? F.m : F.l, true); prDot(tip, F.h);
+      if (k % 2) prDot({ x: lerp(root.x, tip.x, 0.5), y: lerp(root.y, tip.y, 0.5) }, F.l);
+    }
+  } else if (P.armour === 'vigil') {
+    // a low gorget of three plates, and his lantern on its hook at his left hip
+    for (const k of [0, -1, 1]) {
+      const a = Math.PI + k * 0.9, at = (q, r, u) => B.at(Math.cos(a + q) * 4.2 * r, Math.sin(a + q) * 5.8 * r, u);
+      if ((B.near(Math.cos(a), Math.sin(a)) < 0.2) !== under) continue;
+      gearSlab([at(-0.5, 1, 6.4), at(0.5, 1, 6.4), at(-0.44, 1.12, 9.6), at(0.44, 1.12, 9.6), at(0, 1.2, 11)], P.ironR);
+    }
+    if ((B.near(0.6, -1) < -0.2) === under) {
+      const h = B.at(1.6, -5.6, -0.6), R = P.ironR;
+      prLine({ x: h.x, y: h.y - 2 }, h, R.l, true);
+      prPart(); prEll({ x: h.x, y: h.y + 2 }, 1.6, 2.2, R);
+      prDot({ x: h.x, y: h.y + 2 }, PK(P.soul[2])); prDot({ x: h.x, y: h.y + 1 }, PK(P.soul[1])); prDot({ x: h.x, y: h.y + 3 }, PK(P.soul[0]));
+    }
+  } else if (P.armour === 'mantle') {
+    // its feathers, lying over his shoulders and long down his back like a folded pair of wings
+    const F = P.furR;
+    for (let ring = 0; ring < 2; ring++) {
+      for (let k = 0; k < 11 - ring; k++) {
+        const a = (0.28 + 1.44 * (k + ring * 0.5) / 10) * Math.PI, ca = Math.cos(a), sa = Math.sin(a);
+        if ((B.near(ca, sa) < -0.35) !== under) continue;
+        const back = ca < -0.3 ? 1.5 : 1, root = B.at(ca * 2.4, sa * 4, 8.6 + ring), tip = B.at(ca * 6.4 * back * (ring ? 0.75 : 1), sa * 9.6 * (ring ? 0.75 : 1), (ca < -0.3 ? -3.4 : 2.4) + ring * 3.6);
+        prPart(); prCap(root, tip, 1.5, 0.6, F, 0.6);
+        prLine(root, tip, k % 2 ? F.l : F.m, true); prDot(tip, F.h);
+      }
+    }
+    // the crystal it bled into, at his throat
+    if (!under && B.n > -0.2) { const p = B.at(2.6, 0, 6.6); prPart(); prEll(p, 1.3, 1.6, ramp(P.lining[1])); prDot(p, PK(P.soul[2])); prDot({ x: p.x, y: p.y + 1 }, PK(P.soul[1])); }
+  } else if (P.armour === 'robe') {
+    // the robe's crossed collar, edged in her blossom, and a sprig of it at his left shoulder
+    if (!under && B.n > -0.3) {
+      const top = s2 => B.at(1.4, s2 * 3.2, 9), low = B.at(2.6, 0.6, 2.4);
+      prLine(top(-1), low, PK(P.lining[1]), true); prLine(top(1), B.at(2.6, -0.8, 4.4), PK(P.lining[0]), true);
+    }
+    if ((B.near(0.4, -1) < -0.2) === under) {
+      const p = B.at(0.6, -6.4, 9.6), F = P.furR;
+      prLine(B.at(0.2, -4.4, 8), p, PK(P.iron[3]), true);
+      for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) prDot({ x: p.x + dx, y: p.y + dy }, F.l);
+      prDot(p, F.h);
     }
   } else if (P.armour === 'plate') {
     // a high collar of five pointed plates

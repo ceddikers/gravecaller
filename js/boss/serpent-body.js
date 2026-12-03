@@ -137,8 +137,10 @@ class SpBody {
     const steps = Math.max(1, Math.ceil(ds / 3));
     for (let k = 0; k < steps; k++) {
       const d = ds / steps; this.navPh += TAU * d / A.wl;
-      const h = this.navA + amp * Math.cos(this.navPh), last = T[T.length - 1];
-      T.push({ s: last.s + d * this.sc, x: last.x + Math.cos(h) * d * this.sc * AU, y: last.y + Math.sin(h) * d * this.sc * AU });
+      const h = this.navA + amp * Math.cos(this.navPh), last = T[T.length - 1], q = { x: last.x + Math.cos(h) * d * this.sc * AU, y: last.y + Math.sin(h) * d * this.sc * AU };
+      // the head never goes over the wall: it slides along it, and turns to follow it
+      if (this.real && !A.free && pitClamp(q, 50)) { const a = Math.atan2(q.y - last.y, q.x - last.x); if (Math.hypot(q.x - last.x, q.y - last.y) > 0.01) this.navA += clamp(angDiff(this.navA, a), -A.turn * dt, A.turn * dt); }
+      T.push({ s: last.s + d * this.sc, x: q.x, y: q.y });
     }
     this.sHead = T[T.length - 1].s;
     // (only what the body still lies on is kept)

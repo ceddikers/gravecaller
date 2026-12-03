@@ -176,6 +176,50 @@ const ICONS = {
     '.......yy.......', '.......yw.......', '.......yy.......', '..y...YYYY...y..', '...Y.ykkkky.Y...', '....ykkkkkky....', '...YkkkkkkkkY...', 'yyyYkkkkkkkkYyyy',
     'ywyYkkkkkkkkYywy', '...YkkkkkkkkY...', '....ykkkkkky....', '...Y.ykkkky.Y...', '..y...YYYY...y..', '.......yy.......', '.......wy.......', '.......yy.......',
   ],
+  iKatana: [
+    '..............ws', '.............wsq', '............wsq.', '...........wsq..', '..........wsq...', '.........wsq....', '........wsq.....', '.......wsq......',
+    '......wsq.......', '.....wsq........', '...YYsq.........', '..YkyY..........', '..kQkY..........', '.kQk............', 'kQk.............', 'kk..............',
+  ],
+  iShroud: [
+    '...S........S...', '..SnS......SnS..', '.Sn.nS....Sn.nS.', '.n...nSkkSn...n.', '.n..qqkkkkqq..n.', '....qskkkksq....', '...qskkQQkksq...', '...qkkQwwQkkq...',
+    '...qkkQwwQkkq...', '...qskkQQkksq...', '....qskkkksq....', '....sqkkkkqs....', '...s.sqkkqs.s...', '..s..s.qq.s..s..', '.....s....s.....', '................',
+  ],
+  iVigil: [
+    '................', '..SSSS....SSSS..', '.SnnnnS..SnnnnS.', '.SnlnnnSSnnnnnS.', '.SnnlnnkknnnnnS.', '..Snnlnkknnnn...', '...nnlLkknnnk...', '...nklLkknnkk...',
+    '...nkkLlknnk....', '....nkklknn.....', '....nkkkknn.yy..', '.....nkkkn.yLLy.', '.....SnnnS.ylwLy', '....SnkSnkn.yLLy', '....Sk..nk..yyy.', '................',
+  ],
+  iMantle: [
+    '.......kk.......', '..k...kMMk...k..', '.kMk.kMmmMk.kMk.', '.kMMkMMmmMMkMMk.', 'kMMMMMMwmMMMMMMk', 'kMkMMMMmmMMMMkMk', 'kMkkMMMMMMMMkkMk', 'kM.kMMkMMkMMk.Mk',
+    'k..kMkkMMkkMk..k', '...kMk.MM.kMk...', '...kM..MM..Mk...', '...kM..kk..Mk...', '...k...kk...k...', '................', '................', '................',
+  ],
+  iRobe: [
+    '................', '....VVk..kVV....', '...VVVqkkqVVV...', '..VVVVkqqkVVVV..', '.VVVVkkkqkkVVVV.', '.VV.kkkqkkkk.VV.', '.VV.kkqkkkkk.VV.', '.VV.QQQQQQQQ.VV.',
+    '.kk.qQQwQQQq.kk.', '....kkkkkkkk....', '....kkkkkkkk....', '....kVkkkkVk....', '...kVVkkkkVVk...', '...kVVkkkkVVk...', '...kkkk..kkkk...', '................',
+  ],
+  iBlossom: [
+    '................', '......qq........', '.....qwwq.......', '.....qwqq..qq...', '..qq..qq..qwwq..', '.qwwq.yy.qqwq...', '.qwqqyYYyqqq....', '..qqqyYYy.......',
+    '....qqyyqq......', '...qwq..qwq.....', '...qwwq.qwwq....', '....qq...qq.....', '..........E.....', '...........E....', '............EE..', '................',
+  ],
+  mPetal: [
+    '................', '................', '.....q..........', '....qwq.....q...', '....qqQ....qwq..', '.....Q.....qQ...', '................', '..qq......q.....',
+    '.qwqq....qwq....', '.qqQQ...qwqQ....', '..QQ.....qQ.....', '.........Q......', '....q...........', '...qwQ.....qq...', '....Q.....qwQ...', '................',
+  ],
+  mBloom: [
+    '................', '.....qqq........', '....qwwqq.qqq...', '....qwqqQqwwqq..', '.....qqQQqwqqQ..', '..qqq.QyyQqqQ...', '.qwwqqyYYyQQ....', '.qwqqQyYYyqqq...',
+    '..qqQQQyyQqwwq..', '...QQqqQQqqwqQ..', '....qwwqQQqqQ...', '....qwqqQ.QQ....', '.....qqQ........', '......Q.........', '................', '................',
+  ],
+  mBough: [
+    '................', '..........q.....', '.........qwq....', '....q.....q.E...', '...qwq.....E....', '....q.E...E.....', '.....E.E.E......', '......EeE..q....',
+    '......EeE.qwq...', '.....EeeE..q....', '.....EeEEEE.....', '....EeeE........', '....EeE.........', '...EeeE.........', '...EEE..........', '................',
+  ],
+  mSleeve: [
+    '................', '..VVVVVV........', '.VvvvvvVVV......', '.VvqqvvvvVVV....', '.VvvvqqvvvvVV...', '.VvvvvvqqvvvV...', '..VvvvvvvqvvV...', '..VvvvvvvvvvV...',
+    '...VvvvvvvvV....', '...VvvvvvvV.....', '....VvV.VvV.....', '....V.V..V.V....', '...V......V.....', '................', '................', '................',
+  ],
+  mTsuba: [
+    '................', '.....YYYYYY.....', '...YYyyyyyyYY...', '..YyyYYYYYYyyY..', '..YyY.kkkk.YyY..', '.YyY.kk..kk.YyY.', '.YyYkk.ww.kkYyY.', '.YyYk.w..w.kYyY.',
+    '.YyYk.w..w.kYyY.', '.YyYkk.ww.kkYyY.', '.YyY.kk..kk.YyY.', '..YyY.kkkk.YyY..', '..YyyYYYYYYyyY..', '...YYyyyyyyYY...', '.....YYYYYY.....', '................',
+  ],
   mPelt: [
     '................', '..E..E..E..E....', '.EeEEeEEeEEeE...', '.EeeeeeeeeeeEE..', '.EesSsseeSsseE..', '..EeeeeeeeeeeE..', '..EesseeeesseE..', '.EeeeeeeeeeeeE..',
     '.EeSseeeeSseeEE.', '.EeeeeeeeeeeeeE.', '..EeeeoeeeoeeE..', '..EEeeeeeeeeEE..', '...EEeEEeEEeE...', '....E..E..E.....', '................', '................',

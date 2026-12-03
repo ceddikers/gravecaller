@@ -14,6 +14,9 @@ const FIN = {
     oathless: { id: 'GF_OATH', name: 'BROKEN VOW', wind: 0.16, hold: 0.04, active: 0.1, rec: 0.46, span: 0.8, range: 190, mult: 7.2, stagger: 22, kb: 480, tier: 4, step: 50, fx: 'f_vow' },
     needle: { id: 'GF_NEED', name: 'BLACK SILK', wind: 0.14, hold: 0.05, active: 0.1, rec: 0.55, span: 0.6, range: 245, mult: 5.2, stagger: 20, kb: 60, tier: 4, step: 30, fx: 'f_silk' },
     watch: { id: 'GF_WATCH', name: 'LAMP EATER', wind: 0.2, hold: 0.06, active: 0.09, rec: 0.7, span: 1.7, range: 132, mult: 4, stagger: 16, kb: 200, tier: 4, step: 30, fx: 'f_lamp' },
+    // the katana, black and burning: the same storm of cuts, in shadow fire, and it all goes up as he sheathes it
+    katana: { id: 'GF_KAT', name: 'GLOAM MAELSTROM', wind: 0.14, hold: 0.04, active: 0.5, rec: 0.8, aoe: 175, mult: 1.2, stagger: 4, kb: 10, tier: 2, step: 55, fx: 'f_storm',
+      storm: { ticks: 4, mult: 0.6, r: 175, stagger: 2, sheathe: 0.34, burst: 3.6, burstStagger: 14, style: 'dark' } },
     pinion: { id: 'GF_PIN', name: 'NIGHT WINGS', wind: 0.16, active: 0.24, rec: 0.4, span: TAU, range: 178, mult: 6.8, stagger: 20, kb: 420, tier: 4, move: 60, hitAt: 0.5, spin: true, fx: 'f_wings' },
   },
   mourn: {
@@ -22,6 +25,9 @@ const FIN = {
     oathless: { id: 'MF_OATH', name: 'OATH UNMADE', wind: 0.18, hold: 0.04, active: 0.1, rec: 0.5, span: 2.9, range: 170, mult: 7.2, stagger: 22, kb: 300, tier: 4, step: 40, launch: true, fx: 'f_unmade' },
     needle: { id: 'MF_NEED', name: "SPINNER'S REEL", wind: 0.14, active: 0.2, rec: 0.45, span: TAU, range: 160, mult: 6.4, stagger: 20, kb: 200, tier: 4, move: 20, hitAt: 0.5, spin: true, fx: 'f_reel' },
     watch: { id: 'MF_WATCH', name: 'LANTERN SWEEP', wind: 0.2, hold: 0.05, active: 0.09, rec: 0.6, span: 2.6, range: 150, mult: 5, stagger: 16, kb: 300, tier: 4, step: 30, fx: 'f_lantern' },
+    // the scythe can't be sheathed: its reaps hang round him as pale crescents, and open when he brings the haft down
+    katana: { id: 'MF_KAT', name: 'REAPING HOUR', wind: 0.16, hold: 0.04, active: 0.55, rec: 0.8, aoe: 180, mult: 1.2, stagger: 4, kb: 10, tier: 2, step: 30, fx: 'f_storm',
+      storm: { ticks: 4, mult: 0.6, r: 180, stagger: 2, sheathe: 0.3, burst: 3.6, burstStagger: 14, style: 'reap' } },
     pinion: { id: 'MF_PIN', name: 'RED SICKLE MOON', wind: 0.16, hold: 0.04, active: 0.09, rec: 0.5, span: 1.6, range: 150, mult: 4.6, stagger: 16, kb: 200, tier: 4, step: 20, fx: 'f_moon' },
   },
 };
@@ -65,6 +71,9 @@ Object.assign(AP, {
   GF_NEED: { G: RAISE_HAND, S: AP.GL4.S, F: AP.GL4.F, E: AP.GL4.E },
   GF_WATCH: { G: mod(AP.GH0.G, { hL: { f: 10, s: 10, u: 60 } }), S: AP.GH0.S, F: AP.GH0.F, E: AP.GH0.E },
   GF_PIN: AP.GH2,
+  GF_KAT: { G: AP.IAI.G, S: AP.GL3.S, F: AP.IAI.F, flurry: [AP.GL3.S, AP.L5.S, AP.L3.S, AP.GL1.S, AP.RISING.S, AP.L2.F, AP.L5.G, AP.L1.F], sheathe: true },
+  // the Mourncaller: the scythe goes round him every way, then its haft comes down
+  MF_KAT: { G: AP.ML1.G, S: AP.ML2.S, F: AP.MH1.F, flurry: [AP.ML1.S, AP.ML2.S, AP.ML3.S, AP.MH0.S, AP.ML2.F, AP.ML1.F] },
   MF_TOOTH: AP.ML2,
   MF_CLAP: { G: AP.MH1.G, S: AP.MH1.S, F: AP.MH1.F },
   MF_OATH: { G: mod(AP.ML1.G, { crouch: 18 }), S: AP.ML2.S, F: AP.ML2.F },
@@ -353,6 +362,7 @@ Object.assign(SLASHES, {
     const foes = (r) => G.enemies.filter(e => !e.dead && dist(p, e) < r + e.r);
 
     // ---- the Gloamblade
+    if (a.fx === 'f_storm') G.projectiles.push(new Maelstrom(p, a));
     if (a.fx === 'f_maw') {
       const e = near(p, ang, 260) || foes(300)[0];
       if (e) {

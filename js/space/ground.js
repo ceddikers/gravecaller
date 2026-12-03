@@ -118,33 +118,71 @@ const Path = {
     const side = Math.sign(angDiff(u, ang)) || (hash2(Math.round(src.x), Math.round(src.y), 3) < 0.5 ? 1 : -1), nx = -uy * side, ny = ux * side;
     if (mode === 'through') {
       const past = Math.min(most, Math.max(len, d + body + 24));
-      return end(src.x + ux * past + nx * body * 0.3, src.y + uy * past + ny * body * 0.3, e.x + nx * body * 1.2, e.y + ny * body * 1.2);
+      // (bent far enough out that the middle of the curve clears even a big body)
+      const f = Math.max(1.2, 2 * (((e.r || 20) + r0 * 0.6) / body - 0.075));
+      return end(src.x + ux * past + nx * body * 0.3, src.y + uy * past + ny * body * 0.3, e.x + nx * body * f, e.y + ny * body * f);
     }
     // behind: round to its back
     end(e.x + ux * body, e.y + uy * body, e.x + nx * body * 2, e.y + ny * body * 2);
     R.face = Math.atan2(e.y - R.y1, e.x - R.x1);
     return R;
   },
-  // A boss that has come to rest inside the hunter (or a decoy of his) eases back out, the way it came. While it is
-  // still going fast it carries on through. Not while it holds him, or lands on him on purpose (b.pin), or lies
-  // down, and not the serpent, whose long body has its own rules. (Shadows keep themselves out of bosses.)
+  // Nobody stands inside a boss. Whoever is moving into the other slowly is the one eased back out: a boss that has
+  // come to rest in the hunter (or a decoy of his) backs off the way it came; the hunter walking into a boss that is
+  // standing (or lying) still is held at its edge. Anything going fast carries on through (a dash, a charge). Not while
+  // it holds him, or lands on him on purpose (b.pin). The serpent is too long to move out of the way: whoever is inside
+  // its coils steps out of them instead. (Shadows keep themselves out of bosses.)
   bossClear(b, dt) {
-    if (POS.off || !b || b.dead || b.hidden || b.gone || b.staged || b.pin || (b.z || 0) > 40 || b.type === 'serpent') return;
-    if (['intro', 'dying', 'corpse', 'turn', 'down', 'hold', 'show'].includes(b.state) || b.down) return;
+    if (POS.off || !b || b.dead || b.hidden || b.gone || b.staged || b.pin) return;
+    if (b.segs) return Path.outOfCoils(b, dt);
+    if ((b.z || 0) > 40 || ['intro', 'dying', 'corpse', 'turn', 'hold', 'show'].includes(b.state)) return;
     const P = G.player, B = b.body;
     if (P.wrap) return;
-    const vx = (b.x - (b.px === undefined ? b.x : b.px)) / dt, vy = (b.y - (b.py === undefined ? b.y : b.py)) / dt;
-    if (Math.hypot(vx, vy) > 260) return;
+    const vx = (b.x - (b.px === undefined ? b.x : b.px)) / dt, vy = (b.y - (b.py === undefined ? b.y : b.py)) / dt, v = Math.hypot(vx, vy);
+    if (v > 260) return;
+    const still = v < 5 || b.down || b.state === 'down', movable = !B || !!B.base;
     for (const o of [P, ...G.decoys]) {
       if (!o || o.dead || o.hidden || (o.z || 0) > 40) continue;
       // (its r is its footprint: he's inside once his middle is in it)
       const dx = b.x - o.x, dy = b.y - o.y, d = Math.hypot(dx, dy), min = (b.r || 20) + (o.r || 16) * 0.5;
       if (d >= min) continue;
-      // back the way it came, or straight away from him if it isn't going anywhere
-      const v = Math.hypot(vx, vy), ax = v > 5 ? -vx / v : d > 0.01 ? dx / d : -Math.cos(b.ang || 0), ay = v > 5 ? -vy / v : d > 0.01 ? dy / d : -Math.sin(b.ang || 0);
-      const k = Math.min(1, 10 * dt) * (min - d), mx = ax * k, my = ay * k;
-      if (B && B.base) { B.x += mx; B.y += my; B.base.x += mx; B.base.y += my; if (b.sync) b.sync(); }
-      else if (!B) { b.x += mx; b.y += my; }
+      const ovx = (o.x - (o.px === undefined ? o.x : o.px)) / dt, ovy = (o.y - (o.py === undefined ? o.y : o.py)) / dt;
+      if (Math.hypot(ovx, ovy) > 260 || ['dash', 'rush', 'blink'].includes(o.state)) continue;
+      // who is going into whom: how fast each closes on the other
+      const ux = d > 0.01 ? dx / d : Math.cos(o.thU || 0), uy = d > 0.01 ? dy / d : Math.sin(o.thU || 0), hisIn = ovx * ux + ovy * uy, itsIn = -(vx * ux + vy * uy);
+      if (still || !movable || hisIn >= itsIn) {
+        // he walked in (or it can't give way): out to its edge, the nearer way. Firm enough that walking can't
+        // push in, like a wall, but a big overlap still eases out over a few steps
+        const go = Math.min(min - d, Math.max((min - d) * 14 * dt, 420 * dt));
+        o.x -= ux * go; o.y -= uy * go;
+        keepInRoom(o, 2);
+        continue;
+      }
+      // it came in: back the way it came
+      const k = Math.min(1, 10 * dt) * (min - d), mx = -vx / v * k, my = -vy / v * k;
+      if (B) { B.x += mx; B.y += my; B.base.x += mx; B.base.y += my; if (b.sync) b.sync(); }
+      else { b.x += mx; b.y += my; }
+    }
+  },
+  // Out of a long body lying on the floor (its segments, low enough to stand in): each, a little at a time, out to
+  // the nearer side of it. Not while dashing through, and not while held.
+  outOfCoils(b, dt) {
+    if (['intro', 'dying', 'corpse', 'turn'].includes(b.state) || G.player.wrap) return;
+    for (const o of [G.player, ...G.decoys]) {
+      if (!o || o.dead || o.hidden || (o.z || 0) > 40 || ['dash', 'rush', 'blink'].includes(o.state)) continue;
+      let mx = 0, my = 0;
+      for (const q of b.segs) {
+        if ((q.u || 0) > 50) continue;
+        const dx = o.x - q.x, dy = o.y - q.y, d = Math.hypot(dx, dy), min = q.r + (o.r || 16) * 0.6;
+        if (d >= min) continue;
+        const k = min - d, ax = d > 0.01 ? dx / d : Math.cos((b.ang || 0) + Math.PI / 2), ay = d > 0.01 ? dy / d : Math.sin((b.ang || 0) + Math.PI / 2);
+        mx += ax * k; my += ay * k;
+      }
+      const m = Math.hypot(mx, my);
+      if (m < 0.5) continue;
+      const k = Math.min(1, 12 * dt), most = 420 * dt, s = Math.min(m * k, most) / m;
+      o.x += mx * s; o.y += my * s;
+      keepInRoom(o, 2);
     }
   },
   // A boss's step: how much of left (the distance it still has to go along dir, from at) it can take without ending

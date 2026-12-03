@@ -496,6 +496,20 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
+- **As built (v0.26.0): polish, four armours and Chiyo's katana.** The user picked these from a polish list, and said Chiyo's weapon must be a katana.
+  - *Bodies.* The serpent stays in its arena (Hoop Roll, Venom Wake). The hunter steps out of its coils. Whoever walks into the
+    other is the one eased out, so a standing boss is a wall and can't be pushed (`Path.bossClear`, `Path.outOfCoils`).
+  - *Finishers.* Great Toll, Oathbreaker, Widow's Line, Last Watch and Bloodwing each have their own poses.
+  - *Salt.* A budget for each run (`RUN_SALT`): 100 in the kennel up to 200 in the grove. Floors could pay about 600 before.
+  - *Gear.* Widow's Shroud, The Long Vigil, Bloodwing Mantle and The Unswept Robe (each with a base, Mourncaller and Gloamblade
+    look), The Sleeved Katana (draw cut after a rest; its finisher is Maelstrom, the user's: a short step in, cuts in every direction round him, then a burst of damage as he sheathes it), and the Fallen Blossom charm. New materials: Swept Petal,
+    Last Blossom, Cut Bough, Torn Sleeve, Sword Guard. The Forge has a tab for each slot. Numbers are in `GEAR` in `js/data/gear.js`.
+  - *Maelstrom (the user's, over several rounds).* A short step in; plain thin slashes appear at random round him and stay hanging;
+    on the sheathe each one flares where it hangs, and that is the big hit. He has a scabbard at his left hip and the blade
+    slides into it. Gloamblade: a black katana, and Eclipse's shadow fire (`JobFX.fire`) wisping off the blade and the slashes.
+    Mourncaller: Reaping Hour, pale crescents that open when the haft comes down (no pull). Class `Maelstrom` in `js/player/gear.js`.
+  - *Not done:* the katana doesn't rest in its scabbard between attacks, and the serpent has no items.
+  - *Tests.* Run `tools/thole.html`, `parts.html` and `gear.html` with `&road` (random floors make them flaky).
 - **As built (v0.25.1): boss moves keep out of bodies.** The user asked for it, and added that ending inside a body is fine
   when it makes sense.
   - Thole, Eschar and Chiyo stop a step at the edge of whoever they're going at (`Path.keep`). Eschar's dive still lands on you.

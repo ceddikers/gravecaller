@@ -554,21 +554,37 @@ const SETS = {
       bronze: ['#1c1408', '#4a3418', '#9a7438', '#e8cc8c'], verd: ['#12302a', '#2a6c5c', '#5cb49c'], strap: ['#12302a', '#2a6c5c'], belt: '#0c1a18' },
     helm: { coat: ['#0c0408', '#1e0912', '#38111f', '#541b2c', '#7a3346'], lining: ['#16040c', '#48101f'], hood: ['#0c0408', '#1e0912', '#38111f', '#541b2c'],
       iron: ['#05060e', '#0f1222', '#1c223c', '#2f3960', '#7c8fc0', '#e6eefc'], strap: ['#16040c', '#48101f'] },
+    // (v0.26.0)
+    shroud: { coat: ['#07050a', '#100a14', '#1c1222', '#2e1e36', '#5c466a'], lining: ['#3a0c24', '#8c2458'], hood: ['#1c121c', '#3c2a3a', '#6e5468', '#b094a8'],
+      fur: ['#2a1826', '#5c3a54', '#b08aa4', '#f4e4ee'], strap: ['#3a0c24', '#8c2458'] },
+    vigil: { coat: ['#060705', '#0e100b', '#191c14', '#2a2e20', '#565c44'], lining: ['#141c08', '#3a5418'], hood: ['#070806', '#11140d', '#1e2318', '#343c28'],
+      iron: ['#050705', '#0e120c', '#1a2016', '#2e3a26', '#8a9a6c', '#eaf4c8'], strap: ['#141c08', '#3a5418'] },
+    mantle: { coat: ['#080405', '#120809', '#1e0d10', '#30161a', '#5e2c32'], lining: ['#2a040a', '#a0101e'], hood: ['#0a0506', '#180a0c', '#2a1014', '#481c22'],
+      fur: ['#0a0406', '#1c0a0e', '#3c141c', '#8c2a34'], iron: ['#070304', '#14080a', '#241014', '#3e1c22', '#a06a70', '#f6dcdc'], strap: ['#2a040a', '#a0101e'] },
+    robe: { coat: ['#08060c', '#120e1a', '#1e1830', '#2e2648', '#5a4e7c'], lining: ['#5c1c38', '#ff8fb4'], hood: ['#0a0810', '#161222', '#261f3a', '#3c3258'],
+      fur: ['#3a1c2a', '#8c4a66', '#e8a0b8', '#ffe6ee'], strap: ['#5c1c38', '#ff8fb4'], belt: '#3a1024' },
   },
   gloam: {
     hide: { iron: ['#050406', '#100e13', '#1e1b22', '#3a3540', '#9a92a4', '#ece6ee'], fur: ['#080709', '#171419', '#383238', '#867c7e'], bone: ['#201c1f', '#524c4c', '#8e8784', '#dcd5cc'],
       coat: ['#060506', '#0e0c0e', '#1a1619', '#2c262a', '#5c5256'], lining: ['#3a0c08', '#8c2a14'] },
     plate: { iron: ['#040506', '#0c0e11', '#171b1f', '#2d343a', '#8696a2', '#e8f2f6'], coat: ['#040506', '#0a0c0f', '#13171b', '#22292f', '#4a545c'], lining: ['#080c10', '#1a242c'] },
     helm: { iron: ['#05060e', '#0f1222', '#1c223c', '#2f3960', '#7c8fc0', '#e6eefc'], coat: ['#0c0408', '#1e0912', '#38111f', '#541b2c', '#7a3346'], lining: ['#16040c', '#48101f'] },
+    shroud: { iron: ['#07040a', '#140a16', '#24122a', '#3e2248', '#9a7aa8', '#f0e2f4'], fur: ['#2a1826', '#5c3a54', '#b08aa4', '#f4e4ee'], coat: ['#07050a', '#100a14', '#1c1222', '#2e1e36', '#5c466a'], lining: ['#3a0c24', '#8c2458'] },
+    vigil: { iron: ['#050705', '#0e120c', '#1a2016', '#2e3a26', '#8a9a6c', '#eaf4c8'], coat: ['#060705', '#0e100b', '#191c14', '#2a2e20', '#565c44'], lining: ['#141c08', '#3a5418'] },
+    mantle: { iron: ['#070304', '#14080a', '#241014', '#3e1c22', '#a06a70', '#f6dcdc'], fur: ['#0a0406', '#1c0a0e', '#3c141c', '#8c2a34'], coat: ['#080405', '#120809', '#1e0d10', '#30161a', '#5e2c32'], lining: ['#2a040a', '#a0101e'] },
+    robe: { iron: ['#07050a', '#120c14', '#20141f', '#3a2434', '#b08a9c', '#fdeaf0'], fur: ['#3a1c2a', '#8c4a66', '#e8a0b8', '#ffe6ee'], coat: ['#08060c', '#120e1a', '#1e1830', '#2e2648', '#5a4e7c'], lining: ['#5c1c38', '#ff8fb4'] },
   },
 };
 
 // The name of a look, made once: job (base, mourn, gloam) and armour (null, hide, plate, helm).
-function jobLook(job, armour = null) {
-  const key = `job:${job}:${armour || ''}`;
+// weapon: only the katana changes what a job holds (the Gloamblade's is black, and burns with his shadows)
+function jobLook(job, armour = null, weapon = null) {
+  const kat = weapon === 'katana' && job === 'gloam';
+  const key = `job:${job}:${armour || ''}${kat ? ':katana' : ''}`;
   if (HUNTER_PAL[key]) return key;
   const J = JOBS[job], S = (SETS[job] || {})[armour] || {};
   const P = HUNTER_PAL[key] = { ...BASE_COLS, ...J, ...S, job, armour, torso: J.torso, helm: armour === 'helm' };
+  if (kat) Object.assign(P, { blade: { ...BLADES.katana, sheath: ['#040308', '#0e0a1c', '#241a44', '#6a4cc0'] }, steel: ['#05040a', '#120e22', '#3a2a78', '#c8b4ff'], guard: ['#08060e', '#241a44', '#7a5cff'], grip: '#140c2a' });
   // the head: his own, a hood, or the Empty Helm (under a hood for the Mourncaller)
   const helmHead = { id: 'helm', ...HELM_HEAD };
   if (job === 'mourn') P.headMaps = hooded(armour === 'helm' ? helmHead : JOB_HEAD, armour === 'plate' ? BELL_HOOD : COWL, `hood-${armour}`);
@@ -800,7 +816,7 @@ function jobFrame(st, J, P, f, opts) {
   { const BK = job === 'gloam' && window.JOB_BLADE_K || 1; if (BK !== 1) bd = { x: bd.x * BK, g: bd.g * BK, u: bd.u * BK }; }
   let blade = null;
   const weapon = () => {
-    const a0 = PR.cur; blade = (job === 'mourn' ? jobScythe : hunterSword)(Q(gl), Q(add(gl, bd)), P, f.hot, f.tick, c); blade.ids = [a0 + 1, PR.cur];
+    const a0 = PR.cur, sk = sheathLen(P); blade = (job === 'mourn' ? jobScythe : hunterSword)(Q(gl), Q(add(gl, { x: bd.x * sk, g: bd.g * sk, u: bd.u * sk })), P, f.hot, f.tick, c); blade.ids = [a0 + 1, PR.cur];
     const motes = job === 'gloam' && typeof JOB !== 'undefined' ? JOB.motes : 0;
     if (job === 'gloam') {
       // a ribbon of violet smoke coiled round the blade, crawling toward the point; thicker with every mote
@@ -906,10 +922,12 @@ function jobFrame(st, J, P, f, opts) {
   for (const k of ['L', 'R']) if (!arms[k].near) arms[k].f();
   if (!wNear || overFace) weapon();
   if (!toViewer && !away) skirt();
+  gearSheath(P, AB, true);
   drawLegs();
   if (away) skirt();
   robe();
   torso();
+  gearSheath(P, AB, false);
   jobChest(P, AB, toViewer, away);
   const blots = k => { const [A, E, H] = arms[k].pts.map(Q), F = { x: hx, y: headY + 13 }; return Math.min(segDist(F, A, E), segDist(F, E, H)) < 8; };
   const over = k => hand[k].u > hip + 9 && !(job === 'gloam' && blots(k));
@@ -1082,6 +1100,35 @@ function jobHeadGear(P, at, c, n, under) {
       prLine(top, low, PK(P.bronze[2])); prDot(low, PK(P.bronze[3])); prDot(at(3.5, sd * 5.2, -2), PK(P.verd[2]));
     }
     prDot(at(5.6, 0, 2), PK(P.verd[2]));
+  } else if (P.armour === 'shroud') {
+    // a veil of her silk over the hood, and her eyes across its brow: a row of small lights
+    const F = P.R.fur, fwd = n > -0.4;
+    for (const sd of [-1, 1]) {
+      if (c * sd < -0.6) continue;
+      for (const [f, u, len] of [[3.2, 1.4, 5.6], [1.4, 1.8, 6.6], [-0.6, 2, 7.2]]) { const a = at(f, sd * 5.6, u), b = at(f + 0.2, sd * 6, u - len); prLine(a, b, f > 2 ? F.m : F.l, true); prDot(b, F.h); }
+    }
+    if (fwd) for (const [o, u] of [[-2.6, 3.4], [-0.9, 4], [0.9, 4], [2.6, 3.4]]) { if (c * o < -1.6) continue; prDot(at(5.2, o, u), PK(P.soul[Math.abs(o) > 2 ? 1 : 2])); }
+  } else if (P.armour === 'vigil') {
+    // a watchman's iron brow-band round the hood, with one small lamp burning at the front of it
+    const R = P.R.iron;
+    const ring = [...Array(13)].map((_, i) => { const t = (i / 12) * TAU; return at(Math.cos(t) * 5.4, Math.sin(t) * 6.2, 2.2); });
+    for (let i = 0; i < 12; i++) { const a0 = (i / 12) * TAU; if (n * Math.cos(a0) + c * Math.sin(a0) < -0.3) continue; prPart(); prCap(ring[i], ring[i + 1], 0.9, 0.9, R, 0.6); }
+    if (n > -0.3) { const p = at(5.8, 0, 2.4); prDot(p, PK(P.soul[2])); prDot({ x: p.x, y: p.y - 1 }, PK(P.soul[1])); prDot({ x: p.x, y: p.y + 1 }, PK(P.soul[0])); }
+  } else if (P.armour === 'mantle') {
+    // its horns through the hood, and a crest of feathers down the back of it
+    const R = P.R.iron, F = P.R.fur;
+    for (const sd of [-1, 1]) {
+      if (c * sd > -0.75) { const q = [at(1.4, sd * 4.4, 4.6), at(0.6, sd * 6.6, 7.6), at(2.6, sd * 6.4, 11)]; prPart(); prChain(q, [1.5, 1.2, 0.4], R, 0.8); prLine(q[1], q[2], R.l, true); prDot(q[2], R.h); }
+    }
+    if (!under && n < 0.5) for (let k = 0; k < 4; k++) { const a = at(-3.6 - k * 0.5, (k - 1.5) * 1.6, 6.6 - k * 0.3), b = at(-7.4 - k * 0.3, (k - 1.5) * 2.2, 3.6 - k); prPart(); prCap(a, b, 1, 0.4, F, 0.6); prDot(b, F.h); }
+  } else if (P.armour === 'robe') {
+    // a sprig of her blossom tucked into the hood at his left temple
+    if (c > -0.6 && n > -0.5) {
+      const F = P.R.fur, p = at(3.6, -5.6, 3.4);
+      prLine(at(2.4, -5.4, 0.6), p, PK(P.coat[4]), true);
+      for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) prDot({ x: p.x + dx, y: p.y + dy }, F.l);
+      prDot(p, F.h); prDot({ x: p.x - 1, y: p.y + 3 }, F.l);
+    }
   }
 }
 
@@ -1105,6 +1152,33 @@ function jobShoulders(P, B, front, toViewer, away) {
           gearSlab([s(sd, -1.6, 5.4, 8), s(sd, 0.8, 6, 8.4), s(sd, -4.8, 10.6, 15.6), s(sd, -6.6, 11, 19.4), s(sd, -3, 8.6, 9.4)], R, 0.1);
           prLine(s(sd, 0.4, 6, 8.4), s(sd, -6.2, 10.8, 18.8), R.h, true);
         } else gearSlab([s(sd, -2, 4.4, 7), s(sd, 2.2, 4.4, 7), s(sd, -2, 7.4, 7.6), s(sd, 2.2, 7.4, 7.6), s(sd, 0, 8.2, 4.4)], R);
+      } else if (P.armour === 'shroud') {
+        // slim: two thin legs arched over the sword shoulder, and a small cap on each
+        if (sd > 0) for (const [a, k, t] of [[[0.4, 5.6, 7.2], [-1.4, 9, 14.4], [2, 12.6, 6.6]], [[-1.6, 5.4, 6.8], [-6, 8.4, 12], [-8, 11.6, 5]]]) {
+          const q = [s(sd, ...a), s(sd, ...k), s(sd, ...t)];
+          prPart(); prChain(q, [1.1, 0.9, 0.3], R, 0.7); prLine(q[1], q[2], R.l, true); prDot(q[1], R.h);
+        }
+        gearSlab([s(sd, -2, 4.4, 7), s(sd, 2.2, 4.4, 7), s(sd, -2, 7.6, 7.8), s(sd, 2.2, 7.6, 7.8), s(sd, 0, 8.4, 4.4)], R);
+      } else if (P.armour === 'vigil') {
+        // one round cracked plate on the sword shoulder
+        if (sd > 0) {
+          gearSlab([s(sd, -3.4, 4.4, 8), s(sd, 3.4, 4.4, 7.8), s(sd, -4, 8.4, 10.6), s(sd, 4, 8.4, 10.2), s(sd, -3.6, 10.6, 6.4), s(sd, 3.6, 10.6, 6.2), s(sd, 0, 11, 3)], R, 0.5);
+          for (const [a, b, q] of [[[-1.6, 8, 10], [0, 9.4, 7.6], 1], [[0, 9.4, 7.6], [-1, 10.4, 5.4], 0], [[0, 9.4, 7.6], [1.6, 10.2, 5.8], 1]]) prLine(s(sd, ...a), s(sd, ...b), PK(P.soul[q]), true);
+        } else gearSlab([s(sd, -2, 4.4, 7), s(sd, 2.2, 4.4, 7), s(sd, -2, 7.4, 7.6), s(sd, 2.2, 7.4, 7.6), s(sd, 0, 8.2, 4.4)], R);
+      } else if (P.armour === 'mantle') {
+        // three slim feathers swept back off the sword shoulder, one off the other
+        const F = P.furR;
+        for (const [a, b, d] of (sd > 0 ? [[[0.4, 5, 5.6], [-3, 8.8, 5], [-8.6, 11.4, 2.6]], [[0.2, 5, 7], [-2.6, 9, 7.4], [-9.4, 12, 7]], [[0, 5, 8.4], [-2, 8.8, 9.8], [-8, 11.6, 12]]] : [[[0.2, 5, 7], [-2.6, 8.6, 7.2], [-8, 11, 6.4]]])) {
+          const q = [s(sd, ...a), s(sd, ...b), s(sd, ...d)];
+          prPart(); prChain(q, [1.4, 1.3, 0.4], F, 0.7); prLine(q[0], q[2], F.l, true); prDot(q[2], F.h);
+        }
+        gearSlab([s(sd, -2.2, 4.4, 8), s(sd, 2.4, 4.4, 7.8), s(sd, 2.6, 8.2, 7.4), s(sd, -2.2, 8.4, 8), s(sd, 0.6, 8.4, 2.4)], R, 0);
+      } else if (P.armour === 'robe') {
+        // one narrow lacquered plate hanging flat down the sword arm, laced in pink
+        if (sd > 0) {
+          gearSlab([s(sd, -2.6, 4.6, 8.2), s(sd, 2.6, 4.6, 8.2), s(sd, -2.8, 8.6, 7.6), s(sd, 2.8, 8.6, 7.6), s(sd, -2.8, 9.8, 1.6), s(sd, 2.8, 9.8, 1.6)], R, 0);
+          for (const u of [5.8, 3.4]) prLine(s(sd, -2.2, 9, u), s(sd, 2.2, 9, u), PK(P.lining[1]), true);
+        }
       } else if (P.armour === 'helm') {
         // two slim blades on each shoulder, swept back
         for (const [pts, r] of [[[[0, 5, 4.4], [-2.4, 8.8, 3.8], [-7, 11.6, 3]], 1.4], [[[0.4, 5, 6.2], [-1.6, 8.8, 6.2], [-6.4, 11.8, 7.6]], 1.7]]) {
@@ -1146,7 +1220,27 @@ function jobCollar(P, B, under) {
       prPart(); prCap(root, tip, 1.3, 0.5, F, 0.6); prDot(tip, F.h);
     }
   }
-  if (P.job === 'gloam' && (P.armour === 'plate' || !P.armour)) {
+  if (P.armour === 'mantle') {
+    // a ruff of its feathers (longer down the Mourncaller's back)
+    const F = P.furR, long = P.job === 'mourn' ? 1.3 : 1;
+    for (let k = 0; k < 11; k++) {
+      const a = (0.25 + 1.5 * k / 10) * Math.PI, ca = Math.cos(a), sa = Math.sin(a);
+      if ((B.near(ca, sa) < -0.35) !== under) continue;
+      const root = B.at(ca * 2.2, sa * 3.6, 8.8), tip = B.at(ca * 5 * (ca < -0.3 ? long : 1), sa * 7.2, (ca < -0.3 ? 2 : 4.4) + (k % 3) * 0.8);
+      prPart(); prCap(root, tip, 1.3, 0.5, F, 0.6); prLine(root, tip, k % 2 ? F.l : F.m, true); prDot(tip, F.h);
+    }
+  }
+  if (P.armour === 'shroud') {
+    // a few strands of her silk from his collar
+    const F = P.furR;
+    for (let k = 0; k < 9; k++) {
+      const a = (0.3 + 1.4 * k / 8) * Math.PI, ca = Math.cos(a), sa = Math.sin(a);
+      if ((B.near(ca, sa) < -0.35) !== under) continue;
+      const root = B.at(ca * 2.2, sa * 3.4, 8.8), tip = B.at(ca * 4 * (1 + (k % 3) * 0.12), sa * 6, 4.4 - (k % 3) * 1.2);
+      prLine(root, tip, k % 2 ? F.m : F.l, true); prDot(tip, F.h);
+    }
+  }
+  if (P.job === 'gloam' && (P.armour === 'plate' || P.armour === 'vigil' || !P.armour)) {
     // a high, narrow collar of three pointed plates behind his jaw
     for (const k of [0, -1, 1, -2, 2]) {
       const a = Math.PI + k * 0.62, at = (q, r, u) => B.at(Math.cos(a + q) * 3.6 * r, Math.sin(a + q) * 4.8 * r, u);
@@ -1158,6 +1252,11 @@ function jobCollar(P, B, under) {
 
 // Over the chest, after the torso: stoles, clasps, bells, bones.
 function jobChest(P, B, toViewer, away) {
+  if (P.job === 'gloam' && !away) {
+    if (P.armour === 'vigil' && B.near(1, -1) > -0.4) { const h = B.at(2, -4, -1.6), R = P.ironR; prLine({ x: h.x, y: h.y - 2 }, h, R.l, true); prPart(); prEll({ x: h.x, y: h.y + 1.6 }, 1.3, 1.8, R); prDot({ x: h.x, y: h.y + 1.6 }, PK(P.soul[2])); }
+    if (P.armour === 'mantle') { const p = B.at(2.2, 0, 6.6); prPart(); prEll(p, 1.1, 1.4, ramp(P.lining[1])); prDot(p, PK(P.soul[2])); }
+    if (P.armour === 'robe') { prLine(B.at(1.6, -2.8, 8.6), B.at(2.4, 0.6, 3), PK(P.lining[1]), true); prLine(B.at(1.6, 2.8, 8.6), B.at(2.4, -0.6, 4.6), PK(P.lining[0]), true); }
+  }
   if (P.job === 'mourn') {
     if (P.armour === 'plate' && !away) {
       // two stoles of drowned green down the front, with small bronze bells at their ends
@@ -1176,6 +1275,13 @@ function jobChest(P, B, toViewer, away) {
       // the helm's broken oath: a clasp of blue steel at his throat, on a chain
       const p = B.at(2, 0, 8.2); prPart(); prEll(p, 1.2, 1, P.ironR); prDot(p, PK(P.soul[1]));
     }
+    if (P.armour === 'vigil') {
+      // the watchman's lantern, hung from his sash on his left
+      if (B.near(1, -1) > -0.4) { const h = B.at(2, -3.6, -2.6), R = P.R.iron; prLine({ x: h.x, y: h.y - 2 }, h, R.l, true); prPart(); prEll({ x: h.x, y: h.y + 2 }, 1.5, 2, R); prDot({ x: h.x, y: h.y + 2 }, PK(P.soul[2])); prDot({ x: h.x, y: h.y + 1 }, PK(P.soul[1])); }
+    }
+    if (P.armour === 'mantle' && !away) { const p = B.at(2.2, 0, 7.6); prPart(); prEll(p, 1.2, 1.5, ramp(P.lining[1])); prDot(p, PK(P.soul[2])); }
+    if (P.armour === 'shroud' && !away) for (const sd of [-1, 1]) prLine(B.at(2, sd * 2.6, 6.6), B.at(2.2, -sd * 2.2, 0.6), P.R.fur.m, true);
+    if (P.armour === 'robe' && !away) { const a = B.at(2.2, -2.6, 0.4), b = B.at(2.2, 2.6, 0.4); prLine(a, b, PK(P.lining[1]), true); prLine({ x: a.x, y: a.y + 1 }, { x: b.x, y: b.y + 1 }, PK(P.lining[0]), true); prDot(B.at(2.4, -1, -0.6), P.R.fur.h); }
     if (!P.armour && !away) {
       // a clasp of bone at his throat
       const p = B.at(2, 0, 8.4); prPart(); prEll(p, 1, 0.9, ramp('#8e8784')); prDot(p, PK(P.soul[1]));
