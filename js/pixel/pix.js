@@ -247,12 +247,14 @@ function prGhost({ top, bot, k, col, t }) {
 function prTint(rgb, a) {
   a = clamp(a, 0, 1);
   const { w, h, SW, col } = PR;
+  // a counter's blue flash, with the second WARNING COLOURS: in stripes, so it reads without its colour
+  const stripes = warnBlue(rgb);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = y * SW + x, c = col[i];
       if (!c) continue;
-      const r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255;
-      col[i] = packRGB(r + (rgb[0] - r) * a, g + (rgb[1] - g) * a, b + (rgb[2] - b) * a);
+      const r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255, k = stripes ? (((x + y) & 3) < 2 ? Math.min(1, a * 1.8) : a * 0.25) : a;
+      col[i] = packRGB(r + (rgb[0] - r) * k, g + (rgb[1] - g) * k, b + (rgb[2] - b) * k);
     }
   }
 }

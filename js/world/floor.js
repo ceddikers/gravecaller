@@ -53,7 +53,7 @@ const Floor = {
     const onEdge = (q, [x, y]) => (x >= q.x && x <= q.x + q.W && (y === q.y || y === q.y + q.H)) || (y >= q.y && y <= q.y + q.H && (x === q.x || x === q.x + q.W));
     for (const w of ways) if (!onEdge(places[w.a], w.doors[0])) { w.doors = [...w.doors].reverse(); w.floor = [...w.floor].reverse(); }
     const r = G.room = {
-      floor: m, n, xp: roadXp() * FLOOR.times * FLOOR.share[n], i: 0, W: m.W, H: m.H, def: { xp: 0 }, wave: -1, cleared: true, portal: null, title: 3.2,
+      floor: m, n, xp: roadXp() * FLOOR.times * FLOOR.share[n] * (isRed() ? RED.pay : 1), i: 0, W: m.W, H: m.H, def: { xp: 0 }, wave: -1, cleared: true, portal: null, title: 3.2,
       places, ways, blocks: places.flatMap(q => q.blocks), things: [], threads: [], shut: new Set(), locked: new Set(), active: null, broken: 0, need: m.G.need,
       fire: null, firePots: 3, owed: {},
       debt: G.run.owes || 0,   // (a floor he left and came back to pays nothing until this much is earned again)
@@ -92,6 +92,7 @@ const Floor = {
       q.lay = { ...q.lay, plates: q.lay.plates.map(([x, y, w, h, set]) => [x, y, w, h, set, q.hazard]) };
     }
     r.packs = places.flatMap(q => q.packs);
+    if (isRed()) r.need = r.anchors.length;   // (in a Red Gate every anchor has to break)
     r.rifts = [];
     r.packWeight = (r.packs.reduce((s, k) => s + k.left.reduce((a, t) => a + mobDef(t).xp, 0), 0) + places.reduce((s, q) => s + (q.flow ? q.flow.more.reduce((a, t) => a + mobDef(t).xp, 0) : 0), 0)) || 1;
     // the portal, in the middle of its dais
@@ -334,6 +335,7 @@ const Floor = {
         w.pack = k;
         return w;
       });
+      RedGate.marked(k, k.members);
       Sfx.play('stoneOpen');
     }
   },
@@ -662,16 +664,16 @@ const Floor = {
   hud(under = 98) {
     const r = G.room, p = G.player, kb = G.keysBox;
     // M or Tab opens the large map over the game; he can keep moving with it open
-    if ((Input.pressed.KeyM || Input.pressed.Tab) && G.sub === 'play') { G.bigMap = !G.bigMap; Input.pressed.KeyM = Input.pressed.Tab = false; Sfx.play('gift', 0.4); }
+    if (Bind.pressed('map') && G.sub === 'play') { G.bigMap = !G.bigMap; Bind.eat('map'); Sfx.play('gift', 0.4); }
     if (p.dead || G.sub !== 'play') G.bigMap = false;
     // anchors left, as marks after the floor's number (the line under it belongs to the shadows)
-    const ax = 28 + txtWidth(`${gateNow().rank}   FLOOR ${r.n + 1} / 3`, 12, 2) + 20;
+    const ax = 28 + txtWidth(`${gateNow().rank}   ${isRed() ? 'RED GATE' : `FLOOR ${r.n + 1} / 3`}`, 12, 2) + 20;
     for (let i = 0; i < r.need; i++) diamond(ax + i * 16, 53, 5, roadNow().glow, '#04050f', i < r.broken ? 1 : 0, '#1a2444');
     // coming onto a floor: which one it is
     if (r.title > 0) {
       ctx.save(); ctx.globalAlpha = clamp(r.title / 0.8, 0, 1) * clamp((3.2 - r.title) / 0.4, 0, 1);
-      txt(`FLOOR ${['ONE', 'TWO', 'THREE'][r.n]}`, VW / 2, 168, 30, '#ffffff', 'center', 800, 3, 'line');
-      txt(r.n === 2 ? 'ITS PORTAL OPENS ON THE BOSS' : 'FIND THE PORTAL DOWN', VW / 2, 196, 12, roadNow().glow, 'center', 700, 2, 'line');
+      txt(isRed() ? 'RED GATE' : `FLOOR ${['ONE', 'TWO', 'THREE'][r.n]}`, VW / 2, 168, 30, isRed() ? '#ff8a90' : '#ffffff', 'center', 800, 3, 'line');
+      txt(isRed() ? 'THE WAY OUT IS SEALED. BREAK EVERY ANCHOR' : r.n === 2 ? 'ITS PORTAL OPENS ON THE BOSS' : 'FIND THE PORTAL DOWN', VW / 2, 196, 12, isRed() ? RED.col : roadNow().glow, 'center', 700, 2, 'line');
       ctx.restore();
     }
     // an unlit grave light within reach: its glow shows at the edge of the screen
@@ -689,7 +691,7 @@ const Floor = {
     this.clicked = null;
     const y = kb ? kb.y + kb.h + 10 : 22;
     this.map(VW - 24 - 230, y, 230, 176);
-    txt('[M] MAP', VW - 24 - 8, y + 176 + 16, 10, '#7fa8d8', 'right', 700, 1, 'line');
+    txt(`[${Bind.label('map')}] MAP`, VW - 24 - 8, y + 176 + 16, 10, '#7fa8d8', 'right', 700, 1, 'line');
   },
 
   // The map: only where he's been and what he has seen, tilted like the floor, on a slate chart (pixel/floor-art.js).
@@ -736,7 +738,7 @@ const Floor = {
       const k = this.clicked;
       if (k && !why && k.x >= X(under.x) && k.x <= X(under.x + under.W) && k.y >= Y(under.y) && k.y <= Y(under.y + under.H)) this.travel(under);
     }
-    txt('CLICK A CLEARED ROOM TO TRAVEL     M / TAB  CLOSE', x + w / 2, y + h - 26, 10, '#8aa0c8', 'center', 700, 1, 'line');
+    txt(`CLICK A CLEARED ROOM TO TRAVEL     ${Bind.both('map')}  CLOSE`, x + w / 2, y + h - 26, 10, '#8aa0c8', 'center', 700, 1, 'line');
   },
 
   // Beside the large map: what each mark on it means. The anchors listed are this floor's own.

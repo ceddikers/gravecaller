@@ -172,7 +172,7 @@ function stepCaller(c, dt, pull) {
 
 // The surges: F pressed in the moment each lands holds it. Pressed while it is still gathering itself, it slips.
 function stepSurges(c) {
-  const b = G.boss, p = G.player, down = !!Input.keys.KeyF, press = down && !c.fWas, once = k => !c.did[k] && (c.did[k] = true);
+  const b = G.boss, p = G.player, down = Bind.down('command'), press = down && !c.fWas, once = k => !c.did[k] && (c.did[k] = true);
   c.fWas = down;
   for (let i = 0; i < SURGE.n; i++) {
     const S = c.surges[i], at = surgeLands(i);
@@ -206,7 +206,7 @@ function updateCine(rdt) {
   const once = k => !c.did[k] && (c.did[k] = true);
   c.t += rdt;
   if (c.kind === 'fight') stepSurges(c);
-  else c.fWas = !!Input.keys.KeyF;
+  else c.fWas = Bind.down('command');
   // how far out of the body the shadow is: it eases to where the surges leave it, and it hangs at the top in the strain
   if (!c.willing && c.t > SURGE.turn - SURGE.strain && c.kind === 'fight') c.aim = Math.max(c.aim, 0.85);
   c.lv = chase(c.lv, c.aim, 9, rdt);
@@ -431,7 +431,8 @@ function drawHolds(c) {
   if (live || c.heldT > 0 || c.slipT > 0) {
     const lit = inWin || c.heldT > 0.45;
     stamp(keyArt(lit ? 1 : 0, '#e4d8ff'), snap(cx - 24), snap(cy - 24));
-    txt('F', cx, cy + 9, 22, lit ? '#ffffff' : '#9aa4d8', 'center', 800, 0, '#03040f');
+    const k = Bind.label('command');
+    txt(k, cx, cy + (k.length > 1 ? 5 : 9), k.length > 1 ? 13 : 22, lit ? '#ffffff' : '#9aa4d8', 'center', 800, 0, '#03040f');
     if (live && sg.hit < 0) {
       // the frame closes on the key as it gathers itself, and meets it as it lands
       const n = Math.round((24 + (1 - sg.q) * 40) / 2) * 2;
@@ -510,8 +511,8 @@ function drawArisePrompt() {
       txt(`+${q[1]}`, cx + 186, cy, 16, q[1] ? '#ffffff' : 'rgba(160,180,210,0.5)', 'right', 800, 1);
     });
     txt(`${GRADES[res.dom.grade].toUpperCase()} GRADE IF IT RISES`, x + 222, y + (O.parts.length > 4 ? 160 : 148), 12, GRADE_COL[res.dom.grade], 'left', 700, 2);
-    txt(`IF IT RESISTS, PRESS [F] AS IT LANDS TO HOLD THE LINE:  +${ARISE.hold}% EACH`, VW / 2, y - 14, 12, '#b49cff', 'center', 700, 2, '#03040f');
+    txt(`IF IT RESISTS, PRESS [${Bind.label('command')}] AS IT LANDS TO HOLD THE LINE:  +${ARISE.hold}% EACH`, VW / 2, y - 14, 12, '#b49cff', 'center', 700, 2, '#03040f');
   }
-  txt('HOLD  [F]', VW / 2, 586, 24, '#ffffff', 'center', 800, 8);
+  txt(`${Bind.holdWord()}  [${Bind.label('command')}]`, VW / 2, 586, 24, '#ffffff', 'center', 800, 8);
   bar(VW / 2 - 120, 598, 240, 6, G.hold, '#b49cff');
 }

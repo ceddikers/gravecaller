@@ -280,7 +280,7 @@ const addMat = (s, id, n) => { s.mats[id] = matCount(s, id) + n; };
 function dropLoot(e) {
   const r = G.room;
   if (!matsCount() || !r || !e.def || e.isBoss || e.team === 'ally' || e.raised || r.def.boss) return;
-  const most = RUN_SALT[G.gate] || 120, cap = r.floor ? { ...DROPS.floorCap, salt: Math.ceil(most * 0.45) } : DROPS.cap, got = r.drops || (r.drops = { salt: 0, basic: 0 });
+  const most = (RUN_SALT[G.gate] || 120) * (isRed() ? RED.pay : 1), cap = r.floor ? { ...DROPS.floorCap, salt: Math.ceil(most * 0.45) } : DROPS.cap, got = r.drops || (r.drops = { salt: 0, basic: 0 });
   const left = Math.min(cap.salt - got.salt, most - (G.run.salt || 0));
   if (left > 0 && Math.random() < DROPS.salt) {
     const n = Math.min(left, Math.max(1, Math.round((e.def.xp || 10) * DROPS.perXp * rand(0.6, 1.4))));
@@ -291,7 +291,7 @@ function dropLoot(e) {
   if (basic && got.basic < cap.basic && Math.random() < DROPS.basic) { got.basic++; gainMat(basic, 1, e); }
 }
 function gainMat(id, n, from) {
-  addMat(G.save, id, n);
+  if (!RedGate.holds()) addMat(G.save, id, n);   // (in a Red Gate it is held until the boss dies: world/red.js)
   const run = G.run.mats || (G.run.mats = {});
   run[id] = (run[id] || 0) + n;
   G.projectiles.push(new SaltMote(from || G.player, n, id));

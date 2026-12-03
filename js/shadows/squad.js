@@ -25,7 +25,7 @@ function shadowXp(n) {
     let up = false;
     while (sh.level < s.level && sh.xp >= shadowXpNeed(sh.level)) {
       sh.xp -= shadowXpNeed(sh.level); sh.level++; up = true;
-      if (sh.level >= 20 && !sh.rose && !SHADOW_DEFS[sh.type].boss) { sh.rose = true; sh.grade = Math.min(GRADES.length - 1, sh.grade + 1); }
+      if (sh.level >= 20 && !sh.rose && !SHADOW_DEFS[sh.type].boss) { sh.rose = true; sh.grade = Math.min(3, sh.grade + 1); }   // (never past Commander: Marshal is won in a Red Gate)
     }
     if (sh.level >= s.level) sh.xp = Math.min(sh.xp, shadowXpNeed(sh.level));
     const w = up && G.allies.find(a => a.sh === sh && !a.dead);
@@ -57,7 +57,7 @@ function reform(q, byHand) {
   Sfx.play('reform');
 }
 
-// The soul or fallen shadow that holding F would raise, or the gift it would take (world/goals.js).
+// The soul or fallen shadow that holding Command would raise, or the gift it would take (world/goals.js).
 function holdTarget() {
   const p = G.player;
   let near = null, nd = 90;
@@ -68,7 +68,8 @@ function holdTarget() {
   return near;
 }
 function updateHolds(dt) {
-  const near = G.wheel ? null : holdTarget(), holding = near && Input.keys.KeyF && !(G.fKey && G.fKey.on);
+  const near = G.wheel ? null : holdTarget(), holding = near && Bind.holding('command') && !(G.fKey && G.fKey.on);
+  if (!near) Bind.latch.command = false;   // (HOLDS: PRESS lets go when there's nothing left to hold)
   const stay = hasDeal('restless') && !!G.room.floor;   // Restless Dead: flames wait for him
   for (const s of G.souls) { if (!stay) s.life -= dt; if (s !== near) s.hold = 0; }
   const pack = packOnly(G.save.shadows) && G.allies.some(a => a.sh && !a.dead);
@@ -76,12 +77,12 @@ function updateHolds(dt) {
   for (const q of G.room.gifts || []) if (q !== near) q.hold = 0;
   for (const q of G.room.picks || []) if (q !== near) q.hold = 0;
   if (near) near.hold = holding ? near.hold + dt : 0;
-  if (near && near.hold >= REFORM.hold) { if (near.pick) near.take(); else if (near.gift) takeGift(near); else if (near.sh) reform(near, true); else raiseSoul(near); }
+  if (near && near.hold >= REFORM.hold) { Bind.latch.command = false; if (near.pick) near.take(); else if (near.gift) takeGift(near); else if (near.sh) reform(near, true); else raiseSoul(near); }
   for (const q of G.pools) if (!q.done && q.t >= REFORM.time) reform(q, false);
   G.pools = G.pools.filter(q => !q.done);
 }
 
-// ---------------------------------------------------------------- the F key
+// ---------------------------------------------------------------- the Command key
 
 const WHEEL = { open: 0.2, slow: 0.12, slowFor: 2.5 };
 
@@ -90,10 +91,15 @@ const wheelTime = () => (G.wheel && G.wheel.t < WHEEL.slowFor ? WHEEL.slow : 1);
 
 // Called once a frame, in real time.
 function updateCommand(rdt) {
-  const p = G.player, down = !!Input.keys.KeyF, lost = Input.lost;
+  const p = G.player, down = Bind.down('command'), lost = Input.lost;
   Input.lost = false;
   if (lost || G.sub !== 'play' || p.dead || G.lockInput) { G.wheel = null; G.fKey = null; return; }
-  if (Input.pressed.KeyF) { Input.pressed.KeyF = false; G.fKey = { t: 0, on: !holdTarget() }; }
+  if (Bind.pressed('command')) {
+    Bind.eat('command');
+    const near = holdTarget();
+    G.fKey = { t: 0, on: !near };
+    if (near && Bind.toggles()) Bind.latch.command = !Bind.latch.command;
+  }
   const K = G.fKey;
   if (!K) return;
   K.t += rdt;

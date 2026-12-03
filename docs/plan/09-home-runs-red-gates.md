@@ -1,7 +1,8 @@
 # 09 · Run rewards, Red Gates, a home, working shadows, the yard and a real options menu
 
-**Status (2026-12-03): build 1 (Part A, run rewards) is built as v0.28.0, not pushed and not yet played by the user. Nothing
-else is built.** What was built, and where it differs from section 2, is in `04-build-order.md` under "As built (v0.28.0)". Written after the user asked what the game was missing next to
+**Status (2026-12-04): build 1 (Part A, run rewards) is live as v0.28.1. Build 2 (Part B, Red Gates) is built as v0.29.0 and
+build 3 (Part G, options and rebinding) as v0.30.0; neither is pushed or played by the user yet. Nothing else is built.** What
+was built, and where it differs from the plan, is in `04-build-order.md` under "As built (v0.28.0)", "(v0.29.0)" and "(v0.30.0)". Written after the user asked what the game was missing next to
 Sephiria, Hades, Monster Hunter, The Unliving and the official Solo Leveling game, then answered the list point by point
 and said "develop a complete plan for this".
 

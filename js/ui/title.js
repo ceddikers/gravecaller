@@ -40,7 +40,8 @@ const Title = {
         G.save = newSave(); writeSave(); this.confirmNew = 0;
         this.toHub('controls');
       } else this.confirmNew = G.time + 3;
-    } else if (id === 'controls' || id === 'options') this.panel = this.panel === id ? null : id;
+    } else if (id === 'controls') this.panel = this.panel === id ? null : id;
+    else if (id === 'options') { this.panel = null; Options.open(); }
     else if (id === 'bestiary') Bestiary.enter();
     else if (id === 'showcase') window.location.href = 'showcase.html';
   },
@@ -51,11 +52,11 @@ const Title = {
     this.t += rdt;
     this.fade = Math.max(0, this.fade - rdt * 1.4);
     const items = this.items(), pr = Input.pressed;
-    if (pr.KeyW || pr.ArrowUp) { this.sel = (this.sel + items.length - 1) % items.length; Sfx.play('ui'); }
-    if (pr.KeyS || pr.ArrowDown) { this.sel = (this.sel + 1) % items.length; Sfx.play('ui'); }
+    if (Bind.menu('up')) { this.sel = (this.sel + items.length - 1) % items.length; Sfx.play('ui'); }
+    if (Bind.menu('down')) { this.sel = (this.sel + 1) % items.length; Sfx.play('ui'); }
     this.sel = clamp(this.sel, 0, items.length - 1);
-    if (pr.Enter || pr.Space) { Sfx.play('ui'); this.act(items[this.sel][0]); }
-    if (pr.Escape) this.panel = null;
+    if (Bind.menu('ok')) { Sfx.play('ui'); this.act(items[this.sel][0]); }
+    if (Bind.menu('back')) this.panel = null;
     this.updateHero(rdt);
   },
 
@@ -185,10 +186,9 @@ const Title = {
       if (btn(x - (1 - k) * 40, y, w, hgt, label, { size: warn ? 12 : 15, active: this.sel === i || this.panel === id })) this.act(id);
       ctx.globalAlpha = 1;
     });
-    txt('W / S OR ARROWS TO CHOOSE   ·   ENTER TO SELECT', 86, 656, 11, 'rgba(180,205,255,0.7)', 'left', 600, 2);
+    txt(`${Bind.label('up')} / ${Bind.label('down')} OR ARROWS TO CHOOSE   ·   ENTER TO SELECT`, 86, 656, 11, 'rgba(180,205,255,0.7)', 'left', 600, 2);
 
     if (this.panel === 'controls') drawControlsPanel(520, 70, 710, 580);
-    else if (this.panel === 'options') drawOptionsPanel(520, 70, 710, 580);
     else if (this.panel === 'resume') RunUI.resume(520, 110, 710, 460);
 
     if (this.fade > 0) box(0, 0, VW, VH, `rgba(0,0,0,${this.fade})`);
@@ -326,35 +326,6 @@ function drawRisingShadow(x, y, t, k, seed) {
   const eye = (0.6 + Math.sin(t * 2.2 + seed) * 0.25) * k;
   for (const ex of [-1.5, 1.5]) glow(ctx, ex, -21.5, 3.4, '#a080ff', eye);
   ctx.restore();
-}
-
-function drawOptionsPanel(x, y, w, h) {
-  panel(x, y, w, h, 'OPTIONS');
-  txt('ART STYLE', x + 60, y + 110, 14, '#7fe0ff', 'left', 800, 3);
-  ['A', 'B'].forEach((k, i) => {
-    const on = G.settings.style === k;
-    if (btn(x + 60 + i * 300, y + 130, 280, 46, `${k}.  ${STYLES[k].name.toUpperCase()}`, { size: 13, active: on })) {
-      G.settings.style = k; writeSettings();
-    }
-  });
-  txtWrap('Changes the look of every character. Close this panel to see the hero in it, or compare both styles side by side, in slow motion, on the showcase page.', x + 60, y + 208, w - 120, 13, '#d7e8ff', 'left', 0, 20);
-  if (btn(x + 60, y + 262, 280, 40, 'OPEN THE SHOWCASE', { size: 12 })) window.location.href = 'showcase.html';
-
-  const bl = G.settings.blur !== false;
-  if (btn(x + 360, y + 262, 280, 40, `DEPTH BLUR: ${bl ? 'ON' : 'OFF'}`, { size: 12, active: bl })) { G.settings.blur = !bl; writeSettings(); }
-
-  // a boss's scenes, once seen: sped up and cut short (as they were made), or whole every time
-  txt('CUTSCENES', x + 60, y + 334, 14, '#7fe0ff', 'left', 800, 3);
-  const full = G.settings.scenes === 'full';
-  if (btn(x + 60, y + 352, 280, 40, 'SPED UP ON REPEAT', { size: 12, active: !full })) { G.settings.scenes = 'short'; writeSettings(); }
-  if (btn(x + 360, y + 352, 280, 40, 'ALWAYS FULL', { size: 12, active: full })) { G.settings.scenes = 'full'; writeSettings(); }
-  txtWrap('Once you have watched a boss arrive or transform, it can play a quicker version next time, or the whole scene every time.', x + 60, y + 410, w - 120, 13, '#d7e8ff', 'left', 0, 20);
-
-  txt('BUILD', x + 60, y + 470, 14, '#7fe0ff', 'left', 800, 3);
-  txt(`Version ${GAME_VERSION}  ·  ${BUILD_NAME}`, x + 60, y + 496, 13, 'rgba(215,232,255,0.85)', 'left', 600, 0.5);
-  txt('Progress saves in this browser automatically.', x + 60, y + 516, 13, 'rgba(215,232,255,0.85)', 'left', 600, 0.5);
-
-  if (btn(x + w - 200, y + h - 62, 150, 34, 'CLOSE', { size: 12 })) Title.panel = null;
 }
 
 // Bottom-right corner on every screen. Dimmer during a run so it never competes with the fight.

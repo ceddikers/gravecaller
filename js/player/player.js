@@ -223,7 +223,7 @@ class Player {
   }
   updateSprint(dt, ml, lock) {
     this.sprintT = ml > 0 && !lock ? (this.sprintT || 0) + dt : 0;
-    const want = this.sprintT > SPRINT.after && this.calm() ? 1 : 0;
+    const want = this.sprintT > SPRINT.after && this.calm() && !(G.settings && G.settings.sprint === false) ? 1 : 0;
     this.sprintK = chase(this.sprintK || 0, want, want > (this.sprintK || 0) ? SPRINT.up : SPRINT.down, dt);
     if (want && this.sprintK > 0.9 && Math.random() < dt * 6) FX.dust(this.x - this.vx * 0.05, this.y - this.vy * 0.05, 1, Math.atan2(this.vy, this.vx) + Math.PI, { speed: 90, size: 6, life: 0.4 });
   }
@@ -641,6 +641,7 @@ class Player {
     this.potions--;
     this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.4);
     if (G.boss) G.run.potions++;
+    if (G.boss && G.boss.onPotion) G.boss.onPotion(this);   // (a boss that notices: boss/ashfang-red.js)
     this.memPotion();
     Sfx.play('potion');
     FX.burst(this.x, this.y, 16, '#5cff9a', { speed: 160, up: 260, life: 0.8 });

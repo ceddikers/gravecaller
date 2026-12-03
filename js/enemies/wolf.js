@@ -625,7 +625,7 @@ class Wolf {
     let a = this.state === 'spawn' ? clamp(this.t / 0.5, 0, 1) : 1;
     if (this.dead && this.fade !== undefined) a = this.fade;
     a *= tempAlpha(this);
-    renderQuad(ctx, J, G.settings.style, this.team === 'ally' ? 'shadow' : 'foe', {
+    renderQuad(ctx, J, G.settings.style, this.team === 'ally' ? 'shadow' : this.look || 'foe', {
       rig: this.rig, ...this.lit, size: d.s, bulk: d.armor ? 1.2 : 1, spikes: d.spikes, fang: d.fang, mane: d.mane, alpha: a,
       tint: this.flash > 0 ? { color: '#ffffff', a: this.flash > 0.5 ? 1 : Math.min(0.67, this.flash * 7) }
         : this.shade ? { color: '#05030c', a: this.shade * 0.92 } : this.mark ? { color: this.mark, a: 0.16 } : null,

@@ -24,7 +24,7 @@ const Hub = {
     if (Array.isArray(G.save.news) && G.save.news.length) {
       const id = G.save.news.shift();
       if (!G.save.news.length) delete G.save.news;
-      const key = SLOT_KEYS[slotOf(G.save, 'grave')];
+      const at = slotOf(G.save, 'grave'), key = at >= 0 ? slotKey(at) : '';
       if (id === 'squad') G.toast = { text: 'YOUR LEAD COSTS 1 COMMAND, SO OTHERS CAN JOIN IT. SEE SHADOWS', t: 7 };
       if (id === 'stats') G.toast = { text: 'STATS HAVE CHANGED. RESET YOUR POINTS FREE IN STATUS', t: 7 };
       if (id === 'drops') G.toast = { text: 'ENEMIES NOW DROP MATERIALS. BOSSES ONLY SOMETIMES LEAVE KEEPSAKES', t: 7 };
@@ -69,7 +69,7 @@ const Hub = {
 
   update(rdt) {
     if (!this.on) this.enter(G.hubTab);
-    if (Input.pressed.Escape) { this.leave(); Title.enter(); return; }
+    if (Bind.menu('back') && !JobPick.wanted(G.save)) { Bind.eatMenu('back'); Pause.open(); return; }
     this.sync(false);
     const p = G.player, m = Input.mouse;
     p.recalc();
@@ -120,12 +120,20 @@ const Hub = {
     const ids = Object.keys(GATES), at = Math.max(0, ids.indexOf(G.gate)), gate = GATES[ids[at]], open = gateOpen(s, ids[at]);
     this.room.portal.glow = open ? gate.glow : '#4a5470';
     // (once its boss is beaten, the box to start on its third floor sits between its name and the button)
-    const deep = open && deepOpen(s, ids[at]), up = deep ? 22 : 0;
+    // a cleared gate he has outranked has a second, red tab: its Red Gate (world/red.js)
+    const reds = G.settings.red || (G.settings.red = {}), hasRed = redOpen(s, ids[at]), red = hasRed && !!reds[ids[at]];
+    if (hasRed) [['NORMAL', false], ['RED', true]].forEach(([label, on], i) => {
+      if (btn(246 - 104 + i * 106, 526, 102, 26, label, { size: 10, gap: 1, active: red === on })) { reds[ids[at]] = on; writeSettings(); Sfx.play(on ? 'marked' : 'gift', 0.5); }
+    });
+    if (red) this.room.portal.glow = RED.col;
+    const deep = !red && open && deepOpen(s, ids[at]), up = deep ? 22 : 0;
     if (deep && tickBox(246, 594, 'START ON FLOOR 3', !!G.settings.deep)) { G.settings.deep = !G.settings.deep; writeSettings(); }
-    txt(gate.name.toUpperCase(), 246, 586 - up, txtWidth(gate.name.toUpperCase(), 19, 4) > 290 ? 15 : 19, open ? '#e4f2ff' : '#7886a8', 'center', 700, 4, 'line');
-    txt(open ? gate.rank + (gate.level ? `   LEVEL ${gate.level}+` : '') : (s.clears ? gate.how : 'Defeat Ashfang, then pass the exam').toUpperCase(), 246, 606 - up, 11, open ? '#a4bce4' : '#ffd75a', 'center', 600, open ? 4 : 1, 'line');
+    const name = (red ? 'RED ' : '') + gate.name.toUpperCase();
+    txt(name, 246, 586 - up, txtWidth(name, 19, 4) > 290 ? 15 : 19, red ? '#ff8a90' : open ? '#e4f2ff' : '#7886a8', 'center', 700, 4, 'line');
+    txt(red ? `${'EDCB'[gateRank(ids[at]) + 1]}-RANK  -  ONE FLOOR, SEALED` : open ? gate.rank + (gate.level ? `   LEVEL ${gate.level}+` : '') : (s.clears ? gate.how : 'Defeat Ashfang, then pass the exam').toUpperCase(), 246, 606 - up, 11, red ? '#ff5a64' : open ? '#a4bce4' : '#ffd75a', 'center', 600, open ? 4 : 1, 'line');
+    if (red) tipFor(96, 574, 300, 40, () => [['Red Gate', 'title'], ['The gate reopened a rank up: its third floor alone, then its boss.'], [`Its enemies have ${Math.round((RED.foeHp - 1) * 100)}% more health and hit ${Math.round((RED.foeDmg - 1) * 100)}% harder. Every hall has a marked one, and every anchor must break.`], [`The boss has ${Math.round((RED.bossHp - 1) * 100)}% more health, hits ${Math.round((RED.bossDmg - 1) * 100)}% harder, and has moves of his own.`], [`What you gather is held until the boss dies. Leave and it is lost.`], [`Pays ${RED.pay}x XP and salt. Only a Red kill can raise a Marshal (${GRADE_MIN[4]} Dominance).`, 'num']]);
     [-1, 1].forEach(d => { if (btn(246 + d * 178 - 18, 624, 36, 36, d < 0 ? '<' : '>', { size: 16 })) G.gate = ids[(at + d + ids.length) % ids.length]; });
-    if (btn(96, 618, 300, 48, 'ENTER GATE', { size: 18, disabled: !open })) { startRun(); return; }
+    if (btn(96, 618, 300, 48, red ? 'ENTER RED GATE' : 'ENTER GATE', { size: red ? 16 : 18, disabled: !open })) { if (red) RedGate.start(); else startRun(); return; }
     // the exam for the next rank, once he is ready for it
     const exam = examFor(s);
     let menuX = 176;
@@ -175,7 +183,7 @@ const TECHS = {
   crown: {
     name: 'Authority', label: 'CROWN', icon: 'crown', owned: hasCrown, how: 'Raise your first shadow',
     line: 'The crown beside your skills. Each full piece pays for one shadow\'s signature.',
-    say: () => [['ONE PIECE', `${AUTH.seg} Authority. Hold F to spend it`], ['HEAVY ATTACKS', `+${AUTH.smash.slice(0, chainMax() + 1).join(', ')} with 0 to ${chainMax()} pips, when they hit`], ['PERFECT DODGE', `+${AUTH.dodge}`], ['COUNTER', `+${AUTH.counter}`], ['BREAKING', `+${AUTH.stagger} for a stagger, +${AUTH.part} for a part`], ['SHADOW HITS', `+${AUTH.shadow} each, up to ${AUTH.shadowCap} every ${AUTH.shadowTime} s`]],
+    say: () => [['ONE PIECE', `${AUTH.seg} Authority. Hold ${Bind.label('command')} to spend it`], ['HEAVY ATTACKS', `+${AUTH.smash.slice(0, chainMax() + 1).join(', ')} with 0 to ${chainMax()} pips, when they hit`], ['PERFECT DODGE', `+${AUTH.dodge}`], ['COUNTER', `+${AUTH.counter}`], ['BREAKING', `+${AUTH.stagger} for a stagger, +${AUTH.part} for a part`], ['SHADOW HITS', `+${AUTH.shadow} each, up to ${AUTH.shadowCap} every ${AUTH.shadowTime} s`]],
   },
 };
 
@@ -186,7 +194,7 @@ function drawSkillsPanel(x, y, w, h) {
   SLOT_KEYS.forEach((k, i) => {
     const sx = x + 30 + i * 172, id = s.loadout[i], S = SKILLS[id];
     rowPlate(sx, y + 72, 164, 48, S ? 'violet' : 'blue');
-    txt(k, sx + 12, y + 102, 19, '#ffffff', 'left', 800);
+    txt(slotKey(i), sx + 12, y + 102, txtWidth(slotKey(i), 19) > 26 ? 12 : 19, '#ffffff', 'left', 800);
     if (S) { stamp(iconArt(id), sx + 34, y + 78); txt(S.label, sx + 78, y + 101, 12, '#e4d8ff', 'left', 700, 0); } else txt('EMPTY', sx + 40, y + 101, 12, '#5c6890', 'left', 700, 1);
     tipFor(sx, y + 72, 164, 48, () => (S ? skillTip(id) : [['Empty', 'title'], ['Pick a skill below, then choose this key.']]));
   });
@@ -197,7 +205,7 @@ function drawSkillsPanel(x, y, w, h) {
     if (btn(xx, yy, 84, 63, '', { active: on })) Hub.skill = id;
     stamp(iconArt(def.icon || id, !owned), xx + 24, yy + 5);
     txt((def.label || def.name).toUpperCase(), xx + 42, yy + 56, 10, owned ? '#ffffff' : dim, 'center', 700, 0);
-    if (key >= 0) txt(SLOT_KEYS[key], xx + 77, yy + 17, 12, '#ffe08a', 'right', 800);
+    if (key >= 0) txt(slotKey(key), xx + 77, yy + 17, 12, '#ffe08a', 'right', 800);
     else if (!owned && def.lvl) txt(String(def.lvl), xx + 77, yy + 16, 10, dim, 'right', 700);
   };
   const ids = Object.keys(SKILLS), techs = Object.keys(TECHS), mid = y + 150 + Math.ceil(ids.length / 3) * 68;
@@ -222,7 +230,7 @@ function drawSkillsPanel(x, y, w, h) {
     const by = y + h - 76;
     if (socketFor(id)) drawVersions(id, cx + 16, by - 40, cw - 32); else if (MUTS[id] && throneOpen(s)) txt('ITS TWO OTHER VERSIONS ARE ON THE THRONE', cx + 16, by - 16, 11, '#8a9cc0', 'left', 700, 0);
     txt('PUT IT ON', cx + 16, by + 23, 11, '#8fb4e8', 'left', 700, 0);
-    SLOT_KEYS.forEach((k, i) => { if (btn(cx + 116 + i * 66, by, 58, 34, k, { size: 15, active: s.loadout[i] === id }) && s.loadout[i] !== id) { equipSkill(s, id, i); writeSave(); } });
+    SLOT_KEYS.forEach((k, i) => { if (btn(cx + 116 + i * 66, by, 58, 34, slotKey(i), { size: slotKey(i).length > 2 ? 10 : 15, active: s.loadout[i] === id }) && s.loadout[i] !== id) { equipSkill(s, id, i); writeSave(); } });
   }
 }
 
@@ -247,7 +255,7 @@ function drawShadowsPanel(x, y, w, h) {
 
   if (!s.shadows.length) {
     txt('NO SHADOWS YET', x + w / 2, y + 270, 18, '#8a9cc0', 'center', 700, 4);
-    txt('Defeat Ashfang, then hold F to raise him.', x + w / 2, y + 302, 13, '#8a9cc0', 'center');
+    txt(`Defeat Ashfang, then ${Bind.holdWord().toLowerCase()} ${Bind.label('command')} to raise him.`, x + w / 2, y + 302, 13, '#8a9cc0', 'center');
     txt('After that, fallen wolves sometimes leave a soul you can raise too.', x + w / 2, y + 324, 13, '#8a9cc0', 'center');
     return;
   }
@@ -286,7 +294,7 @@ function drawShadowsPanel(x, y, w, h) {
   const mult = `grade × ${GRADE_MULT[sh.grade]}, level × ${shadowLvlMult(sh.level).toFixed(2)}`, T = TRAITS[sh.type], lv = n => sh.level >= n;
   const rows = [
     ['HEALTH', `${Math.round(q.hp)}`, true, () => [['Health', 'title'], [`${base.hp} × ${SHADOW_HP} as a shadow, ${mult} = ${Math.round(q.hp)}`, 'num'], ['Your own stats never change it.']]],
-    ['DAMAGE', `${Math.round(q.dmg * 10) / 10}`, true, () => [['Damage', 'title'], [`${base.dmg}, ${mult} = ${Math.round(q.dmg * 10) / 10}`, 'num'], ['Doubled when you tap F to order a strike. Your own stats never change it.']]],
+    ['DAMAGE', `${Math.round(q.dmg * 10) / 10}`, true, () => [['Damage', 'title'], [`${base.dmg}, ${mult} = ${Math.round(q.dmg * 10) / 10}`, 'num'], [`Doubled when you tap ${Bind.label('command')} to order a strike. Your own stats never change it.`]]],
     ...(big ? [['BOND', `${B.name}: ${B.say(B, sh.grade)}`, !sh.deployed || sh === lead, () => [[B.name, 'title'], ['Only the bond of whoever leads is on.'], ...GRADES.map((g, i) => [`${g}: ${B.by(B, i)}`, i === sh.grade ? 'num' : 'text'])]]] : []),
     ['SIGNATURE', `${SIGS[sh.type].name}: ${sigSay(sh.type, lv(15))}`, true],
     ...(T ? [['LEVEL 5', `${T.name}: ${T.say(T)}`, lv(5)]] : []),

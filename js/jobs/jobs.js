@@ -217,7 +217,7 @@ Hub.draw = function () {
 };
 const hubUpdate1 = Hub.update.bind(Hub);
 Hub.update = function (rdt) {
-  if (JobPick.wanted(G.save) && Input.pressed.Escape) { Input.pressed.Escape = false; JobPick.close(); }
+  if (JobPick.wanted(G.save) && Bind.menu('back')) { Bind.eatMenu('back'); JobPick.close(); }
   hubUpdate1(rdt);
   JobFX.update(rdt);
 };

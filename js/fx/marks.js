@@ -70,8 +70,18 @@ function markDashes(L, pts, col, dash) {
 // An attack warning. Every pixel inside the hit shape is marked and none outside it is. The darker,
 // hatched part grows with the wind-up (k), and its front edge is bright. The hatching belongs to the
 // floor, so it stays still as the camera moves.
+// WARNING COLOURS (Options, GAME): the second pair turns the reds to amber, which stays bright for every kind of colour
+// sight, and cross-hatches the blue ones, so a counter never depends on colour alone.
+function warnColour(c) {
+  if (!G.settings || G.settings.warnColours !== 'second') return c;
+  const [r, g, b] = c;
+  if (r > 150 && r > g + 60 && r > b + 40) return [255, 178 + Math.round((g / r) * 40), 24];
+  if (b > 170 && b > r + 50) return [96, 196, 255];
+  return c;
+}
+const warnBlue = c => !!(G.settings && G.settings.warnColours === 'second' && c[2] > 170 && c[2] > c[0] + 50);
 function drawWarning(ctx, s, k, color, style) {
-  const c = color.split(',').map(Number), tone = (a, w = 0) => packRGB(c[0] + (255 - c[0]) * w, c[1] + (255 - c[1]) * w, c[2] + (255 - c[2]) * w, a * 255);
+  const raw = color.split(',').map(Number), c = warnColour(raw), tone = (a, w = 0) => packRGB(c[0] + (255 - c[0]) * w, c[1] + (255 - c[1]) * w, c[2] + (255 - c[2]) * w, a * 255);
   const L = PixLayer.begin(ctx);
   if (style === 'next') { markDashes(L, shapePts(s), tone(0.5), 5); L.end(); return; }
   const each = (R, fn) => R.rows.forEach((r, i) => { for (let j = 0; j < r.length; j += 2) fn(R.y0 + i, r[j], r[j + 1]); });
@@ -88,6 +98,7 @@ function drawWarning(ctx, s, k, color, style) {
     fill(body, dark);
     each(body, (y, a, b) => {
       for (let x = a - ((((a + y) % 8) + 8) % 8); x < b; x += 8) { const x0 = Math.max(a, x), x1 = Math.min(b, x + 2); if (x1 > x0) L.row(x0, y, x1 - x0, hatch); }
+      if (warnBlue(raw)) for (let x = a - ((((a - y) % 8) + 8) % 8); x < b; x += 8) { const x0 = Math.max(a, x), x1 = Math.min(b, x + 2); if (x1 > x0) L.row(x0, y, x1 - x0, hatch); }
     });
   }
   L.end();

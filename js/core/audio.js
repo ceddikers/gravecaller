@@ -1,8 +1,25 @@
 'use strict';
 // All sound is synthesised with WebAudio; there are no audio files.
 
+// Every sound has a kind, and each kind has its own volume (Options, SOUND), all feeding the master one:
+//  - voices: every throat made with voice() (roars, snarls, calls, laughs), whatever sound it is part of;
+//  - interface: the menu's clicks and the sounds of choosing, learning and levelling;
+//  - ambience: the low drone, and a room's own far-off sounds;
+//  - music: nothing yet, but its volume is ready for it;
+//  - effects: everything else.
+// A sound's parts are routed when it is made, and anything it schedules for later goes where it was made, so a
+// delayed part still has the right kind.
+const SOUND_KINDS = ['master', 'music', 'fx', 'voice', 'amb', 'ui'];
+const SOUND_KIND_OF = {};
+for (const n of ['ui', 'deny', 'learn', 'unlearn', 'levelup', 'wheel', 'gift', 'wear', 'forge', 'crown', 'rankUp', 'shadowUp']) SOUND_KIND_OF[n] = 'ui';
+for (const n of ['tide']) SOUND_KIND_OF[n] = 'amb';   // (the water rising in a flooded room)
+
 const Sfx = (() => {
-  let ac = null, master = null, noiseBuf = null, droneGain = null, droneFilter = null;
+  let ac = null, master = null, noiseBuf = null, droneGain = null, droneFilter = null, out = null, away = false;
+  const bus = {};
+  let now = null;   // the volume this sound's parts go to
+  let trace = null; // (for the checks: which volume each part went to)
+  const traced = node => { if (trace) trace.push(Object.keys(bus).find(k => bus[k] === node)); return node; };
 
   function init() {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
@@ -10,13 +27,26 @@ const Sfx = (() => {
     if (!AC) return;
     ac = new AC();
     master = ac.createGain();
-    master.gain.value = 0.5;
     master.connect(ac.destination);
+    out = ac.createGain();             // (silenced while the game isn't in front, if the player wants)
+    out.connect(master);
+    for (const k of SOUND_KINDS) if (k !== 'master') { bus[k] = ac.createGain(); bus[k].connect(out); }
+    volumes();
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     startDrone();
   }
+
+  // Master at 100 is the old loudness (half); each kind is its slider over 100
+  const vol = k => { const V = (G.settings && G.settings.vol) || {}; return clamp((V[k] ?? 100) / 100, 0, 1); };
+  function volumes() {
+    if (!ac) return;
+    master.gain.value = 0.5 * vol('master');
+    for (const k in bus) bus[k].gain.value = vol(k);
+    out.gain.value = away && !(G.settings && G.settings.muteAway === false) ? 0 : 1;
+  }
+  const into = () => traced(now || bus.fx);
 
   function tone(f0, f1, dur, type = 'sine', vol = 0.3, delay = 0) {
     if (!ac) return;
@@ -27,7 +57,7 @@ const Sfx = (() => {
     o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
     g.gain.setValueAtTime(vol, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g); g.connect(master);
+    o.connect(g); g.connect(into());
     o.start(t); o.stop(t + dur + 0.02);
   }
 
@@ -41,7 +71,7 @@ const Sfx = (() => {
     f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
     g.gain.setValueAtTime(vol, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    s.connect(f); f.connect(g); g.connect(master);
+    s.connect(f); f.connect(g); g.connect(into());
     s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
   }
 
@@ -49,7 +79,7 @@ const Sfx = (() => {
     droneFilter = ac.createBiquadFilter();
     droneFilter.type = 'lowpass'; droneFilter.frequency.value = 160;
     droneGain = ac.createGain(); droneGain.gain.value = 0.07;
-    droneFilter.connect(droneGain); droneGain.connect(master);
+    droneFilter.connect(droneGain); droneGain.connect(bus.amb);
     for (const f of [55, 55.7, 82.4]) {
       const o = ac.createOscillator();
       o.type = 'sawtooth'; o.frequency.value = f;
@@ -87,7 +117,7 @@ const Sfx = (() => {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.04, dur * 0.2));
     g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(f); f.connect(g); g.connect(master);
+    o.connect(f); f.connect(g); g.connect(traced(bus.voice));
     o.start(t); o.stop(t + dur + 0.02);
   }
 
@@ -555,6 +585,21 @@ const Sfx = (() => {
   return {
     init,
     intensity,
-    play(name, arg) { if (ac && sounds[name]) sounds[name](arg); },
+    play(name, arg) {
+      if (!ac || !sounds[name]) return;
+      now = bus[SOUND_KIND_OF[name] || 'fx'];
+      try { sounds[name](arg); } finally { now = null; }
+    },
+    volumes,
+    away(on) { away = !!on; volumes(); },
+    // (for the checks) the volumes as they are, and which volume each part of a sound goes to
+    levels() { if (!ac) return null; const o = { master: master.gain.value, out: out.gain.value }; for (const k in bus) o[k] = bus[k].gain.value; return o; },
+    route(name, arg) { trace = []; try { this.play(name, arg); return trace; } finally { trace = null; } },
+    droneKind() { return droneGain ? Object.keys(bus).find(k => { try { droneGain.disconnect(bus[k]); droneGain.connect(bus[k]); return true; } catch (e) { return false; } }) : null; },
+    // A sound of a kind, played as its slider is let go
+    sample(kind) {
+      if (!ac) return;
+      if (kind === 'voice') this.play('growl'); else if (kind === 'amb') this.play('tide', 0.6); else if (kind === 'ui') this.play('learn'); else if (kind === 'fx' || kind === 'master') this.play('hit', { tier: 2 });
+    },
   };
 })();

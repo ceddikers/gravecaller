@@ -7,13 +7,14 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.28.1';
-const BUILD_NAME = 'What They Remember';
+const GAME_VERSION = '0.30.0';
+const BUILD_NAME = 'Every Key';
 
-const GRADES = ['Common', 'Elite', 'Knight', 'Commander'];
-const GRADE_MULT = [1, 1.3, 1.7, 2.2];
-const GRADE_COL = ['#9aa4b8', '#5fd0ff', '#b48cff', '#ffcf5a'];
-const GRADE_MIN = [0, 30, 55, 80]; // Dominance score needed for each grade
+// Marshal, the fifth, is only won in a Red Gate (world/red.js), and only by a boss's shadow
+const GRADES = ['Common', 'Elite', 'Knight', 'Commander', 'Marshal'];
+const GRADE_MULT = [1, 1.3, 1.7, 2.2, 2.8];
+const GRADE_COL = ['#9aa4b8', '#5fd0ff', '#b48cff', '#ffcf5a', '#ff4a5a'];
+const GRADE_MIN = [0, 30, 55, 80, 90]; // Dominance score needed for each grade
 
 // Shadows you can own. `max` is how many of that type the roster holds.
 // cost: in Command, or 1 for whoever leads (see leadOf). big: a champion, which has a bond
@@ -169,6 +170,7 @@ function newSave() {
     chiyoSeen: 0,          // 1: she has been met, 2: she has changed. Each only takes its time once
     escharSeen: 0,         // 1: it has arrived, 2: its wings have come. Each only takes its time once
     grudge: {},            // how many times each boss has refused to rise (boss/arise.js)
+    titles: [],            // won with the Red Gates' own feats (world/red.js)
     owed: [],              // shadows won but not raised yet, kept in case the game is closed first
     mats: {}, items: {}, worn: newWorn(),  // what he has gathered, made and is wearing (data/gear.js)
     keep: {},              // how many wins in a row each boss has left no keepsake (never shown)
@@ -235,23 +237,52 @@ function gainGrave(s) {
 // Something to tell him in the hub, one thing a visit (ui/hub.js).
 function addNews(s, id) { if (!Array.isArray(s.news)) s.news = []; if (!s.news.includes(id)) s.news.push(id); }
 
+// A save as text, brought up to this build. Throws if it isn't one.
+function readSave(raw) {
+  const o = JSON.parse(raw);
+  if (!o || typeof o !== 'object' || Array.isArray(o) || typeof o.level !== 'number' || !Array.isArray(o.shadows)) throw new Error('not a save');
+  if ((o.version || 1) > SAVE_VERSION) throw new Error('newer');
+  let s = Object.assign(newSave(), { version: 1 }, o);
+  while (s.version < SAVE_VERSION && MIGRATIONS[s.version]) s = MIGRATIONS[s.version](s);
+  fixLoadout(s);
+  if (!s.bosses || typeof s.bosses !== 'object') s.bosses = {};
+  for (const sh of s.shadows) { sh.level = sh.level || 1; sh.xp = sh.xp || 0; }
+  fixArise(s);
+  fixSquad(s);
+  fixTalents(s);
+  fixGear(s);
+  return s;
+}
+
 function loadSave() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (raw) {
-      let s = Object.assign(newSave(), { version: 1 }, JSON.parse(raw));
-      while (s.version < SAVE_VERSION && MIGRATIONS[s.version]) s = MIGRATIONS[s.version](s);
-      fixLoadout(s);
-      if (!s.bosses || typeof s.bosses !== 'object') s.bosses = {};
-      for (const sh of s.shadows) { sh.level = sh.level || 1; sh.xp = sh.xp || 0; }
-      fixArise(s);
-      fixSquad(s);
-      fixTalents(s);
-      fixGear(s);
-      return s;
-    }
+    if (raw) return readSave(raw);
   } catch (e) { /* storage unavailable: play without saving */ }
   return newSave();
+}
+
+// The save as a code to copy somewhere safe (Options, SAVE), and back. The code is the save's text in base 64
+// behind a name, so a code pasted from anywhere else is known for what it is.
+const SAVE_CODE = 'GRAVECALLER1:';
+function saveCode(s) {
+  Run.sync();
+  const bytes = new TextEncoder().encode(JSON.stringify(s));
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return SAVE_CODE + btoa(bin);
+}
+// Returns { save } or { why } (said to the player as it is)
+function fromSaveCode(text) {
+  let t = String(text || '').trim();
+  if (t.startsWith('{')) { try { return { save: readSave(t) }; } catch (e) { return { why: e.message === 'newer' ? 'That save is from a newer build of the game.' : 'That file is not a Gravecaller save.' }; } }
+  t = t.replace(/\s+/g, '');
+  if (!t.startsWith(SAVE_CODE)) return { why: t ? 'That is not a Gravecaller save code. A code starts with ' + SAVE_CODE : 'There was nothing to read.' };
+  let raw;
+  try { const bin = atob(t.slice(SAVE_CODE.length)); raw = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, c => c.charCodeAt(0))); }
+  catch (e) { return { why: 'That code is damaged: part of it is missing or changed.' }; }
+  try { return { save: readSave(raw) }; }
+  catch (e) { return { why: e.message === 'newer' ? 'That save is from a newer build of the game.' : 'That code is damaged: part of it is missing or changed.' }; }
 }
 
 function writeSave() {
@@ -260,8 +291,22 @@ function writeSave() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(G.save)); } catch (e) { /* ignore */ }
 }
 
+// Settings, each with its default, so a file from an older build gets the new ones untouched (Options, ui/options.js)
+const SETTING_DEFAULTS = () => ({
+  style: 'A', blur: true, scenes: 'short',
+  binds: {},                                                         // action -> [slot, slot], only where changed (core/binds.js)
+  vol: { master: 100, music: 100, fx: 100, voice: 100, amb: 100, ui: 100 }, muteAway: true,
+  shake: 100, flashes: 'full', numbers: 'all', fps: false,
+  keysWindow: 'open', tips: true, holdChain: true, holds: 'hold', sprint: true, warnColours: 'usual',
+});
 function loadSettings() {
-  try { return Object.assign({ style: 'A', blur: true, scenes: 'short' }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { return { style: 'A', scenes: 'short' }; }
+  const D = SETTING_DEFAULTS();
+  let S;
+  try { S = Object.assign(D, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { S = D; }
+  S.vol = Object.assign(SETTING_DEFAULTS().vol, S.vol || {});
+  if (!S.binds || typeof S.binds !== 'object') S.binds = {};
+  if (S.keysHidden !== undefined) { if (S.keysHidden) S.keysWindow = 'folded'; delete S.keysHidden; }   // (before v0.30.0: a fold, no more)
+  return S;
 }
 // How much of a boss's scenes the hunter has already watched (its save's ...Seen), as far as playing them goes: with
 // the cutscenes option on 'full', none, so every scene plays whole every time. What's saved is never changed by it
@@ -335,6 +380,7 @@ function calcDominance(run, type = 'ashfang') {
   const total = Math.min(100, parts.reduce((a, p) => a + p[1], 0));
   let grade = 0;
   for (let i = 0; i < GRADE_MIN.length; i++) if (total >= GRADE_MIN[i]) grade = i;
+  if (!run.red) grade = Math.min(grade, 3);   // (Marshal only in a Red Gate)
   return { parts, total, grade };
 }
 

@@ -7,55 +7,55 @@
 const PACK_REFORM = 2;   // how many times faster a fallen one comes back, with no champion out and another standing
 const packOnly = shadows => !shadows.some(s => s.deployed && isChampion(s.type));
 
-// Each number in brackets is for one grade, Common to Commander. say: (bond, grade). by: what a grade
+// Each number in brackets is for one grade, Common to Marshal. say: (bond, grade). by: what a grade
 // changes
 const BONDS = {
   ridgeback: {
-    name: 'Broad Back', k: [0.4, 0.5, 0.6, 0.7], range: 320, by: (B, g) => `${Math.round(B.k[g] * 100)}% of the hit`,
+    name: 'Broad Back', k: [0.4, 0.5, 0.6, 0.7, 0.8], range: 320, by: (B, g) => `${Math.round(B.k[g] * 100)}% of the hit`,
     say: (B, g) => `while it is within ${B.range} units, it takes ${Math.round(B.k[g] * 100)}% of every hit meant for you`,
   },
   ashfang: {
-    name: 'Blood Scent', cd: [3.2, 2.8, 2.4, 2], mult: 1.5, by: (B, g) => `every ${B.cd[g]} s`,
+    name: 'Blood Scent', cd: [3.2, 2.8, 2.4, 2, 1.6], mult: 1.5, by: (B, g) => `every ${B.cd[g]} s`,
     say: (B, g) => `when your heavy attack lands, he pounces on the same enemy for ${B.mult} times his damage. At most every ${B.cd[g]} s`,
   },
   bell: {
-    name: 'Sanctuary', cd: [18, 16, 14, 12], stagger: [6, 8, 10, 12], r: 240, by: (B, g) => `${B.stagger[g]} Stagger, every ${B.cd[g]} s`,
+    name: 'Sanctuary', cd: [18, 16, 14, 12, 10], stagger: [6, 8, 10, 12, 14], r: 240, by: (B, g) => `${B.stagger[g]} Stagger, every ${B.cd[g]} s`,
     say: (B, g) => `a bell of shade covers you. It stops one whole hit, then rings: ${B.stagger[g]} Stagger to everything within ${B.r} units, and small enemies are thrown back. It returns after ${B.cd[g]} s`,
   },
   vael: {
-    name: 'Second Blade', every: 3, k: [0.45, 0.55, 0.7, 0.85], delay: 0.3, by: (B, g) => `${Math.round(B.k[g] * 100)}% of its damage`,
+    name: 'Second Blade', every: 3, k: [0.45, 0.55, 0.7, 0.85, 1], delay: 0.3, by: (B, g) => `${Math.round(B.k[g] * 100)}% of its damage`,
     say: (B, g) => `every third heavy attack that lands is struck again by his sword, for ${Math.round(B.k[g] * 100)}% of its damage`,
   },
   matron: {
-    name: 'Common Thread', time: 5, k: [0.3, 0.4, 0.5, 0.65], stagger: [3, 4, 5, 6], by: (B, g) => `${Math.round(B.k[g] * 100)}% shared, or ${B.stagger[g]} Stagger`,
+    name: 'Common Thread', time: 5, k: [0.3, 0.4, 0.5, 0.65, 0.8], stagger: [3, 4, 5, 6, 7], by: (B, g) => `${Math.round(B.k[g] * 100)}% shared, or ${B.stagger[g]} Stagger`,
     say: (B, g) => `your light attacks tie enemies together for ${B.time} s. A heavy attack on one also deals ${Math.round(B.k[g] * 100)}% of its damage to the others, or adds ${B.stagger[g]} Stagger if there are none`,
   },
   thole: {
-    name: 'Homeward', most: 3, life: 8, mult: [0.8, 1, 1.2, 1.5], by: (B, g) => `${B.mult[g]} times your attack`,
+    name: 'Homeward', most: 3, life: 8, mult: [0.8, 1, 1.2, 1.5, 1.8], by: (B, g) => `${B.mult[g]} times your attack`,
     say: (B, g) => `a heavy attack that lands leaves an orb there for ${B.life} s, up to ${B.most}. A perfect dodge calls them home to Thole, and each hits everything in its way for ${B.mult[g]} times your attack`,
   },
   chiyo: {
-    name: 'Held Breath', most: 8, still: 0.8, mult: [0.22, 0.28, 0.35, 0.45], stagger: 0.5, by: (B, g) => `${B.mult[g]} times your attack from each`,
+    name: 'Held Breath', most: 8, still: 0.8, mult: [0.22, 0.28, 0.35, 0.45, 0.55], stagger: 0.5, by: (B, g) => `${B.mult[g]} times your attack from each`,
     say: (B, g) => `each light attack that lands leaves a bud on the enemy, up to ${B.most}. Go ${B.still} s without attacking, and they all bloom: each deals ${B.mult[g]} times your attack and adds ${B.stagger} Stagger`,
   },
   serpent: {
-    name: 'Envenom', time: 4, tick: 0.5, k: [0.12, 0.15, 0.19, 0.24], by: (B, g) => `${B.k[g]} times your attack, twice a second`,
+    name: 'Envenom', time: 4, tick: 0.5, k: [0.12, 0.15, 0.19, 0.24, 0.3], by: (B, g) => `${B.k[g]} times your attack, twice a second`,
     say: (B, g) => `each heavy attack that lands leaves venom on the enemy for ${B.time} s. It deals ${B.k[g]} times your attack every ${B.tick} s, and another heavy attack starts it again`,
   },
   leaper: {
-    name: 'Snare', hold: [1.4, 1.8, 2.2, 2.6], stagger: [4, 5, 6, 8], by: (B, g) => `${B.hold[g]} s, or ${B.stagger[g]} Stagger`,
+    name: 'Snare', hold: [1.4, 1.8, 2.2, 2.6, 3], stagger: [4, 5, 6, 8, 10], by: (B, g) => `${B.hold[g]} s, or ${B.stagger[g]} Stagger`,
     say: (B, g) => `a perfect dodge wraps your attacker in silk, and it can't move for ${B.hold[g]} s. A boss takes ${B.stagger[g]} Stagger instead`,
   },
   warden: {
-    name: 'Stay of Execution', hp: [0.15, 0.2, 0.25, 0.35], by: (B, g) => `${Math.round(B.hp[g] * 100)}% of your health`,
+    name: 'Stay of Execution', hp: [0.15, 0.2, 0.25, 0.35, 0.45], by: (B, g) => `${Math.round(B.hp[g] * 100)}% of your health`,
     say: (B, g) => `once in each room, a hit that would kill you leaves you with ${Math.round(B.hp[g] * 100)}% of your health`,
   },
   golem: {
-    name: 'Furnace Heart', mult: [1.6, 2, 2.5, 3], r: 175, by: (B, g) => `${B.mult[g]} times your attack`,
+    name: 'Furnace Heart', mult: [1.6, 2, 2.5, 3, 3.6], r: 175, by: (B, g) => `${B.mult[g]} times your attack`,
     say: (B, g) => `every skill you use also sets off a burst of black fire round you, for ${B.mult[g]} times your attack`,
   },
   eel: {
-    name: 'Lifeblood', heal: [0.02, 0.025, 0.03, 0.04], cd: 1.5, by: (B, g) => `${B.heal[g] * 100}% of your health`,
+    name: 'Lifeblood', heal: [0.02, 0.025, 0.03, 0.04, 0.05], cd: 1.5, by: (B, g) => `${B.heal[g] * 100}% of your health`,
     say: (B, g) => `each heavy attack that lands heals ${B.heal[g] * 100}% of your health. At most every ${B.cd} s`,
   },
 };

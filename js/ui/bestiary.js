@@ -98,12 +98,12 @@ const Bestiary = {
   update(rdt) {
     this.fade = Math.max(0, this.fade - rdt * 2);
     const pr = Input.pressed, acts = this.acts();
-    if (pr.Escape) { this.leave(); return; }
-    if (pr.KeyW || pr.ArrowUp) { Sfx.play('ui'); this.pickBeast(this.sel - 1); }
-    if (pr.KeyS || pr.ArrowDown) { Sfx.play('ui'); this.pickBeast(this.sel + 1); }
-    if (pr.KeyA || pr.ArrowLeft) this.turn(1);
-    if (pr.KeyD || pr.ArrowRight) this.turn(-1);
-    if (pr.Enter) { Sfx.play('ui'); startTrial(this.id); return; }
+    if (Bind.menu('back')) { this.leave(); return; }
+    if (Bind.menu('up')) { Sfx.play('ui'); this.pickBeast(this.sel - 1); }
+    if (Bind.menu('down')) { Sfx.play('ui'); this.pickBeast(this.sel + 1); }
+    if (Bind.menu('left')) this.turn(1);
+    if (Bind.menu('right')) this.turn(-1);
+    if (Bind.menu('ok')) { Sfx.play('ui'); startTrial(this.id); return; }
     if (!acts.includes(this.act)) this.play('idle');
 
     const sp = this.slow ? 0.25 : 1, m = this.mon;
@@ -170,7 +170,7 @@ const Bestiary = {
 
     const acts = this.acts(), bx = VW - 226, h = 32;
     acts.forEach((a, i) => { if (btn(bx, 96 + i * (h + 6), 190, h, this.label(a), { size: 11, active: a === this.act })) this.play(a); });
-    txt('W / S  MONSTER      A / D  TURN      ENTER  FIGHT      ESC  BACK', cx, 702, 10, 'rgba(180,205,255,0.7)', 'center', 600, 2);
+    txt(`${Bind.label('up')} / ${Bind.label('down')}  MONSTER      ${Bind.label('left')} / ${Bind.label('right')}  TURN      ENTER  FIGHT      ESC  BACK`, cx, 702, 10, 'rgba(180,205,255,0.7)', 'center', 600, 2);
     if (this.fade > 0) box(0, 0, VW, VH, `rgba(0,0,0,${this.fade})`);
   },
 };

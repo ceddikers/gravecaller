@@ -22,7 +22,7 @@ function drawHud() {
 
   // room label and shadow squad
   txt(G.trial ? 'TRIAL' : G.exam ? EXAMS[G.exam.id].place : gateNow().name.toUpperCase(), 28, 36, 15, '#e4f2ff', 'left', 700, 4, 'line');
-  txt(G.trial ? `${KITS[G.trial.id].name.toUpperCase()}   WAVE ${Math.max(1, r.wave + 1)} / ${r.def.waves.length}` : G.exam ? EXAMS[G.exam.id].name : `${gateNow().rank}   ${r.floor ? 'FLOOR ' + (r.n + 1) + ' / 3' : r.def.boss ? 'BOSS' : 'ROOM ' + (r.i + 1) + ' / ' + (gateNow().rooms.length - 1) + (r.def.goal && !r.doors ? '   ' + GOALS[r.def.goal].name : '')}`, 28, 58, 12, '#a4bce4', 'left', 600, 2, 'line');
+  txt(G.trial ? `${KITS[G.trial.id].name.toUpperCase()}   WAVE ${Math.max(1, r.wave + 1)} / ${r.def.waves.length}` : G.exam ? EXAMS[G.exam.id].name : `${gateNow().rank}   ${r.floor ? (isRed() ? 'RED GATE' : 'FLOOR ' + (r.n + 1) + ' / 3') : r.def.boss ? 'BOSS' : 'ROOM ' + (r.i + 1) + ' / ' + (gateNow().rooms.length - 1) + (r.def.goal && !r.doors ? '   ' + GOALS[r.def.goal].name : '')}`, 28, 58, 12, '#a4bce4', 'left', 600, 2, 'line');
   // each deployed shadow, and how long until a fallen one is back
   // (the lead first, with its bond under it)
   const leads = leadOf(s.shadows), bondAt = bondNow();
@@ -43,7 +43,7 @@ function drawHud() {
   // health, mana, experience
   const hx = 28, hy = VH - 74;
   txt('LV ' + s.level, hx, hy - 12, 16, '#ffffff', 'left', 800, 2);
-  if (s.points > 0) txt(`${s.points} POINTS  [C]`, hx + 70, hy - 12, 12, '#7fe0ff', 'left', 700, 2);
+  if (s.points > 0) txt(`${s.points} POINTS  [${Bind.label('status')}]`, hx + 70, hy - 12, 12, '#7fe0ff', 'left', 700, 2);
   bar(hx, hy, 280, 16, p.hp / p.maxHp, '#e0463c', p.hpLag / p.maxHp);
   txt(`${Math.ceil(p.hp)} / ${p.maxHp}`, hx + 274, hy + 14, 12, '#ffffff', 'right', 700);
   bar(hx, hy + 24, 220, 9, p.mp / p.maxMp, '#3f8cff');
@@ -54,23 +54,23 @@ function drawHud() {
   // action bar: LMB and RMB light up while a Riposte is ready; a blue diamond can counter
   const ready = p.stepT > 0, { n: nextN, free } = p.nextSmash(), next = smashFor(nextN), gold = free || p.pips >= 3, most = chainMax();
   const slots = [
-    { key: 'LMB', icon: 'chain', hot: ready },
-    { key: 'RMB', icon: 'smash', hot: ready, counter: next.counter },
-    { key: 'SPACE', icon: 'dash', cd: dashMax() > 1 && p.dashN > 0 ? 0 : p.dashCd, max: p.dashCdMax, count: dashMax() > 1 ? p.dashN : undefined, tempo: p.tempo },
-    ...SLOT_KEYS.map((key, i) => {
-      const id = s.loadout[i], S = SKILLS[id];
+    { key: Bind.label('light'), icon: 'chain', hot: ready },
+    { key: Bind.label('heavy'), icon: 'smash', hot: ready, counter: next.counter },
+    { key: Bind.label('dash'), icon: 'dash', cd: dashMax() > 1 && p.dashN > 0 ? 0 : p.dashCd, max: p.dashCdMax, count: dashMax() > 1 ? p.dashN : undefined, tempo: p.tempo },
+    ...SLOT_KEYS.map((k, i) => {
+      const id = s.loadout[i], S = SKILLS[id], key = slotKey(i);
       const twin = id === 'shade' && twinStep();
       return S ? { key, icon: id, cd: twin && p.shadeN > 0 ? 0 : p.cd[id], max: S.cd, count: twin ? p.shadeN : id === 'grave' && p.cd.grave <= 0 && !G.exam ? Math.max(Grave.least, Grave.ready().length) : undefined, dim: p.mp < S.cost, counter: S.counter, tip: () => skillTip(id) } : { key, off: true };
     }),
-    { key: 'F', icon: 'order', cd: p.cd.f, max: 8, off: !s.ariseUnlocked },
-    { key: '1', icon: 'potion', count: p.potions, dim: p.potions === 0 },
+    { key: Bind.label('command'), icon: 'order', cd: p.cd.f, max: 8, off: !s.ariseUnlocked },
+    { key: Bind.label('potion'), icon: 'potion', count: p.potions, dim: p.potions === 0 },
   ];
   const sw = 60, x0 = 334;
   slots.forEach((sl, i) => {
     const x = x0 + i * (sw + 6), y = VH - 78, off = sl.off || sl.dim;
     stamp(slotArt(sl.hot ? 'hot' : off ? 'off' : 'on'), x, y);
     if (sl.icon && !sl.off) stamp(iconArt(sl.icon, !!sl.dim), x + 12, y + 17);
-    txt(sl.key, x + sw / 2, y + 15, 11, off ? '#66748f' : '#ffffff', 'center', 800, 0, 'line');
+    txt(sl.key, x + sw / 2, y + 15, txtWidth(sl.key, 11) > sw - 8 ? 9 : 11, off ? '#66748f' : '#ffffff', 'center', 800, 0, 'line');
     if (sl.cd > 0) {
       // the dark drains away one row of pixels at a time
       const rows = Math.ceil(23 * clamp(sl.cd / sl.max, 0, 1)) * 2;
@@ -82,7 +82,7 @@ function drawHud() {
     // Deadly Tempo: a lit tick for each step of it
     if (sl.tempo) for (let k = 0; k < TN.tempo.most; k++) box(x + 6 + k * 10, y - 8, 8, 4, k < sl.tempo ? '#8ff0ff' : '#1a2444');
     if (sl.tip && G.sub === 'status') tipFor(x, y, sw, 54, sl.tip);
-    else if (G.sub === 'play' && !sl.off) hoverTip(i, x, y, sw, 54, () => slotTip(sl, s, p, next));
+    else if (G.sub === 'play' && !sl.off && G.settings.tips !== false) hoverTip(i, x, y, sw, 54, () => slotTip(sl, s, p, next));
   });
   hoverTip.end();
 
@@ -129,7 +129,7 @@ function drawHud() {
     panel(VW / 2 - 210, 196, 420, more ? 86 : 64);
     txt('LEVEL UP', VW / 2, 224, 20, '#7fe0ff', 'center', 800, 8);
     if (more) txt(`${talentsLeft(s)} TALENT ${talentsLeft(s) === 1 ? 'POINT' : 'POINTS'} TO SPEND IN THE HUB`, VW / 2, 268, 12, '#ffe08a', 'center', 600, 2);
-    txt(`LEVEL ${s.level}   -   PRESS [C] TO SPEND ${s.points} POINTS`, VW / 2, 246, 12, '#cfeaff', 'center', 600, 2);
+    txt(`LEVEL ${s.level}   -   PRESS [${Bind.label('status')}] TO SPEND ${s.points} POINTS`, VW / 2, 246, 12, '#cfeaff', 'center', 600, 2);
     ctx.globalAlpha = 1;
   }
 
@@ -143,27 +143,32 @@ function drawHud() {
 
 // The controls window. Attacks aren't listed: the action bar shows them, and says what each does when the
 // mouse rests on it.
+// CONTROLS WINDOW in Options: open, folded, or not there at all. Every key in it is the player's own.
 function drawKeys(s) {
-  const shut = !!G.settings.keysHidden;
-  const lines = shut ? [] : ['WASD  move', 'SPACE  dash', s.loadout.some((q, i) => i && q) ? 'Q E R T  skills' : 'Q  Umbral Rend', ...(hasCrown(s) ? ['F  order   HOLD F  signatures'] : []), '1  potion   C  status', ...(G.room && G.room.floor ? ['M / TAB  map'] : [])];
-  const head = shut ? 'CONTROLS  [H]  +' : 'CONTROLS  [H]  -';
+  if (G.settings.keysWindow === 'hidden') return;
+  const shut = G.settings.keysWindow === 'folded', L = a => Bind.label(a);
+  const lines = shut ? [] : [`${Bind.move()}  move`, `${L('dash')}  dash`, s.loadout.some((q, i) => i && q) ? `${Bind.skills()}  skills` : `${L('skill1')}  ${SKILLS[s.loadout[0]] ? SKILLS[s.loadout[0]].name : 'skill'}`, ...(hasCrown(s) ? [`${L('command')}  order   HOLD ${L('command')}  signatures`] : []), `${L('potion')}  potion   ${L('status')}  status`, ...(G.room && G.room.floor ? [`${Bind.both('map')}  map`] : []), 'ESC  pause'];
+  const head = `CONTROLS  [${L('keys')}]  ${shut ? '+' : '-'}`;
   const w = Math.ceil(Math.max(txtWidth(head, 11, 2), ...lines.map(l => txtWidth(l, 12))) / 2) * 2 + 28, x = VW - 24 - w, h = 34 + lines.length * 20;
   slab(x, 22, w, h);
   txt(head, x + 14, 42, 11, '#7fa8d8', 'left', 700, 2);
   lines.forEach((l, i) => txt(l, x + 14, 64 + i * 20, 12, '#cfe2ff'));
   G.keysBox = { x, y: 22, w, h };
 }
-function toggleKeys() { G.settings.keysHidden = !G.settings.keysHidden; writeSettings(); }
+function toggleKeys() { if (G.settings.keysWindow === 'hidden') return; G.settings.keysWindow = G.settings.keysWindow === 'folded' ? 'open' : 'folded'; writeSettings(); }
+
+// An action's key at the start of a sentence: "Left click", or "Press Q"
+const keyWords = a => { const c = Bind.codes(a)[0]; return c === 'Mouse0' ? 'Left click' : c === 'Mouse2' ? 'Right click' : `Press ${Bind.name(c)}`; };
 
 // What one key of the action bar does, kept short (the Status screen has the numbers).
 function slotTip(sl, s, p, next) {
   if (SKILLS[sl.icon]) { const S = SKILLS[sl.icon]; return [[S.name, 'title'], [S.line], [`${S.cost} mana  ·  ${S.cd} s cooldown${S.counter ? '  ·  can counter' : ''}`, 'num']]; }
   return {
-    chain: [['Light attack', 'title'], ['Left click. Hold to keep swinging. Each one fills a pip for your heavy attack.']],
-    smash: [['Heavy attack', 'title'], ['Right click. Uses all your pips: more pips, a stronger blow.'], [`Next: ${next.name[0] + next.name.slice(1).toLowerCase()}${next.counter ? ', can counter' : ''}`, 'num']],
-    dash: [['Dash', 'title'], ['Space. Dodge just as a blow lands for a perfect dodge.']],
-    order: [['Command', 'title'], [hasCrown(s) ? 'Tap F to send your shadows at what you aim at. Hold F to spend Authority on a signature.' : 'Tap F to send your shadows at what you aim at.']],
-    potion: [['Potion', 'title'], [`Press 1 to heal. ${p.potions} left.`]],
+    chain: [['Light attack', 'title'], [`${keyWords('light')}.${G.settings.holdChain !== false ? ' Hold to keep swinging.' : ''} Each one fills a pip for your heavy attack.`]],
+    smash: [['Heavy attack', 'title'], [`${keyWords('heavy')}. Uses all your pips: more pips, a stronger blow.`], [`Next: ${next.name[0] + next.name.slice(1).toLowerCase()}${next.counter ? ', can counter' : ''}`, 'num']],
+    dash: [['Dash', 'title'], [`${keyWords('dash')}. Dodge just as a blow lands for a perfect dodge.`]],
+    order: [['Command', 'title'], [`Tap ${Bind.label('command')} to send your shadows at what you aim at.${hasCrown(s) ? ` Hold ${Bind.label('command')} to spend Authority on a signature.` : ''}`]],
+    potion: [['Potion', 'title'], [`Press ${Bind.label('potion')} to heal. ${p.potions} left.`]],
   }[sl.icon] || null;
 }
 
@@ -193,7 +198,7 @@ function drawResults() {
   const res = G.results, s = G.save;
   box(0, 0, VW, VH, 'rgba(0,0,0,0.55)');
   const x = VW / 2 - 330, y = 56, w = 660, h = 610;
-  panel(x, y, w, h, 'GATE CLEARED');
+  panel(x, y, w, h, res.red ? 'RED GATE CLEARED' : 'GATE CLEARED');
   txt('CLEAR TIME', x + 50, y + 96, 13, 'rgba(180,210,255,0.8)', 'left', 600, 3);
   txt(fmtTime(res.time), x + w - 50, y + 96, 18, '#ffffff', 'right', 800, 2);
   txt(res.firstKill ? `EXPERIENCE   FIRST KILL: BOSS XP × ${FIRST_KILL}` : 'EXPERIENCE', x + 50, y + 124, 13, res.firstKill ? '#ffd75a' : 'rgba(180,210,255,0.8)', 'left', 600, 3);
@@ -223,6 +228,7 @@ function drawResults() {
     // one under another, or in two columns when there are too many for that
     const L = res.newFeats.map(f => `FEAT: ${f.name.toUpperCase()}   ${FEAT_SAYS}`);
     if (res.mastered) L.push('ALL FIVE   +1 TALENT POINT');
+    for (const t of res.titles || []) L.push(`TITLE EARNED: ${t.toUpperCase()}`);
     const two = L.length > 3;
     L.forEach((l, i) => txt(l, VW / 2 + (two ? (i % 2 ? 150 : -150) : 0), fy + (two ? Math.floor(i / 2) : i) * 22, two ? 11 : 13, '#ffd75a', 'center', 700, two ? 1 : 2));
   } else {
@@ -230,7 +236,7 @@ function drawResults() {
   }
   if (btn(x + 60, y + h - 70, 250, 46, 'RETURN TO HUB')) Hub.enter(res.woke ? 'throne' : s.points > 0 ? 'status' : talentsLeft(s) > 0 ? 'throne' : anyForge(s) ? 'forge' : 'shadows');
   drawSpoils(res.spoils, x + w + 16, y, 270);
-  if (btn(x + w - 310, y + h - 70, 250, 46, 'RUN AGAIN')) startRun();
+  if (btn(x + w - 310, y + h - 70, 250, 46, res.red ? 'RED GATE AGAIN' : 'RUN AGAIN')) { if (res.red) RedGate.start(); else startRun(); }
 }
 
 function drawDead() {
@@ -250,7 +256,8 @@ function drawDead() {
     return;
   }
   const boss = !G.trial && G.room.def.boss;
-  if (!G.trial) txt('EXPERIENCE, SHADOWS AND SALT ARE KEPT' + (boss ? `. TRY AGAIN STARTS AT ${bossInfo().name.toUpperCase()}` : ''), VW / 2, 340, 14, 'rgba(255,200,190,0.8)', 'center', 600, 4);
+  if (isRed() && !G.trial) txt('LEAVE AND WHAT YOU GATHERED HERE IS LOST', VW / 2, 316, 13, '#ff8a90', 'center', 600, 3);
+  if (!G.trial) txt((isRed() ? 'EXPERIENCE AND SHADOWS ARE KEPT' : 'EXPERIENCE, SHADOWS AND SALT ARE KEPT') + (boss ? `. TRY AGAIN STARTS AT ${bossInfo().name.toUpperCase()}` : ''), VW / 2, 340, 14, 'rgba(255,200,190,0.8)', 'center', 600, 4);
   if (boss && Run.on() && (G.run.mems.length || G.run.deals.length)) txt("AND YOU KEEP THIS RUN'S MEMORIES AND BOONS", VW / 2, 364, 12, '#9fd0ff', 'center', 600, 3);
   if (G.trial) {
     if (btn(VW / 2 - 270, 400, 250, 46, 'LEAVE TRIAL')) endTrial();
@@ -381,29 +388,27 @@ function drawFeatsPanel(x, y, w, h) {
   txt(allFeats(s, type) ? 'All five feats are done: that earned a talent point.' : 'Finish all five feats to earn a talent point.', x + 50, gy + 78, 12, '#ffe08a', 'left', 600, 0.5);
 }
 
+// What every key does, with the player's own keys. Changing them is in Options (ui/options.js).
 function drawControlsPanel(x, y, w, h) {
   panel(x, y, w, h, 'CONTROLS');
+  const C = a => Bind.label('command'), second = G.settings.warnColours === 'second';
   const rows = [
-    ['W A S D', 'Move'],
-    ['LEFT CLICK', `Light attack. Hold to chain up to ${chainMax() === 5 ? 'five' : 'four'}, and each one fills a pip`],
-    ['RIGHT CLICK', 'Heavy attack. It uses your pips: more pips make it stronger'],
-    ['SPACE', 'Dash. Dodging at the last moment slows time and keeps your chain'],
-    ['Q E R T', 'Your skills. Choose them in the hub, under Skills'],
-    ['F  TAP', 'Order every shadow to strike the enemy nearest the cursor'],
-    ['F  HOLD', 'Slow time and pick a shadow. Let go to fire its signature'],
-    ['F  NEARBY', 'Hold near a soul to raise it, or near a fallen shadow to re-form it'],
-    ['1', 'Potion (three per run)'],
-    ['C / ESC', 'Status and level-up screen'],
+    [Bind.move(), 'Move'],
+    [Bind.label('light'), `Light attack. ${G.settings.holdChain !== false ? 'Hold' : 'Press again'} to chain up to ${chainMax() === 5 ? 'five' : 'four'}, and each one fills a pip`],
+    [Bind.label('heavy'), 'Heavy attack. It uses your pips: more pips make it stronger'],
+    [Bind.label('dash'), 'Dash. Dodging at the last moment slows time and keeps your chain'],
+    [Bind.skills(), 'Your skills. Choose them in the hub, under Skills'],
+    [`${C()}  TAP`, 'Order every shadow to strike the enemy nearest the cursor'],
+    [`${C()}  HOLD`, 'Slow time and pick a shadow. Let go to fire its signature'],
+    [`${C()}  NEARBY`, `${Bind.holdWord() === 'HOLD' ? 'Hold' : 'Press'} near a soul to raise it, or near a fallen shadow to re-form it`],
+    [Bind.label('potion'), 'Potion (three per run)'],
+    [Bind.label('status'), 'Status and level-up screen. Escape pauses'],
   ];
   rows.forEach((r, i) => {
     const yy = y + 92 + i * 40;
-    txt(r[0], x + 50, yy, 14, '#7fe0ff', 'left', 800);
+    txt(r[0], x + 50, yy, txtWidth(r[0], 14) > 130 ? 11 : 14, '#7fe0ff', 'left', 800);
     txtWrap(r[1], x + 190, yy - (txtWidth(r[1], 13) > w - 230 ? 8 : 0), w - 230, 13, '#d7e8ff');
   });
-  txtWrap('Red on the floor is about to hurt you. An enemy that flashes blue can be countered.', x + 50, y + 92 + rows.length * 40 + 14, w - 300, 13, '#ffd75a');
-  const armed = drawControlsPanel.armed > G.time;
-  if (btn(x + w - 230, y + h - 62, 180, 34, armed ? 'CLICK AGAIN TO ERASE' : 'RESET SAVE', { size: 11 })) {
-    if (armed) { G.save = newSave(); G.player.recalc(); G.player.resetTalents(); writeSave(); drawControlsPanel.armed = 0; }
-    else drawControlsPanel.armed = G.time + 3;
-  }
+  txtWrap(second ? 'Amber on the floor is about to hurt you. An enemy that flashes in blue stripes can be countered.' : 'Red on the floor is about to hurt you. An enemy that flashes blue can be countered.', x + 50, y + 92 + rows.length * 40 + 14, w - 300, 13, '#ffd75a');
+  if (btn(x + w - 230, y + h - 62, 180, 34, 'CHANGE KEYS', { size: 11 })) Options.open('controls');
 }

@@ -496,8 +496,73 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
+- **As built (v0.30.0, "Every Key"): options and key rebinding.** Build 3 of `09-home-runs-red-gates.md` (Part G), after the
+  user said "continue" (with build 2 not yet played). **Not pushed, and not played by the user yet.**
+  - *Keys.* `js/core/binds.js` holds every action (16, in five groups) with two slots each; nothing else names a key. Mouse
+    buttons count as keys (left, right, middle, both side buttons; the side ones no longer go back a page). Bindings are saved
+    with the settings, only where they differ from the defaults. Labels follow the player's keyboard where the browser can say.
+    The move keys also have the arrows as their second keys. Escape is fixed: pause and back.
+  - *Changed from the plan.* "Interact and talk" isn't its own action: taking things already shares the Command key's hold and
+    code, so it stays one action until home has people to talk to. TEXT SPEED and its blip wait for build 4, when there is talk.
+  - *Every printed key follows the bindings:* the action bar, the controls window (now with ESC pause), hover tips, every
+    HOLD [F] prompt (PRESS [F] when holds are set to press), the Arise key, the map, the hub's skill slots and toasts, the
+    bestiary footer, the title footer, the hub's CONTROLS tab (read-only, with CHANGE KEYS).
+  - *The menu (`js/ui/options.js`).* Full screen, opened from the title's OPTIONS and from the pause menu. Pages CONTROLS, SOUND,
+    DISPLAY, GAME, SAVE; a line at the foot explains the row under the mouse. Every change is saved at once; DEFAULTS on each
+    page, RESET ALL (with a confirm) on CONTROLS. Arrows, Enter and Escape steer it. CONTROLS: click a key cap, PRESS A KEY,
+    Escape cancels, right-click clears; a key in use swaps and both rows flash; a swap or clear that would leave an action with no
+    key is refused with a reason. The list scrolls (wheel or keys).
+  - *Sound.* Six volumes (master, music, effects, voices, ambience, interface), each its own gain node into master. Everything
+    made with `voice()` is a voice; interface and ambience are short lists in `audio.js`; the rest are effects. Parts scheduled
+    later keep the kind they were made with. Master 100 is the old loudness. Music has nothing behind it yet ("NO MUSIC YET").
+    Mute when the game isn't in front (on by default).
+  - *Display and game.* Full screen, screen shake 0-100, impact flashes full or soft, damage numbers all / mine only / off, frame
+    counter; cutscenes (moved), controls window open / folded / hidden, key tips, hold to keep attacking, holds hold or press,
+    sprint out of fights, warning colours (red and blue, or amber and blue stripes, which also stripe a counter's body flash).
+  - *Save.* COPY SAVE CODE, SAVE AS A FILE, LOAD FROM A FILE, or Ctrl+V on the page to paste a code. It is checked first, then a
+    confirm says what it holds against yours. A damaged, foreign or newer code is refused with a plain reason. RESET SAVE (moved
+    here) asks for ERASE typed. Loading and erasing are shut inside a gate.
+  - *Pause.* Escape in a gate or at the hub: RESUME, OPTIONS, STATUS, and LEAVE THE GATE (a confirm; in a Red Gate it says the haul
+    is lost) or MAIN MENU at home. The status key still opens the status screen directly. Nothing under a menu takes the mouse.
+  - *Checked headless (Chrome), 92 checks in `tools/options-test.html`:* old settings files, every swap and clear case, RESET ALL,
+    listening, a run with every action on another key (move, light attack, dash, potion, skill, status, and the old keys doing
+    nothing), the pause and its leave confirm (normal and Red), each sound kind routed and each slider at 0 silencing only its kind,
+    shake, numbers, warning colours, press-to-hold raising a soul, export / wipe / import, damaged and newer codes, typed ERASE, the
+    menu by keys alone, and a fresh game. Build 2's 40 checks still pass. Pictures in `tools/opt/`.
+  - *Not checked.* Copying to the clipboard, the file picker, full screen and real mouse side buttons need a real browser, and
+    were only read in the code. `tools/play.html` was taught the pause menu and a `?rebind` switch, but it has stopped at the rank
+    exam since Rourke replaced the Measure (v0.24.0), so it doesn't get far.
+
+- **As built (v0.29.0, "Red Gates"): Red Gates.** Build 2 of `09-home-runs-red-gates.md` (Part B), after the user said
+  "continue on the build". **Not pushed, and not played by the user yet.** What the Red bosses gain is only in
+  `SPOILERS-red-gates.md` (not in git).
+  - *Opening and choosing.* A gate's Red version opens once its boss is beaten and his rank is at least one above the gate's
+    (`redOpen` in `js/world/red.js`). Today that is the Red Ashen Kennel at D-rank and the Red Drowned Chapel at C-rank; the
+    other gates have no Red boss yet. The hub's gate card gets NORMAL and RED tabs (the choice is kept per gate in the settings).
+    Red turns the portal red, names the gate "RED ...", and the button says ENTER RED GATE. Its tooltip gives the numbers.
+  - *The floor.* The gate's third floor alone, then the boss. START ON FLOOR 3 is hidden. Enemies have 60% more health and hit 30%
+    harder. The first pack to wake in every hall has a marked one (its strongest, a Hunt room's traits, 3.2 times its health or at
+    least 420, then the 60%). Every anchor must break. The fallen hunter and the fire stay; no Undertaker, no grave light. The
+    light shifts toward red and black, softly. The HUD says RED GATE; the floor's title says THE WAY OUT IS SEALED.
+  - *Sealed.* Salt and materials gathered inside are held in the run and paid when the boss dies. Dying on the floor (RISE) and
+    TRY AGAIN at the boss cost nothing; RETURN TO HUB loses the haul, and the death screen says so. A saved Red run resumes as Red.
+  - *Pay.* 1.5 times the floor's XP, the boss's XP and the run's salt budget. Its own record (`bosses[type].red`), so the normal
+    clear count and best time are untouched.
+  - *Bosses.* Red Ashfang and the Red Bell Warden: 35% more health, 20% more damage, a look that changes before they move, and new
+    moves (spoilers file). Each has its own feat and title (shown on the results screen: TITLE EARNED). Titles are saved in
+    `save.titles`; nothing shows them yet. The Red feats aren't listed in the hub's Mastery tab, so they don't spoil the fights.
+  - *Marshal.* The fifth grade: 90 Dominance, and only on a Red kill (normal kills stay capped at Commander). 2.8 times the stats
+    and a crown of black flame. Every bond and the wolf talent got a fifth value; the level-20 rise stops at Commander.
+  - *The lab.* `?lab=ashfang&red` and `?lab=bell&red` start the Red fights; ACT 2 in Ashfang's lab brings what his turn would.
+  - *Checked headless (Chrome), 40 checks in `tools/red-test.html`:* Red and normal Ashfang side by side (normal health, damage
+    and moves unchanged), every Red Ashfang and Red Bell addition, 20 s of Red Act II, the Red run from the hub (one floor, every
+    anchor, no grave light, a marked one, salt held then paid), the Marshal grade. No errors. Pictures in `tools/red/`.
+  - *Not checked.* Nobody has played a whole Red run or a whole Red fight, so the numbers are first guesses. A Marshal arise and
+    the results screen were only read in the code. No new sounds. The browser pane couldn't be opened this time, so it was
+    checked with headless Chrome instead.
+
 - **As built (v0.28.0, "What They Remember"): run rewards.** Build 1 of `09-home-runs-red-gates.md` (Part A), after the user said
-  "Start build 1". **Not pushed, and not played by the user yet.**
+  "Start build 1". Pushed after "Push it" (d707f4b); a freeze the user hit was fixed in v0.28.1 (30e3d24).
   - *The run is kept.* `G.save.run` is written at the start of each floor and at the boss's door (gate, seed, floor, health, mana,
     potions, memories, boons, lights, what has been paid). With a run saved, the title's CONTINUE asks RESUME THE RUN or GO HOME.
     Resuming starts that floor again from its way in. Memories, finds, lights and the fire's blood pact are never given twice, and
@@ -727,8 +792,8 @@ Ideas that are good and not for now. Add to this instead of to the current miles
 
 **What comes next (2026-12-03):** the user asked for a plan covering run rewards, Red Gates, a boss rush, a walkable
 home, the training yard, one shadow of each type with Dispatch, and an options menu with rebinding. It is
-`09-home-runs-red-gates.md`: eight builds, v0.28.0 to v0.35.0. Build 1 (run rewards, v0.28.0) is built and waits for the user to
-play it. The rest are not started.
+`09-home-runs-red-gates.md`: eight builds, v0.28.0 to v0.35.0. Build 1 (run rewards) is live as v0.28.1. Build 2 (Red Gates,
+v0.29.0) is built and waits for the user to play it. The rest are not started.
 
 - A hidden eleventh boss.
 - A fourth weapon.

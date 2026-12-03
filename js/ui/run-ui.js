@@ -87,7 +87,7 @@ const RunUI = {
     if (G.sub === 'choose') G.sub = 'play';
     // (the click that closed it isn't an attack, and neither is holding it)
     const m = Input.mouse;
-    m.lp = m.rp = false; Input.pressed.KeyF = false;
+    m.lp = m.rp = false; Bind.eat('command');
     if (typeof Floor !== 'undefined') Floor.held = true;
   },
 
@@ -208,7 +208,7 @@ const RunUI = {
     if (!R) { Title.panel = null; return; }
     panel(x, y, w, h, 'A RUN IS WAITING');
     const g = GATES[R.gate], where = R.at === 'boss' ? "AT THE BOSS'S DOOR" : `FLOOR ${R.at + 1} OF 3`;
-    txt(g.name.toUpperCase(), x + w / 2, y + 120, 22, '#ffffff', 'center', 800, 4);
+    txt((R.red ? 'RED ' : '') + g.name.toUpperCase(), x + w / 2, y + 120, 22, R.red ? '#ff8a90' : '#ffffff', 'center', 800, 4);
     txt(where, x + w / 2, y + 150, 13, '#9fd0ff', 'center', 700, 3);
     const got = [(R.mems || []).length && `${R.mems.length} ${R.mems.length === 1 ? 'MEMORY' : 'MEMORIES'}`, (R.deals || []).length && `${R.deals.length} ${R.deals.length === 1 ? 'BOON' : 'BOONS'}`, (R.lights || []).filter(Boolean).length && `${R.lights.filter(Boolean).length} GRAVE ${R.lights.filter(Boolean).length === 1 ? 'LIGHT' : 'LIGHTS'}`].filter(Boolean);
     txt(got.length ? 'YOU CARRY ' + got.join(', ') : 'YOU CARRY NOTHING YET', x + w / 2, y + 186, 12, '#d7e8ff', 'center', 600, 2);

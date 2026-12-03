@@ -172,8 +172,12 @@ const BOSSES = {
       return new Ashfang(below.x - 20, below.y - 30);
     },
     rise(b) { Sfx.play('roar'); Sfx.play('howl'); },
-    lab: ['snap', 'snap3', 'pounce', 'pounce3', 'charge', 'charge2', 'charge5', 'lunge', 'call', 'call2', 'stalk', 'stalk2', 'rebound', 'shake', 'kick', 'blaze'],
-    labAct(b, a) { if (a === 3) { G.room.torches.forEach(t => { t.out = true; }); Stage.darken(0.82); } },
+    get lab() { return ['snap', 'snap3', 'pounce', 'pounce3', 'charge', 'charge2', 'charge5', 'lunge', 'call', 'call2', 'stalk', 'stalk2', 'rebound', 'shake', 'kick', 'blaze', ...(isRed() ? ['fling'] : [])]; },
+    labAct(b, a) {
+      if (a === 3) { G.room.torches.forEach(t => { t.out = true; }); Stage.darken(0.82); }
+      // (Red: what the turn of Act II would have brought)
+      if (b.red && a >= 2) { if (!b.twin) AshRed.twin(b); if (G.room.carcass && !G.room.carcass.gone) AshRed.leave(G.room.carcass); }
+    },
     labCheck: ['FEEDING CHECK', b => { if (b.act === 1) { b.queue = []; b.go('feedGo'); } }],
   },
   vael: {

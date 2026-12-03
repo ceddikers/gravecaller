@@ -305,18 +305,19 @@ class BellWarden {
     this.bell = { x: x + 40, y: y + 40, u: BELL_U, a: this.ang + 1, r: 60 }; this.mouth = { x: 0, y: 0, u: -1 };
     this.lx = x; this.ly = y;
     this.far = new FarBell(this);
+    if (isRed()) BellRed.init(this);   // (the Red Chapel: boss/bell-red.js)
   }
 
   get down() { return ['down', 'dying', 'corpse'].includes(this.state); }
   get head() { const J = this.rig.J; return J ? { x: J.head.x, y: J.head.y } : { x: this.x, y: this.y }; }
-  get dmgMult() { return BELL.might * (1 + this.enrage * 0.1); }
+  get dmgMult() { return BELL.might * BellRed.might(this) * (1 + this.enrage * 0.1); }
   get staged() { return ['intro', 'turn', 'requiemGo', 'requiem', 'dying', 'corpse'].includes(this.state); }
   // the bell is on his left arm
   get worn() { return this.act > 1 && !this.pend && !this.roll && !this.hood && !this.gone && !(this.S && this.S.free && ['strike', 'recover'].includes(this.state)) && !['hurl', 'fetch', 'set', 'turn', 'dying', 'corpse'].includes(this.state); }
   get guarding() { return this.worn && ['idle', 'strike'].includes(this.state); }
   // too far out to be in his picture
   get away() { return !this.hood && !this.worn && (!!this.pend || !!this.roll || this.bell.u > 290 || (this.bell.u > 205 && this.bell.r > 100) || this.bell.r > 190); }
-  light() { return { col: [90, 235, 200], a: (0.42 + this.hot * 0.3) * (1 - this.dark), r: 300 }; }
+  light() { return { col: this.red ? BellRed.light() : [90, 235, 200], a: (0.42 + this.hot * 0.3) * (1 - this.dark), r: 300 }; }
 
   // ------------------------------------------------------------ choreography
 
@@ -400,7 +401,8 @@ class BellWarden {
     }
   }
   ring(x, y, speed, dmg = 16, r0 = 90) {
-    G.projectiles.push(new TollRing(this, x, y, speed, dmg * this.dmgMult, r0));
+    const q = new TollRing(this, x, y, speed, dmg * this.dmgMult, r0);
+    G.projectiles.push(q);
     this.rang = 1;
     Sfx.play('bellToll', speed > 400 ? 2 : speed < 300 ? 0 : 1);
   }
@@ -518,6 +520,7 @@ class BellWarden {
       FX.bitBurst(q.x, q.y, 14, 26, { speed: 460, up: 420, life: 0.8, cols: BRASS_COLS });
       Sfx.play('slam'); Cam.shake(S.blue ? 22 : 15, 0.4); this.rig.squash(0.86);
       this.ring(q.x, q.y, S.ring, S.blue ? 18 : 16, q.r);
+      BellRed.tolled(this, G.projectiles[G.projectiles.length - 1], S);
     } else if (S.look === 'dong') {
       const h = this.rig.J.aL[2];
       FX.star(h.x + c * 20, h.y + n * 20, h.u + 10, 1.7, a); FX.ring(x, y, 30, 132, '#7ce8cc', 0.4, 10);
@@ -640,6 +643,7 @@ class BellWarden {
         if (this.t > 1.75) {
           this.pend = { ph: -Math.PI / 2, ang: angTo({ x: PIT.cx, y: PIT.cy }, G.player), to: null, n: 0, wait: PEND.wait, hits: new Set() };
           Sfx.play('bellCreak');
+          BellRed.hung(this);
           this.recoverT = 0.2; this.S = null; this.go('recover');
         }
         break;
@@ -971,7 +975,7 @@ class BellWarden {
     for (let i = 0; i < 2; i++) {
       const a = a0 + i * 0.24, q = { x: PIT.cx + Math.cos(a) * 420, y: PIT.cy + Math.sin(a) * 420, r: 30 };
       pitClamp(q, 20);
-      spawnWolf('thrall', q.x, q.y, 'foe');
+      BellRed.raise(this, q, i);
       FX.dust(q.x, q.y, 14, null, { speed: 240, up: 200 });
     }
   }
@@ -998,6 +1002,7 @@ class BellWarden {
   // ---- his end
 
   die() {
+    BellRed.dying(this);
     this.hp = 0; this.check = null; this.pend = this.roll = this.castTo = this.echo = null; this.hood = false; this.sweep = null; this.S = null;
     G.lockInput = true;
     feel(6, this); Sfx.play('bellDrone');
@@ -1311,6 +1316,7 @@ class BellWarden {
 
   drawGround(ctx) {
     if (this.pend) { const [s, k] = this.pendMark(); Shape.draw(ctx, s, k); }
+    if (this.red) BellRed.drawGround(ctx, this);
     // (from just behind the bell: its back half still hits as it goes over)
     if (this.roll && this.roll.k < 0.97) Shape.draw(ctx, this.rollShape(this.roll, Math.max(0.001, this.roll.k - 74 / this.roll.R / TAU)), 1);
     if (this.state === 'set' && this.path) Shape.draw(ctx, this.rollShape(this.path), clamp(this.t / ROLL.tell, 0, 1));
@@ -1339,6 +1345,7 @@ class BellWarden {
     if (this.flash > 0) tint = { color: this.flash > 0.5 ? '#ffffff' : '#d8fff0', a: this.flash > 0.5 ? 1 : Math.min(0.2, this.flash * 4) };
     else if (blue) tint = { color: '#3a86e8', a: 0.14 + Math.abs(Math.sin(this.t * 22)) * 0.3 };   // the counter flash
     else if (s === 'intro' && this.dark > 0.1) tint = { color: '#04080c', a: this.dark };
+    else tint = BellRed.tint(this);   // (Red: a red cast over him)
     const mace = this.act > 1 && !(S && S.look === 'peal' && s === 'strike') && !['dying', 'corpse'].includes(s);
     pixMon(ctx, J, G.settings.style, KITS.bell, {
       rig: this.rig, ...this.lit,
@@ -1356,7 +1363,7 @@ class BellWarden {
     if (this.rang > 0.05 && !this.gone) {
       const q = w ? J.aL[2] : this.hood ? J.head : this.bell;
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      glow(ctx, scrX(q.x, q.y), scrY(q.x, q.y, q.u - (w ? 0 : 24)), 60 + 40 * this.rang, '#5cf0cc', 0.4 * this.rang);
+      glow(ctx, scrX(q.x, q.y), scrY(q.x, q.y, q.u - (w ? 0 : 24)), 60 + 40 * this.rang, BellRed.glow(this), 0.4 * this.rang);
       ctx.restore();
     }
     if (this.check) drawCheckBar(ctx, this.check, J.head, 90);

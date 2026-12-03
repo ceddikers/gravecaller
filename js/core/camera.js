@@ -11,6 +11,7 @@ const Cam = {
 
   // Linear decay over `dur`. A weaker shake never cuts a stronger one short.
   shake(a, dur = 0.3) {
+    a *= G.settings ? clamp((G.settings.shake ?? 100) / 100, 0, 1) : 1;   // (SCREEN SHAKE in Options)
     const cur = this.st > 0 ? this.sa * this.st / this.sd : 0;
     if (a >= cur) { this.sa = a; this.st = this.sd = dur; }
   },

@@ -44,32 +44,45 @@ function hash2(x, y, s = 0) {
 const Input = {
   keys: {},
   pressed: {},
-  mouse: { x: VW / 2, y: VH / 2, l: false, r: false, lp: false, rp: false },
+  mouse: { x: VW / 2, y: VH / 2, l: false, r: false, lp: false, rp: false, wheel: 0 },
   view: { scale: 1, ox: 0, oy: 0 },
+  typed: '',          // letters typed this frame (for a typed confirm)
 
+  // Keys are read through Bind (core/binds.js); the left and right buttons are also mouse.l / mouse.r, the other
+  // three buttons are keys named Mouse1, Mouse3 and Mouse4.
   init(canvas) {
     const wake = () => Sfx.init();
     window.addEventListener('keydown', e => {
       wake();
+      if (Bind.listen) { e.preventDefault(); if (!e.repeat) Bind.take(e.code); return; }
       if (!e.repeat) this.pressed[e.code] = true;
       this.keys[e.code] = true;
-      if (['Space', 'Tab', 'KeyQ', 'KeyE', 'KeyF'].includes(e.code)) e.preventDefault();
+      if (e.key && e.key.length === 1) this.typed += e.key;
+      if (Bind.blocks(e.code)) e.preventDefault();
     });
     window.addEventListener('keyup', e => { this.keys[e.code] = false; });
-    window.addEventListener('blur', () => { this.lost = true; this.keys = {}; this.mouse.l = this.mouse.r = false; });
+    window.addEventListener('blur', () => { this.lost = true; this.keys = {}; this.mouse.l = this.mouse.r = false; Bind.latch = {}; Sfx.away(true); });
+    window.addEventListener('focus', () => Sfx.away(false));
+    document.addEventListener('visibilitychange', () => Sfx.away(document.hidden));
     canvas.addEventListener('mousemove', e => this.track(e));
     canvas.addEventListener('mousedown', e => {
       wake();
       this.track(e);
-      if (e.button === 0) { this.mouse.l = true; this.mouse.lp = true; }
-      if (e.button === 2) { this.mouse.r = true; this.mouse.rp = true; }
       e.preventDefault();
+      if (Bind.listen) { Bind.take('Mouse' + e.button); return; }
+      if (e.button === 0) { this.mouse.l = true; this.mouse.lp = true; }
+      else if (e.button === 2) { this.mouse.r = true; this.mouse.rp = true; }
+      else { this.keys['Mouse' + e.button] = true; this.pressed['Mouse' + e.button] = true; }
     });
     window.addEventListener('mouseup', e => {
       if (e.button === 0) this.mouse.l = false;
-      if (e.button === 2) this.mouse.r = false;
+      else if (e.button === 2) this.mouse.r = false;
+      else { this.keys['Mouse' + e.button] = false; if (e.button > 2) e.preventDefault(); }   // (the side buttons would go back a page)
     });
+    canvas.addEventListener('auxclick', e => e.preventDefault());
+    canvas.addEventListener('wheel', e => { this.mouse.wheel += e.deltaY; e.preventDefault(); }, { passive: false });
     canvas.addEventListener('contextmenu', e => e.preventDefault());
+    Bind.init();
   },
 
   track(e) {
@@ -82,5 +95,7 @@ const Input = {
     this.pressed = {};
     this.mouse.lp = false;
     this.mouse.rp = false;
+    this.mouse.wheel = 0;
+    this.typed = '';
   },
 };

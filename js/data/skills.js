@@ -24,7 +24,8 @@ const BACK = { arc: 2.094, dmg: 1.15, crit: 0.1 };     // more than 120° round 
 const HEAD = { arc: 1.047, stagger: 1.25 };            // within 60° of where it faces
 const CRIT = 1.8, DODGE_BONUS = 1.5;
 
-const SLOT_KEYS = ['Q', 'E', 'R', 'T'];
+const SLOT_KEYS = ['Q', 'E', 'R', 'T'];   // (the four slots' names inside the game; the keys they are on: slotKey)
+const slotKey = i => Bind.label(SKILL_ACTS[i]);
 const hit1 = (p, m) => Math.round(p.atkP * m * p.skillP);
 const sum1 = (p, m) => `${p.atkP} attack × ${m} × ${p.skillP.toFixed(2)} skill = ${hit1(p, m)}`;
 
@@ -87,11 +88,11 @@ const slotOf = (s, id) => s.loadout.indexOf(id);
 
 // A new skill goes into the first empty slot. Returns its key, or '' if they are all full.
 function equipNew(s, id) {
-  if (slotOf(s, id) >= 0) return SLOT_KEYS[slotOf(s, id)];
+  if (slotOf(s, id) >= 0) return slotKey(slotOf(s, id));
   const i = s.loadout.indexOf(null);
   if (i < 0) return '';
   s.loadout[i] = id;
-  return SLOT_KEYS[i];
+  return slotKey(i);
 }
 // Puts a skill in a slot. If it was already in another one, the two change places.
 function equipSkill(s, id, slot) {

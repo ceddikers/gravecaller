@@ -406,6 +406,83 @@ function tickBox(x, y, label, on, size = 11) {
   return false;
 }
 
+// ---------------------------------------------------------------- the options menu's widgets (ui/options.js)
+
+const hit = (x, y, w, h) => { const m = Input.mouse; return m.x >= x && m.x <= x + w && m.y >= y && m.y <= y + h; };
+
+// A slider: a row of pips, one for each step of 5, with a diamond for its handle. It follows a held mouse button
+// (the first widget that does). Returns the value it is set to, or null when untouched. o.sel: picked by the keys.
+// o.id: which slider it is, so a drag that leaves it keeps going.
+function slider(x, y, w, v, o = {}) {
+  const m = Input.mouse, n = 20, step = w / n, hov = hit(x - 8, y - 10, w + 16, 22);
+  if (hov && m.lp) { m.lp = false; slider.drag = o.id; }
+  if (!m.l && slider.drag === o.id) { slider.drag = null; slider.let = o.id; }
+  let out = null;
+  if (slider.drag === o.id) { const nv = clamp(Math.round((m.x - x) / w * n), 0, n) * 5; if (nv !== v) out = v = nv; }
+  const lit = hov || o.sel || slider.drag === o.id, k = v / 100;
+  box(x - 2, y - 2, w + 4, 8, '#04050f');
+  for (let i = 0; i < n; i++) {
+    const on = (i + 0.5) / n < k;
+    box(x + i * step + 1, y, step - 2, 4, on ? (lit ? '#8fd0ff' : '#4f94e8') : '#1a2444');
+    if (on) box(x + i * step + 1, y, step - 2, 2, lit ? '#e4f6ff' : '#7cc0ff');
+  }
+  diamond(Math.round(x + k * w), y + 2, lit ? 6 : 5, lit ? '#ffffff' : '#a8d4ff');
+  txt(String(v), x + w + 30, y + 7, 13, lit ? '#ffffff' : '#cfe2ff', 'left', 800, 1);
+  return out;
+}
+
+// One of a few values: < value >. The arrows step it; a click on the value steps it on. Returns -1, 1 or 0.
+function choice(x, y, w, h, value, o = {}) {
+  const m = Input.mouse, hov = hit(x, y, w, h), L = hit(x, y, 30, h), R = hit(x + w - 30, y, 30, h);
+  box(x, y, w, h, '#04050f'); box(x + 2, y + 2, w - 4, h - 4, hov || o.sel ? '#1d3f8a' : '#10204c');
+  box(x + 2, y + 2, w - 4, 2, hov || o.sel ? '#5f9cf0' : '#2a4c98');
+  for (const [s, ax, on] of [[-1, x + 16, L], [1, x + w - 16, R]]) for (let i = 0; i < 4; i++) {
+    const hh = 2 + i * 4;
+    box(s < 0 ? ax - 4 + i * 2 : ax + 2 - i * 2, Math.round(y + h / 2 - hh / 2), 2, hh, on ? '#ffffff' : '#7cc0ff');
+  }
+  txt(value, x + w / 2, y + h / 2 + 6, 12, o.sel || hov ? '#ffffff' : '#dcecff', 'center', 700, 2);
+  if (hov && m.lp) { m.lp = false; Sfx.play('ui'); return L ? -1 : 1; }
+  return 0;
+}
+
+// A key, drawn as a key cap with what is on it. look: normal, hover, listen, flash, empty.
+const KEYCAP_LOOK = {   // edge, top face, face, lip, writing
+  normal: ['#03040f', '#4a6cb0', ['#2a4890', '#203a78', '#1a3066'], '#0e1a40', '#e4f2ff'],
+  hover: ['#03040f', '#a8d4ff', ['#4a80dc', '#3a6cc4', '#2c58a8'], '#16306c', '#ffffff'],
+  listen: ['#03040f', '#ffe9a8', ['#c89c48', '#a8803a', '#8a6630'], '#4a3618', '#ffffff'],
+  flash: ['#03040f', '#d4ecff', ['#7cc0ff', '#5fa8f8', '#3f84e8'], '#1d3c88', '#ffffff'],
+  empty: ['#03040f', '#2c3a64', ['#141c38', '#111830', '#0e1428'], '#080c1c', '#5c6890'],
+};
+function keyCap(x, y, w, h, label, look = 'normal') {
+  const W = Math.round(w * UI_S), H = Math.round(h * UI_S), [edge, top, face, lip, ink] = KEYCAP_LOOK[look];
+  stamp(uiArt(`cap${look}${W},${H}`, W, H, (R, g) => {
+    R(1, 0, W - 2, H, edge); R(0, 1, W, H - 2, edge);
+    R(1, 1, W - 2, H - 2, lip);
+    shadeArea(g, 2, 1, W - 4, H - 5, face);
+    R(2, 1, W - 4, 1, top); R(1, 2, 1, H - 6, top);
+  }), x, y);
+  const size = txtWidth(label, 12, 1) > w - 12 ? 10 : 12;
+  txt(label, x + w / 2, y + Math.round(h / 2) + 4, size, ink, 'center', 800, 1);
+}
+
+// A question over everything else, with its two answers. Returns 'yes', 'no' or null. c: { title, lines, yes, no,
+// sel (0 no, 1 yes; the keys move it, and it starts on no), wait (the yes stays shut until this is true) }
+function drawConfirm(c, lines = c.lines || []) {
+  box(0, 0, VW, VH, 'rgba(2,3,12,0.55)');
+  const w = 640, h = 170 + lines.length * 22, x = VW / 2 - w / 2, y = VH / 2 - h / 2;
+  panel(x, y, w, h, c.title);
+  lines.forEach((l, i) => { const [t, col] = Array.isArray(l) ? l : [l, '#d7e8ff']; txt(t, VW / 2, y + 98 + i * 22, 12, col, 'center', 600, 1); });
+  const by = y + h - 60, shut = c.wait && !c.wait();
+  if (Bind.menu('left', true) || Bind.menu('right', true)) { c.sel = c.sel ? 0 : 1; Sfx.play('ui'); }   // (arrows only: the letters may be being typed)
+  let out = null;
+  if (btn(x + 60, by, 240, 40, c.no || 'CANCEL', { size: 12, active: !c.sel })) out = 'no';
+  if (btn(x + w - 300, by, 240, 40, c.yes || 'YES', { size: 12, active: c.sel === 1 && !shut, disabled: shut })) out = 'yes';
+  if (Bind.menu('back')) { Bind.eatMenu('back'); out = 'no'; }
+  if (Bind.menu('ok')) out = c.sel === 1 && !shut ? 'yes' : 'no';
+  if (out === 'yes' && shut) out = null;
+  return out;
+}
+
 const toneCache = {};
 // A colour made brighter or darker: times f, plus up.
 function toneOf(color, f, up = 0) {

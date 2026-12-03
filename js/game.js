@@ -19,7 +19,7 @@ function boot() {
   G.settings = loadSettings();
   Title.enter();
   if (/[?&]run\b/.test(location.search)) startRun();
-  if (/[?&]lab\b/.test(location.search)) { G.lab = { god: true }; if (/lab=vael/.test(location.search)) G.gate = 'hall'; if (/lab=bell/.test(location.search)) G.gate = 'chapel'; if (/lab=matron/.test(location.search)) G.gate = 'silk'; if (/lab=thole/.test(location.search)) G.gate = 'stair'; if (/lab=chiyo/.test(location.search)) G.gate = 'garden'; if (/lab=serpent/.test(location.search)) G.gate = 'grove'; if (/lab=eschar/.test(location.search)) startExam('C'); else if (/lab=rourke/.test(location.search)) startExam('D'); else { startRun(); enterRoom(gateNow().rooms.length - 1); } }
+  if (/[?&]lab\b/.test(location.search)) { G.lab = { god: true }; if (/[?&]red\b/.test(location.search)) G.redStart = true; if (/lab=vael/.test(location.search)) G.gate = 'hall'; if (/lab=bell/.test(location.search)) G.gate = 'chapel'; if (/lab=matron/.test(location.search)) G.gate = 'silk'; if (/lab=thole/.test(location.search)) G.gate = 'stair'; if (/lab=chiyo/.test(location.search)) G.gate = 'garden'; if (/lab=serpent/.test(location.search)) G.gate = 'grove'; if (/lab=eschar/.test(location.search)) startExam('C'); else if (/lab=rourke/.test(location.search)) startExam('D'); else { startRun(); enterRoom(gateNow().rooms.length - 1); } }
   // ?step: drive the loop from a timer, for automated checks in a hidden browser pane
   const stepMode = /[?&]step\b/.test(location.search);
   let last = performance.now();
@@ -47,7 +47,7 @@ function resize() {
 // ------------------------------------------------------------------ frame and step
 
 function simRunning() {
-  return G.state === 'run' && G.sub !== 'status' && G.sub !== 'cine' && G.sub !== 'choose';
+  return G.state === 'run' && G.sub !== 'status' && G.sub !== 'cine' && G.sub !== 'choose' && G.sub !== 'pause' && !Options.on;
 }
 
 function frame(rdt) {
@@ -69,6 +69,9 @@ function frame(rdt) {
 // Real-time things: menus, pause, the Arise prompt and cinematic, banners.
 function frameUpdate(rdt) {
   if (G.toast) { G.toast.t -= rdt; if (G.toast.t <= 0) G.toast = null; }
+  Fps.tick(rdt);
+  if (Options.on) { Options.update(rdt); return; }   // (the options menu stops everything under it: ui/options.js)
+  if (Pause.on) { Pause.update(rdt); return; }       // (and so does the pause menu)
   if (G.state === 'title') { Title.update(rdt); return; }
   if (G.state === 'bestiary') { Bestiary.update(rdt); return; }
   if (G.state === 'hub') { Hub.update(rdt); return; }
@@ -78,13 +81,16 @@ function frameUpdate(rdt) {
   updateCommand(rdt);
   G.lvlBanner -= rdt;
   if (G.impact) { G.impact.t -= rdt; G.impact.rim -= rdt; if (G.impact.rim <= 0) G.impact = null; }
-  const pause = Input.pressed.KeyC || Input.pressed.Escape;
-  if (G.sub === 'play' && pause) G.sub = 'status';
-  else if (G.sub === 'status' && pause) G.sub = 'play';
-  else if (G.sub === 'choose' && pause) RunUI.close();
+  // Escape: the pause menu (ui/options.js). The status key goes straight to the status screen, as it always has.
+  const esc = Bind.menu('back'), stat = Bind.pressed('status');
+  if (G.sub === 'play' && esc) { Bind.eatMenu('back'); Pause.open(); }
+  else if (G.sub === 'play' && stat) G.sub = 'status';
+  else if (G.sub === 'status' && (stat || esc)) { Bind.eatMenu('back'); if (Pause.from) Pause.open(); else G.sub = 'play'; }
+  else if (G.sub === 'choose' && (stat || esc)) RunUI.close();
   else if (G.sub === 'arisePrompt') {
-    G.hold = Input.keys.KeyF ? G.hold + rdt : Math.max(0, G.hold - rdt * 2);
-    if (G.hold >= 1) startCine();
+    if (Bind.toggles() && Bind.pressed('command')) Bind.latch.command = !Bind.latch.command;
+    G.hold = Bind.holding('command') ? G.hold + rdt : Math.max(0, G.hold - rdt * 2);
+    if (G.hold >= 1) { Bind.latch.command = false; startCine(); }
   } else if (G.sub === 'cine') updateCine(rdt);
 }
 
@@ -96,22 +102,26 @@ function simStep(dt) {
 
 // Reads this step's controls and consumes the presses, so a second step in the same frame
 // doesn't see them again.
+// Every key is read through Bind (core/binds.js).
+const FIGHT_ACTS = ['light', 'heavy', 'dash', 'potion', ...SKILL_ACTS];
 function readCtrl() {
-  const k = Input.keys, m = Input.mouse, pr = Input.pressed;
-  // the controls window folds away with H, or a click on it (which isn't an attack)
-  const kb = G.keysBox;
-  if (pr.KeyH || (m.lp && kb && m.x >= kb.x && m.x <= kb.x + kb.w && m.y >= kb.y && m.y <= kb.y + kb.h)) { if (m.lp) G.keysClick = true; toggleKeys(); pr.KeyH = false; m.lp = false; }
+  const m = Input.mouse, B = Bind;
+  // the controls window folds away with its key, or a click on it (which isn't an attack)
+  const kb = G.keysBox, onBox = m.lp && kb && m.x >= kb.x && m.x <= kb.x + kb.w && m.y >= kb.y && m.y <= kb.y + kb.h;
+  if (B.pressed('keys') || onBox) { if (onBox) { G.keysClick = true; m.lp = false; } toggleKeys(); B.eat('keys'); }
   if (!m.l) G.keysClick = false;   // (and holding that click down isn't a chain of light attacks)
   // with the wheel open he can only move: the mouse is picking a shadow
-  if (G.wheel) { m.lp = m.rp = false; pr.Space = pr.KeyQ = pr.KeyE = pr.KeyR = pr.KeyT = pr.Digit1 = false; }
+  if (G.wheel) { for (const a of FIGHT_ACTS) B.eat(a); m.lp = m.rp = false; }
+  const held = B.down('light') && !G.wheel && !(G.keysClick && B.codes('light').includes('Mouse0'));
   const c = {
-    mx: (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0), my: (k.KeyS ? 1 : 0) - (k.KeyW ? 1 : 0),
-    aim: G.mouseWorld, light: m.lp, lightHeld: m.l && !G.wheel && !G.keysClick, smash: m.rp,
-    dash: !!pr.Space, q: !!pr.KeyQ, e: !!pr.KeyE, r: !!pr.KeyR, t: !!pr.KeyT, potion: !!pr.Digit1,
-    held: SLOT_KEYS.map(s => !!k['Key' + s]),
+    mx: (B.down('right') ? 1 : 0) - (B.down('left') ? 1 : 0), my: (B.down('down') ? 1 : 0) - (B.down('up') ? 1 : 0),
+    aim: G.mouseWorld, light: B.pressed('light'), lightHeld: held && G.settings.holdChain !== false, smash: B.pressed('heavy'),
+    dash: B.pressed('dash'), potion: B.pressed('potion'),
+    held: SKILL_ACTS.map(a => B.down(a)),
   };
+  SKILL_ACTS.forEach((a, i) => { c[SLOT_KEYS[i].toLowerCase()] = B.pressed(a); });
+  for (const a of FIGHT_ACTS) B.eat(a);
   m.lp = m.rp = false;
-  pr.Space = pr.KeyQ = pr.KeyE = pr.KeyR = pr.KeyT = pr.Digit1 = false;
   return c;
 }
 
@@ -158,6 +168,7 @@ function stepWorld(dt) {
   }
 
   Run.step(dt);   // (what he carries this run: world/run.js)
+  RedGate.step(dt);   // (a Red Gate's marked, and Marshals' crowns: world/red.js)
 
   // souls, fallen shadows, and holding F by them
   if (G.sub === 'play' && !G.lockInput && !p.dead) updateHolds(dt);
@@ -205,7 +216,10 @@ function updateCamera(rdt, alpha) {
 // and has come back to: world/run.js). from: that saved run, to pick up where it was written
 function startRun(at = 0, keep = null, from = null) {
   if (!keep && !G.trial) Run.clear();
-  G.run = { xp: 0, time: 0, hits: 0, potions: 0, perfects: 0, staggers: 0, fang: false, ...Run.fresh(), ...(keep || {}) };
+  // (a Red run: chosen in the hub, or kept through TRY AGAIN, or the one he left: world/red.js)
+  const red = !!(G.redStart || (keep && keep.red) || (from && from.red)) && !G.trial && !G.exam;
+  G.redStart = false;
+  G.run = { xp: 0, time: 0, hits: 0, potions: 0, perfects: 0, staggers: 0, fang: false, ...Run.fresh(), ...(keep || {}), red };
   G.player = new Player();
   G.state = 'run'; G.sub = 'play';
   G.results = null; G.toast = null; G.trans = null; G.cine = null; G.lvlBanner = 0;
@@ -217,7 +231,7 @@ function startRun(at = 0, keep = null, from = null) {
     else { G.run.owes = G.run.floorXp || 0; Floor.start(G.run.dseed, from.at); }
     return;
   }
-  if (!at && floorOn()) Floor.start(undefined, deepStart() ? 2 : 0);   // (a dungeon floor in place of the road: world/floor.js)
+  if (!at && floorOn()) Floor.start(undefined, red || deepStart() ? 2 : 0);   // (a dungeon floor in place of the road, world/floor.js; a Red Gate is its third floor alone)
   else enterRoom(G.trial ? 1 : at);
 }
 
@@ -267,6 +281,7 @@ function enterRoom(i) {
 function spawnWolf(type, x, y, team, grade, sh) {
   const w = makeMob(type, x, y, team, grade || 0);
   if (sh) bindShadow(w, sh);
+  if (team === 'foe' && G.room && G.room.floor && isRed()) { w.maxHp *= RED.foeHp; w.hp = w.maxHp; w.dmg *= RED.foeDmg; }   // (a Red Gate's floor: a rank up)
   thinOut(w);
   (team === 'ally' ? G.allies : G.enemies).push(w);
   FX.ring(x, y, 10, 60 + w.r, team === 'ally' ? '#7a5cff' : '#ff4a3a', 0.5, 5);
@@ -333,17 +348,19 @@ function onPlayerDeath() {
 
 function onBossDead() {
   const run = G.run, s = G.save, type = G.boss.type, B = BOSSES[type];
-  const dom = calcDominance(run, type), earned = B.earned(run);
+  const dom = calcDominance(run, type), earned = B.earned(run), red = !!run.red;
   const newFeats = [], asleep = !throneOpen(s);
   for (const f of featsOf(type)) {
     if (earned[f.id] && !s.feats[f.id]) { s.feats[f.id] = true; s.points += FEAT_REWARD; newFeats.push(f); }
   }
+  const redFeats = red ? RedGate.feats(s, type, run) : [];
+  newFeats.push(...redFeats);
   const firstKill = !B.record(s).clears;
-  gainXp(bossXp(type, firstKill));
-  B.won(s, run.time);
+  gainXp(Math.round(bossXp(type, firstKill) * (red ? RED.pay : 1)));
+  if (red) { redWon(s, type, run.time); RedGate.payOut(s); } else B.won(s, run.time);   // (a Red kill: its own record, and what it held is his now)
   const owned = s.shadows.find(x => x.type === type), prev = owned ? owned.grade : -1;
   const rise = settleArise(s, type, dom), left = spoils(s, G.boss);   // decided now, and saved
-  G.results = { dom, newFeats, time: run.time, xp: run.xp, firstKill, prev, spoils: [...left, ...runMats()], ...rise, mastered: newFeats.length > 0 && allFeats(s, type), woke: asleep && throneOpen(s) };
+  G.results = { dom, newFeats, red, titles: redFeats.map(f => f.title), time: run.time, xp: run.xp, firstKill, prev, spoils: [...left, ...runMats()], ...rise, mastered: newFeats.length > 0 && allFeats(s, type), woke: asleep && throneOpen(s) };
   Run.clear();   // the run is over: nothing of it waits for him now
   writeSave();
   Sfx.intensity(false);
@@ -403,10 +420,9 @@ function render(alpha) {
   ctx.setTransform(view.s, 0, 0, view.s, view.ox, view.oy);
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, VW, VH); ctx.clip();
-  if (G.state === 'title') Title.draw();
-  else if (G.state === 'bestiary') Bestiary.draw();
-  else if (G.state === 'hub') Hub.draw();
-  else drawRun(alpha);
+  // (under the pause or options menu nothing takes the mouse: it is somewhere else while they're drawn)
+  const under = () => { if (G.state === 'title') Title.draw(); else if (G.state === 'bestiary') Bestiary.draw(); else if (G.state === 'hub') Hub.draw(); else drawRun(alpha); };
+  if (Pause.on || Options.on) mouseAway(under); else under();
   uiStart();   // (most screens have already)
   if (G.toast) {
     ctx.globalAlpha = Math.min(1, G.toast.t);
@@ -414,10 +430,19 @@ function render(alpha) {
     txt(G.toast.text, VW / 2, 180, 15, '#cfeaff', 'center', 700, 2);
     ctx.globalAlpha = 1;
   }
+  if (Pause.on) { if (Options.on) mouseAway(() => Pause.draw()); else Pause.draw(); }
+  if (Options.on) Options.draw();
   drawVersion();
+  Fps.draw();
   drawTip();
   uiEnd();
   ctx.restore();
+}
+
+function mouseAway(fn) {
+  const m = Input.mouse, keep = { x: m.x, y: m.y, l: m.l, r: m.r, lp: m.lp, rp: m.rp };
+  Object.assign(m, { x: -9999, y: -9999, l: false, r: false, lp: false, rp: false });
+  try { fn(); } finally { Object.assign(m, keep); }
 }
 
 function withCam(fn) {
@@ -534,6 +559,7 @@ function drawWorld(alpha) {
     }
     if (r.art.petals) drawLoosePetals(ctx, r.art.petals);
     if (r.goal && r.goal.over) r.goal.over(ctx);
+    RedGate.over(ctx);
     Lens.chunky(g => { FX.drawFlames(g); if (!p.absent) p.drawFront(g); FX.drawSlashes(g, G.settings.style); });
     for (const pr of G.projectiles) pr.draw(ctx);
     drawAir(ctx, r);
@@ -559,14 +585,14 @@ function drawWorldText() {
       txt(pay ? pay.say : 'NO XP', x, y + 38, 12, pay ? pay.color : '#8a9abc', 'center', 700, 2, 'line');
     }
     if (!G.wheel) for (const q of r.gifts || []) if (!q.used && dist(p, q) < 90) {
-      txt(`HOLD [F]  ${GIFTS[q.id].name}`, scrX(q.x, q.y), scrY(q.x, q.y, 146), 13, GIFT_LIGHT[q.id], 'center', 700, 2, 'line');
+      txt(`${Bind.holdWord()} [${Bind.label('command')}]  ${GIFTS[q.id].name}`, scrX(q.x, q.y), scrY(q.x, q.y, 146), 13, GIFT_LIGHT[q.id], 'center', 700, 2, 'line');
       txt(GIFTS[q.id].say(r), scrX(q.x, q.y), scrY(q.x, q.y, 126), 11, '#e4ecff', 'center', 600, 0, 'line');
     }
     Run.words();
     if (!G.wheel) for (const s of G.souls) {
-      if (dist(p, s) < 90) txt('HOLD [F]  ARISE', scrX(s.x, s.y), scrY(s.x, s.y, 78), 13, '#d8ccff', 'center', 700, 2, 'line');
+      if (dist(p, s) < 90) txt(`${Bind.holdWord()} [${Bind.label('command')}]  ARISE`, scrX(s.x, s.y), scrY(s.x, s.y, 78), 13, '#d8ccff', 'center', 700, 2, 'line');
     }
-    if (!G.wheel) for (const q of G.pools) if (dist(p, q) < 90) txt(`HOLD [F]  RE-FORM  ${REFORM.cost} MP`, scrX(q.x, q.y), scrY(q.x, q.y, 70), 13, p.mp >= REFORM.cost ? '#d8ccff' : '#8a86a4', 'center', 700, 1, 'line');
+    if (!G.wheel) for (const q of G.pools) if (dist(p, q) < 90) txt(`${Bind.holdWord()} [${Bind.label('command')}]  RE-FORM  ${REFORM.cost} MP`, scrX(q.x, q.y), scrY(q.x, q.y, 70), 13, p.mp >= REFORM.cost ? '#d8ccff' : '#8a86a4', 'center', 700, 1, 'line');
     FX.drawTexts(ctx);
   });
 }
@@ -577,9 +603,11 @@ function drawRun(alpha) {
   drawWorld(alpha);
   // impact frame: the struck body alone, pure white, on a darkened screen
   const imp = G.impact;
+  // (IMPACT FLASHES: SOFT keeps the darkening, lighter, and leaves the body its own colours)
+  const soft = G.settings.flashes === 'soft';
   if (imp && imp.t > 0 && imp.target && !imp.target.dead) {
-    ctx.fillStyle = 'rgba(0,0,6,0.6)'; ctx.fillRect(0, 0, VW, VH);
-    withCam(() => { const t = imp.target, f = t.flash; t.flash = 1; t.draw(ctx, alpha); t.flash = f; });
+    ctx.fillStyle = soft ? 'rgba(0,0,6,0.25)' : 'rgba(0,0,6,0.6)'; ctx.fillRect(0, 0, VW, VH);
+    if (!soft) withCam(() => { const t = imp.target, f = t.flash; t.flash = 1; t.draw(ctx, alpha); t.flash = f; });
   }
   interpOff(ents);
 
@@ -600,7 +628,7 @@ function drawRun(alpha) {
   if (G.sub === 'cine') drawCineScene();
   uiStart();
   if (G.sub !== 'cine') drawWorldText();
-  if (imp && imp.rim > 0) edgeFade('#b8d2ff', 0.45, 0.95, 0.55 * Math.ceil(clamp(imp.rim / 0.12, 0, 1) * 4) / 4);
+  if (imp && imp.rim > 0) edgeFade('#b8d2ff', 0.45, 0.95, (G.settings.flashes === 'soft' ? 0.2 : 0.55) * Math.ceil(clamp(imp.rim / 0.12, 0, 1) * 4) / 4);
   if (Stage.lb > 0.01) letterbox(74 * Stage.lb);
   if (G.sub === 'cine') drawCine();
   else if (!['results', 'dead', 'passed'].includes(G.sub)) drawHud();
@@ -615,8 +643,9 @@ function drawRun(alpha) {
     RunUI.status(1020, 80, 244, 540);
     if (G.trial && btn(VW / 2 - 120, 678, 240, 32, 'LEAVE TRIAL', { size: 12 })) { endTrial(); return; }
     if (G.exam && btn(VW / 2 - 120, 678, 240, 32, EXAMS[G.exam.id].leave || (EXAMS[G.exam.id].boss ? 'LEAVE THE FIELD' : 'LEAVE THE EXAM'), { size: 12 })) { endExam(); return; }
-    txt('C / ESC  -  RESUME', VW / 2, 638, 14, '#dcecff', 'center', 700, 3, 'line');
+    txt(`${Bind.label('status')} / ESC  -  ${Pause.from ? 'BACK' : 'RESUME'}`, VW / 2, 638, 14, '#dcecff', 'center', 700, 3, 'line');
   }
+
   if (G.sub === 'arisePrompt') drawArisePrompt();
   if (G.wheel) drawWheel();
   if (G.sub === 'choose') RunUI.draw();

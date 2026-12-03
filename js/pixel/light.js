@@ -11,11 +11,11 @@ const Light = {
   build(room) {
     const A = room.art, L = this.list = [], dim = clamp(Stage.dim, 0, 1), p = G.player, b = G.boss;
     const k = 1 - dim * 0.93;
-    this.amb = A.amb.map(v => v * k);
+    this.amb = RedGate.amb(A.amb.map(v => v * k));   // (a Red Gate's light is red and black: world/red.js)
     this.floor = lerp(0.68, 0.06, dim);
     const add = (x, y, z, r, col, a, cast = false) => { if (a > 0.01) L.push({ x, y, z, sx: scrX(x, y), sy: scrY(x, y, z), r, col, a, cast }); };
     const v = room.floor && FloorArt.view(500);
-    for (const t of torchList(room)) if (!v || FloorArt.near(t.x, t.y, v)) add(t.x, t.y, t.z, (t.r || 460) * (0.94 + flicker(G.time, t.x + t.y) * 0.08), t.col || A.light, t.lit * flicker(G.time, t.x + t.y), true);
+    for (const t of torchList(room)) if (!v || FloorArt.near(t.x, t.y, v)) add(t.x, t.y, t.z, (t.r || 460) * (0.94 + flicker(G.time, t.x + t.y) * 0.08), RedGate.torch(t.col || A.light), t.lit * flicker(G.time, t.x + t.y), true);
     for (const s of shaftList(room)) add(s.x, s.y, 0, 300, hexRGB(A.shaft), 0.42 * s.a * k);
     if (room.portal) add(room.portal.x, room.portal.y, 60, 320, [90, 160, 255], 0.85, true);
     for (const d of room.doors || []) add(d.x, d.y, 60, 300, hexRGB(roadNow().glow), 0.8, true);

@@ -44,7 +44,7 @@ const RANGE = { near: 270, mid: 540, match: 3, next: 1, off: 0.35, any: 1.2, coo
 // What each move suits: 'close', 'mid', 'far' or 'any', and (after a colon) how long it rests if not RANGE.cool.
 // A move's number is left off (snap3 is snap), so each kind of move rests together.
 const RANGES = {
-  ashfang: { snap: 'close', kick: 'close', blaze: 'close', shake: 'close', pounce: 'mid', lunge: 'mid', stalk: 'mid', charge: 'far', rebound: 'far', call: 'far:30' },
+  ashfang: { snap: 'close', kick: 'close', blaze: 'close', shake: 'close', pounce: 'mid', lunge: 'mid', stalk: 'mid', charge: 'far', rebound: 'far', call: 'far:30', fling: 'far:14' },
   bell: {
     toll: 'close', short: 'close', punch: 'close', peal: 'close:14', mace: 'close', sweep: 'close', dong: 'close', out: 'close:12',
     long: 'mid', ls: 'mid', sl: 'mid', lsl: 'mid', rush: 'mid', rushS: 'mid', bash: 'mid', in: 'mid:12', roll: 'mid:14',

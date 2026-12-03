@@ -23,7 +23,7 @@ const TN = {
   tempo: { k: 0.05, most: 5 },
   after: { hits: 3, k: 0.5, life: 10, reach: 420, lag: 0.14 },
   // by the shadow's grade
-  wolf: { k: [0.4, 0.5, 0.6, 0.75], speed: 1250, reach: 440 },
+  wolf: { k: [0.4, 0.5, 0.6, 0.75, 0.9], speed: 1250, reach: 440 },
   mirror: { k: [0.4, 0.5, 0.6, 0.75], delay: 0.17 },
   silk: { slow: [0.7, 0.64, 0.58, 0.5], stagger: [3, 4, 5, 6], r: 125, life: 4 },
   hold: [0.4, 0.6, 0.8, 1],

@@ -5,7 +5,7 @@
 // Plan: docs/plan/09-home-runs-red-gates.md, part A. Numbers and words: data/memories.js.
 
 // What of G.run outlives a floor, a TRY AGAIN at the boss, and the game being closed
-const RUN_KEEP = ['dseed', 'deep', 'mems', 'deals', 'boons', 'lights', 'paid', 'offer', 'shop', 'salt', 'mats', 'guest', 'floorXp'];
+const RUN_KEEP = ['red', 'dseed', 'deep', 'mems', 'deals', 'boons', 'lights', 'paid', 'offer', 'shop', 'salt', 'mats', 'guest', 'floorXp'];
 const cloneOf = o => JSON.parse(JSON.stringify(o));
 
 const Run = {
@@ -115,7 +115,7 @@ const Run = {
       const t = run.paid['find' + n] ? null : add(kind === 'vault' ? new Vault(fq, n) : new BorrowedDead(fq, n, guest));
       r.marks.push({ icon: kind === 'vault' ? 'uVault' : 'gHunt', name: kind === 'vault' ? 'SEALED VAULT' : 'BORROWED DEAD', say: kind === 'vault' ? 'Break it open for Grave Salt' : 'A strong flame that fights for you this run', x: fq.cx, y: fq.cy, place: fq.i, col: '#ffd27a', done: () => !t || t.used });
     }
-    if (L) {
+    if (L && !run.red) {   // (a Red Gate has none)
       const t = add(new GraveLight(L.x, L.y, n, !!run.lights[n]));
       r.marks.push({ icon: 'uLight', name: 'GRAVE LIGHT', say: `Light all three for +${LIGHTS.arise} to Arise`, x: L.x, y: L.y, place: L.i, col: '#cfe6ff', done: () => t.on });
     }
@@ -173,7 +173,7 @@ const Run = {
     for (const q of r.picks || []) {
       if (q.used || dist(p, q) > 110) continue;
       const ok = q.ready(), z = q.wordsZ || 120;
-      txt(ok ? `HOLD [F]  ${q.label()}` : q.label(), scrX(q.x, q.y), scrY(q.x, q.y, z + 20), 13, ok ? q.col : '#8a94b0', 'center', 700, 2, 'line');
+      txt(ok ? `${Bind.holdWord()} [${Bind.label('command')}]  ${q.label()}` : q.label(), scrX(q.x, q.y), scrY(q.x, q.y, z + 20), 13, ok ? q.col : '#8a94b0', 'center', 700, 2, 'line');
       txt(ok ? q.say() : q.wait || 'ITS GUARDS STILL STAND', scrX(q.x, q.y), scrY(q.x, q.y, z), 11, '#e4ecff', 'center', 600, 0, 'line');
     }
     for (const q of r.things || []) if (q.vault && !q.used && dist(p, q) < 320) {

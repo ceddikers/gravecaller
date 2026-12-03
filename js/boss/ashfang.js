@@ -135,17 +135,19 @@ class Ashfang {
     this.rig.onStep = (ft, sp) => { if (sp > 300) FX.dust(ft.x, ft.y, 2, null, { speed: 70, size: 10, life: 0.4 }); };
     this.lx = x; this.ly = y;
     this.hitS = 0; this.landAt = -9; this.snarl = 2;
+    this.acts = ASH.acts;
+    if (isRed()) AshRed.init(this);   // (the Red Kennel: boss/ashfang-red.js)
   }
 
   get fang() { return !this.parts.fang.broken; }
   light() {
     // (the mane flares as it catches before a Hackle Blaze)
     const hot = this.state === 'blaze' ? clamp(this.t / ASH.moves.blaze.tell, 0, 1) * 0.5 : 0;
-    return { col: [255, 130, 50], a: ((this.parts.mane.broken ? 0.3 : 0.6) + hot) * (0.9 + Math.sin(G.time * 11) * 0.1), r: 250 + hot * 200 };
+    return { col: this.red ? AshRed.light().col : [255, 130, 50], a: ((this.parts.mane.broken ? 0.3 : 0.6) + hot) * (0.9 + Math.sin(G.time * 11) * 0.1), r: 250 + hot * 200 };
   }
   get down() { return ['down', 'dying', 'corpse'].includes(this.state); }
   get head() { const J = this.rig.J; return J ? { x: J.head.x, y: J.head.y } : { x: this.x, y: this.y }; }
-  get dmgMult() { return ASH.might * (1 + this.enrage * 0.1); }
+  get dmgMult() { return ASH.might * AshRed.might(this) * (1 + this.enrage * 0.1); }
   go(s) { this.state = s; this.t = 0; this.did = {}; }
   once(k) { if (this.did[k]) return false; this.did[k] = true; return true; }
   // a shade from Shade Step keeps the attack it drew, even after it has burned away
@@ -183,7 +185,7 @@ class Ashfang {
 
   nextSet() {
     // a slow kill: they all come round again, and he hits harder as it goes on. He only calls the pack once.
-    this.queue = nextSetOf(this, ASH.acts[this.act - 1], 3, s => s[0].startsWith('call'));
+    this.queue = nextSetOf(this, this.acts[this.act - 1], 3, s => s[0].startsWith('call'));
   }
 
   startMove(m) {
@@ -193,6 +195,8 @@ class Ashfang {
     const M = ASH.moves;
     if (m === 'shake' && this.parts.mane.broken) m = 'pounce';      // nothing left to shake out
     if (m === 'blaze' && this.parts.mane.broken) m = 'kick';        // nothing left to burn
+    if (m === 'fling' && AshRed.startFling(this)) return;           // (Red: what is left of the carcass)
+    if (m === 'fling') m = 'charge';
     if (m === 'kick') {
       // he puts his back to them, turning over whichever shoulder is nearer
       this.kickAng = angTo(this, this.target());
@@ -250,7 +254,7 @@ class Ashfang {
 
   // At a seam between sets: health gates turn the act; otherwise the next set.
   seam() {
-    const A = ASH.acts[this.act - 1], k = this.hp / this.maxHp;
+    const A = this.acts[this.act - 1], k = this.hp / this.maxHp;
     if (this.act < 3 && k <= A.gate) {
       if (this.act === 1) { this.go('feedGo'); return; }
       this.go('turn3'); return;
@@ -263,6 +267,7 @@ class Ashfang {
   update(dt) {
     this.flash -= dt; this.hurtT -= dt;
     if (this.state === 'corpse') { this.animate(dt, null); return; }
+    if (this.red) AshRed.step(this, dt);
     if (this.stutter > 0) { this.stutter -= dt; this.animate(dt, null); return; }   // a hit freezes him for a beat
     const fast = this.act >= 2 ? 1.12 : 1;
     this.t += dt * (['down', 'dying', 'intro', 'feed', 'turn2', 'turn3', 'stun'].includes(this.state) ? 1 : fast);
@@ -484,6 +489,8 @@ class Ashfang {
         break;
       }
 
+      case 'fling': face = AshRed.fling(this, dt); break;
+
       case 'charge': {
         // scrapes a paw twice, then commits to the lane
         const k = this.t / this.cwind;
@@ -494,7 +501,7 @@ class Ashfang {
           if (k > 0.2 && this.once('s1')) { Sfx.play('scrape'); FX.dust(this.x + Math.cos(face) * 40, this.y + Math.sin(face) * 40, 5, face + Math.PI, { speed: 120, size: 9 }); }
           if (k > 0.7 && this.once('s2')) { Sfx.play('scrape'); FX.dust(this.x + Math.cos(face) * 40, this.y + Math.sin(face) * 40, 5, face + Math.PI, { speed: 120, size: 9 }); }
         }
-        if (this.t >= this.cwind) { this.lane = this.chargeShape(null, this.chargeAng); this.hitSet = new Set(); this.emberD = 0; this.hitAny = false; this.go('rush'); Sfx.play('chargeRoar'); }
+        if (this.t >= this.cwind) { this.lane = this.chargeShape(null, this.chargeAng); this.hitSet = new Set(); this.emberD = 0; this.hitAny = false; this.go('rush'); Sfx.play('chargeRoar'); if (this.red) AshRed.onCharge(this); }
         break;
       }
 
@@ -638,12 +645,12 @@ class Ashfang {
   // framework.js). Behind him, it is the kick; in front or at his side, his jaws or his mane.
   greed() {
     const P = G.player, behind = Math.abs(angDiff(this.ang, angTo(this, P))) > 2;
-    if (greedy(this, behind ? ['kick'] : this.parts.mane.broken ? ['snap'] : ['snap', 'blaze'], this.act < 3 && this.hp / this.maxHp <= ASH.acts[this.act - 1].gate)) Sfx.play('snarl');
+    if (greedy(this, behind ? ['kick'] : this.parts.mane.broken ? ['snap'] : ['snap', 'blaze'], this.act < 3 && this.hp / this.maxHp <= this.acts[this.act - 1].gate)) Sfx.play('snarl');
   }
 
   endMove() {
     this.z = 0; this.dizzy = this.kicked = this.spent = false;
-    if (this.queue.length) { this.gapT = 0.12; } else { this.gapT = rand(...ASH.acts[this.act - 1].gap); }
+    if (this.queue.length) { this.gapT = 0.12; } else { this.gapT = rand(...this.acts[this.act - 1].gap); }
     this.go('idle');
   }
 
@@ -754,6 +761,8 @@ class Ashfang {
     if (this.state !== 'down') { this.stunT = 1.4; this.go('stun'); this.stunKind = 'dazed'; }
   }
 
+  // (Red: a potion drunk in front of him is answered)
+  onPotion(p) { AshRed.onPotion(this, p); }
   get staged() { return ['intro', 'feedGo', 'feed', 'turn2', 'turn3', 'dying', 'corpse'].includes(this.state); }
   jar() { this.queue = []; this.dizzy = this.kicked = this.spent = false; this.go('jar'); this.rig.squash(0.85); Sfx.play('growl', ASH.size); }
   knockDown(sec, kind = 'down') {
@@ -803,7 +812,7 @@ class Ashfang {
     if (Math.random() < dt * 6) { Sfx.play('chew'); FX.burst(car.x, car.y, 2, '#6a1010', { z: 20, speed: 80 }); }
     if (C.v <= 0) {
       // torn off it: flung down, the carcass gone
-      this.check = null; car.gone = true;
+      this.check = null; if (this.red) AshRed.leave(car); else car.gone = true;
       G.run.staggers++; G.player.gainAuth(AUTH.stagger);
       Sfx.play('stagger'); feel(5, this);
       FX.burst(car.x, car.y, 30, '#6a1010', { z: 30, speed: 360, up: 240, grav: 800, life: 0.9 });
@@ -813,7 +822,7 @@ class Ashfang {
       return;
     }
     if (C.left <= 0) {
-      this.check = null; car.gone = true; this.dragging = false;
+      this.check = null; if (this.red) AshRed.leave(car); else car.gone = true; this.dragging = false;
       Sfx.play('roar'); Cam.shake(12, 0.5);
       this.go('turn2');
     }
@@ -827,6 +836,7 @@ class Ashfang {
       for (const c of G.room.cages) if (c.usable) { c.state = 'rattle'; c.t = 0; }
       if (!this.parts.mane.broken) FX.ring(this.x, this.y, 30, 380, '#ff6a20', 0.8, 10);
     }
+    if (this.red && this.t > 1.2 && this.once('twin')) AshRed.twin(this);
     if (this.t > 2.6) {
       for (const c of G.room.cages) if (c.state === 'rattle') c.state = 'shut';
       Stage.letterbox(false);
@@ -1293,6 +1303,7 @@ class Ashfang {
         break;
       }
       case 'turn2': p = roar(0.6, 2.1); break;
+      case 'fling': p = AshRed.pose(this, t, now); break;
       case 'turn3':
         p = t < 2.7 ? qpose({ crouch: 5 + span(0, 1) * 3, pitch: -0.14, headPitch: -0.45, neck: -0.3, arch: 2, bristle: span(0, 2.4) * 1.2, jaw: 0.35 + Math.sin(now * 34) * 0.05, ears: 1, tail: 0.2, k: 1.2 }) : roar(3.1, 4.2);
         break;
@@ -1367,6 +1378,7 @@ class Ashfang {
     if (s === 'lunging' && this.lane) Shape.draw(ctx, this.lane, 1, '90,170,255');
     if (s === 'kick' && this.t < M.kick.tell) Shape.draw(ctx, this.kickShape(), k(M.kick.tell));
     if (s === 'blaze' && this.t < M.blaze.tell) Shape.draw(ctx, this.blazeShape(), k(M.blaze.tell));
+    if (this.red) AshRed.drawGround(ctx, this);
     if (s === 'call') for (const c of this.calling) if (c.state === 'rattle') Shape.draw(ctx, Shape.circle(c.x, c.y, 90), clamp((this.t - 0.35) / 2, 0, 1), '255,140,60');
   }
 
@@ -1382,7 +1394,7 @@ class Ashfang {
       const B = ASH.moves.blaze, k = clamp(this.t / (B.tell - B.still), 0, 1);
       tint = { color: '#ff7a2a', a: 0.06 + 0.24 * k * (k < 1 ? 0.65 + 0.35 * Math.sin(this.t * 20) : 1) };
     }
-    renderQuad(ctx, J, G.settings.style, 'boss', {
+    renderQuad(ctx, J, G.settings.style, this.red ? 'bossRed' : 'boss', {
       rig: this.rig, ...this.lit, size: ASH.size, bulk: 1.3, spikes: true, fang: this.fang, mane: !this.parts.mane.broken,
       alpha: s === 'corpse' && this.corpseFade !== undefined ? this.corpseFade : 1, tint,
       eyeBright: this.down ? 0.4 : this.act >= 3 ? 1.8 : 1.2,
