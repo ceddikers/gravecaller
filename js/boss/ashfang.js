@@ -87,6 +87,38 @@ const AT_SHADOWS = 0.1;
 // A blow's shape, grown by his reach
 const ashBig = s => bigger(s, ASH.reach)[0];
 
+// His Arise (see ariseStep): after the turn, seconds on his clock past 2.85. down: on his belly after a fight. up: getting
+// up. walk: to heel. howl: when he howls (and the word lands). speed: walking to heel.
+const ASH_RISE = { down: 0.5, up: 0.45, walk: 1.0, speed: 150, get howl() { return SURGE.top + this.down + this.up + this.walk + 0.15; } };
+// To heel: at the hunter's side, a step towards where it lay and a little further from the viewer than him, so
+// the hunter stands clear in front of it.
+function heelSpot(p, H) {
+  const d = Math.max(1, dist(p, H)), u = { x: (H.x - p.x) / d, y: (H.y - p.y) / d };
+  const q = { x: p.x + u.x * 92, y: p.y - 84 + u.y * 30, r: 40 };
+  keepInRoom(q); return q;
+}
+// The eyes of the hunter's own wolves, out in the dark round them: they circle while the fight goes on, scatter if
+// it breaks free, and come in close and look up (howling with it) when it is his.
+function drawPackEyes(g, c, H) {
+  const n = Math.min(8, (G.save.shadows || []).filter(x => x.deployed && SHADOW_DEFS[x.type] && !SHADOW_DEFS[x.type].boss).length);
+  if (!n || c.t < 0.8) return;
+  const p = G.player, mx = (H.x + p.x) / 2, my = (H.y + p.y) / 2, f = c.f === undefined ? -9 : c.f, lost = c.kind === 'lost' && f > 0.4, won = c.k > ASH_RISE.howl;
+  const L = PixLayer.begin(g), E = PK('#c8b8ff'), D = PK('#5a3cc0');
+  for (let i = 0; i < n; i++) {
+    const seed = i * 2.39, on = clamp((c.t - 0.8 - i * 0.18) / 0.4, 0, 1) * (lost ? clamp(1 - (f - 0.4 - i * 0.08) / 0.3, 0, 1) : 1);
+    if (on <= 0) continue;
+    const r = (won ? 300 : 380) + 40 * Math.sin(seed * 3), a = seed + c.t * (c.kind === 'fight' ? 0.22 : 0.08) * (i % 2 ? 1 : -1);
+    const x = mx + Math.cos(a) * r * 1.3, y = my + Math.sin(a) * r * 0.55, X = Math.round(scrX(x, y) * ART_S), Y = Math.round(scrY(x, y, won ? 26 : 16) * ART_S);
+    // blinking now and then, never all together
+    if (hash2(i, Math.floor(c.t * 3), 5) < 0.12 || on < 0.5 && Math.floor(c.t * 20) % 2) continue;
+    const col = on > 0.7 ? E : D;
+    L.dot(X - 2, Y, col); L.dot(X + 2, Y, col); if (won) { L.dot(X - 2, Y - 1, D); L.dot(X + 2, Y - 1, D); }
+  }
+  L.end();
+  // they answer his howl, one after another
+  if (won) for (let i = 0; i < Math.min(3, n); i++) if (c.k > ASH_RISE.howl + 0.35 + i * 0.3 && !c.did['pack' + i]) { c.did['pack' + i] = true; Sfx.play('howl', i); }
+}
+
 class Ashfang {
   constructor(x, y) {
     this.isBoss = true; this.team = 'foe'; this.type = 'ashfang'; this.name = 'ASHFANG';
@@ -946,12 +978,43 @@ class Ashfang {
   }
 
   // ------------------------------------------------------------ Arise
+  // His own (arise.js). Black flame climbs the corpse, then the shadow comes up out of it. Close, he fights
+  // the line like a dog with a rope: takes it in his teeth, gathers, yanks back and shakes his head; held, he is
+  // dragged a step; slipped, he gains one. Out in the dark round them, the eyes of the hunter's own wolves circle.
+  // A refusal: he bites it through, backs off with his hackles up, and howls himself to ash. His: he goes down
+  // on his belly, gets up, comes to heel at the hunter's side and howls, and the wolves in the dark answer.
 
-  // Black flame climbs the corpse from the floor up, then the shadow shakes itself free of it.
-  ariseStep(t, dt) {
+  get ariseOwn() { return true; }
+  get ariseKeeps() { return true; }
+  get ariseTimes() { return { howl: ASH_RISE.howl, end: ASH_RISE.howl + 1.75, ash: 1.35 }; }
+  ariseY() { return this.shade ? this.shade.y : this.y; }
+  ariseAshAt() { return this.shade || this; }
+  // the line: into his chest while he is still in the body, then held in his teeth
+  ariseGrip(c) {
+    const S = this.shade;
+    if (S && S.J && c.k > 2.3 && !c.willing) return S.J.nose;
+    const J = this.rig.J; return J ? { ...V.lerp(J.hip, J.sho, 0.6), u: J.sho.u * 0.7 } : null;
+  }
+  ariseOpen(c) { c.ashGrowl = true; Sfx.play('growl'); }
+  ariseSurge(c, i, what) {
+    if (what === 'tell') Sfx.play(i === 2 ? 'snarl' : 'growl');
+    if (what === 'land') { Sfx.play('ashShake'); if (this.shade) this.shade.flinch(angTo(G.player, this.shade), 60); }
+    if (what === 'held') Sfx.play('bite');
+  }
+  ariseBreak(c) {
+    // he bites it through: the line whips back to the hunter's hand, and he stumbles back a step
+    const p = G.player, S = this.shade, n = S && S.J ? S.J.nose : { x: this.x, y: this.y, u: 40 }, a = angTo(this.shade || this, p);
+    Sfx.play('bite'); Sfx.play('ariseBreak'); Cam.shake(16, 0.5); Cam.punch(-0.05);
+    FX.bitBurst(n.x, n.y, n.u, 24, { speed: 300, up: 200, life: 0.6, cols: ['#ffffff', '#b49cff', '#2a1478'] });
+    FX.flames.forEach(q => { q.life = Math.min(q.life, 0.25); });
+    p.kx = Math.cos(a) * 380; p.ky = Math.sin(a) * 380; p.gest = null; p.hurtFwd = false;
+    return true;
+  }
+
+  ariseStep(t, dt, c) {
     const J = this.rig.J;
     if (!J) return;
-    if (t > 0.3 && t < 2.4) {
+    if (t > 0.3 && t < 2.4 && !ariseBurnt(c)) {
       const h = clamp((t - 0.3) / 1.8, 0, 1);
       for (let i = 0; i < 3; i++) {
         const k = Math.random(), b = V.lerp(J.hip, J.sho, k);
@@ -962,21 +1025,84 @@ class Ashfang {
       this.shade = new Quad(ASH.size, this.x, this.y, this.ang);
       this.shade.t = qpose(this.rig.t); this.shade.c = { ...this.rig.c };
       for (let i = 0; i < 4; i++) this.shade.feet[i] = { ...this.rig.feet[i] };
+      this.ariseHome = { x: this.x, y: this.y };
     }
-    const S = this.shade, r = clamp((t - 2.2) / 0.9, 0, 1);
-    const shake = t > 3.1 && t < 3.6 ? Math.sin(t * 40) * 0.35 : 0;
-    S.x = this.x; S.y = this.y; S.ang = this.ang; S.vx = S.vy = 0;
-    S.t = r < 0.4
+    const S = this.shade, p = G.player, H = this.ariseHome, R = ASH_RISE;
+    let pose, go = null, face = angTo(S, p), speed = 0;
+    const emerge = r => r < 0.4
       ? qpose({ legs: 'lie', crouch: 13, roll: 1.45 * (1 - r * 1.5), headPitch: -0.3, ears: 1 })
-      : qpose({ legs: 'walk', crouch: 6 * (1 - r), roll: shake, headPitch: t > 3.7 ? 0.9 : 0.1, jaw: t > 3.7 && t < 4.4 ? 1 : 0.1, ears: 0, tail: 0.5, k: 1.3 });
+      : qpose({ legs: 'walk', crouch: 6 * (1 - r), headPitch: 0.1, ears: 0, tail: 0.5, k: 1.3 });
+    if (!c || c.willing || c.kind === 'won') {
+      // coming to him: he stays down on his belly, gets up, comes to heel at the hunter's side and howls
+      const r = t - SURGE.top, low = c && !c.willing ? R.down : 0, heel = this.ariseHeel || (this.ariseHeel = heelSpot(p, H));
+      if (t < SURGE.top && (!c || c.willing)) pose = qpose({ legs: 'lie', crouch: 13, roll: 1.45 * (1 - clamp((t - 2.2) / 0.5, 0, 1)), headPitch: -0.3, ears: 1 });
+      else if (r < low + R.up) {
+        // down on his belly (from the fight), then up
+        const q = r < low ? 0 : (r - low) / R.up;
+        pose = r < low || q < 0.35
+          ? qpose({ legs: 'lie', crouch: 13, headPitch: -0.35, ears: 1, tail: 0.05, k: 1.4 })
+          : qpose({ legs: 'walk', crouch: 7 * (1 - q), headPitch: 0, ears: 0.3, tail: 0.3, k: 1.2 });
+      } else if (r < low + R.up + R.walk && dist(S, heel) > 6) {
+        go = heel; speed = R.speed; face = angTo(S, heel);
+        pose = qpose({ legs: 'walk', crouch: 1, headPitch: 0.05, ears: 0.2, tail: 0.4 });
+      } else {
+        // at heel, facing where he lay; then the howl
+        face = angTo(p, H);
+        const h = t - R.howl;
+        pose = h < 0
+          ? qpose({ legs: 'walk', crouch: 0, headPitch: 0.15, ears: 0, tail: 0.5 })
+          : qpose({ legs: 'walk', crouch: -1, headPitch: h < 1.3 ? 0.95 : 0.2, jaw: h > 0.08 && h < 1.2 ? 1 : 0.1, neck: 1, ears: 0, bristle: 0.4, tail: 0.6, k: 1.2 });
+        if (h > 0 && !this.didHowl) { this.didHowl = true; Sfx.play('ashHowl'); }
+      }
+    } else if (c.kind === 'lost') {
+      // he bites it through, backs off with his hackles up, then howls himself to ash
+      const f = t >= 0 ? c.t - SURGE.turn : 0, away = { x: H.x + (S.x - p.x) / Math.max(1, dist(S, p)) * 60, y: H.y + (S.y - p.y) / Math.max(1, dist(S, p)) * 40 };
+      if (f < 0.12) pose = qpose({ legs: 'walk', crouch: 9, neck: -5, headYaw: Math.sin(f * 60) * 0.5, jaw: 0, bristle: 1, ears: 1, arch: -0.3, k: 2 });
+      else if (f < 0.9) { go = away; speed = 80; pose = qpose({ legs: 'walk', crouch: 7, headPitch: -0.25, neck: -1, jaw: 0.75, bristle: 1, ears: 1, tail: 0, arch: 0.35 }); }
+      else {
+        pose = qpose({ legs: 'walk', crouch: -1, headPitch: f < 2 ? 0.95 : 0.4, jaw: f > 0.95 && f < 1.9 ? 1 : 0.2, neck: 1, ears: 0, bristle: 0.7, tail: 0.3, k: 1.3 });
+        if (!this.didHowl) { this.didHowl = true; Sfx.play('ashHowl'); const n = S.J ? S.J.nose : S; FX.ring(n.x, n.y, 10, 260, '#8a6cff', 0.6, 6); }
+      }
+    } else {
+      // the fight over the line
+      const sg = surgeAt(c.t), shake = (a, w) => Math.sin(c.t * w) * a;
+      if (t < 2.3) pose = emerge(clamp((t - 2.2) / 0.9, 0, 1));
+      else if (!sg) pose = qpose({ legs: 'walk', crouch: 10, neck: -3.5, headYaw: shake(0.12, 31), jaw: 0, bristle: 1, ears: 1, arch: -0.25, tail: 0.05, k: 1.6 });
+      else if (sg.hit < 0) {
+        // gathering: low, head down to the line, lips back
+        const q = sg.q;
+        pose = qpose({ legs: 'walk', crouch: 3 + 7 * q, neck: -2.5 * q, headPitch: -0.22, jaw: 0.25 + 0.4 * q, bristle: 1, ears: 1, arch: 0.35 * q, tail: 0.1, k: 1.4 });
+      } else {
+        // the yank: weight thrown back, head shaken hard side to side, then settling
+        const h = sg.hit, d = Math.exp(-h * 4);
+        pose = qpose({ legs: 'walk', crouch: 9 * d + 4, neck: -4 * d - 0.5, headYaw: shake(0.55 * d, 38), headPitch: -0.1, jaw: 0, bristle: 1, ears: 1, arch: -0.3 * d, tail: 0.05, k: 2.2 });
+      }
+      // where the surges have left him: dragged towards the hunter, or a step further off
+      const lead = c.surges.reduce((a, q) => a + (q.done === 'held' ? 1 : q.done === 'slip' ? -0.6 : 0), 0);
+      const u = { x: (p.x - H.x) / Math.max(1, dist(H, p)), y: (p.y - H.y) / Math.max(1, dist(H, p)) };
+      if (t > 2.3) { go = { x: H.x + u.x * lead * 16, y: H.y + u.y * lead * 16 }; speed = 70; }
+    }
+    // moving: along the ground, the feet stepping
+    if (go && speed) {
+      const d = dist(S, go), v = Math.min(speed, d / Math.max(dt, 1e-3));
+      if (d > 1) { const a = angTo(S, go); S.vx = Math.cos(a) * v; S.vy = Math.sin(a) * v; } else S.vx = S.vy = 0;
+    } else S.vx = S.vy = 0;
+    S.x += S.vx * dt; S.y += S.vy * dt;
+    S.ang = face; S.lookAt = angTo(S, p);
+    S.t = pose;
     S.update(dt);
   }
 
-  drawArise(ctx, t) {
-    const a = clamp((t - 2.2) / 0.5, 0, 1);
-    this.corpseFade = 1 - a;
+  drawArise(ctx, t, c) {
+    let a = clamp((t - 2.2) / 0.5, 0, 1);
+    const f = c && c.kind === 'lost' ? c.t - SURGE.turn : -9, gone = f > 0 ? smooth(clamp((f - 1.3) / 1, 0, 1)) : 0;
+    if (c && !c.willing && c.kind !== 'won') a = Math.max(a, c.t > SURGE.fire ? 0.55 : 0);
+    this.corpseFade = (1 - a) * (1 - gone);
+    if (c) drawPackEyes(ctx, c, this.ariseHome || this);
+    // (it remembers him: the corpse's eyes are open before the flame reaches them)
+    if (c && c.ashGrowl && t < 2.3 && this.rig.J) { const e = this.rig.J.head || this.rig.J.O, L = PixLayer.begin(ctx), X = Math.round(scrX(e.x, e.y) * ART_S), Y = Math.round(scrY(e.x, e.y, e.u) * ART_S); L.row(X - 3, Y, 2, PK('#ff6a4a')); L.row(X + 2, Y, 2, PK('#ff6a4a')); L.end(); }
     if (this.shade && this.shade.J && a > 0) {
-      renderQuad(ctx, this.shade.J, G.settings.style, 'shadow', { rig: this.shade, size: ASH.size, bulk: 1.3, spikes: true, fang: true, mane: true, alpha: a, eyeBright: 1.4 });
+      renderQuad(ctx, this.shade.J, G.settings.style, 'shadow', { rig: this.shade, size: ASH.size, bulk: 1.3, spikes: true, fang: true, mane: true, alpha: Math.ceil(a * (1 - gone) * 8) / 8, eyeBright: 1.4 });
     }
   }
 

@@ -608,7 +608,7 @@ class ThBody {
     if (this.turned) { const r = this.turned; r.t += dt; this.ang = r.from + r.by * (1 - (1 - clamp(r.t / r.dur, 0, 1)) ** 2.2); }
     // thrown through the air, it leaves its outline behind it
     this.ghostT = (this.ghostT || 0) - dt;
-    if (k.ghost && this.z > 4 && this.ghostT <= 0 && R.spr && R.spr.w) { this.ghostT = 0.085; sprGhost(R.spr, scrX(this.x, this.y), scrY(this.x, this.y, this.z), '#16290a', 0.2); }
+    if (k.ghost && this.z > 4 && this.ghostT <= 0 && R.spr && R.spr.w) { this.ghostT = 0.085; sprGhost(R.spr, scrX(this.x, this.y), scrY(this.x, this.y, this.z), '#16290a', 0.2, undefined, this.y); }
     // straining: the whole body shudders together, about twenty times a second
     if (k.shake) {
       const m = Math.floor(this.t * 20), a = k.shake * (0.6 + 0.4 * Math.sin(this.t * 7)), j = i => (hash2(m, i + 160) - 0.5) * 2 * a;

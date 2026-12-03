@@ -751,17 +751,37 @@ class EsBody {
     this.fxDraw(g, true);
     const L = PixLayer.begin(g), at = (x, y, z) => [Math.round(scrX(x, y) * ART_S), Math.round(scrY(x, y, z) * ART_S)], tk = Math.floor(G.time * 12);
     if (this.orb > 0.05) { const h = this.rig.J[this.act.orbR ? 'aR' : 'aL'][2], [x, y] = at(h.x, h.y, h.u + 14), r = this.orb * 7; [[0, 1.35], [1, 1.1], [2, 0.8], [3, 0.5], [4, 0.25]].forEach(([c2, k]) => { for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + tk * 0.3; L.oval(x + Math.cos(a) * r * 0.35 * k, y + Math.sin(a) * r * 0.35 * k, r * k * 0.8, r * k * 0.8, ES_FIRE[c2]); } }); }
+    this.spreadDraw(L, at);
+    L.end();
+  }
+  // What reaches out over the arena: feathers of light, blood, petals, plumes, shards and sparks, and (fx) the ice
+  // and the rays. In the game each is drawn at its own depth among the bodies (Depth.here; jobs.js depthSlices).
+  depths(add) {
+    for (const S of [...this.seams, ...this.broken]) for (const c of S.cr) add(c.y);
+    for (const B of this.beams) for (const r of B.rays) add(r.y);
+    for (const q of this.lance) add(Math.min(q.y0, q.ty), Math.max(q.y0, q.ty));
+    for (const b of this.bits) add(b.y === undefined ? b.pts[0].y : b.y);
+  }
+  spread(g) {
+    this.fxDraw(g, true);
+    const L = PixLayer.begin(g), at = (x, y, z) => [Math.round(scrX(x, y) * ART_S), Math.round(scrY(x, y, z) * ART_S)];
+    this.spreadDraw(L, at);
+    L.end();
+  }
+  spreadDraw(L, at) {
     // feathers of light: they turn to point at their mark, wait, then go
     const FC = (this.fc = this.fc || ['#7a4c34', '#e6a85c', '#ffe6a8', '#ffffff'].map(PK));
     for (const q of this.lance) {
       const end = q.hit - q.wait; if (q.t < 0 || q.t > end + 0.12) continue;
       const fly = clamp((q.t - end + 0.2) / 0.2, 0, 1), out = easeOut(clamp(q.t / 0.5, 0, 1)), f2 = fly * fly, x = lerp(q.x0, q.tx, f2), y = lerp(q.y0, q.ty, f2), z = lerp(q.z0 + out * 30 + Math.sin(q.t * 4) * 3, 6, f2);
+      if (!Depth.here(y)) continue;
       const [px, py] = at(x, y, z), [ex, ey] = at(q.tx, q.ty, 4), a = Math.atan2(ey - (fly < 1 ? py : at(q.x0, q.y0, q.z0)[1]), ex - (fly < 1 ? px : at(q.x0, q.y0, q.z0)[0])), len = 15 * out, ux = Math.cos(a), uy = Math.sin(a);
       for (const [c2, w, l] of [[0, 4.2, 1.12], [1, 3.2, 1], [2, 2.2, 0.85], [3, 1, 0.65]]) L.poly([[px + ux * len * l, py + uy * len * l], [px + ux * len * 0.2 - uy * w, py + uy * len * 0.2 + ux * w], [px - ux * len * l, py - uy * len * l], [px + ux * len * 0.2 + uy * w, py + uy * len * 0.2 - ux * w]], FC[c2]);
       if (fly > 0) L.line(px, py, px - ux * 40 * fly, py - uy * 40 * fly, FC[2]);
     }
     const BC = (this.bc = this.bc || { blood: ['#2a0408', '#8c1424', '#cc3440'], petal: ['#ffd2de', '#e8809c'], pale: ['#ffffff', '#cfc6dc'], plume: ['#fff8f0', '#e8d2cc', '#a08fb0'], shard: ['#e8fff8', '#86dfc8', '#2f8f90'] });
     for (const b of this.bits) {
+      if (!Depth.here(b.y === undefined ? b.pts[0].y : b.y)) continue;
       if (this.fxBitDraw(L, at, b)) continue;
       if (b.kind === 'rope') {
         // thick while it holds together, then thin, then only drops
@@ -792,7 +812,6 @@ class EsBody {
       } else if (b.kind === 'shard') { const C = PK(BC.shard[Math.min(2, Math.floor(old * 3))]); L.row(x, y, 2, C); L.row(x, y - 1, 1, C); if (old < 0.5) L.row(x + 1, y + 1, 1, C); } else if (b.kind === 'spark') L.row(x, y, old < 0.5 ? 2 : 1, PK(old < 0.4 ? '#ffffff' : b.col));
       else L.row(x, y, old < 0.4 ? 2 : 1, ES_FIRE[old < 0.3 ? 3 : old < 0.65 ? 2 : 1]);
     }
-    L.end();
   }
 }
 const val0 = (p, n) => (p[n] === undefined ? ES_POSE[n] : p[n]);

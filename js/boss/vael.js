@@ -490,6 +490,15 @@ class HaloSword {
 
 // ---------------------------------------------------------------- Vael
 
+// His Arise (see ariseStep): seconds on his clock past 2.85. stand: up out of the fight. up: getting up. walk: to the
+// hunter. speed: walking. howl: the oath (the word lands).
+const VAEL_RISE = { stand: 0.35, up: 0.4, walk: 1.2, speed: 140, get howl() { return SURGE.top + this.stand + this.up + this.walk + 0.55; } };
+// Where he kneels to the hunter: a sword's length in front of him, on the way from where he fell.
+function offerSpot(p, H) {
+  const d = Math.max(1, dist(p, H)), q = { x: p.x + (H.x - p.x) / d * 130, y: p.y + (H.y - p.y) / d * 130 - 6, r: 40 };
+  keepInRoom(q); return q;
+}
+
 class Vael {
   constructor(x, y) {
     this.isBoss = true; this.team = 'foe'; this.type = 'vael'; this.name = 'VAEL, THE OATHLESS';
@@ -1165,13 +1174,46 @@ class Vael {
   }
 
   // ------------------------------------------------------------ Arise
+  // His own (arise.js). Black flame climbs the armour where he kneels, and his shadow comes up out of it.
+  // Close, he plants Vigil between them and holds its hilt: each pull drags him a step, the point scoring the
+  // stone and his boots scraping. Free: he will not kneel. He lifts Vigil, snaps it over his knee, lets the
+  // blade fall and goes to ash holding the hilt. His: he comes to the hunter, kneels, and offers his sword
+  // across his hands; the halo of broken oaths lights again behind him, for a new one.
 
-  // Black flame climbs the armour where he kneels. What stands up out of it does not stand: it is
-  // already kneeling, to you.
-  ariseStep(t, dt) {
+  get ariseOwn() { return true; }
+  get ariseKeeps() { return true; }
+  get ariseTimes() { return { howl: VAEL_RISE.howl, end: VAEL_RISE.howl + 1.8, ash: 1.5 }; }
+  ariseY() { return this.shade ? this.shade.y : this.y; }
+  ariseAshAt() { return this.shade || this; }
+  ariseGrip(c) {
+    const S = this.shade, J = S && S.J && c.k > 2.3 ? S.J : this.rig.J;
+    return J ? { ...J.chest } : null;
+  }
+  ariseOpen(c) { c.vaelPlanted = true; Sfx.play('vaelStep'); }
+  ariseSurge(c, i, what) {
+    const S = this.shade;
+    if (what === 'tell') Sfx.play('vaelStep');
+    if (what === 'land') { Sfx.play('clang', 0.7 + i * 0.2); if (S) S.flinch(angTo(G.player, S), 50); }
+    if (what === 'held' && S) {
+      // dragged a step: the point scores the stone, his boots scrape
+      const a = angTo(S, G.player), tip = { x: S.x + Math.cos(a) * 40, y: S.y + Math.sin(a) * 40 };
+      FX.bitBurst(tip.x, tip.y, 4, 14, { speed: 260, up: 160, life: 0.4, cols: ['#ffffff', '#ffd68a', '#8a4412'] });
+      FX.dust(S.x, S.y, 8, a + Math.PI, { speed: 160 }); Sfx.play('scrape');
+      (this.gouges = this.gouges || []).push({ x0: tip.x, y0: tip.y, a, len: 0, t: 0 });
+    }
+  }
+  ariseBreak(c) {
+    const p = G.player, a = angTo(this.shade || this, p);
+    Sfx.play('ariseBreak'); Cam.shake(12, 0.4);
+    FX.flames.forEach(q => { q.life = Math.min(q.life, 0.25); });
+    p.kx = Math.cos(a) * 300; p.ky = Math.sin(a) * 300; p.gest = null; p.hurtFwd = false;
+    return true;
+  }
+
+  ariseStep(t, dt, c) {
     const J = this.rig.J;
     if (!J) return;
-    if (t > 0.3 && t < 2.4) {
+    if (t > 0.3 && t < 2.4 && !ariseBurnt(c)) {
       // a ring of black fire climbs round him, with him still to be seen kneeling inside it
       const h = clamp((t - 0.3) / 1.8, 0, 1);
       this.lick = (this.lick || 0) + dt * 46;
@@ -1183,18 +1225,91 @@ class Vael {
     if (!this.shade) {
       this.shade = KITS.vael.rig(this.x, this.y, this.ang);
       easePose(this.shade.c, this.rig.c, 1);
-      this.shadeHalo = 0;
+      this.shadeHalo = 0; this.ariseHome = { x: this.x, y: this.y };
     }
-    const S = this.shade, k = smooth(clamp((t - 3.1) / 0.6, 0, 1));
-    this.shadeHalo = smooth(clamp((t - 3) / 0.9, 0, 1));
-    S.x = this.x; S.y = this.y; S.ang = this.ang; S.vx = S.vy = 0;
-    S.t = S.pose({ ...V_KNEEL, lean: lerp(0.36, 0.22, k), head: lerp(-0.45, 0.1, k), k: 1.1 });
+    const S = this.shade, p = G.player, H = this.ariseHome, R = VAEL_RISE, toP = angTo(H, p);
+    let pose, go = null, speed = 0, face = toP;
+    this.shadeHalo = 0; this.shadeLit = 0;
+    // planted between them, Vigil's hilt in both hands, leaning back from the line
+    const hold = (back, low, twist = 0) => S.pose({ crouch: 8 + low, lean: 0.12 - back, twist, head: -0.15 + back * 0.4, hR: hnd(16, 3, -6 + low * 0.3), hL: hnd(15, -3, -2 + low * 0.3), wy: 0, wp: -1.15, gnd: [[-10 - back * 14, 9], [6 - back * 8, -9]], k: 1.4 });
+    if (!c || c.willing || c.kind === 'won') {
+      const r = t - SURGE.top, low = c && !c.willing ? R.stand : 0, spot = this.ariseSpot || (this.ariseSpot = offerSpot(p, H));
+      if (t < SURGE.top && (!c || c.willing)) {
+        // already on one knee as he comes out of the body
+        const k = smooth(clamp((t - 3.1) / 0.6, 0, 1));
+        pose = S.pose({ ...V_KNEEL, lean: lerp(0.36, 0.22, k), head: lerp(-0.45, 0.1, k), k: 1.1 });
+      } else if (r < low + R.up) pose = S.pose({ crouch: 2, lean: 0.12, head: 0, k: 0.9 });
+      else if (r < low + R.up + R.walk && dist(S, spot) > 5) { go = spot; speed = R.speed; face = angTo(S, spot); pose = S.pose({ k: 1 }); }
+      else {
+        // on one knee before him, head bowed, Vigil lifted in both hands over his head with its hilt held out to the
+        // hunter; his head comes up as the halo lights
+        face = angTo(S, p);
+        const h = t - R.howl, up = smooth(clamp((h + 0.2) / 0.5, 0, 1)), lift = smooth(clamp((t - (R.howl - 0.55)) / 0.4, 0, 1));
+        pose = S.pose({ crouch: 22, lean: 0.3 - up * 0.12, head: lerp(-0.55, -0.1, up), hR: hnd(lerp(16, 13, lift), 4, lerp(-2, 19, lift)), hL: hnd(lerp(14, 5, lift), -4, lerp(-2, 21, lift)), wy: lerp(0, Math.PI, lift), wp: lerp(-1.1, 0.22, lift), gnd: [[-12, 9], [12, -9]], k: 1.1 });
+        this.shadeHalo = smooth(clamp((h + 0.1) / 0.8, 0, 1)); this.shadeLit = h > 0 ? 7 : 0;
+        if (h > 0 && !this.didOath) {
+          this.didOath = true; Sfx.play('oathLit', 7);
+          // the new oath: violet fire runs up the blade
+          const a = S.ang + Math.PI / 2;
+          for (let i = 0; i < 12; i++) FX.flame(S.x + Math.cos(S.ang) * 30 + Math.cos(a) * (i * 5 - 10), S.y + Math.sin(S.ang) * 30 + Math.sin(a) * (i * 5 - 10), { z: 20, h: rand(20, 40), w: rand(6, 10), life: rand(0.4, 0.7), rise: 40 });
+        }
+      }
+    } else if (c.kind === 'lost') {
+      // he will not kneel: Vigil lifted, snapped over his knee, the blade let fall
+      const f = c.t - SURGE.turn;
+      // (held out level at the hunter, one hand on the hilt and one on the blade; then down across his knee)
+      if (f < 0.5) pose = S.pose({ crouch: 2, lean: -0.05, head: 0.15, hR: hnd(9, 7, 4), hL: hnd(26, 1, 5), wy: 0, wp: 0.05, k: 1.6 });
+      else if (f < 0.75) pose = S.pose({ crouch: 8, lean: 0.3, head: -0.1, hR: hnd(12, 8, -12), hL: hnd(28, 0, -14), wy: 0, wp: -0.12, gnd: [[10, 8, 15], [-8, -9]], k: 3 });
+      else pose = S.pose({ crouch: 0, lean: 0.02, head: 0.2, hR: hnd(8, 15, -14), hL: hnd(4, -14, -17), wy: 0.4, wp: -1.2, k: 1.2 });
+      if (f > 0.62 && !this.snapped) {
+        this.snapped = true; Sfx.play('break'); Sfx.play('clang', 1.6); Cam.shake(14, 0.35);
+        const JJ = S.J, at = JJ ? JJ.aL[2] : { x: S.x, y: S.y, u: 60 }, a = S.ang;
+        FX.bitBurst(at.x, at.y, at.u, 22, { speed: 320, up: 240, life: 0.6, cols: ['#ffffff', '#a4b2c6', '#4c586e'] });
+        this.blade = { x: at.x + Math.cos(a) * 16, y: at.y + Math.sin(a) * 16, u: at.u, vx: Math.cos(a) * 70, vy: Math.sin(a) * 70 + 30, vu: 140, a: a, spin: 6, rest: false };
+      }
+    } else {
+      const sg = surgeAt(c.t);
+      if (t < 2.3 && !c.vaelPlanted) pose = S.pose({ ...V_KNEEL, k: 1.1 });
+      else if (!sg) pose = hold(0.3, 6, Math.sin(c.t * 29) * 0.04);
+      else if (sg.hit < 0) pose = hold(0.1 + 0.2 * sg.q, 2 + 6 * sg.q);
+      else { const d = Math.exp(-sg.hit * 5); pose = hold(0.15 + 0.25 * d, 4 + 6 * d, Math.sin(sg.hit * 40) * 0.08 * d); }
+      const lead = c.surges.reduce((a, q) => a + (q.done === 'held' ? 1 : q.done === 'slip' ? -0.6 : 0), 0);
+      if (t > 2.3) { go = { x: H.x + Math.cos(toP) * lead * 18, y: H.y + Math.sin(toP) * lead * 18 }; speed = 60; }
+    }
+    if (go && speed) {
+      const d = dist(S, go), v = Math.min(speed, d / Math.max(dt, 1e-3));
+      if (d > 1) { const a = angTo(S, go); S.vx = Math.cos(a) * v; S.vy = Math.sin(a) * v; } else S.vx = S.vy = 0;
+    } else S.vx = S.vy = 0;
+    S.x += S.vx * dt; S.y += S.vy * dt; S.ang = face;
+    S.t = pose;
     S.update(dt);
+    // the broken half falls, turning, and rings on the stone
+    const B = this.blade;
+    if (B && !B.rest) {
+      B.vu -= 900 * dt; B.x += B.vx * dt; B.y += B.vy * dt; B.u += B.vu * dt; B.a += B.spin * dt;
+      if (B.u <= 2) { B.u = 2; if (B.vu < -120) { B.vu *= -0.3; B.vx *= 0.5; B.vy *= 0.5; B.spin *= 0.4; Sfx.play('clang', 2); FX.bitBurst(B.x, B.y, 4, 6, { speed: 120, up: 80, life: 0.3, cols: ['#ffffff', '#a4b2c6'] }); } else B.rest = true; }
+    }
+    for (const g of this.gouges || []) { g.t += dt; g.len = Math.min(22, g.len + dt * 90); }
   }
-  drawArise(ctx, t) {
-    const a = clamp((t - 2.2) / 0.5, 0, 1);
-    this.corpseFade = 1 - a;
-    if (this.shade && this.shade.J && a > 0) pixMon(ctx, this.shade.J, G.settings.style, KITS.vael, { rig: this.shade, m: { halo: this.shadeHalo, lit: t > 3.7 ? 7 : 0, hot: this.shadeHalo }, shadow: true, alpha: a, eyeBright: 1.5 });
+
+  drawArise(ctx, t, c) {
+    let a = clamp((t - 2.2) / 0.5, 0, 1);
+    const f = c && c.kind === 'lost' ? c.t - SURGE.turn : -9, gone = f > 0 ? smooth(clamp((f - 1.45) / 1, 0, 1)) : 0;
+    if (c && !c.willing && c.kind !== 'won') a = Math.max(a, c.t > SURGE.fire ? 0.55 : 0);
+    this.corpseFade = (1 - a) * (1 - gone);
+    const L = PixLayer.begin(ctx), P = (x, y, u) => [Math.round(scrX(x, y) * ART_S), Math.round(scrY(x, y, u) * ART_S)];
+    // where the point scored the floor
+    for (const g of this.gouges || []) { const [x0, y0] = P(g.x0, g.y0, 0), [x1, y1] = P(g.x0 - Math.cos(g.a) * g.len, g.y0 - Math.sin(g.a) * g.len, 0); L.line(x0, y0 + 1, x1, y1 + 1, PK('#05040a')); L.line(x0, y0, x1, y1, PK(g.t < 0.3 ? '#ffd68a' : '#3a3448')); }
+    L.end();
+    if (this.shade && this.shade.J && a > 0) pixMon(ctx, this.shade.J, G.settings.style, KITS.vael, { rig: this.shade, m: { halo: this.shadeHalo, lit: this.shadeLit, hot: this.shadeHalo, half: !!this.snapped, plant: null }, shadow: true, alpha: Math.ceil(a * (1 - gone) * 8) / 8, eyeBright: 1.5 });
+    // the half that fell: a dark blade with a pale edge, turning
+    const B = this.blade;
+    if (B && gone < 1) {
+      const Q = PixLayer.begin(ctx), dx = Math.cos(B.a) * 30, dy = Math.sin(B.a) * 30, [x0, y0] = P(B.x - dx, B.y - dy, B.u), [x1, y1] = P(B.x + dx, B.y + dy, B.u + Math.sin(B.a * 0.7) * 10);
+      for (const [o, col] of [[2, '#05060b'], [-2, '#05060b'], [1, '#151924'], [0, '#272e3e'], [-1, '#151924']]) Q.line(x0, y0 + o, x1, y1 + o, PK(col));
+      Q.line(x0, y0 - 1, x1, y1 - 1, PK('#a4b2c6')); Q.dot(x1, y1, PK('#ffffff'));
+      Q.end();
+    }
   }
 
   // ------------------------------------------------------------ animation

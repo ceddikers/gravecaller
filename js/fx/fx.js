@@ -174,6 +174,17 @@ function fxTones(color) {
   return (fxToneCache[color] = [P(c, [255, 255, 255], 0.65), pale ? P(c, [130, 160, 235], 0.4) : packRGB(...c), P(c, [34, 18, 92], 0.5), P(c, [8, 6, 26], 0.8)]);
 }
 
+// Effects in depth (user, 2026-12-03: "don't make it based on your position only, for characters and the bosses"):
+// while the world is drawn, effects are drawn a slice at a time between the bodies, each slice sorted in among them
+// (jobs.js: depthSlices), so every flame, spark, slash or shot is behind or in front of each body by where it is
+// itself. band: the slice being drawn; after: the last slice is done, so nothing is left to draw over everyone.
+// on: the world is being cut into slices this frame. cur: the depth of the body being drawn (an afterimage taken
+// while it draws stays at that depth). here(y): for effects a body draws that reach out over the arena (a boss's ice
+// or feathers): while slicing, its own draw leaves them and the slices draw each one where it stands.
+const Depth = { band: null, after: false, on: false, cur: null,
+  in(y) { return !this.after && (!this.band || (y >= this.band[0] && y < this.band[1])); },
+  here(y) { return this.on ? !!this.band && this.in(y) : true; } };
+
 const FX = {
   sparks: 0, parts: [], rings: [], texts: [], stars: [], cracks: [], ghosts: [], flames: [],
   slashes: [], cuts: [], bits: [], jaws: [],
@@ -223,7 +234,7 @@ const FX = {
 
   // Kicked-up dust: drawn with normal blending so it reads as matter, not light.
   dust(x, y, n, ang, o = {}) {
-    if (Water.on && !o.color) { Water.splash(x, y, n, ang, o); return; }
+    if (Water.on && !o.color && Water.wet(x, y)) { Water.splash(x, y, n, ang, o); return; }
     for (let i = 0; i < n; i++) {
       const a = ang === undefined || ang === null ? rand(TAU) : ang + rand(-0.9, 0.9);
       const sp = rand(30, o.speed || 160);
@@ -346,6 +357,7 @@ const FX = {
     this.cuts = this.cuts.filter(s => s.t < s.life);
     this.jaws = this.jaws.filter(s => s.t < s.life);
     for (const b of this.bits) {
+      if (!Depth.in(b.y)) continue;
       const d = Math.exp(-b.drag * dt);
       b.life -= dt; b.vx *= d; b.vy *= d; b.vz -= b.grav * dt;
       b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
@@ -368,7 +380,7 @@ const FX = {
     for (const kind in FLAME) {
       const lines = [];
       for (const f of this.flames) {
-        if (f.kind !== kind) continue;
+        if (f.kind !== kind || !Depth.in(f.y)) continue;
         const k = f.life / f.max, grow = Math.min(1, (1 - k) * 5);   // shoots up fast, then dies down
         const H = Math.round(f.h * M.d * grow * (0.55 + k * 0.45)), W = Math.max(1.2, f.w * M.a * (0.5 + k * 0.5));
         if (H < 2) continue;
@@ -415,6 +427,7 @@ const FX = {
     for (const s of this.slashes) {
       const C = s.cols || own;
       const o = s.src || s, x0 = o.x, y0 = o.y, z0 = s.z + (s.src ? s.src.z || 0 : 0);
+      if (!Depth.in(y0 + 0.5)) continue;   // (just in front of whoever cut it)
       if (s.src && s.t < s.sweep && s.src.atkAng !== undefined) s.ang = s.src.atkAng;   // it turns with him as it is cut
       const c = Math.cos(s.ang), n = Math.sin(s.ang);
       // an upright slash seen edge on would be a line, so it leans over as he turns to or from the viewer
@@ -458,6 +471,7 @@ const FX = {
       }
     }
     for (const s of this.cuts) {
+      if (!Depth.in(s.y)) continue;
       const k = s.t / s.life, go = easeOut(Math.min(1, k * 3)), L2 = s.len * 0.4 * go, w = Math.max(0.75 / ART_S, s.w * (1 - smooth(k)));
       const x = scrX(s.x, s.y) + Math.cos(s.a) * s.drift * k, y = scrY(s.x, s.y, s.z) + Math.sin(s.a) * s.drift * k, ux = Math.cos(s.a), uy = Math.sin(s.a);
       for (const [q, col] of [[1.9, s.dark], [1.2, s.c], [0.6, '#ffffff']]) {
@@ -465,6 +479,7 @@ const FX = {
       }
     }
     for (const j of this.jaws) {
+      if (!Depth.in(j.y)) continue;
       const k = j.t / j.life, shut = easeIn(clamp(k / 0.3, 0, 1)), a = 1 - smooth(clamp((k - 0.45) / 0.55, 0, 1));
       const x = scrX(j.x, j.y), y = scrY(j.x, j.y, j.z), S = j.size, gap = S * 0.9 * (1 - shut);
       for (const sd of [-1, 1]) {
@@ -580,6 +595,9 @@ const FX = {
   drawGhosts(ctx, tag) {
     for (const g of this.ghosts) {
       if (g.tag !== tag) continue;
+      // (one taken from a body is drawn in its slice, just behind where that body stood)
+      const deep = Depth.on && g.wy != null;
+      if (Depth.band ? !deep || !Depth.in(g.wy - 0.01) : deep) continue;
       ctx.globalAlpha = Math.ceil(g.life / g.max * 4) / 4 * 0.5;   // afterimages step out
       ctx.drawImage(g.img, 0, 0, g.pw, g.ph, g.dx, g.dy, g.w, g.h);
     }
@@ -590,13 +608,13 @@ const FX = {
   draw(ctx) {
     if (this.parts.length) {
       const L = PixLayer.begin(ctx);
-      for (const p of this.parts) if (p.soft) this.drawPuff(L, p);
-      for (const p of this.parts) if (!p.soft) this.drawSpark(L, p);
+      for (const p of this.parts) if (p.soft && Depth.in(p.y)) this.drawPuff(L, p);
+      for (const p of this.parts) if (!p.soft && Depth.in(p.y)) this.drawSpark(L, p);
       L.end();
     }
     if (this.stars.length) {
       const L = PixLayer.begin(ctx), C = STAR.map(h => packRGB(...hexRGB(h)));
-      for (const s of this.stars) this.drawStar(L, s, C);
+      for (const s of this.stars) if (Depth.in(s.y)) this.drawStar(L, s, C);
       L.end();
     }
   },
@@ -708,10 +726,10 @@ const SkillFX = {
   floor(ctx) { this.layer(ctx, SKF_FLOOR); },
   over(ctx) {
     this.layer(ctx, SKF_OVER);
-    for (const q of this.list) if (q.pics && q.wait <= 0) SKF_PICS[q.kind](ctx, q, Math.min(1, q.t / q.life));
+    for (const q of this.list) if (q.pics && q.wait <= 0 && Depth.in(q.y)) SKF_PICS[q.kind](ctx, q, Math.min(1, q.t / q.life));
   },
   layer(ctx, kinds) {
-    const on = this.list.filter(q => kinds[q.kind] && q.wait <= 0);
+    const on = this.list.filter(q => kinds[q.kind] && q.wait <= 0 && (kinds !== SKF_OVER || Depth.in(q.y)));
     if (!on.length) return;
     // Every PixLayer costs a copy of its canvas, however little is on it. So wide thin marks go down as
     // rectangles, and everything else shares one layer.

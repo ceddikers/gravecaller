@@ -207,8 +207,8 @@ are borrowed here. Its names, art and items are not.
 
 | Idea in Sephiria | What it becomes here | When |
 |---|---|---|
-| Every route shows an icon of what's ahead | **Doorway signs.** Above each doorway, on the inside, is a small pixel icon of what's beyond it once he knows: an anchor's goal, the fire, the portal, a reward room. An unknown room shows a dim mark. Choosing a doorway becomes a choice, not a guess | **Step 1** |
-| Fast travel to any room visited | **Shadow road.** With the large map open and no fight going on, he picks a room he has cleared and sinks into the floor, coming up there 2 s later. This makes going back for the light, a reward or a flame quick. It can't be used to reach the portal before it's open | Step 2 |
+| Every route shows an icon of what's ahead | ~~**Doorway signs.**~~ Built in v0.21.0, then **taken out (user, 2026-12-03): "the markers for the rooms like a campfire for the rest room etc, arent really needed".** The small map and the icon over each anchor are enough | Removed |
+| Fast travel to any room visited | **Shadow road.** *(Built 2026-12-03, at the user's request.)* With the large map open (M or Tab) and no fight going on, he clicks a room he has visited that has no enemies left. He sinks into his shadow and comes up there about a second later, with his shadows. The portal room only once it's open. The map says why a room can't be reached | Built |
 | Secret rooms behind cracks, often high on the wall | Already planned as **cracked walls**. The crack shows on the top edge of a wall, where Sephiria puts it, so it can be seen from across a room | Step 2 |
 | Optional mini-boss for better rewards | **A champion's den.** In about half of floors, one hall holds a lone champion from the gate's road with one of the marked's traits. Beating it lets him choose his next memory from **three instead of two** | Step 2 |
 | One run-changing "miracle" per run, from a room with nothing else in it | **The old root.** In about one run in three, one small room on floor 1 or 2 holds a single great boon for the whole run, chosen from two. Nothing else is in the room, so finding it feels like a find | Step 4 |
@@ -264,7 +264,7 @@ Anything already paid isn't paid again. Dying to the boss still restarts at the 
 
 - **A small map in a corner.** It shows only where he's been, plus flames, fires and unbroken anchors he has found. It also shows
   the rewards on this floor once he has lit its fire.
-- **A large map** on **Tab**, drawn over the game. He can keep moving with it open.
+- **A large map** on **M or Tab** (the user asked for both, 2026-12-03), drawn over the game. He can keep moving with it open. *(Built: outlines of the places he knows, passages he has seen, anchor goals that dim once broken, the fire, the portal and the way he faces, with a key.)*
 - All of it is **pixel art**, like the rest of the interface, and tilted like the floor, so up on the map is up on screen.
 - A row of marks shows how many anchors are left. Three smaller ones show which floor he's on, and three more show the lights. There is no objective text.
 
@@ -372,3 +372,47 @@ on floor 3 once a gate's boss is beaten. Portals that need some anchors. All the
 
 Choices that can wait until he has played step 1: what dying costs, how much the thread shows, which memories and boons
 come first, and the merchant's price.
+
+## Built on 2026-12-03 (not yet committed): three floors for every gate
+
+- **Every gate is three floors now**, kennel to grove. The portals on floors 1 and 2 lead down to the next floor (health and
+  potions carry over); floor 3's portal opens on the boss. One seed makes all three, so no goal repeats in a run. Pay
+  follows section 7: twice the old road's XP, 25 / 30 / 45% a floor. Enemies come from the old road's first, middle and
+  last rooms in turn (a room easier on a first kennel run). A "FLOOR ONE / TWO / THREE" title shows coming in.
+- **The Drowned Grove** joined the generator. Its own last-floor shape is the **coil**: one way spirals in from an outer
+  corner to the portal in the middle, with a single way across between two of its turns.
+- **Halls keep coming**: once he's shut in, cracks open in the floor away from him and more enemies climb out as the first
+  ones fall, until the hall's count is spent (never more than came at first). "MORE RISING - n" shows how many are left.
+- **Hazard rooms** pick one of four hazards when the floor is made, and the floor under it is painted to match: spikes,
+  **fire vents**, **swinging blades** on chains, or **falling slabs** that hang on chains, drop and lift away. All warn
+  first and hurt his enemies far more than him. **Clearing one gives a boon for the rest of the run** (might, vigor,
+  haste, focus or edge; they stack), listed under the anchor marks.
+- **Each gate changes in its own way from floor 1 to floor 3**:
+
+| Gate | Floor 1 | Floor 2 | Floor 3 |
+|---|---|---|---|
+| Ashen Kennel | warm lamps | cold ghost-fire | the scorched pit, embers rising |
+| Drowned Chapel | dry stone | the deeper rooms flooded, a far bell | the moonlit nave under water, the bell nearer |
+| Silk Hollow | lanterns, a little silk | half the lanterns, more silk, a pair of eyes | a third of the lanterns, silk everywhere, eyes in the dark that shut when he comes near |
+| Hall of Broken Oaths | a kept vigil | cracks, dropped swords | black marble, swords planted in rows like graves |
+| The Long Stair | clean stone | Thole's rot in the deeper rooms | rot everywhere, and it pulses |
+| The Unswept Garden | 25% of her garden's blossom (petals, trees by the walls) | 50% | 85% |
+| The Drowned Grove | scraps of shed skin | whole skins, a thin track | great tracks through the mud, and the coil |
+
+Pictures: `tools/floors/shots/`. Every gate's floors side by side: `tools/floors/sheet.html` (python snap.py).
+
+### Every gate's own maps (2026-12-03)
+
+User: "make sure every gate has its own unique maps". Before this, the gates shared five shapes: warren, cloister, courts, procession and burrow. Now each gate has three layouts of its own, after its boss, and no other gate uses them (`js/world/dungeon-gen.js` SHAPES and GATES):
+
+| Gate | Floor 1 | Floor 2 | Floor 3 |
+|---|---|---|---|
+| Ashen Kennel | **run**: one long run between cages | **runs**: two runs, two ways between them | **comb**: a run with long dead-end rows of cages |
+| Drowned Chapel | **cross**: nave to the altar (portal), transept, chapels by the door | **aisles**: nave with an aisle each side | **cathedral**: long transept, chapels round the altar, porch |
+| Silk Hollow | **web**: strands from the middle and round it, some round ones torn | **torn**: round strands hold, only two to the middle | **den**: she keeps the middle (portal), only the far strand reaches it |
+| Hall of Broken Oaths | **galleries**: two galleries crossing to the dais | **bridges**: one bridge stands, one is broken | **throne**: in by the middle, round the galleries to the throne |
+| The Long Stair | **flights**: two wide, four flights down | **landings**: four wide, two flights, a landing below | **descent**: three wide, with a ledge to drop from |
+| The Unswept Garden | **path**: round a pond, not quite closed, tea house off it | **stones**: all the way round, stepping stones across | **ponds**: round two ponds to the shrine |
+| The Drowned Grove | **track**: one long winding way, the way a snake went | **burrow** | **coil** |
+
+`node tools/dungeons/test.js 60`: 180 floors per gate, none failed, all different. A full clear takes 10 to 12½ minutes, as before. Picture of all 21: tools/floors/shots/maps.png (tools/floors/maps.html).

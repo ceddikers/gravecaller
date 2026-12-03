@@ -75,3 +75,73 @@ function rayToEdge(x, y, ang, margin = 0) {
   if (s < -1e-6) t = Math.min(t, (margin + 10 - y) / s);
   return Math.max(0, t);
 }
+
+// ---------------------------------------------------------------- where moves take bodies
+
+// A move that carries someone (a step in, a spin across, a slip round, a leap, a lunge) takes its route from where its
+// target really is, so nobody ends a move inside anybody. 'close' steps to striking distance and stops short of the
+// body; 'through' carries on past it, close by its side, and comes out behind it; 'behind' curves round to its back and
+// faces it; 'onto' lands at its edge; 'line' (or nobody there) goes straight, as far as the move goes.
+// gap: kept between two bodies; cone: how far off the aim a target can be.
+const POS = { gap: 8, cone: 0.8, off: false };   // (off: the old way, for comparing)
+const Path = {
+  // Whom a move from src aimed along ang is going at: the nearest body ahead within reach, out of list
+  target(src, ang, reach, list, cone = POS.cone) {
+    let best = null, bs = 1e9;
+    for (const e of list) {
+      if (!e || e === src || e.dead || e.hidden || e.stone || e.state === 'corpse' || (e.z || 0) > 70) continue;
+      const d = dist(src, e) - (e.r || 0), off = Math.abs(angDiff(ang, angTo(src, e)));
+      if (d > reach || off > cone) continue;
+      const s = d + off * 140;
+      if (s < bs) { bs = s; best = e; }
+    }
+    return best;
+  },
+  // The route: { x0, y0, cx, cy, x1, y1 } (a curve from where src stands, bent toward cx, cy), face: the way to face at
+  // its end. len: how far the move goes on its own; reach: how far it strikes; most: the furthest it may carry.
+  plan(src, mode, ang, len, e, reach = 100, most = 220) {
+    const r0 = src.r || 20, R = { mode, x0: src.x, y0: src.y, face: ang, e };
+    const end = (x, y, cx, cy) => {
+      const q = { x, y, r: r0 };
+      keepInRoom(q, 2);
+      return Object.assign(R, { x1: q.x, y1: q.y, cx: cx === undefined ? (src.x + q.x) / 2 : cx, cy: cy === undefined ? (src.y + q.y) / 2 : cy });
+    };
+    if (!e || mode === 'line') return end(src.x + Math.cos(ang) * len, src.y + Math.sin(ang) * len);
+    const d = dist(src, e), u = angTo(src, e), ux = Math.cos(u), uy = Math.sin(u), body = (e.r || 20) + r0 * 0.8 + POS.gap;
+    R.face = u;
+    if (mode === 'close' || mode === 'onto') {
+      // into striking distance, never into the body (already that close: no more than a shuffle)
+      const want = mode === 'onto' ? body : Math.max(body, Math.min(d, body + reach * 0.3)), go = clamp(d - want, 0, most);
+      return end(src.x + ux * go, src.y + uy * go);
+    }
+    // past it on the side the aim leans to
+    const side = Math.sign(angDiff(u, ang)) || (hash2(Math.round(src.x), Math.round(src.y), 3) < 0.5 ? 1 : -1), nx = -uy * side, ny = ux * side;
+    if (mode === 'through') {
+      const past = Math.min(most, Math.max(len, d + body + 24));
+      return end(src.x + ux * past + nx * body * 0.3, src.y + uy * past + ny * body * 0.3, e.x + nx * body * 1.2, e.y + ny * body * 1.2);
+    }
+    // behind: round to its back
+    end(e.x + ux * body, e.y + uy * body, e.x + nx * body * 2, e.y + ny * body * 2);
+    R.face = Math.atan2(e.y - R.y1, e.x - R.x1);
+    return R;
+  },
+  at(R, k) { const a = (1 - k) * (1 - k), b = 2 * k * (1 - k), c = k * k; return { x: a * R.x0 + b * R.cx + c * R.x1, y: a * R.y0 + b * R.cy + c * R.y1 }; },
+  dir(R, k) { const p = Path.at(R, Math.max(0, k - 0.03)), q = Path.at(R, Math.min(1, k + 0.03)); return Math.atan2(q.y - p.y, q.x - p.x); },
+
+  // Keeps e from standing inside any of list (its opponents). Something going through one at speed carries on out of
+  // the far side; anything else backs out the way it came. Smoothly, a little each step.
+  spacing(e, list, dt) {
+    if (POS.off || e.dead || e.hidden || (e.z || 0) > 40 || (e.def && e.def.rooted) || e.isBoss) return;
+    const vx = (e.x - (e.px === undefined ? e.x : e.px)) / dt, vy = (e.y - (e.py === undefined ? e.y : e.py)) / dt, fast = Math.hypot(vx, vy) > 260;
+    for (const o of list) {
+      if (!o || o === e || o.dead || o.hidden || (o.z || 0) > 40 || o.state === 'corpse') continue;
+      const dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy), min = ((e.r || 20) + (o.r || 20)) * 0.72;
+      if (d >= min) continue;
+      const k = Math.min(1, 14 * dt) * (min - d);
+      // past its middle while going fast: out the far side; otherwise back out
+      const through = fast && (dx * vx + dy * vy) > 0, ax = d > 0.01 ? dx / d : Math.cos(e.ang || 0), ay = d > 0.01 ? dy / d : Math.sin(e.ang || 0);
+      if (through) { const v = Math.hypot(vx, vy); e.x += vx / v * k * 1.4; e.y += vy / v * k * 1.4; }
+      else { e.x += ax * k; e.y += ay * k; }
+    }
+  },
+};

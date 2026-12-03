@@ -14,6 +14,17 @@ const Water = {
   // how fast the hunter can run in it
   get drag() { return this.on ? 1 - WATER.slow * smooth(clamp(G.room.water.level, 0, 1)) : 1; },
   get height() { return this.on ? G.room.water.level * WATER.deep : 0; },
+  // Whether (x, y) is under water. On a dungeon floor only some places are flooded (pixel/floor-art.js sets place.wet),
+  // and a passage between two of them.
+  wet(x, y) {
+    const r = G.room;
+    if (!r || !r.water) return false;
+    if (!r.floor) return true;
+    const i = Floor.regionAt(x, y), n = r.places.length;
+    if (i < n) return !!(r.places[i] && r.places[i].wet);
+    const w = r.ways[i - n];
+    return !!w && !!r.places[w.a].wet && !!r.places[w.b].wet;
+  },
 
   rip(x, y, r = 34, life = 0.9) {
     const w = G.room.water;
@@ -39,7 +50,7 @@ const Water = {
       if (e.dead || e.hidden || (e.z || 0) > 12 || e.wx === undefined) { e.wx = e.x; e.wy = e.y; continue; }
       const d = Math.hypot(e.x - e.wx, e.y - e.wy);
       if (d > 26 + (e.r || 18) * 0.7) {
-        if (d < 260) this.rip(e.x, e.y, 14 + (e.r || 18) * 1.1, 0.8);
+        if (d < 260 && this.wet(e.x, e.y)) this.rip(e.x, e.y, 14 + (e.r || 18) * 1.1, 0.8);
         e.wx = e.x; e.wy = e.y;
       }
     }
@@ -58,7 +69,7 @@ const Water = {
       g.fill();
       g.restore();
     }
-    for (const e of list) if (e.rig && e.rig.spr && !e.hidden) this.mirror(g, e);
+    for (const e of list) if (e.rig && e.rig.spr && !e.hidden && (!room.floor || this.wet(e.x, e.y))) this.mirror(g, e);
     const L = PixLayer.begin(g), up = this.height;
     // thin lines of light lying on the surface, drifting
     const t = Math.floor(T * 8) / 8, c1 = packRGB(150, 214, 214, 78), c2 = packRGB(214, 250, 240, 120);
@@ -71,6 +82,7 @@ const Water = {
       const x = Math.round(cx * 34 + hash2(cx, cy, 5) * 30 + Math.sin(t * 0.4 + h * 9) * 5), y = Math.round(cy * 13 + hash2(cx, cy, 8) * 11), n = Math.round(2 + ph * 6 * (0.5 + h));
       const wx = x / ART_S, wy = y / ART_S / TILT;
       if (ext ? Math.hypot(wx - PIT.cx, wy - PIT.cy) > PIT.R - 30 : wx < 20 || wy < 20 || wx > room.W - 20 || wy > room.H - 10) continue;
+      if (room.floor && !this.wet(wx, wy)) continue;
       L.row(x, y, n, c1);
       if (ph > 0.75) L.row(x + 1, y, Math.max(1, n - 3), c2);
     }
@@ -144,7 +156,7 @@ const Water = {
   drawStreaks(g, room) {
     const L = PixLayer.begin(g), A = room.art, t = Math.floor(G.time * 9), hot = packRGB(...hexRGB(A.flame[1]), 90), core = packRGB(...hexRGB(A.flame[2]), 130);
     for (const q of torchList(room)) {
-      if (q.lit < 0.1 || (room.pit && q.y > PIT.cy)) continue;
+      if (q.lit < 0.1 || (room.pit && q.y > PIT.cy) || (room.floor && !this.wet(q.x, q.y + 60))) continue;
       const X = Math.round(scrX(q.x, q.y) * ART_S), Y = Math.round(scrY(q.x, q.y) * ART_S);
       for (let j = 6; j < 74; j += 2) {
         const k = 1 - j / 74, r = hash2(j, t >> 1, X & 63);

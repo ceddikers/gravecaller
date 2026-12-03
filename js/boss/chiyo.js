@@ -1035,26 +1035,95 @@ class Chiyo {
   }
 
   // ------------------------------------------------------------ Arise
+  // Her own (arise.js). All that's left is the branch from her hair; black flame takes it, and her shadow stands
+  // up out of the flowers. Her rule holds to the end: it isn't over until the sword is home. Close, she half
+  // draws, and each pull is her steel against his: the blade comes further out as she gathers and flashes as it
+  // lands; held, he forces it back towards her sleeve; slipped, she draws more. Free: she draws it all the way,
+  // cuts the line, and goes to blossom. His: she sheathes it, slowly, for the last time, and the click is the
+  // moment she is his.
 
-  // All that's left is the branch from her hair. Black flame takes it, and it comes into flower.
-  ariseStep(t, dt) {
+  get ariseOwn() { return true; }
+  get ariseKeeps() { return true; }
+  get ariseTimes() { return { howl: SURGE.top + CH_RISE.click(G.cine), end: SURGE.top + CH_RISE.click(G.cine) + 1.9, ash: 1.0 }; }
+  ariseY() { return this.shade ? this.shade.y : this.y; }
+  ariseAshAt() { return this.shade || this; }
+  ariseGrip(c) { const J = this.shade && this.shade.J && c.k > 2.3 && !c.willing ? this.shade.J : this.rig.J; return J ? { ...(J.chest || J.O) } : null; }
+  ariseOpen(c) { c.chDrawn = true; Sfx.play('chBreeze'); }
+  ariseSurge(c, i, what) {
+    if (what === 'tell') Sfx.play('chGather');
+    if (what === 'land') { Sfx.play('chDraw'); this.shGleam = 1; }
+    if (what === 'held') { Sfx.play('chClick'); this.shDraw = Math.max(0.15, (this.shDraw || 0.4) - 0.12); }
+    if (what === 'slip') this.shDraw = Math.min(0.85, (this.shDraw || 0.4) + 0.12);
+  }
+  ariseBreak(c) {
+    // she draws it all the way and cuts the line
+    const p = G.player, S = this.shade, a = angTo(S || this, p);
+    Sfx.play('chCut'); Sfx.play('ariseBreak'); Cam.shake(14, 0.4); Cam.punch(-0.05);
+    FX.flames.forEach(q => { q.life = Math.min(q.life, 0.25); });
+    if (S) FX.bitBurst(S.x + Math.cos(a) * 60, S.y + Math.sin(a) * 60, 40, 26, { ang: a, spread: 0.5, speed: 420, up: 120, life: 0.6, cols: ['#ffffff', '#ffd2de', '#e8809c'] });
+    p.kx = Math.cos(a) * 300; p.ky = Math.sin(a) * 300; p.gest = null; p.hurtFwd = false;
+    return true;
+  }
+
+  ariseStep(t, dt, c) {
     if (!this.rig.J) return;
     const a = this.ang;
-    if (t > 0.3 && t < 2.6) {
+    if (t > 0.3 && t < 2.6 && !ariseBurnt(c)) {
       const h = clamp((t - 0.3) / 1.8, 0, 1);
       this.lick = (this.lick || 0) + dt * 40;
-      for (; this.lick > 1; this.lick--) { const q = rand(TAU), R = rand(10, 40 + h * 20), back = Math.sin(q) < 0; FX.flame(this.x + Math.cos(q) * R, this.y + Math.sin(q) * R, { h: lerp(22, back ? 140 : 50, h) * rand(0.7, 1.2), w: rand(8, 14), life: rand(0.5, 0.9), rise: 30 + h * (back ? 90 : 30) }); }
+      for (; this.lick > 1; this.lick--) { const q = rand(TAU), R = rand(10, 40 + h * 20), back = Math.sin(q) < 0; FX.flame(this.x + Math.cos(q) * R, this.y + Math.sin(q) * R, { h: lerp(22, back ? 140 : 50, h) * rand(0.7, 1.2), w: rand(8, 14), life: rand(0.5, 0.9), rise: 30 + h * (back ? 70 : 20) }); }
     }
-    if (!this.shade) { const S = (this.shade = CHIYO.rig(this.x, this.y, a)); for (let i = 0; i < 260; i++) { S.t = S.pose(chShadeRise(0)); S.update(STEP); } }
-    const S = this.shade, up = smooth(clamp((t - 2.9) / 1, 0, 1)), bow = smooth(clamp((t - 3.9) / 0.35, 0, 1)) * (1 - smooth(clamp((t - 4.9) / 0.5, 0, 1)));
-    S.x = this.x; S.y = this.y; S.ang = a; S.vx = S.vy = 0;
-    S.t = S.pose(chShadeRise(up, bow));
+    if (!this.shade) { const S = (this.shade = CHIYO.rig(this.x, this.y, a)); for (let i = 0; i < 260; i++) { S.t = S.pose(chShadeRise(0)); S.update(STEP); } this.shDraw = c && c.chDrawn ? 0.5 : 0.35; }
+    const S = this.shade, p = G.player;
+    S.x = this.x; S.y = this.y; S.vx = S.vy = 0;
+    this.shGleam = Math.max(0, (this.shGleam || 0) - dt * 3);
+    this.shSword = 'home'; this.shMood = 'calm'; this.shBlink = 0;
+    let pose;
+    if (!c || c.willing || c.kind === 'won') {
+      const r = t - SURGE.top, cl = CH_RISE.click(c);
+      if (t < SURGE.top + 0.25 && (!c || c.willing)) { S.ang = a; pose = chShadeRise(smooth(clamp((t - 2.9) / 1, 0, 1))); }
+      else {
+        S.ang = c && !c.willing ? angTo(S, p) : S.ang + angDiff(S.ang, angTo(S, p)) * Math.min(1, dt * 4);
+        if (r < cl) {
+          // the last sheathe: (a willing one first lets a little of the blade out, to put it away)
+          const from = c && c.willing ? 0.45 : this.shDraw, d = c && c.willing && r < 0.6 ? lerp(0, 0.45, smooth(clamp((r - 0.25) / 0.35, 0, 1))) : from * (1 - smooth(clamp((r - (c && c.willing ? 0.6 : 0)) / (cl - (c && c.willing ? 0.6 : 0)), 0, 1)));
+          pose = chDrawn(d, { head: -0.12, crouch: 1.6 }); this.shSword = 'pull'; this.shMood = 'soft'; this.shBlink = r > cl - 0.25 ? 1 : 0;
+        } else {
+          // home. She lets out her breath, and bows
+          if (!this.didClick) { this.didClick = true; Sfx.play('chClick'); Sfx.play('chBell', 1); FX.bitBurst(S.x, S.y, 50, 30, { speed: 200, up: 160, life: 1.1, cols: ['#ffffff', '#ffd2de', '#e8809c'] }); }
+          const bow = smooth(clamp((r - cl - 0.3) / 0.35, 0, 1)) * (1 - smooth(clamp((r - cl - 1.3) / 0.5, 0, 1)));
+          pose = chShadeRise(1, bow); this.shMood = r - cl > 0.5 ? 'smile' : 'calm'; this.shBlink = r - cl < 0.4 ? 1 : 0;
+        }
+      }
+    } else if (c.kind === 'lost') {
+      // all the way out, the line cut, and she goes to blossom
+      const f = c.t - SURGE.turn;
+      S.ang = angTo(S, p);
+      pose = f < 0.12 ? chDrawn(1) : { ...CH_LOW, ...chDrawn(1), hR: { f: 14, s: 23, u: 7 }, hL: { f: 2, s: -23, u: -5 }, pull: 0, ry: -0.1, rp: 0.95, crouch: 2, head: 0.05 };
+      this.shSword = f < 0.12 ? 'pull' : 'hand'; this.shMood = 'fierce';
+      if (f > 0.9 && f < 1.9 && Math.random() < dt * 60) { const J = S.J, o = J ? J.chest : { x: S.x, y: S.y, u: 50 }; FX.bit(o.x + rand(-20, 20), o.y + rand(-10, 10), { z: rand(10, 90), vx: rand(-80, 80), vz: rand(20, 120), grav: -30, drag: 0.6, life: rand(0.9, 1.6), cols: ['#ffd2de', '#e8809c', '#ffffff'] }); }
+    } else {
+      // half drawn: her steel against his pull
+      S.ang = angTo(S, p);
+      const sg = surgeAt(c.t);
+      let d = this.shDraw;
+      if (t < 2.3 && !c.chDrawn) { pose = chShadeRise(smooth(clamp((t - 2.0) / 0.3, 0, 1)) * 0.6); }
+      else {
+        if (sg && sg.hit < 0) d += 0.3 * easeIn(sg.q);
+        else if (sg && sg.hit < 0.15) d += 0.38 * (1 - sg.hit / 0.15);
+        pose = chDrawn(clamp(d, 0, 0.95), { crouch: 2.4 + (sg && sg.hit < 0 ? sg.q * 2 : 0), head: -0.08 });
+        this.shSword = 'pull'; this.shMood = 'fierce';
+      }
+    }
+    S.t = S.pose(pose);
     S.update(dt);
   }
-  drawArise(ctx, t) {
-    const a = clamp((t - 2.2) / 0.5, 0, 1);
-    this.corpseFade = 1 - a;
-    if (this.shade && this.shade.J && a > 0) pixMon(ctx, this.shade.J, G.settings.style, CHIYO, { rig: this.shade, m: { sword: 'home', mood: 'calm' }, shadow: true, alpha: a, eyeBright: 1.5 + a, light: this.lit && this.lit.light, fast: true });
+  drawArise(ctx, t, c) {
+    let a = clamp((t - 2.2) / 0.5, 0, 1);
+    const f = c && c.kind === 'lost' ? c.t - SURGE.turn : -9, gone = f > 0 ? smooth(clamp((f - 0.9) / 0.9, 0, 1)) : 0;
+    if (c && !c.willing && c.kind !== 'won') a = Math.max(a, c.t > SURGE.fire ? 0.6 : 0);
+    this.corpseFade = (1 - a) * (1 - gone);
+    if (this.shade && this.shade.J && a > 0) pixMon(ctx, this.shade.J, G.settings.style, CHIYO, { rig: this.shade, m: { sword: this.shSword || 'home', mood: this.shMood || 'calm', blink: this.shBlink || 0, gleam: this.shGleam || 0 }, shadow: true, alpha: Math.ceil(a * (1 - gone) * 8) / 8, eyeBright: 1.5 + a, light: this.lit && this.lit.light, fast: true });
   }
 
   // For the boss lab, and after the change: as she is in an act.
@@ -1124,6 +1193,16 @@ class Chiyo {
 for (const f of ['go', 'once', 'target', 'lookAgain', 'choose']) Chiyo.prototype[f] = Ashfang.prototype[f];
 
 // Her shadow getting up out of the floor, and its bow.
+// Her sword part way out of her sleeve: d 0 (only the hilt in her hand, at the cuff) to 1 (all but out), the way
+// chDraw takes it; more: anything else in the pose.
+function chDrawn(d, more = {}) {
+  const K = [[0, { hL: { f: 13.5, s: -3.6, u: -5 }, hR: { f: 14, s: 0.4, u: -5.2 }, hilt: 0.5, twist: -0.12 }], [0.5, { hL: { f: 11.5, s: -12, u: -4 }, hR: { f: 12, s: 17, u: -2.4 }, hilt: 1, twist: 0.1 }], [1, { hL: { f: 8, s: -21, u: -4.5 }, hR: { f: 8, s: 25.5, u: 0 }, hilt: 1, twist: 0.2 }]];
+  const i = d < 0.5 ? 0 : 1, q = clamp((d - K[i][0]) / 0.5, 0, 1), A = K[i][1], B = K[i + 1][1], mix = (u, v) => ({ f: lerp(u.f, v.f, q), s: lerp(u.s, v.s, q), u: lerp(u.u, v.u, q) });
+  return { ...CH_REST, k: 1.8, pull: 1, bf: 1, ry: -1.55, rp: 0.05, past: 0, hL: mix(A.hL, B.hL), hR: mix(A.hR, B.hR), hilt: lerp(A.hilt, B.hilt, q), twist: lerp(A.twist, B.twist, q), head: -0.08, crouch: 2.4, shrug: 0.6, ...more };
+}
+// Her Arise: click: seconds past 2.85 until the sword is home (a willing one rises and lets the blade out first).
+const CH_RISE = { click: c => (c && c.willing ? 2.0 : 1.5) };
+
 function chShadeRise(up, bow = 0) {
   return { ...CH_REST, k: 1.6, crouch: lerp(24, 0.3, up) + bow * 2.4, lean: lerp(0.62, 0.03, up) + bow * 0.34, head: lerp(-0.5, 0.06, up) - bow * 0.2, hR: { f: 12, s: lerp(14, 18, up) * (1 - bow * 0.7), u: lerp(-15, -11.5, up) - bow * 2 }, hL: { f: 12, s: lerp(-14, -3.5, up), u: lerp(-16, -12.5, up) - bow * 2 } };
 }

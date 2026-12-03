@@ -14,7 +14,8 @@
 // What paint() reads from opts.m:  lit (how many halo swords burn), halo (0 hidden to 1 spread),
 // fall (how many swords the halo has lost), two (a second sword), hot (the edge of Vigil, 0 to 1),
 // runes (0 to 3), crack (the visor is broken), bare (the left gauntlet is gone), dark (0 lit, 1 gone
-// out), sheath (Vigil is at his hip), plant (Vigil stands in the floor there)
+// out), sheath (Vigil is at his hip), plant (Vigil stands in the floor there), half (Vigil is snapped: only the hilt
+// end is left in his hand; his shadow breaks it rather than kneel)
 
 const V_EDGE = ['#141926', '#252d42', '#414d6a', '#7685a6', '#a4b2cc', '#4e2810'].map(PK);
 
@@ -327,7 +328,7 @@ KITS.vael = {
   // dark finishes its point
   sword(M, hand, d, side, f, broken, second) {
     const hot = f.m.hot || 0, n0 = M.cross(d, side), n = Math.hypot(n0.x, n0.y, n0.u) < 0.2 ? M.norm(M.cross(d, { x: 0, y: 0, u: 1 })) : M.norm(n0);
-    const e = M.norm(M.cross(n, d)), at = (x, w = 0, z = 0) => M.add(M.add(M.add(hand, d, x), e, w), n, z), L = second ? 44 : 54;
+    const e = M.norm(M.cross(n, d)), at = (x, w = 0, z = 0) => M.add(M.add(M.add(hand, d, x), e, w), n, z), half = f.m.half && !second, L = second ? 44 : half ? 26 : 54;
     M.mass(at(-10), at(4), 1.1, 1.1, 'grip', 0.6); M.horn(at(-10), M.sub({ x: 0, y: 0, u: 0 }, d), d, 4.5, 1.6, 'edge', 2, 1.3); M.ball(at(-3), 1.4, 'dark');
     // a guard of two black talons, reaching up round the blade
     for (const s of [-1, 1]) {
@@ -347,7 +348,9 @@ KITS.vael = {
       else M.rod(at(6, s * W0, 0.4), at(brk, s * W1, 0.4), 'steel', s < 0 ? 0.58 : 0.8, 0.8);
     }
     // what is missing of it: black, with a burning edge, never quite still
-    if (broken && !stuck) {
+    // (snapped: a ragged end where the rest of it was)
+    if (half) for (const s of [-1, 1]) M.poly([at(brk - 1, s * W1, 0), at(brk + 2.5, s * W1 * 0.3, 0.3), at(brk + 0.5, -s * W1 * 0.4, 0)], 'steel', { b: 0.15 });
+    if (broken && !stuck && !half) {
       const wob = M.wave(second ? 5 : 2, 0.9) * 0.8, tip = at(L + 6, wob * 0.6), v = 0.4 + hot * 0.55;
       for (const s of [-1, 1]) {
         M.poly([at(brk - 2, 0, z + 0.2), at(brk - 2, s * W1, 0.2), at(brk + (L - brk) * 0.5, s * (W1 - 0.3) + wob * 0.4, 0.2), tip], 'void', { self: true, b: 0.5 });

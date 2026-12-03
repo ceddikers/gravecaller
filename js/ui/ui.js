@@ -22,7 +22,7 @@ function drawHud() {
 
   // room label and shadow squad
   txt(G.trial ? 'TRIAL' : G.exam ? EXAMS[G.exam.id].place : gateNow().name.toUpperCase(), 28, 36, 15, '#e4f2ff', 'left', 700, 4, 'line');
-  txt(G.trial ? `${KITS[G.trial.id].name.toUpperCase()}   WAVE ${Math.max(1, r.wave + 1)} / ${r.def.waves.length}` : G.exam ? EXAMS[G.exam.id].name : `${gateNow().rank}   ${r.floor ? 'FLOOR' : r.def.boss ? 'BOSS' : 'ROOM ' + (r.i + 1) + ' / ' + (gateNow().rooms.length - 1) + (r.def.goal && !r.doors ? '   ' + GOALS[r.def.goal].name : '')}`, 28, 58, 12, '#a4bce4', 'left', 600, 2, 'line');
+  txt(G.trial ? `${KITS[G.trial.id].name.toUpperCase()}   WAVE ${Math.max(1, r.wave + 1)} / ${r.def.waves.length}` : G.exam ? EXAMS[G.exam.id].name : `${gateNow().rank}   ${r.floor ? 'FLOOR ' + (r.n + 1) + ' / 3' : r.def.boss ? 'BOSS' : 'ROOM ' + (r.i + 1) + ' / ' + (gateNow().rooms.length - 1) + (r.def.goal && !r.doors ? '   ' + GOALS[r.def.goal].name : '')}`, 28, 58, 12, '#a4bce4', 'left', 600, 2, 'line');
   // each deployed shadow, and how long until a fallen one is back
   // (the lead first, with its bond under it)
   const leads = leadOf(s.shadows), bondAt = bondNow();
@@ -142,7 +142,7 @@ function drawHud() {
 // mouse rests on it.
 function drawKeys(s) {
   const shut = !!G.settings.keysHidden;
-  const lines = shut ? [] : ['WASD  move', 'SPACE  dash', s.loadout.some((q, i) => i && q) ? 'Q E R T  skills' : 'Q  Umbral Rend', ...(hasCrown(s) ? ['F  order   HOLD F  signatures'] : []), '1  potion   C  status'];
+  const lines = shut ? [] : ['WASD  move', 'SPACE  dash', s.loadout.some((q, i) => i && q) ? 'Q E R T  skills' : 'Q  Umbral Rend', ...(hasCrown(s) ? ['F  order   HOLD F  signatures'] : []), '1  potion   C  status', ...(G.room && G.room.floor ? ['M / TAB  map'] : [])];
   const head = shut ? 'CONTROLS  [H]  +' : 'CONTROLS  [H]  -';
   const w = Math.ceil(Math.max(txtWidth(head, 11, 2), ...lines.map(l => txtWidth(l, 12))) / 2) * 2 + 28, x = VW - 24 - w, h = 34 + lines.length * 20;
   slab(x, 22, w, h);

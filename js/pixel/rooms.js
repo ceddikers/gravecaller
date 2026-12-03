@@ -113,10 +113,11 @@ ROOM_ART.blossom = {
   petals: ['#f4bccc', '#d880a0', '#b05c88', '#74406c'],
 };
 // Petals blown in: long drifts, all lying the same way. ok: whether there's floor there
-function petalDrifts(K, cols, seed, ok) {
+// amount: how many, against a full room (the dungeon floors on the way to her garden have fewer)
+function petalDrifts(K, cols, seed, ok, amount = 1) {
   const P = cols.map(h => packRGB(...hexRGB(h))), g = K.g, img = g.getImageData(0, 0, K.w, K.h), px = new Uint32Array(img.data.buffer);
   const noise = (x, y, k) => { const X = Math.floor(x), Y = Math.floor(y), u = smooth(x - X), v = smooth(y - Y); return lerp(lerp(hash2(X, Y, k), hash2(X + 1, Y, k), u), lerp(hash2(X, Y + 1, k), hash2(X + 1, Y + 1, k), u), v); };
-  for (let n = 0; n < K.w * K.h / 8; n++) {
+  for (let n = 0; n < K.w * K.h / 8 * amount; n++) {
     const x = Math.floor(hash2(n, seed, 1) * (K.w - 2)), y = Math.floor(hash2(n, seed, 2) * (K.h - 2)), X = x + K.ox, Y = y + K.oy;
     if (!ok(X / ART_S, Y / ART_S / TILT)) continue;
     const u = X * 0.94 + Y * 0.5, v = Y * 1.7 - X * 0.42, d = noise(u / 120, v / 52, seed + 3) * 0.62 + noise(u / 28, v / 17, seed + 4) * 0.38;
@@ -128,8 +129,10 @@ function petalDrifts(K, cols, seed, ok) {
 }
 // A few still in the air, and always in the same place in the room, however the camera moves
 function drawLoosePetals(g, cols) {
+  if (G.room && G.room.petals) Petals.drawAir(g, G.room);   // (the loose ones he has swept up: pixel/floor-art.js)
   const L = PixLayer.begin(g), P = cols.map(h => packRGB(...hexRGB(h))), T = G.time, cx = Cam.x * ART_S, cy = Cam.y * ART_S, W = 700, H = 420;
-  for (let i = 0; i < 34; i++) {
+  const n = (G.room && G.room.art && G.room.art.petalAir !== undefined) ? G.room.art.petalAir : 34;   // (fewer on the floors before her garden)
+  for (let i = 0; i < n; i++) {
     const x = i * 137.3 + T * (13 + (i % 5) * 6) + Math.sin(T * 1.1 + i) * 14, y = i * 89.7 + T * (9 + (i % 4) * 4) + Math.sin(T * 0.9 + i * 2) * 8;
     const X = Math.round(modp(x - cx, W) + cx - W / 2), Y = Math.round(modp(y - cy, H) + cy - H / 2), k = Math.floor(T * 5 + i) % 3, a = P[i % 2], b = P[2];
     if (k === 0) { L.row(X, Y, 3, a); L.dot(X + 1, Y + 1, b); } else if (k === 1) { L.row(X, Y, 2, a); L.row(X, Y + 1, 2, b); } else { L.dot(X + 1, Y - 1, a); L.row(X, Y, 3, a); L.dot(X, Y + 1, b); }
@@ -557,7 +560,7 @@ function bakeKennel(room, A) {
   };
   scatter(K, A, rng, def.litter ? { pick, kinds: def.litter } : cave ? { pick, kinds: [['crack', 34], ['moss', 16], ['rubble', 26], ['bone', 22], ['skull', 8], ['husk', 22]] } : A.wet ? { pick, kinds: [['moss', 34], ['crack', 22], ['weed', 46], ['rubble', 16], ['bone', 10], ['skull', 5], ['candle', 34]] } : { pick, kinds: [['puddle', 6], ['moss', 44], ['crack', 26], ['blood', 6], ['straw', 12], ['rubble', 16], ['bone', 12], ['skull', 4], ['tuft', 70]] });
 
-  if (A.petals) petalDrifts(K, A.petals, seed, (x, y) => x > 2 && y > 2 && x < W - 4 && y < H - 4 && !(blocks.length && Blocks.at(x, y, 6, blocks)));
+  if (A.petals) petalDrifts(K, A.petals, seed, (x, y) => x > 2 && y > 2 && x < W - 4 && y < H - 4 && !(blocks.length && Blocks.at(x, y, 6, blocks)), A.petalK === undefined ? 1 : A.petalK);
 
   // torn banners on the wall, beside the gate
   const g = K.g;

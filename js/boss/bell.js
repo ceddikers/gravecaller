@@ -1013,13 +1013,40 @@ class BellWarden {
   }
 
   // ------------------------------------------------------------ Arise
+  // His own (arise.js). Black flame climbs the kneeling body, and the shadow gets up with the bell in its hand.
+  // Close, he tolls it against the line: he draws it back, swings, and a ring of sound goes out over the water,
+  // louder each time. Free: one last toll that cracks the bell; he goes, and the sound goes on after him. His:
+  // he lowers it and bows, lifts it, and swings it once, and the ring comes in instead of going out, drawn
+  // back into the bell, and after that it hangs silent.
 
-  // Black flame climbs the kneeling body. The shadow stands up out of it, bends, and lifts the bell. It
-  // swings it once, and there is no sound at all: only the ring going out over the water.
-  ariseStep(t, dt) {
+  get ariseOwn() { return true; }
+  get ariseKeeps() { return true; }
+  get ariseTimes() { return { howl: SURGE.top + 1.3, end: SURGE.top + 3.1, ash: 1.3 }; }
+  ariseY() { return this.shade ? this.shade.y : this.y; }
+  ariseAshAt() { return this.shade || this; }
+  ariseGrip(c) { const J = this.shade && this.shade.J && c.k > 2.3 ? this.shade.J : this.rig.J; return J ? { ...J.chest } : null; }
+  ariseOpen(c) { c.bellEarly = true; Sfx.play('bellDrone'); }
+  // a ring of sound from the bell: out, or (in) drawn back into it
+  toll(r, col, life, w, inward) {
+    const c = this.sb; if (!c) return;
+    if (inward) FX.ring(c.x, c.y, r, 20, col, life, w); else FX.ring(c.x, c.y, 24, r, col, life, w);
+    if (G.room.water) Water.rip(c.x, c.y, r * 0.6, 1.2);
+  }
+  ariseSurge(c, i, what) {
+    if (what === 'tell') Sfx.play('bellSwing');
+    if (what === 'land') { Sfx.play('bellToll'); this.toll(260 + i * 110, '#e8c064', 0.7, 7 + i * 2); this.toll(130 + i * 60, '#fff2b0', 0.45, 4); Cam.shake(8 + i * 4, 0.35); }
+  }
+  ariseBreak(c) {
+    const p = G.player, a = angTo(this.shade || this, p);
+    FX.flames.forEach(q => { q.life = Math.min(q.life, 0.25); });
+    p.kx = Math.cos(a) * 260; p.ky = Math.sin(a) * 260; p.gest = null; p.hurtFwd = false;
+    return true;
+  }
+
+  ariseStep(t, dt, c) {
     const J = this.rig.J;
     if (!J) return;
-    if (t > 0.3 && t < 2.4) {
+    if (t > 0.3 && t < 2.4 && !ariseBurnt(c)) {
       const h = clamp((t - 0.3) / 1.8, 0, 1);
       this.lick = (this.lick || 0) + dt * 50;
       for (; this.lick > 1; this.lick--) {
@@ -1027,20 +1054,63 @@ class BellWarden {
         FX.flame(this.x + Math.cos(a) * R, this.y + Math.sin(a) * R, { h: lerp(26, back ? 130 : 58, h) * rand(0.7, 1.2), w: rand(10, 16), life: rand(0.5, 0.9), rise: 30 + h * (back ? 90 : 30) });
       }
     }
-    if (!this.shade) { this.shade = KITS.bell.rig(this.x, this.y, this.ang); easePose(this.shade.c, this.rig.c, 1); this.sb = { ...this.bell }; }
-    const S = this.shade, up = smooth(clamp((t - 2.6) / 0.6, 0, 1)), lift = smooth(clamp((t - 3.1) / 0.6, 0, 1)), sw = t > 3.6 ? Math.sin((t - 3.6) * 6) * 0.35 * Math.exp(-(t - 3.6) * 0.9) : 0;
-    S.x = this.x; S.y = this.y; S.ang = this.ang; S.vx = S.vy = 0;
-    S.t = S.pose(lift > 0 ? { crouch: 1 - lift, lean: 0.3 - lift * 0.3, head: lift * 0.1, side: sw * 0.2, hR: hnd(19 - lift * 3, 10, -18 + lift * 34), hL: hnd(19 - lift * 12, -10 - lift * 12, -18 - lift * 5), gnd: [[-5, 13], [7, -13]], k: 1.1 } : { ...B_KNEEL, crouch: 17 - up * 12, k: 1 });
+    if (!this.shade) { this.shade = KITS.bell.rig(this.x, this.y, this.ang); easePose(this.shade.c, this.rig.c, 1); this.sb = { ...this.bell }; this.bellCrack = this.parts.bell.broken; }
+    const S = this.shade, p = G.player, toP = angTo(this, p);
+    // standing with the bell held up on its chain; sw: how far it swings (+ towards the hunter); high: how high he holds it
+    const holding = (sw, high, o = {}) => S.pose({ crouch: 1, lean: 0.05 - sw * 0.1, head: 0.1, side: sw * 0.12, twist: -sw * 0.25, hR: hnd(24 - sw * 6, 12, 6 + high * 7), hL: hnd(7, -22, -23), gnd: [[-5, 13], [7, -13]], k: 1.3, ...o });
+    let sw = 0, lift = 1, pose;
+    S.x = this.x; S.y = this.y; S.vx = S.vy = 0;
+    if (!c || c.willing || c.kind === 'won') {
+      const r = t - SURGE.top;
+      S.ang = c && !c.willing ? toP : this.ang;
+      if (t < SURGE.top) {
+        const up = smooth(clamp((t - 2.5) / 0.35, 0, 1));
+        lift = 0; pose = up > 0 ? holding(0, -2, { crouch: 1, lean: 0.3, hR: hnd(19, 10, -18), hL: hnd(19, -10, -18) }) : S.pose({ ...B_KNEEL, k: 1 });
+      } else if (r < 0.5) { lift = 0.2; pose = holding(0, -2, { crouch: 6, lean: 0.4, head: -0.4, hR: hnd(18, 10, -14) }); }   // he lowers it, and bows
+      else {
+        lift = smooth(clamp((r - 0.5) / 0.6, 0, 1));
+        const h = r - 1.3;
+        sw = h > 0 ? Math.sin(h * 6) * 0.35 * Math.exp(-h * 0.9) : 0;
+        pose = holding(sw, lift * 1.5, { head: 0.1 + lift * 0.15 });
+        // the ring comes in, not out: drawn back into the bell. And then it hangs silent.
+        for (const [d, r0] of [[0, 620], [0.35, 460], [0.7, 320]]) if (h > d && !this['hush' + d]) { this['hush' + d] = true; this.toll(r0, '#b49cff', 0.9, 9, true); }
+      }
+    } else if (c.kind === 'lost') {
+      // one last toll, so hard the bell cracks; he goes, and the sound goes on after him
+      const f = c.t - SURGE.turn;
+      S.ang = toP;
+      sw = f < 0.35 ? -0.9 * easeOut(f / 0.35) : 1.1 * Math.cos((f - 0.35) * 8) * Math.exp(-(f - 0.35) * 2.2);
+      pose = holding(sw, 1.8, f > 0.9 ? { head: -0.35, crouch: 5 } : {});
+      if (f > 0.35 && !this.didCrack) {
+        this.didCrack = true; this.bellCrack = true;
+        Sfx.play('bellToll'); Sfx.play('break'); Cam.shake(22, 0.6); Cam.punch(-0.05);
+        this.toll(700, '#e8c064', 1, 12); this.toll(360, '#ffffff', 0.5, 6);
+        const B = this.sb; FX.bitBurst(B.x, B.y, B.u, 30, { speed: 380, up: 260, life: 0.8, cols: ['#fff2b0', '#b98436', '#523012'] });
+      }
+      for (const at of [1.9, 2.6, 3.3]) if (f > at && !(this['echo' + at])) { this['echo' + at] = true; Sfx.play('bellDrone'); this.toll(420, '#825420', 1.2, 5); }
+    } else {
+      // the fight: he draws the bell back as it gathers, swings, and it tolls as the surge lands
+      S.ang = toP;
+      const sg = surgeAt(c.t);
+      if (t < 2.3 && !c.bellEarly) { lift = 0; pose = S.pose({ ...B_KNEEL, k: 1 }); }
+      else if (!sg) { sw = Math.sin(c.t * 7) * 0.12; pose = holding(sw, 1.4); }
+      else if (sg.hit < 0) { sw = -0.75 * easeOut(sg.q); pose = holding(sw, 1 + sg.q * 0.6); }
+      else { const h = sg.hit; sw = h < 0.07 ? lerp(-0.75, 0.95, h / 0.07) : 0.95 * Math.cos((h - 0.07) * 9) * Math.exp(-(h - 0.07) * 3); pose = holding(sw, 1.6); }
+    }
+    S.t = pose;
     S.update(dt);
-    const h = S.J.aR[2], b = this.bell, c = this.sb;
-    c.x = lerp(b.x, h.x, lift); c.y = lerp(b.y, h.y + 6, lift); c.u = lerp(b.u, Math.max(b.u, h.u - 8), lift);
-    this.smouth = M.norm({ x: sw, y: 0, u: -1 });
-    if (t > 3.7) for (const at of [3.75, 4.25, 4.8]) if (t > at && this.once('hush' + at)) { FX.ring(c.x, c.y, 30, 560, '#b49cff', 1.1, 9); Water.rip(c.x, c.y, 300, 1.4); }
+    // the bell hangs on its chain from his hand and swings on it
+    const h = S.J.aR[2], b = this.bell, cb = this.sb, fx = Math.cos(S.ang), fy = Math.sin(S.ang), L = 30;
+    const hx = h.x + fx * Math.sin(sw) * L, hy = h.y + 6 + fy * Math.sin(sw) * L, hu = h.u - 8 - Math.cos(sw) * 10;
+    cb.x = lerp(b.x, hx, lift); cb.y = lerp(b.y, hy, lift); cb.u = lerp(b.u, Math.max(b.u, hu), lift);
+    this.smouth = M.norm({ x: fx * Math.sin(sw), y: fy * Math.sin(sw), u: -Math.cos(sw) });
   }
-  drawArise(ctx, t) {
-    const a = clamp((t - 2.2) / 0.5, 0, 1);
-    this.corpseFade = 1 - a; this.gone = a > 0.5;
-    if (this.shade && this.shade.J && a > 0) pixMon(ctx, this.shade.J, G.settings.style, KITS.bell, { rig: this.shade, m: { bell: this.sb, mouth: this.smouth, hot: a, crack: this.parts.bell.broken }, shadow: true, alpha: a, eyeBright: 1.5 });
+  drawArise(ctx, t, c) {
+    let a = clamp((t - 2.2) / 0.5, 0, 1);
+    const f = c && c.kind === 'lost' ? c.t - SURGE.turn : -9, gone = f > 0 ? smooth(clamp((f - 1.3) / 1, 0, 1)) : 0;
+    if (c && !c.willing && c.kind !== 'won') a = Math.max(a, c.t > SURGE.fire ? 0.55 : 0);
+    this.corpseFade = (1 - a) * (1 - gone); this.gone = a > 0.5;
+    if (this.shade && this.shade.J && a > 0) pixMon(ctx, this.shade.J, G.settings.style, KITS.bell, { rig: this.shade, m: { bell: this.sb, mouth: this.smouth, hot: a, crack: this.bellCrack }, shadow: true, alpha: Math.ceil(a * (1 - gone) * 8) / 8, eyeBright: 1.5 });
   }
 
   // ------------------------------------------------------------ animation

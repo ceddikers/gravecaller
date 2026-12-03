@@ -97,7 +97,7 @@ Object.assign(SLASHES, {
       const r = Math.max(2, q.r0 + q.dr * k), a0 = q.a + q.spin * q.speed * q.t, z0 = q.z + q.vz * q.t, ns = Math.max(8, Math.round(r * q.span * ART_S * 1.2)), fr = Math.floor(G.simTime * 30);
       for (let i = 0; i <= ns; i++) {
         const u = i / ns, a = a0 + q.spin * q.span * u, x = q.cx + Math.cos(a) * r, y = q.cy + Math.sin(a) * r;
-        if ((y >= py) !== front) continue;
+        if (!JobFX.inBand(y, front, py)) continue;
         const z = z0 + Math.sin(u * 5 + q.seed + q.t * 4) * 3 + (u - 0.5) * q.climb, X = Math.round(scrX(x, y) * ART_S), Y = Math.round(scrY(x, y, z) * ART_S);
         const along = Math.pow(Math.sin(Math.PI * u), 0.8), w = q.w * (0.5 + 0.5 * along);
         for (let j = -Math.ceil(w); j <= Math.ceil(w); j++) {
@@ -115,7 +115,7 @@ Object.assign(SLASHES, {
       const k = q.t / q.life, env = Math.pow(Math.sin(Math.PI * Math.min(1, k)), 1.1), brk = k > 0.55 ? (k - 0.55) / 0.45 : 0, fr = Math.floor(G.simTime * 30);
       const e = 1 - (1 - k) * (1 - k), head = Math.min(1, e * (1 + q.len)), tail = Math.max(0, head - q.len), pts = [];
       const my = q.y0 + (q.y1 - q.y0) * (head + tail) / 2;
-      if ((my >= py) !== front) continue;
+      if (!JobFX.inBand(my, front, py)) continue;
       for (let i = 0; i <= 8; i++) {
         const u = tail + (head - tail) * i / 8, x = q.x0 + (q.x1 - q.x0) * u, y = q.y0 + (q.y1 - q.y0) * u, z = q.z0 + (q.z1 - q.z0) * u + Math.sin(u * 12 + q.seed + q.t * 6) * q.wave;
         pts.push([scrX(x, y) * ART_S, scrY(x, y, z) * ART_S, q.w * Math.sin(Math.PI * i / 8) + 0.4, env * q.dense * Math.sin(Math.PI * i / 8)]);
@@ -132,7 +132,7 @@ Object.assign(SLASHES, {
       const at = u => { const e = q.out ? Math.sqrt(u) : u * u * (3 - 2 * u), r = q.r0 + (q.r1 - q.r0) * e, a = q.a + q.spin * q.turns * u, z = q.z0 + (q.zt - q.z0) * e + Math.sin(u * 9 + q.seed) * 4 * (1 - e);
         const x = q.cx + Math.cos(a) * r, y = q.cy + Math.sin(a) * r; return [scrX(x, y) * ART_S, scrY(x, y, z) * ART_S, y]; };
       const head = at(k);
-      if ((head[2] >= py) !== front) continue;
+      if (!JobFX.inBand(head[2], front, py)) continue;
       // one tongue of black flame: round at the head, drawn back along its path into a point that flickers
       const fade = q.out ? 1 - k : Math.min(1, k / 0.15) * (k > 0.9 ? 1 - (k - 0.9) / 0.1 : 1), n = 12, pts = [];
       for (let i = 0; i < n; i++) { const [X, Y] = at(Math.max(0, k - i * 0.022)); pts.push([X, Y - i * 0.5]); }

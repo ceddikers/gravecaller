@@ -28,6 +28,7 @@ class Player {
     this.dashT = 0; this.dashAng = 0; this.dashI = 0; this.dashCd = 0; this.skidT = 0; this.skidMax = 0.16;
     this.perfectLock = 0; this.counterT = 0; this.ghostT = 0;
     this.stepT = 0; this.stepTo = null;             // a Riposte is ready, and on whom (player/kit.js)
+    this.route = null; this.ontoE = null; this.clearT = 0; this.clearAng = 0;   // where a move takes him (Path), and getting out of a body after one
     this.auth = 0; this.authWin = { t: 0, got: 0 }; this.crownT = 0;
     this.spent = 0; this.spin = null; this.heldSkill = []; this.blinked = false;
     this.warped = { x: 0, y: 0 };                   // how far he was moved this step without travelling
@@ -61,7 +62,7 @@ class Player {
   // How much faster he moves and attacks (Deadly Tempo, and Ashfang's howl).
   get haste() { return 1 + this.tempo * TN.tempo.k + (this.howlT > G.simTime ? SIGS.ashfang.you : 0); }
   // Nothing can stand in his way.
-  get passing() { return this.state === 'dash' || this.state === 'rush' || (this.state === 'attack' && !!this.atk.through && this.phase() === 'active'); }
+  get passing() { return this.state === 'dash' || this.state === 'rush' || (this.state === 'attack' && ((!!this.atk.through && this.phase() === 'active') || (!!this.route && this.route.mode !== 'close' && this.route.k !== 1))) || this.clearT > 0; }
 
   recalc() {
     const s = G.save.stats, N = STATS;
@@ -74,6 +75,7 @@ class Player {
     this.dashCdMax = Math.max(N.dashMin, DASH.cd - s.agi * N.agiDash);
     this.gearStats();                               // (player/gear.js)
     this.skillP *= this.sunK || 1;
+    if (typeof applyBoons === 'function') applyBoons(this);   // what hazard rooms gave him this run (world/goals.js)
   }
 
   // ctrl: { mx, my, aim:{x,y}, light, lightHeld, smash, dash, q, e, r, t, held, potion } (presses
@@ -169,6 +171,12 @@ class Player {
       else if (this.buf.t <= 0) this.buf = null;
     }
 
+    // coming out of a dash, a lunge or a cut through someone while still inside them: on out the far side
+    if (this.clearT > 0) {
+      this.clearT -= dt;
+      const inside = G.enemies.some(e => !e.dead && !e.hidden && (e.z || 0) < 40 && dist(this, e) < (e.r + this.r) * 0.75);
+      if (inside && this.state === 'move') { this.fvx += Math.cos(this.clearAng) * 520; this.fvy += Math.sin(this.clearAng) * 520; } else if (!inside) this.clearT = 0;
+    }
     const kd = Math.exp(-9 * dt);
     this.kx *= kd; this.ky *= kd;
     if (!(this.leap && this.leap.on && !this.leap.landed)) {
@@ -199,7 +207,8 @@ class Player {
     this.sampleSmear();
 
     const swing = this.state === 'attack' && this.kind === 'smash' && this.slashed && this.phase() === 'active';
-    const trail = ['dash', 'rush', 'spin'].includes(this.state) || swing || (this.leap && this.leap.on && !this.leap.landed);
+    const slip = this.state === 'attack' && this.route && this.route.mode !== 'close' && this.route.k !== 1 && this.t >= this.route.t0;   // (slipping through or round someone)
+    const trail = ['dash', 'rush', 'spin'].includes(this.state) || swing || slip || (this.leap && this.leap.on && !this.leap.landed);
     if (trail) { this.ghostT -= dt; if (this.ghostT <= 0) { this.ghostT = 0.04; R.wantGhost = true; } }
   }
 
@@ -302,9 +311,31 @@ class Player {
     this.state = 'attack'; this.t = 0; this.atk = a; this.kind = kind;
     this.hitDone = false; this.struck = false; this.slashed = this.flung = false; this.atkAng = this.aim; this.ringT = -1;
     this.gest = null; this.brakeT = 0;
-    this.chainT = 0; this.stepIn = null; this.leap = null; this.skidT = 0; this.from = null;
-    // With no move key held, step toward the aim; stretch the step to reach an enemy just out of range.
-    if (!moving && !a.leap && !a.spin && !a.proj && !a.plant && a !== KNELL) {
+    this.chainT = 0; this.stepIn = null; this.leap = null; this.skidT = 0; this.from = null; this.route = null;
+    // Where it takes him, from where the enemy he's going at really is (space/ground.js: Path): a step stops at striking
+    // distance; a spin that travels goes through and out behind; some finishers slip round behind it, or land on it.
+    const pos = POS.off ? null : a.pos || (a.leap ? 'onto' : a.move && !a.through ? 'through' : a.plant || a.proj || a === KNELL ? null : 'close');
+    const T0 = atkTimes(a), foes = G.enemies.filter(e => e.team === 'foe');
+    if (pos === 'through' || pos === 'behind' || (pos === 'onto' && !a.leap)) {
+      const e = Path.target(this, this.aim, pos === 'through' ? (a.move || 0) + (a.range || 120) + 60 : 280, foes);
+      if (e || pos === 'through') {
+        const R = Path.plan(this, pos, this.aim, a.move || 0, e, a.range || a.aoe || 120, pos === 'through' ? (a.move || 0) * 2.5 + 160 : 300);
+        // a spin goes in its active part; slipping round or onto it, while it winds up
+        R.t0 = pos === 'through' ? T0.air : 0; R.t1 = pos === 'through' ? T0.act : T0.h;
+        this.route = R;
+        if (e) this.atkAng = angTo(this, e);
+      }
+    }
+    if (pos === 'onto' && a.leap) this.ontoE = Path.target(this, this.aim, a.leap + 60, foes); else this.ontoE = null;
+    // With no move key held, step toward the aim, to striking distance of an enemy there (never into it)
+    if (pos === 'close' && !moving && !a.leap && !a.spin && a !== KNELL) {
+      const e = Path.target(this, this.aim, (a.range || 100) + 140, foes, 0.6);
+      if (e) {
+        const R = Path.plan(this, 'close', this.aim, a.step || 40, e, a.range || 100, 150);
+        R.t0 = 0; R.t1 = T0.act * 0.7; this.route = R; this.atkAng = angTo(this, e);
+      }
+    }
+    if (!this.route && !moving && !a.leap && !a.spin && !a.proj && !a.plant && a !== KNELL) {
       let d = a.step || 40;
       const reach = a.range || 100;
       for (const e of G.enemies) {
@@ -330,11 +361,20 @@ class Player {
     // the body whips round to the attack (180° in about 0.08 s) instead of snapping
     this.thU = turnToward(this.thU, this.atkAng, 40 * dt);
 
+    // following the route its target gave it
+    const R = this.route;
+    if (R && this.t >= R.t0 && R.k !== 1) {
+      const k = clamp((this.t - R.t0) / Math.max(0.01, R.t1 - R.t0), 0, 1), e = R.mode === 'close' ? 1 - (1 - k) * (1 - k) : smooth(k), q = Path.at(R, e);
+      this.fvx += (q.x - this.x) / dt - this.vx - this.kx; this.fvy += (q.y - this.y) / dt - this.vy - this.ky;
+      if (R.mode === 'behind' || R.mode === 'onto') { this.atkAng = k < 1 && R.mode === 'behind' ? Path.dir(R, e) : R.face; if (k >= 1) this.atkAng = R.e && !R.e.dead ? angTo(this, R.e) : R.face; }
+      else if (R.mode === 'through' && k < 0.98) this.thU = turnToward(this.thU, Path.dir(R, e), 30 * dt);
+      if (k >= 1) { R.k = 1; if (R.mode === 'through') { this.clearT = 0.25; this.clearAng = Path.dir(R, 1); } }
+    }
     if (this.stepIn && this.t < this.stepIn.dur) {
       const k = this.t / this.stepIn.dur, v = this.stepIn.d / this.stepIn.dur * 2 * (1 - k);
       this.fvx += Math.cos(this.atkAng) * v; this.fvy += Math.sin(this.atkAng) * v;
     }
-    if (a.move && ph === 'active') {
+    if (a.move && ph === 'active' && !(R && R.mode === 'through')) {
       let v = a.move / a.active;
       if (a.through) v = Math.min(v * this.aspd * this.haste, (this.from ? Math.max(0, a.move - dist(this.from, this)) : a.move) / dt);   // Severance always goes as far
       this.fvx += Math.cos(this.atkAng) * v; this.fvy += Math.sin(this.atkAng) * v;
@@ -388,8 +428,9 @@ class Player {
   updateLeap(ph, T) {
     const L = this.leap, a = this.atk;
     const target = () => {
-      const ang = angTo({ x: L.fx, y: L.fy }, this.aimPt);
-      const d = Math.min(a.leap, dist({ x: L.fx, y: L.fy }, this.aimPt));
+      const E = this.ontoE && !this.ontoE.dead ? this.ontoE : null, to = E || this.aimPt;
+      const ang = angTo({ x: L.fx, y: L.fy }, to);
+      const d = Math.min(a.leap, E ? Math.max(0, dist({ x: L.fx, y: L.fy }, E) - (E.r + this.r * 0.8 + POS.gap)) : dist({ x: L.fx, y: L.fy }, this.aimPt));
       L.tx = clamp(L.fx + Math.cos(ang) * d, 30, G.room.W - 30);
       L.ty = clamp(L.fy + Math.sin(ang) * d, 40, G.room.H - 30);
       if (Blocks.list.length) { const q = { x: L.tx, y: L.ty, r: this.r }; keepInRoom(q, 2); L.tx = q.x; L.ty = q.y; }
@@ -416,6 +457,7 @@ class Player {
   }
 
   endAttack() {
+    if (this.atk && this.atk.through) { this.clearT = 0.25; this.clearAng = this.atkAng; }
     const wasLight = this.kind === 'light';
     this.state = 'move'; this.z = 0; this.leap = null; this.stepIn = null;
     this.chainT = wasLight ? 0.35 : this.keepChain ? 1.4 : 0;   // (Oathbreaker can keep pips: player/gear.js)
@@ -561,6 +603,7 @@ class Player {
     this.dashPast();
     if (this.dashT >= DASH.dur) {
       this.state = 'move';
+      this.clearT = 0.2; this.clearAng = this.dashAng;
       this.dashDone();
       const carry = 420;
       this.vx = Math.cos(this.dashAng) * carry; this.vy = Math.sin(this.dashAng) * carry;
@@ -584,7 +627,7 @@ class Player {
         if (this.strike(e, this.atkP * LUNGE.mult * this.skillP, { kb: 260, stagger: LUNGE.stagger, tier: 3 }, true)) { feel(3, e); SkillFX.hit('LUNGE', e.x, e.y, e.isBoss ? 70 : 30, this.atkAng, e); }
       }
     }
-    if (this.t >= LUNGE.dur) { this.state = 'move'; this.chainT = 0.6; this.vx = Math.cos(this.atkAng) * 300; this.vy = Math.sin(this.atkAng) * 300; }
+    if (this.t >= LUNGE.dur) { this.state = 'move'; this.clearT = 0.25; this.clearAng = this.atkAng; this.chainT = 0.6; this.vx = Math.cos(this.atkAng) * 300; this.vy = Math.sin(this.atkAng) * 300; }
   }
 
   usePotion() {
@@ -771,7 +814,7 @@ class Player {
 
   drawFront(ctx) {
     SkillFX.over(ctx);
-    drawSmear(ctx, this.smear, gearStyle(), G.simTime);
+    if (!Depth.after) drawSmear(ctx, this.smear, gearStyle(), G.simTime);   // (in the game it's drawn just in front of him, among the others: jobs.js)
   }
 }
 

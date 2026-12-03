@@ -14,7 +14,7 @@ const GOALS = {
   hunt: { name: 'THE MARKED', say: 'Kill the one with a name', icon: 'gHunt' },
   hold: { name: 'THREE SEALS', say: 'Stand in each until it fills', icon: 'gHold' },
   chase: { name: 'THE BURNING ROAD', say: 'Reach the far end before it reaches you', icon: 'gChase', layouts: ['burn'] },
-  traps: { name: 'IRON FLOOR', say: 'The spikes kill them too', icon: 'gTraps', fight: true, layouts: ['teeth', 'rows'] },
+  traps: { name: 'HAZARD ROOM', say: '', icon: 'gTraps', fight: true, layouts: ['teeth', 'rows'] },
   rest: { name: 'A QUIET FIRE', say: 'Take one gift and go on', icon: 'gRest', layouts: ['hearth'] },
 };
 const FIRST_GOALS = ['fight', 'stones', 'traps'];   // what the first room can be: he hasn't seen a door yet
@@ -107,7 +107,7 @@ function soulTypes() {
 // ---------------------------------------------------------------- rooms and doors
 
 function setupGoal(room) {
-  const make = { stones: StoneGoal, hunt: HuntGoal, hold: HoldGoal, chase: ChaseGoal, traps: SpikeGoal, rest: RestGoal }[room.def.goal];
+  const make = { stones: StoneGoal, hunt: HuntGoal, hold: HoldGoal, chase: ChaseGoal, traps: { spikes: SpikeGoal, vents: VentGoal, blades: BladeGoal, slabs: SlabGoal }[room.def.hazard || 'spikes'], rest: RestGoal }[room.def.goal];
   if (make) room.goal = new make(room);
 }
 
@@ -545,6 +545,181 @@ class SpikeRow {
   constructor(plate, y) { Object.assign(this, { plate, x: plate.x + plate.w / 2, y, z: 0, r: 1, thing: true }); }
   update(dt) { if (G.room.cleared) this.plate.up = Math.max(0, this.plate.up - dt * 2); if (G.room.cleared) this.plate.k = 0; }
   draw(ctx) { if (this.plate.up > 0.03) drawSpikeRow(ctx, this.plate, this.y); }
+}
+
+// ---------------------------------------------------------------- the other hazards
+
+// A hazard room's plates can hold any of these, picked when the floor is made (Floor.start), so that the floor under them
+// is painted to match. Each comes round in turn like the spikes, is plainly shown before it strikes, and is far worse
+// for his enemies than for him. Shadows are only smoke to all of them.
+// vents: fire roars up out of grates. slabs: blocks of stone drop from the dark above and lift away again.
+// blades: great blades on chains swing across the plates all the time; their edge is what to watch.
+const HAZARDS = ['spikes', 'vents', 'blades', 'slabs'];
+const VENTS = { start: 1.6, tell: 1.15, burn: 0.95, foes: 0.34 };
+const SLABS = { start: 1.6, tell: 1.4, show: 0.6, fall: 0.11, down: 0.55, lift: 0.45, high: 430, hang: [270, 170], foes: 0.5, cell: 160 };
+const SWINGS = { start: 0.8, swing: [0, 0, 2.7, 0, 3.3], foes: 0.28, again: 0.75, bite: 30, slow: 1.4 };
+
+class HazardBase {
+  constructor(room) {
+    this.waves = true; this.t = 0;
+    this.sets = 1 + Math.max(...room.def.plates.map(q => q[4]));
+    this.plates = room.def.plates.map(([x, y, w, h, set]) => ({ x, y, w, h, set, k: 0, up: 0, shape: Shape.lane(x + w / 2, y + h, -Math.PI / 2, h, w), hit: new Set() }));
+  }
+  // Where a set is in its turn: less than 0 before it starts
+  at(set, start) { const n = this.t - start - set * SPIKES.gap[this.sets]; return n < 0 ? -1 : n % SPIKES.cycle[this.sets]; }
+  // Everyone it catches (test), once each turn: a little for him, a great deal for them
+  catch(q, test, src, dmg, foes, launch = true) {
+    const p = G.player;
+    if (!q.hit.has(p) && (p.z || 0) < 30 && !p.aloft && test(p) && p.takeHit(dmg, src, { shove: 260 })) q.hit.add(p);
+    for (const e of [...G.enemies]) {
+      if (e.dead || e.hidden || (e.z || 0) > 40 || e.state === 'spawn' || q.hit.has(e) || !test(e)) continue;
+      q.hit.add(e);
+      e.takeHit(e.maxHp * foes, src, { ang: angTo(src, e), kb: 140, tier: 3, launch });
+    }
+  }
+  marks(ctx) { for (const q of this.plates) if (q.k > 0) Shape.draw(ctx, q.shape, q.k); }
+}
+
+// Fire vents: the grates smoke and glow, then fire roars up out of every slot for a moment. Walking into it burns too.
+class VentGoal extends HazardBase {
+  constructor(room) {
+    super(room);
+    for (const q of this.plates) for (let y = 17; y < q.h; y += 34) room.things.push(new VentRow(q, q.y + y));
+  }
+  update(dt) {
+    const was = this.plates.map(q => this.at(q.set, VENTS.start)), road = roadNow();
+    this.t += dt;
+    let tell = false, roar = false;
+    this.plates.forEach((q, i) => {
+      const n = this.at(q.set, VENTS.start), u = n - VENTS.tell;
+      q.k = n >= 0 && u < 0 ? n / VENTS.tell : 0;
+      q.up = u < 0 ? 0 : u < 0.08 ? u / 0.08 : u < VENTS.burn - 0.22 ? 1 : Math.max(0, (VENTS.burn - u) / 0.22);
+      if (n >= 0 && (was[i] < 0 || n < was[i])) { tell = true; q.hit.clear(); }
+      if (q.k > 0.3 && Math.random() < dt * 14 * q.k) FX.bit(rand(q.x + 10, q.x + q.w - 10), rand(q.y + 10, q.y + q.h - 10), { z: 2, vz: rand(60, 160), life: 0.6, cols: ['#ffd27a', '#ff7a2a', '#5a2a1a'] });
+      if (u < 0 || u > VENTS.burn - 0.12) return;
+      if (was[i] < VENTS.tell) roar = true;
+      this.catch(q, e => Shape.hits(q.shape, e), { x: q.x + q.w / 2, y: q.y + q.h / 2, r: 1 }, road.burn, VENTS.foes, false);
+    });
+    if (tell) Sfx.play('spikeTell');
+    if (roar) { Sfx.play('furnace'); Cam.shake(4, 0.2); }
+  }
+}
+class VentRow {
+  constructor(plate, y) { Object.assign(this, { plate, x: plate.x + plate.w / 2, y, z: 0, r: 1, thing: true }); }
+  update(dt) { if (G.room.cleared) { this.plate.up = Math.max(0, this.plate.up - dt * 3); this.plate.k = 0; } }
+  draw(ctx) { if (this.plate.up > 0.02 || this.plate.k > 0) drawVentRow(ctx, this.plate, this.y); }
+}
+
+// Falling slabs: a shadow gathers on the plate and dust trickles down, the slab comes into sight above, then drops.
+// It sits a moment, and lifts back into the dark.
+class SlabGoal extends HazardBase {
+  constructor(room) {
+    super(room);
+    for (const q of this.plates) {
+      const nx = Math.max(1, Math.round(q.w / SLABS.cell)), ny = Math.max(1, Math.round(q.h / SLABS.cell));
+      q.cells = [];
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+        const c = { plate: q, x: q.x + i * q.w / nx, y: q.y + j * q.h / ny, w: q.w / nx, h: q.h / ny, seed: hash2(i, j, q.x + q.y) * 100 };
+        q.cells.push(c);
+        room.things.push(new Slab(c));
+      }
+      q.z = SLABS.high; q.seen = 0;
+    }
+  }
+  update(dt) {
+    const was = this.plates.map(q => this.at(q.set, SLABS.start)), road = roadNow(), S = SLABS;
+    this.t += dt;
+    let tell = false, bang = false;
+    this.plates.forEach((q, i) => {
+      const n = this.at(q.set, S.start), u = n - S.tell;
+      q.k = n >= 0 && u < 0 ? n / S.tell : 0;
+      // where it hangs: out of sight, then lowering into view, then dropping, sitting, and lifting away
+      if (n < 0 || G.room.cleared) { q.z = Math.min(S.high, (q.z || 0) + dt * 900); q.seen = Math.max(0, (q.seen || 0) - dt * 3); }
+      else if (u < -S.show) { q.z = S.high; q.seen = 0; }
+      else if (u < 0) { const a = 1 + u / S.show; q.z = lerp(S.hang[0], S.hang[1], smooth(a)) + (a > 0.6 ? Math.sin(G.time * 70) * 2 : 0); q.seen = Math.min(1, a * 1.5); }
+      else if (u < S.fall) { q.z = S.hang[1] * (1 - u / S.fall) ** 2; q.seen = 1; }
+      else if (u < S.fall + S.down) { q.z = 0; q.seen = 1; }
+      else if (u < S.fall + S.down + S.lift) { const a = (u - S.fall - S.down) / S.lift; q.z = S.high * a * a; q.seen = 1 - a; }
+      else { q.z = S.high; q.seen = 0; }
+      if (n >= 0 && (was[i] < 0 || n < was[i])) { tell = true; q.hit.clear(); }
+      if (q.k > 0.2 && Math.random() < dt * 10) { const c = pick(q.cells); FX.bit(rand(c.x + 10, c.x + c.w - 10), rand(c.y + 10, c.y + c.h - 10), { z: 260, vz: -rand(40, 120), life: 1.2, cols: ['#8a8070', '#5a5248', '#2a2620'] }); }
+      if (u < S.fall - 0.03 || u > S.fall + 0.07) return;
+      if (was[i] < S.tell + S.fall - 0.03) {
+        bang = true;
+        for (const c of q.cells) FX.bitBurst(c.x + c.w / 2, c.y + c.h, 4, 10, { speed: 260, up: 160, life: 0.6, cols: ['#a49a88', '#6a6256', '#3a342c'] });
+      }
+      this.catch(q, e => Shape.hits(q.shape, e), { x: q.x + q.w / 2, y: q.y + q.h / 2, r: 1 }, road.spike, S.foes, false);
+    });
+    if (tell) Sfx.play('grind');
+    if (bang) { Sfx.play('slam'); Sfx.play('collapse'); Cam.shake(9, 0.3); }
+  }
+  // its shadow, gathering on the floor as it comes
+  ground(ctx) { for (const q of this.plates) if (q.k > 0 || q.z < SLABS.high - 1) drawSlabShadow(ctx, q, q.k > 0 ? 0.25 + q.k * 0.55 : 1 - q.z / SLABS.high); }
+}
+class Slab {
+  constructor(c) { Object.assign(this, { cell: c, plate: c.plate, x: c.x + c.w / 2, y: c.y + c.h - 1, z: 0, r: 1, thing: true }); }
+  update() {}
+  draw(ctx) { if (this.plate.seen > 0.01 && this.plate.z < SLABS.high - 1) drawSlab(ctx, this.cell, this.plate.z, this.plate.seen); }
+}
+
+// Swinging blades: one great blade on a chain over each plate, swinging from end to end all the time, each set a beat
+// apart. Its edge cuts whatever it passes through; then that one is safe from it for a moment.
+class BladeGoal extends HazardBase {
+  constructor(room) {
+    super(room);
+    for (const q of this.plates) { q.s = 0; q.v = 0; q.cool = new Map(); q.run = 0; q.away = 0; room.things.push(new Blade(q)); }
+  }
+  update(dt) {
+    const road = roadNow(), B = SWINGS, per = B.swing[this.sets] || 3, p = G.player;
+    this.t += dt;
+    for (const q of this.plates) {
+      // it gathers speed at the start, and slows and draws up into the dark once the room is clear
+      q.run = G.room.cleared ? Math.max(0, q.run - dt / B.slow) : Math.min(1, this.t / (B.start + 0.6));
+      if (G.room.cleared) q.away = Math.min(1, q.away + dt * 0.8);
+      const was = q.s;
+      q.ph = (q.ph || q.set * Math.PI / this.sets * 2) + dt * TAU / per * q.run;
+      q.s = Math.sin(q.ph);
+      q.v = (q.s - was) / Math.max(1e-4, dt);
+      q.bx = q.x + q.w / 2 + q.s * (q.w / 2 - 14);
+      for (const [e, t] of q.cool) if (t - dt <= 0) q.cool.delete(e); else q.cool.set(e, t - dt);
+      if (Math.abs(was) > 0.25 && Math.abs(q.s) <= 0.25 && dist(p, { x: q.bx, y: q.y + q.h / 2 }) < 700) Sfx.play('swing', 2);
+      if (q.run < 0.5 || q.away > 0) continue;
+      const test = e => !q.cool.has(e) && Math.abs(e.x - q.bx) < B.bite + (e.r || 0) * 0.7 && e.y > q.y - (e.r || 0) * 0.5 && e.y < q.y + q.h + (e.r || 0) * 0.5;
+      q.hit.clear();
+      const src = { x: q.bx - Math.sign(q.v || 1) * 60, y: q.y + q.h / 2, r: 1 };
+      this.catch(q, test, src, road.spike, B.foes, true);
+      for (const e of q.hit) q.cool.set(e, B.again);
+    }
+  }
+  marks() {}
+  ground(ctx) { for (const q of this.plates) if (q.bx !== undefined) drawBladeShadow(ctx, q); }
+}
+class Blade {
+  constructor(q) { Object.assign(this, { plate: q, x: q.x + q.w / 2, y: q.y + q.h / 2, z: 0, r: 1, thing: true }); }
+  update() { if (this.plate.bx !== undefined) this.x = this.plate.bx; }
+  draw(ctx) { if (this.plate.away < 1) drawBlade(ctx, this.plate); }
+}
+
+// The run's boons: clearing a hazard room gives one of these at random, and it lasts until the run ends (every floor and
+// the boss). The same one can come again.
+const BOONS = {
+  might: { name: 'MIGHT', say: '+8% damage', apply: p => { p.atkP *= 1.08; } },
+  vigor: { name: 'VIGOR', say: '+10% health', apply: p => { p.maxHp = Math.round(p.maxHp * 1.1); } },
+  haste: { name: 'HASTE', say: '+6% attack speed', apply: p => { p.aspd *= 1.06; } },
+  focus: { name: 'FOCUS', say: '+10% skill damage', apply: p => { p.skillP *= 1.1; } },
+  edge: { name: 'EDGE', say: '+5% critical chance', apply: p => { p.crit = Math.min(1, p.crit + 0.05); } },
+};
+function applyBoons(p) { for (const id of (G.run && G.run.boons) || []) BOONS[id].apply(p); }
+function grantBoon(at) {
+  const p = G.player, id = pick(Object.keys(BOONS)), was = p.maxHp;
+  (G.run.boons = G.run.boons || []).push(id);
+  p.recalc();
+  p.hp = Math.min(p.maxHp, p.hp + Math.max(0, p.maxHp - was));
+  Sfx.play('gift'); Sfx.play('levelup');
+  FX.ring(p.x, p.y, 10, 200, '#ffd27a', 0.7, 10);
+  FX.burst(p.x, p.y, 24, '#ffd27a', { speed: 240, up: 380, life: 0.9, size: 9 });
+  FX.text(p.x, p.y, `${BOONS[id].name}  ${BOONS[id].say.toUpperCase()}`, '#ffd27a', 20, 150);
+  G.toast = { text: `BOON FOR THIS RUN: ${BOONS[id].name} - ${BOONS[id].say}`, t: 4 };
 }
 
 // ---------------------------------------------------------------- a quiet fire

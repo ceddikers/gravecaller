@@ -188,6 +188,16 @@ class ThSlab {
   }
 }
 
+// His Arise (see ariseStep): walk: seconds to reach the hunter's side; speed: walking; howl: the sword lifted (the
+// word lands).
+const TH_RISE = { walk: 1.3, speed: 130, get howl() { return SURGE.top + 0.6 + this.walk + 0.3; } };
+// Beside the hunter, a step ahead of him and to the far side from the viewer, so neither hides the other.
+function besideSpot(p, H) {
+  const d = Math.max(1, dist(p, H)), u = { x: (H.x - p.x) / d, y: (H.y - p.y) / d }, n = u.x > 0 ? { x: u.y, y: -u.x } : { x: -u.y, y: u.x };
+  const side = n.y < 0 ? n : { x: -n.x, y: -n.y }, q = { x: p.x + side.x * 60 + u.x * 75, y: p.y + side.y * 60 + u.y * 75, r: 40 };
+  keepInRoom(q); return q;
+}
+
 class Thole {
   constructor(x, y) {
     this.isBoss = true; this.team = 'foe'; this.type = 'thole'; this.name = 'THOLE'; this.nameAt = 2.5;
@@ -682,11 +692,36 @@ class Thole {
   }
 
   // ------------------------------------------------------------ Arise
+  // His own (arise.js). Black flame climbs him where he kneels; what gets up out of it stands straight. Close,
+  // he will not bend: upright and still, he lets the line take him and gives no step, so each pull grinds him
+  // across the stone in a spray of sparks, and when it slips he takes one slow step back. Free: he turns his
+  // back on the hunter, stands to his full height and falls forward like a felled statue, unbowed. His: he never
+  // kneels. He walks to the hunter's side, turns to face the way the hunter faces, and lifts his sword.
 
-  // Black flame climbs him where he kneels. What gets up out of it stands straight, with nothing on its back.
-  ariseStep(t, dt) {
+  get ariseOwn() { return true; }
+  get ariseKeeps() { return true; }
+  get ariseTimes() { return { howl: TH_RISE.howl, end: TH_RISE.howl + 1.8, ash: 1.9 }; }
+  ariseY() { return this.shade ? this.shade.y : this.y; }
+  ariseAshAt() { return this.shade || this; }
+  ariseGrip(c) { const J = this.shade && this.shade.J && c.k > 2.3 && !c.willing ? this.shade.J : this.rig.J; return J ? { ...(J.chest || J.O) } : null; }
+  ariseOpen(c) { c.thStood = true; Sfx.play('thStill'); }
+  ariseSurge(c, i, what) {
+    const S = this.shade;
+    if (what === 'land') { Sfx.play('grind'); if (S) FX.bitBurst(S.x, S.y, 4, 16, { speed: 260, up: 140, life: 0.4, cols: ['#ffffff', '#ffd68a', '#8a4412'] }); Cam.shake(6 + i * 3, 0.3); }
+    if (what === 'held' && S) FX.dust(S.x, S.y, 10, angTo(G.player, S), { speed: 140 });
+    if (what === 'slip') Sfx.play('thSlam');
+  }
+  ariseBreak(c) {
+    const p = G.player, a = angTo(this.shade || this, p);
+    Sfx.play('ariseBreak'); Cam.shake(12, 0.4);
+    FX.flames.forEach(q => { q.life = Math.min(q.life, 0.25); });
+    p.kx = Math.cos(a) * 280; p.ky = Math.sin(a) * 280; p.gest = null; p.hurtFwd = false;
+    return true;
+  }
+
+  ariseStep(t, dt, c) {
     if (!this.rig.J) return;
-    if (t > 0.3 && t < 2.4) {
+    if (t > 0.3 && t < 2.4 && !ariseBurnt(c)) {
       const h = clamp((t - 0.3) / 1.8, 0, 1);
       this.lick = (this.lick || 0) + dt * 46;
       for (; this.lick > 1; this.lick--) {
@@ -694,17 +729,55 @@ class Thole {
         FX.flame(this.x + Math.cos(a) * R, this.y + Math.sin(a) * R, { h: lerp(26, back ? 150 : 56, h) * rand(0.7, 1.2), w: rand(9, 15), life: rand(0.5, 0.9), rise: 30 + h * (back ? 90 : 30) });
       }
     }
-    if (!this.shade) { this.shade = THOLE.rig(this.x, this.y, this.ang); const S = this.shade; S.t = S.pose(thKneel(1)); for (let i = 0; i < 90; i++) { S.t = S.pose(thKneel(1)); S.update(STEP); } }
-    const S = this.shade, up = smooth(clamp((t - 2.9) / 0.9, 0, 1)), salute = smooth(clamp((t - 3.8) / 0.3, 0, 1)) * (1 - smooth(clamp((t - 4.8) / 0.4, 0, 1)));
-    S.x = this.x; S.y = this.y; S.ang = this.ang; S.vx = S.vy = 0;
-    S.t = S.pose({ ...thKneel(1 - up), head: lerp(-0.7, 0.05, up) + salute * 0.1, k: 1.5 });
-    if (salute > 0.02) { S.t.hR = { f: 14, s: 5, u: lerp(-15, 2, salute) }; S.t.wp = lerp(1.36, 1.54, salute); S.t.wy = 0; }
+    if (!this.shade) { this.shade = THOLE.rig(this.x, this.y, this.ang); const S = this.shade; S.t = S.pose(thKneel(1)); for (let i = 0; i < 90; i++) { S.t = S.pose(thKneel(1)); S.update(STEP); } this.ariseHome = { x: this.x, y: this.y }; }
+    const S = this.shade, p = G.player, H = this.ariseHome, R = TH_RISE, toP = angTo(H, p);
+    let pose, go = null, speed = 0, face = toP;
+    // upright and still, heels set: he gives the line nothing
+    const stand = (o = {}) => S.pose({ ...thKneel(0), head: 0.08, k: 1.2, ...o });
+    if (!c || c.willing || c.kind === 'won') {
+      const st = c && c.willing ? 0.6 : 0.1, r = t - SURGE.top - st, spot = this.ariseSpot || (this.ariseSpot = besideSpot(p, H));
+      if (t < SURGE.top + st && (!c || c.willing)) { const up = smooth(clamp((t - 2.9) / 0.9, 0, 1)); pose = S.pose({ ...thKneel(1 - up), head: lerp(-0.7, 0.05, up), k: 1.5 }); face = this.ang; }
+      else if (r < R.walk && dist(S, spot) > 5) { go = spot; speed = R.speed; face = angTo(S, spot); pose = stand(); }
+      else {
+        // at his side, facing the way the hunter faces; then the sword lifted
+        face = angTo(p, H);
+        const salute = smooth(clamp((t - R.howl + 0.15) / 0.35, 0, 1));
+        pose = stand();
+        if (salute > 0.02) { pose.hR = { f: 14, s: 5, u: lerp(-15, 2, salute) }; pose.wp = lerp(1.36, 1.54, salute); pose.wy = 0; }
+      }
+    } else if (c.kind === 'lost') {
+      // his back to the hunter, full height; then down like a felled statue
+      const f = c.t - SURGE.turn, turn = smooth(clamp((f - 0.1) / 0.5, 0, 1)), fall = easeIn(clamp((f - 0.9) / 0.45, 0, 1));
+      face = toP + Math.PI * turn;
+      pose = stand({ head: 0.12, tip: -1.5 * fall, crouch: 1 + fall * 6, k: fall > 0 ? 6 : 1.4 });
+      if (fall >= 1 && !this.felled) { this.felled = true; Sfx.play('thud', 2.4); Sfx.play('slam'); Cam.shake(16, 0.4); const a = face; FX.dust(S.x + Math.cos(a) * 60, S.y + Math.sin(a) * 60, 20, null, { speed: 220, size: 12, life: 0.9 }); }
+    } else {
+      const sg = surgeAt(c.t);
+      if (t < 2.3 && !c.thStood) pose = S.pose({ ...thKneel(1), k: 1.5 });
+      else if (!sg) pose = stand({ head: 0.12 });
+      else if (sg.hit < 0) pose = stand({ head: 0.08 + sg.q * 0.06, lean: -0.04 * sg.q });
+      else pose = stand({ head: 0.14, lean: -0.05 });
+      // held: dragged across the stone, feet and all; slipped: one slow step back
+      const lead = c.surges.reduce((a, q) => a + (q.done === 'held' ? 1 : q.done === 'slip' ? -0.6 : 0), 0);
+      if (t > 2.3) { go = { x: H.x + Math.cos(toP) * lead * 16, y: H.y + Math.sin(toP) * lead * 16 }; speed = 45; }
+      if (go && dist(S, go) > 2 && lead >= 0 && sg && sg.hit >= 0) { pose.stand = null; if (Math.random() < dt * 30) FX.bit(S.x + rand(-20, 20), S.y + rand(-8, 8), { z: 2, vz: rand(60, 160), life: 0.3, cols: ['#ffffff', '#ffd68a'] }); }
+    }
+    if (go && speed) {
+      const d = dist(S, go), v = Math.min(speed, d / Math.max(dt, 1e-3));
+      if (d > 1) { const a = angTo(S, go); S.vx = Math.cos(a) * v; S.vy = Math.sin(a) * v; } else S.vx = S.vy = 0;
+    } else S.vx = S.vy = 0;
+    // (held and dragged, his feet slide rather than step)
+    S.x += S.vx * dt; S.y += S.vy * dt; S.ang = face;
+    if (c && c.kind === 'fight') S.vx = S.vy = 0;
+    S.t = pose;
     S.update(dt);
   }
-  drawArise(ctx, t) {
-    const a = clamp((t - 2.2) / 0.5, 0, 1);
-    this.corpseFade = 1 - a;
-    if (this.shade && this.shade.J && a > 0) pixMon(ctx, this.shade.J, G.settings.style, THOLE, { rig: this.shade, m: { held: 0 }, shadow: true, alpha: a, eyeBright: 1.5 + a, light: this.lit && this.lit.light, fast: true });
+  drawArise(ctx, t, c) {
+    let a = clamp((t - 2.2) / 0.5, 0, 1);
+    const f = c && c.kind === 'lost' ? c.t - SURGE.turn : -9, gone = f > 0 ? smooth(clamp((f - 1.9) / 1, 0, 1)) : 0;
+    if (c && !c.willing && c.kind !== 'won') a = Math.max(a, c.t > SURGE.fire ? 0.55 : 0);
+    this.corpseFade = (1 - a) * (1 - gone);
+    if (this.shade && this.shade.J && a > 0) pixMon(ctx, this.shade.J, G.settings.style, THOLE, { rig: this.shade, m: { held: 0 }, shadow: true, alpha: Math.ceil(a * (1 - gone) * 8) / 8, eyeBright: 1.5 + a, light: this.lit && this.lit.light, fast: true });
   }
 
   // ------------------------------------------------------------ drawing
@@ -757,13 +830,16 @@ class Thole {
     L.end();
   }
 
+  // the motes in the air are drawn at their own depths among the bodies (Depth.here; jobs.js depthSlices)
+  depths(add) { for (const m of this.motes) if (m.t >= 0 && m.t <= m.dur) add(m.y); }
+  spread(g) { this.drawMotes(g, false); }
   drawMotes(ctx, under) {
     if (!this.motes.length) return;
     const L = PixLayer.begin(ctx);
     for (const m of this.motes) {
       if (m.t < 0) continue;
       const left = clamp((m.dur + 1.6 - m.t) / 1.2, 0, 1), still = m.t > m.dur, [x, y] = thScr(m.x, m.y, m.u), X = Math.round(x), Y = Math.round(y);
-      if (still !== under || (left < 1 && bayer(X, Math.floor(m.t * 8)) > left)) continue;
+      if (still !== under || (!under && !Depth.here(m.y)) || (left < 1 && bayer(X, Math.floor(m.t * 8)) > left)) continue;
       L.oval(X, Y, 2.4, 2.4, packRGB(150, 190, 110, 150)); L.oval(X, Y, 1.4, 1.4, packRGB(250, 255, 220)); if (!still) { L.dot(X, Y + 3, packRGB(150, 190, 110)); L.dot(X, Y + 5, packRGB(90, 130, 70)); }
     }
     L.end();

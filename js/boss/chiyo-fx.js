@@ -516,7 +516,9 @@ class ChFx {
     for (const q of this.trails) {
       const fade = clamp((q.t - q.dur) / 0.4, 0, 1);
       for (let i = 1; i < q.pts.length; i++) {
-        const p = q.pts[i - 1], z = q.pts[i], [x0, y0] = thScr(p.x, p.y, p.u), [x1, y1] = thScr(z.x, z.y, z.u), n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)) || 1, age = i / q.pts.length;
+        const p = q.pts[i - 1], z = q.pts[i];
+        if (!Depth.here(z.y)) continue;
+        const [x0, y0] = thScr(p.x, p.y, p.u), [x1, y1] = thScr(z.x, z.y, z.u), n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)) || 1, age = i / q.pts.length;
         if (age < fade) continue;
         for (let j = 0; j < n; j++) { const x = Math.round(lerp(x0, x1, j / n)), y = Math.round(lerp(y0, y1, j / n)); L.dot(x, y, B); if (age > 0.3) L.dot(x, y + 1, A); if (age > 0.6) L.dot(x, y + 2, A); }
       }
@@ -524,15 +526,15 @@ class ChFx {
     for (const q of this.marks) {
       const k = q.t / q.dur;
       if (q.k === 'whirl') {
-        for (let i = 0; i < 64; i++) { const a = q.a + i / 64 * TAU + k * 4.4, r = q.r * (0.35 + 0.65 * smooth(Math.min(1, k * 1.6))) * (0.82 + 0.18 * hash2(i, 5)), [X, Y] = thScr(q.x + Math.cos(a) * r, q.y + Math.sin(a) * r, 30 + Math.sin(i * 1.7) * 22); if (hash2(i, 9) > k * 0.8) T.drawPetal(L, { t: G.time + i, seed: i, tone: i % 3, red: this.red }, Math.round(X), Math.round(Y), i % 3 === 0); }
+        for (let i = 0; i < 64; i++) { const a = q.a + i / 64 * TAU + k * 4.4, r = q.r * (0.35 + 0.65 * smooth(Math.min(1, k * 1.6))) * (0.82 + 0.18 * hash2(i, 5)), [X, Y] = thScr(q.x + Math.cos(a) * r, q.y + Math.sin(a) * r, 30 + Math.sin(i * 1.7) * 22); if (hash2(i, 9) > k * 0.8 && Depth.here(q.y + Math.sin(a) * r)) T.drawPetal(L, { t: G.time + i, seed: i, tone: i % 3, red: this.red }, Math.round(X), Math.round(Y), i % 3 === 0); }
       } else {
         // a straight cut, out along the floor
         const reach = q.len * Math.min(1, k * 5), from = q.len * smooth(Math.max(0, (k - 0.35) / 0.65)), [x0, y0] = thScr(q.x + Math.cos(q.a) * from, q.y + Math.sin(q.a) * from, q.u), [x1, y1] = thScr(q.x + Math.cos(q.a) * reach, q.y + Math.sin(q.a) * reach, q.u), n = Math.ceil(Math.hypot(x1 - x0, y1 - y0));
-        if (reach > from) for (let j = 0; j <= n; j++) { const x = Math.round(lerp(x0, x1, j / n)), y = Math.round(lerp(y0, y1, j / n)), w = Math.sin(j / n * Math.PI) * (q.k === 'fall' ? 5 : 3) * (1 - k); for (let m = -Math.round(w); m <= w; m++) L.dot(x, y + m, Math.abs(m) < w * 0.5 ? B : A); }
+        if (reach > from) for (let j = 0; j <= n; j++) { if (!Depth.here(q.y + Math.sin(q.a) * lerp(from, reach, j / n))) continue; const x = Math.round(lerp(x0, x1, j / n)), y = Math.round(lerp(y0, y1, j / n)), w = Math.sin(j / n * Math.PI) * (q.k === 'fall' ? 5 : 3) * (1 - k); for (let m = -Math.round(w); m <= w; m++) L.dot(x, y + m, Math.abs(m) < w * 0.5 ? B : A); }
       }
     }
     const q = this.one;
-    if (q) {
+    if (q && Depth.here(q.Y === undefined ? q.y : q.Y)) {
       const k = clamp((T.t - q.t0) / q.dur, 0, 1), a = T.dir;
       q.X = q.x + Math.cos(a) * 46 * k; q.Y = q.y + Math.sin(a) * 46 * k;
       const sway = Math.sin(k * 11 + q.sway) * 14 * (1 - k), [X, Y] = thScr(q.X + sway, q.Y, Math.max(2, q.z * (1 - k * k) + q.lift)), x = Math.round(X), y = Math.round(Y), C = chTone(this.red), n = Math.floor(G.time * 6) % 2;
@@ -551,18 +553,18 @@ class ChFx {
 
   // Over everyone: giant blades, petals crossing the arena, and flowers as they open. (The garden calls this.)
   over(g) {
-    const L = PixLayer.begin(g), T = this.T;
-    for (const f of this.fields) this.drawField(L, f);
-    for (const q of this.giants) if (T.t >= q.form[0]) this.drawGiant(L, q);
+    const L = PixLayer.begin(g), T = this.T, at = q => Depth.in(q.y !== undefined ? q.y : q.from ? q.from.y : 1e8);   // (each at its own depth: Depth in fx/fx.js)
+    for (const f of this.fields) if (at(f)) this.drawField(L, f);
+    for (const q of this.giants) if (T.t >= q.form[0] && at(q)) this.drawGiant(L, q);
     for (const q of this.air) {
-      if (q.t < 0 || !q.from) continue;
+      if (q.t < 0 || !q.from || !at(q)) continue;
       const k = q.t / q.dur, e = k * k * (3 - 2 * k), z = q.to();
       if (!z) continue;
       const arc = Math.sin(e * Math.PI), [X, Y] = thScr(lerp(q.from.x, z.x, e) + arc * q.side, lerp(q.from.y, z.y, e) + arc * q.side * 0.5, lerp(q.from.u, z.u, e) + arc * q.arc);
       T.drawPetal(L, { t: q.t * 2 + q.seed, seed: q.seed, tone: q.tone, red: q.red }, Math.round(X), Math.round(Y));
     }
     for (const q of this.blooms) {
-      if (q.t < 0) continue;
+      if (q.t < 0 || !at(q)) continue;
       const open = smooth(Math.min(1, q.t / 0.14)), shut = clamp((q.t - 0.42) / 0.5, 0, 1), r = q.r * open * (1 - shut * 0.5), [X, Y] = thScr(q.x, q.y, q.z + open * 10 + shut * 18);
       if (shut < 0.65 || hash2(Math.floor(q.x), Math.floor(q.t * 30)) > shut) chBlossom(L, Math.round(X), Math.round(Y), r, q.n, q.red);
     }

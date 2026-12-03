@@ -75,7 +75,7 @@ Object.assign(EsBody.prototype, {
   drawIce(L, at, S, front) {
     const strain = S.snap === undefined ? clamp((S.t - S.hold + 0.55) / 0.55, 0, 1) : 1, tk = Math.floor(G.time * 22);
     for (const c of S.cr) {
-      if ((c.y > this.y) !== front || S.t < c.t0) continue;
+      if ((Depth.on ? !Depth.here(c.y) : (c.y > this.y) !== front) || S.t < c.t0) continue;
       const q = (S.t - c.t0) / c.dur, T = ES_ICE[c.tone];
       // it forces its way up in two pushes, a little too far, and settles
       let g = q < 1 ? (q < 0.45 ? 0.5 * easeOut(q / 0.45) : 0.5 + 0.58 * smooth((q - 0.45) / 0.55)) : 1 + 0.08 * Math.exp(-(q - 1) * 5);
@@ -162,7 +162,7 @@ Object.assign(EsBody.prototype, {
     g.save(); g.globalCompositeOperation = 'lighter';
     const px = AU, snap = v => Math.round(v * ART_S) * AU;
     for (const B of this.beams) for (const r of B.rays) {
-      const t = B.t - r.t0; if (t < 0 || t > r.life || (r.y > this.y) !== front) continue;
+      const t = B.t - r.t0; if (t < 0 || t > r.life || (Depth.on ? !Depth.here(r.y) : (r.y > this.y) !== front)) continue;
       const q = t / r.life, grow = easeOut(clamp(t / 0.09, 0, 1)), fade = 1 - smooth(clamp((q - 0.3) / 0.7, 0, 1)), thin = 0.25 + 0.75 * fade, lift = smooth(clamp((q - 0.45) / 0.55, 0, 1)) * r.h * 0.5;
       const x = scrX(r.x, r.y), y = scrY(r.x, r.y, 0), h = r.h * grow;
       for (const [w, col, al, tall] of [[r.w * 2.6 + 2, '206,120,96', 0.075, 0.7], [r.w * 1.15 + 0.5, '240,186,124', 0.13, 0.88], [r.w * 0.34, '255,240,214', 0.36, 1]]) {

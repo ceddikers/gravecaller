@@ -310,6 +310,8 @@ class Wolf {
         const dx = this.x - o.x, dy = this.y - o.y, dd = Math.hypot(dx, dy), min = this.r + o.r;
         if (dd > 0 && dd < min) { this.x += dx / dd * (min - dd) * 0.5; this.y += dy / dd * (min - dd) * 0.5; }
       }
+      // and never inside him or anyone on his side: through and out on a lunge, otherwise back out (space/ground.js)
+      Path.spacing(this, ally ? G.enemies : [G.player, ...G.allies, ...G.decoys], dt);
     }
     keepInRoom(this);
     this.animate(dt, ox, oy, tg);

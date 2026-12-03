@@ -30,13 +30,16 @@
   // Three floors each. need of have: how many anchors must break on that floor, and how many there are. The
   // last floor has the gate's own shape, and its portal goes to the boss. The others go to the next floor.
   const F = (shape, need, have) => ({ shape, need, have });
+  // (user, 2026-12-03: "make sure every gate has its own unique maps": each gate has three layouts of its own, after
+  // its boss, which no other gate uses)
   const GATES = {
-    kennel: { name: 'Ashen Kennel', rank: 'E', floors: [F('procession', 1, 2), F('courts', 2, 3), F('warren', 2, 3)], color: '#4a9cff', picks: ['yard', 'columns', 'pens', 'run', 'broken', 'bridges', 'cross', 'den'] },
-    chapel: { name: 'Drowned Chapel', rank: 'D', floors: [F('courts', 1, 2), F('procession', 2, 3), F('cloister', 2, 3)], color: '#3cf0c0', picks: ['yard', 'columns', 'pens', 'run'] },
-    silk: { name: 'Silk Hollow', rank: 'D', floors: [F('warren', 1, 2), F('courts', 2, 3), F('burrow', 2, 3)], color: '#ff5c96', picks: ['columns', 'run', 'bridges', 'yard', 'broken', 'cross'] },
-    hall: { name: 'Hall of Broken Oaths', rank: 'D', floors: [F('cloister', 1, 2), F('warren', 2, 3), F('procession', 2, 3)], color: '#e0a848', picks: ['columns', 'broken', 'cross', 'yard'] },
-    stair: { name: 'The Long Stair', rank: 'D', floors: [F('warren', 1, 2), F('cloister', 2, 3), F('descent', 2, 3)], color: '#8fd024', picks: ['columns', 'run', 'broken', 'cross', 'yard'] },
-    garden: { name: 'The Unswept Garden', rank: 'C', floors: [F('warren', 2, 3), F('cloister', 2, 3), F('courts', 2, 3)], color: '#ff8fb4', picks: ['columns', 'cross', 'run', 'broken', 'yard'] },
+    kennel: { name: 'Ashen Kennel', rank: 'E', floors: [F('run', 1, 2), F('runs', 2, 3), F('comb', 2, 3)], color: '#4a9cff', picks: ['yard', 'columns', 'pens', 'run', 'broken', 'bridges', 'cross', 'den'] },
+    chapel: { name: 'Drowned Chapel', rank: 'D', floors: [F('cross', 1, 2), F('aisles', 2, 3), F('cathedral', 2, 3)], color: '#3cf0c0', picks: ['yard', 'columns', 'pens', 'run'] },
+    silk: { name: 'Silk Hollow', rank: 'D', floors: [F('web', 1, 2), F('torn', 2, 3), F('den', 2, 3)], color: '#ff5c96', picks: ['columns', 'run', 'bridges', 'yard', 'broken', 'cross'] },
+    hall: { name: 'Hall of Broken Oaths', rank: 'D', floors: [F('galleries', 1, 2), F('bridges', 2, 3), F('throne', 2, 3)], color: '#e0a848', picks: ['columns', 'broken', 'cross', 'yard'] },
+    stair: { name: 'The Long Stair', rank: 'D', floors: [F('flights', 1, 2), F('landings', 2, 3), F('descent', 2, 3)], color: '#8fd024', picks: ['columns', 'run', 'broken', 'cross', 'yard'] },
+    garden: { name: 'The Unswept Garden', rank: 'C', floors: [F('path', 2, 3), F('stones', 2, 3), F('ponds', 2, 3)], color: '#ff8fb4', picks: ['columns', 'cross', 'run', 'broken', 'yard'] },
+    grove: { name: 'The Drowned Grove', rank: 'C', floors: [F('track', 2, 3), F('burrow', 2, 3), F('coil', 2, 3)], color: '#b8e03c', picks: ['yard', 'columns', 'run', 'pens', 'broken'] },
   };
   const GOALS = ['fight', 'stones', 'hunt', 'hold', 'traps'];
   // Each floor has a memory, and one of these. The lost hunter is always on floor 1 or 2.
@@ -118,6 +121,161 @@
       // a ledge to drop from: one way, and never needed
       const r = R.int(2);
       return { cells, joins: [...joins, [r * 3 + 1, r * 3 + 4, 'cut']], start: 2 - first, portal: 6 + first };
+    },
+    // a coil, like something asleep round what it keeps: one way spirals in from an outside corner to the portal in the
+    // middle, with a single way across between two of its turns
+    coil(R) {
+      const ring = [[0, 2], [1, 2], [2, 2], [2, 1], [2, 0], [1, 0], [0, 0], [0, 1], [1, 1]], flip = R() < 0.5;
+      const cells = ring.map(([c, r]) => [flip ? 2 - c : c, r]), joins = [];
+      for (let i = 0; i + 1 < cells.length; i++) joins.push([i, i + 1]);
+      joins.push(R.pick([[1, 8], [3, 8], [5, 8]]));
+      return { cells, joins, start: 0, portal: 8 };
+    },
+    // ---- each gate's own (the older shapes above are kept for the test maps)
+    // from cells and joins given as [c, r] pairs: a layout. start and portal are cells, or indexes
+    // ASHEN KENNEL. run: one long run between the cages, the way in from below, cages off both sides of it
+    run(R) {
+      const s = 1 + R.int(2), cells = [[s, 2], [0, 1], [1, 1], [2, 1], [3, 1]], joins = [[0, 1 + s], [1, 2], [2, 3], [3, 4]];
+      for (const c of R.mix([0, 1, 2, 3]).slice(0, 3)) { cells.push([c, 0]); joins.push([1 + c, cells.length - 1]); }
+      const low = R.pick([0, 1, 2, 3].filter(c => c !== s)); cells.push([low, 2]); joins.push([1 + low, cells.length - 1]);
+      const tops = cells.map((q, i) => [q, i]).filter(([q]) => q[1] === 0).sort((a, b) => Math.abs(b[0][0] - s) - Math.abs(a[0][0] - s));
+      return { cells, joins, start: 0, portal: tops[0][1] };
+    },
+    // runs: two runs, near and far, with two ways between them
+    runs(R) {
+      const cells = [], joins = [];
+      for (const r of [2, 0]) for (let c = 0; c < 4; c++) cells.push([c, r]);
+      for (let c = 0; c < 3; c++) joins.push([c, c + 1], [4 + c, 5 + c]);
+      for (const c of R.mix([0, 1, 2, 3]).slice(0, 2)) { cells.push([c, 1]); joins.push([c, cells.length - 1], [4 + c, cells.length - 1]); }
+      const e = R.pick([0, 3]);
+      return { cells, joins, start: e, portal: 4 + (3 - e) };
+    },
+    // comb: a run along the near side, and long dead ends of cages going back from it
+    comb(R) {
+      const e = R.pick([0, 3]), cells = [[0, 2], [1, 2], [2, 2], [3, 2]], joins = [[0, 1], [1, 2], [2, 3]], tops = [];
+      for (const c of [0, 1, 2, 3].filter(c => c !== (e ? 1 : 2) || R() < 0.3).slice(0, 3)) { cells.push([c, 1], [c, 0]); joins.push([c, cells.length - 2], [cells.length - 2, cells.length - 1]); tops.push([c, cells.length - 1]); }
+      const far = tops.sort((a, b) => Math.abs(b[0] - e) - Math.abs(a[0] - e))[0][1];
+      const pair = tops.find(([c]) => tops.some(([d]) => d === c + 1));
+      if (pair) joins.push([pair[1], tops.find(([d]) => d === pair[0] + 1)[1], 'cut']);
+      return { cells, joins, start: e, portal: far };
+    },
+    // DROWNED CHAPEL. cross: the nave up the middle to the altar, the transept across it, chapels by the door
+    cross(R) {
+      const cells = [[1, 3], [1, 2], [1, 1], [1, 0], [0, 1], [2, 1], [0, 3], [2, 3]], joins = [[0, 1], [1, 2], [2, 3], [2, 4], [2, 5], [0, 6], [0, 7]];
+      const sd = R.pick([0, 2]); cells.push([sd, 2]); joins.push([sd ? 5 : 4, 8], [sd ? 7 : 6, 8]);
+      return { cells, joins, start: 0, portal: 3 };
+    },
+    // aisles: the nave with an aisle each side, crossing at the transept and once more
+    aisles(R) {
+      const cells = [[1, 3], [1, 2], [1, 1], [1, 0]], joins = [[0, 1], [1, 2], [2, 3]];
+      for (const c of [0, 2]) { const b = cells.length; cells.push([c, 3], [c, 2], [c, 1]); joins.push([b, b + 1], [b + 1, b + 2], [b + 2, 2]); }
+      const r = R.pick([2, 3]), c = R.pick([0, 2]); joins.push([find(cells, c, r), find(cells, 1, r)]);
+      return { cells, joins, start: 0, portal: 3 };
+    },
+    // cathedral: a long transept, chapels round the altar, a porch at the door
+    cathedral(R) {
+      const cells = [[1, 3], [1, 2], [1, 1], [1, 0], [0, 1], [2, 1], [3, 1], [0, 0], [2, 0], [R.pick([0, 2]), 3]], joins = [[0, 1], [1, 2], [2, 3], [2, 4], [2, 5], [5, 6], [4, 7], [5, 8], [0, 9]];
+      joins.push(R() < 0.5 ? [3, 7, 'cut'] : [3, 8, 'cut']);
+      return { cells, joins, start: 0, portal: 3 };
+    },
+    // SILK HOLLOW. web: strands out from the middle and round it, some of the round ones torn
+    web(R) {
+      const cells = [[1, 1], [1, 0], [0, 1], [2, 1], [1, 2], [0, 0], [2, 0], [0, 2], [2, 2]], joins = [[0, 1], [0, 2], [0, 3], [0, 4]];
+      const ring = [[5, 1], [5, 2], [6, 1], [6, 3], [7, 2], [7, 4], [8, 3], [8, 4]];
+      for (let k = 0; k < 8; k += 2) { const both = R() < 0.35; if (both) joins.push(ring[k], ring[k + 1]); else joins.push(R.pick([ring[k], ring[k + 1]])); }
+      const st = R.pick([7, 8]);
+      return { cells, joins, start: st };
+    },
+    // torn: the round strands hold, but most of the ones to the middle are torn: only two are left
+    torn(R) {
+      const cells = [[1, 1], [1, 0], [0, 1], [2, 1], [1, 2], [0, 0], [2, 0], [0, 2], [2, 2]];
+      const joins = [[5, 1], [5, 2], [6, 1], [6, 3], [7, 2], [7, 4], [8, 3], [8, 4]], ends = R.pick([[1, 4], [2, 3]]);
+      joins.push([0, ends[0]], [0, ends[1]]);
+      for (const k of [1, 2, 3, 4].filter(k => !ends.includes(k))) joins.push([0, k, 'cut']);
+      return { cells, joins, start: R.pick([7, 8]) };
+    },
+    // den: she keeps the middle. Only the far strand reaches it; the way round is broken once
+    den(R) {
+      const cells = [[1, 1], [1, 0], [0, 1], [2, 1], [1, 2], [0, 0], [2, 0], [0, 2], [2, 2]];
+      const gap = R.pick([[7, 2], [8, 3]]), joins = [[5, 1], [5, 2], [6, 1], [6, 3], [7, 2], [7, 4], [8, 3], [8, 4]].filter(j => !(j[0] === gap[0] && j[1] === gap[1]));
+      joins.push([0, 1], [0, 2, 'cut'], [0, 3, 'cut']);
+      return { cells, joins, start: 4, portal: 0 };
+    },
+    // HALL OF BROKEN OATHS. galleries: two long galleries side by side, crossing at the top to the dais, and once below
+    galleries(R) {
+      const cells = [[0, 3], [0, 2], [0, 1], [2, 3], [2, 2], [2, 1], [1, 1], [1, 0]], joins = [[0, 1], [1, 2], [3, 4], [4, 5], [2, 6], [6, 5], [6, 7]];
+      const r = R.pick([2, 3]); cells.push([1, r]); joins.push([find(cells, 0, r), 8], [8, find(cells, 2, r)]);
+      const e = R.pick([0, 3]);
+      return { cells, joins, start: e, portal: 7 };
+    },
+    // bridges: the galleries go all the way back. One bridge between them stands, one is broken
+    bridges(R) {
+      const cells = [], joins = [];
+      for (const c of [0, 2]) { const b = cells.length; for (let r = 3; r >= 0; r--) cells.push([c, r]); joins.push([b, b + 1], [b + 1, b + 2], [b + 2, b + 3]); }
+      const [r1, r2] = R.mix([1, 2]), e = R.pick([0, 4]);
+      cells.push([1, r1]); joins.push([find(cells, 0, r1), 8], [8, find(cells, 2, r1)]);
+      cells.push([1, r2]); joins.push(R() < 0.5 ? [find(cells, 0, r2), 9] : [9, find(cells, 2, r2)]); joins.push(joins[joins.length - 1][0] === 9 ? [find(cells, 0, r2), 9, 'cut'] : [9, find(cells, 2, r2), 'cut']);
+      return { cells, joins, start: e, portal: e ? 3 : 7 };
+    },
+    // throne: in by the middle, round by the galleries to the high hall, and the throne in the middle of it
+    throne(R) {
+      const cells = [[1, 3], [0, 3], [2, 3], [0, 2], [2, 2], [0, 1], [2, 1], [0, 0], [1, 0], [2, 0]], joins = [[0, 1], [0, 2], [1, 3], [2, 4], [3, 5], [4, 6], [5, 7], [6, 9], [7, 8], [8, 9]];
+      cells.push([1, 2]); joins.push([0, 10], R() < 0.5 ? [3, 10, 'cut'] : [4, 10, 'cut']);
+      return { cells, joins, start: 0, portal: 8 };
+    },
+    // THE LONG STAIR. flights: a narrow stair, two wide, from the top down, turning at each end of each flight
+    flights(R) {
+      const cells = [], joins = [], first = R.pick([0, 1]), drop = r => (r % 2 ? first : 1 - first);   // (the side the way down from row r - 1 is on)
+      for (let r = 0; r < 4; r++) { cells.push([0, r], [1, r]); joins.push([r * 2, r * 2 + 1]); if (r) joins.push([(r - 1) * 2 + drop(r), r * 2 + drop(r)]); }
+      const side = R.int(4); cells.push([2, side]); joins.push([side * 2 + 1, 8]);
+      return { cells, joins, start: 1 - drop(1), portal: 6 + (1 - drop(3)) };
+    },
+    // landings: a wide stair, four across, two flights, and a landing hung below
+    landings(R) {
+      const cells = [], joins = [], first = R.pick([0, 3]);
+      for (let r = 0; r < 2; r++) { for (let c = 0; c < 4; c++) cells.push([c, r]); for (let c = 0; c < 3; c++) joins.push([r * 4 + c, r * 4 + c + 1]); }
+      joins.push([first, 4 + first]);
+      const low = R.pick([0, 1, 2, 3].filter(c => c !== 3 - first)); cells.push([low, 2]); joins.push([4 + low, 8]);
+      return { cells, joins, start: 3 - first, portal: 4 + (3 - first) };
+    },
+    // THE UNSWEPT GARDEN. path: a path round a pond that doesn't quite close, and a tea house off it
+    path(R) {
+      const ring = [[1, 2], [0, 2], [0, 1], [0, 0], [1, 0], [2, 0], [2, 1], [2, 2]], flip = R() < 0.5, cells = ring.map(([c, r]) => [flip ? 2 - c : c, r]), joins = [];
+      for (let i = 0; i + 1 < cells.length; i++) joins.push([i, i + 1]);
+      cells.push([3, 1]); joins.push([find(cells, 2, 1), 8]);
+      return { cells, joins, start: 0, portal: 7 };
+    },
+    // stones: the path all the way round, and stepping stones straight across the pond
+    stones(R) {
+      const cells = [[1, 2], [0, 2], [0, 1], [0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 1]], joins = [];
+      for (let i = 0; i < 8; i++) joins.push([i, (i + 1) % 8]);
+      joins.push(...(R() < 0.5 ? [[2, 8], [8, 6]] : [[0, 8, 'cut'], [8, 4]]));
+      return { cells, joins, start: 0, portal: 4 };
+    },
+    // ponds: two ponds, the path round both, and the shrine at the far side
+    ponds(R) {
+      const cells = [], joins = [];
+      for (const r of [2, 0]) for (let c = 0; c < 4; c++) cells.push([c, r]);
+      for (let c = 0; c < 3; c++) joins.push([c, c + 1], [4 + c, 5 + c]);
+      cells.push([0, 1], [3, 1]); joins.push([0, 8], [8, 4], [3, 9], [9, 7]);
+      const e = R.pick([1, 2]); cells.push([e, 1]); joins.push([e, 10, 'cut'], [4 + e, 10]);
+      return { cells, joins, start: e === 1 ? 2 : 1, portal: e === 1 ? 5 : 6 };
+    },
+    // THE DROWNED GROVE. track: one long winding way, the way a snake went, with nothing off it
+    track(R) {
+      for (let go = 0; go < 400; go++) {
+        const cells = [[R.int(4), 2]];
+        while (cells.length < 9) {
+          const [c, r] = cells[cells.length - 1], opts = [[1, 0], [-1, 0], [0, -1], [0, 1]].map(([dc, dr]) => [c + dc, r + dr]).filter(([x, y]) => x >= 0 && x < 4 && y >= 0 && y < 3 && find(cells, x, y) < 0);
+          if (!opts.length) break;
+          cells.push(R.pick(opts));
+        }
+        if (cells.length < 9) continue;
+        const joins = cells.slice(1).map((_, i) => [i, i + 1]), short = near(cells).filter(e => Math.abs(e[0] - e[1]) > 2);
+        if (short.length) joins.push([...R.pick(short), 'cut']);
+        return { cells, joins, start: 0, portal: 8 };
+      }
+      return SHAPES.coil(R);
     },
     // courts joined nearly every way
     courts(R) {
@@ -207,7 +365,7 @@
       let lay = null, name = null;
       for (const k of names) {
         let l = { ...(SMALL[k] || LAYOUTS[k]), doors: null };
-        if (id === 'chapel') l.blocks = l.blocks.map(b => (b.k === 'pit' ? { ...b, k: 'pen', h: 50 } : b));   // (as rollRooms does)
+        if (id === 'chapel' || id === 'grove') l.blocks = l.blocks.map(b => (b.k === 'pit' ? { ...b, k: 'pen', h: 50 } : b));   // (as rollRooms does)
         if (R() < 0.5) l = mirror(l);
         if (fits(l)) { lay = l; name = k; break; }
       }

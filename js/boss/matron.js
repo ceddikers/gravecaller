@@ -130,6 +130,10 @@ class EggSac {
   }
 }
 
+// Her Arise (see ariseStep): start: seconds past 2.85 before she climbs (a willing one first unfolds); up: climbing
+// her thread; down: coming down the other; keep: until her legs are over his shadow (the word lands).
+const MAT_RISE = { start: c => (c && c.willing ? 1.1 : 0.25), up: 0.6, down: 1.4, get keep() { return this.up + this.down + 0.5; } };
+
 class Matron {
   constructor(x, y) {
     this.isBoss = true; this.team = 'foe'; this.type = 'matron'; this.name = 'MATRON SILK'; this.nameAt = 2.6;
@@ -821,12 +825,36 @@ class Matron {
   }
 
   // ------------------------------------------------------------ Arise
+  // Her own (arise.js). Black flame climbs the curled body, and what comes out of it opens one leg at a time.
+  // Close, she wraps the line in silk and reels it in with her front legs, braced, a tug of war: more of it is
+  // wound in silk each time. Free: she bites it through and drops away up a thread into the dark above. His:
+  // she goes up her thread, comes down another, slowly, behind the hunter, and lays her front legs over his
+  // shadow as if to keep him.
 
-  // Black flame climbs the curled body, and what comes out of it opens one leg at a time.
-  ariseStep(t, dt) {
+  get ariseOwn() { return true; }
+  get ariseKeeps() { return true; }
+  get ariseTimes() { const s = MAT_RISE.start(G.cine); return { howl: SURGE.top + s + MAT_RISE.keep, end: SURGE.top + s + MAT_RISE.keep + 1.8, ash: 1.6 }; }
+  ariseY() { return this.shade ? this.shade.y : this.y; }
+  ariseAshAt() { return this.shade || this; }
+  ariseGrip(c) { const J = this.shade && this.shade.J && c.k > 2.3 && !c.willing ? this.shade.J : this.rig.J; return J ? { ...(J.head || J.O) } : null; }
+  ariseOpen(c) { c.matEarly = true; Sfx.play('matHiss'); }
+  ariseSurge(c, i, what) {
+    if (what === 'tell') Sfx.play('matGather');
+    if (what === 'land') { Sfx.play('matReel'); this.silk = Math.min(1, (this.silk || 0) + 0.34); if (this.shade) this.shade.flinch(angTo(G.player, this.shade), 40); }
+    if (what === 'held') Sfx.play('matTear');
+  }
+  ariseBreak(c) {
+    const p = G.player, a = angTo(this.shade || this, p);
+    Sfx.play('matSnap'); Sfx.play('ariseBreak'); Cam.shake(12, 0.4);
+    FX.flames.forEach(q => { q.life = Math.min(q.life, 0.25); });
+    p.kx = Math.cos(a) * 300; p.ky = Math.sin(a) * 300; p.gest = null; p.hurtFwd = false;
+    return true;
+  }
+
+  ariseStep(t, dt, c) {
     const J = this.rig.J;
     if (!J) return;
-    if (t > 0.3 && t < 2.4) {
+    if (t > 0.3 && t < 2.4 && !ariseBurnt(c)) {
       const h = clamp((t - 0.3) / 1.8, 0, 1);
       this.lick = (this.lick || 0) + dt * 50;
       for (; this.lick > 1; this.lick--) {
@@ -834,19 +862,74 @@ class Matron {
         FX.flame(this.x + Math.cos(a) * R, this.y + Math.sin(a) * R, { h: lerp(26, back ? 130 : 54, h) * rand(0.7, 1.2), w: rand(9, 15), life: rand(0.5, 0.9), rise: 30 + h * (back ? 90 : 30) });
       }
     }
-    if (!this.shade) { this.shade = KITS.matron.rig(this.x, this.y, this.ang); }
-    const S = this.shade, up = smooth(clamp((t - 2.9) / 0.9, 0, 1)), rear = smooth(clamp((t - 3.7) / 0.3, 0, 1)) * (1 - smooth(clamp((t - 4.6) / 0.5, 0, 1)));
-    S.x = this.x; S.y = this.y; S.ang = this.ang; S.vx = S.vy = 0;
-    const hold = {}, order = [3, 7, 2, 6, 1, 5, 0, 4];
-    order.forEach((leg, i) => { if (t < 2.75 + i * 0.13) { const a = S.angs[leg]; hold[leg] = [Math.cos(a) * 24, Math.sin(a) * 24, -10]; } });
-    if (rear > 0.3) { hold[0] = [44, 30, 40]; hold[4] = [44, -30, 40]; }
-    S.t = S.pose({ crouch: lerp(20, 0, up) - rear * 2, abd: 0.4 * (1 - up) - rear * 0.25, tip: -0.2 * (1 - up) + rear * 0.42, jaw: rear, palp: up * 0.5 + rear * 0.5, a: up, hold: Object.keys(hold).length ? hold : null, k: 1.6 });
+    if (!this.shade) { this.shade = KITS.matron.rig(this.x, this.y, this.ang); this.ariseHome = { x: this.x, y: this.y }; }
+    const S = this.shade, p = G.player, H = this.ariseHome, M2 = MAT_RISE;
+    // her legs held at a point in the world (for laying them over his shadow)
+    const legAt = (q, u) => { const dx = q.x - S.x, dy = q.y - S.y, cs = Math.cos(S.ang), sn = Math.sin(S.ang); return [(dx * cs + dy * sn) * ART_S, (-dx * sn + dy * cs) * ART_S, u]; };
+    const unfold = () => {
+      const up = smooth(clamp((t - 2.9) / 0.9, 0, 1)), hold = {}, order = [3, 7, 2, 6, 1, 5, 0, 4];
+      order.forEach((leg, i) => { if (t < 2.75 + i * 0.13) { const a = S.angs[leg]; hold[leg] = [Math.cos(a) * 24, Math.sin(a) * 24, -10]; } });
+      return S.pose({ crouch: lerp(20, 0, up), abd: 0.4 * (1 - up), tip: -0.2 * (1 - up), palp: up * 0.5, a: up, hold: Object.keys(hold).length ? hold : null, k: 1.6 });
+    };
+    // braced, the line in her front legs, reeling: in (0 to 1) how far her legs have drawn it in
+    const reel = (back, inn) => S.pose({ crouch: 6 + back * 6, tip: -0.08 - back * 0.25, abd: 0.15 + back * 0.2, jaw: 0.3, palp: 0.8, hold: { 0: [lerp(40, 22, inn), 16, lerp(16, 26, inn)], 4: [lerp(36, 20, 1 - inn), -16, lerp(26, 16, inn)] }, k: 1.8 });
+    let pose;
+    this.thread = null;
+    if (!c || c.willing || c.kind === 'won') {
+      const st = M2.start(c), r = t - SURGE.top - st, spot = this.ariseSpot || (this.ariseSpot = { x: p.x + (H.x > p.x ? -1 : 1) * 30, y: p.y - 58 });
+      if (t < SURGE.top + st && (!c || c.willing)) { pose = unfold(); S.z = 0; }
+      else if (r < M2.up) {
+        // up her thread, into the dark
+        const q = easeIn(clamp(r / M2.up, 0, 1));
+        S.x = H.x; S.y = H.y; S.z = q * 520; pose = S.pose({ legs: 'curl', k: 1.4 }); this.thread = { x: S.x, y: S.y };
+      } else if (r < M2.up + M2.down) {
+        // and down another, slowly, behind him
+        const q = smooth(clamp((r - M2.up) / M2.down, 0, 1));
+        S.x = spot.x; S.y = spot.y; S.z = (1 - q) * 520; S.ang = angTo(S, p); pose = S.pose({ legs: q < 0.85 ? 'drop' : 'walk', k: 1.2 }); this.thread = { x: S.x, y: S.y };
+      } else {
+        // her front legs laid over his shadow
+        S.z = 0; S.ang = angTo(S, p);
+        const q = smooth(clamp((r - M2.up - M2.down) / 0.5, 0, 1)), a = angTo(S, p);
+        const l = { x: p.x + Math.cos(a + 1.3) * 26, y: p.y + Math.sin(a + 1.3) * 18 }, rr = { x: p.x + Math.cos(a - 1.3) * 26, y: p.y + Math.sin(a - 1.3) * 18 };
+        pose = S.pose({ crouch: 4 * q, tip: 0.1 * q, palp: 0.6, jaw: t > this.ariseTimes.howl ? 0.6 : 0, hold: q > 0.05 ? { 0: legAt(rr, lerp(20, -8, q)), 4: legAt(l, lerp(20, -8, q)) } : null, k: 1.2 });
+      }
+    } else if (c.kind === 'lost') {
+      // she bites it through and drops away up a thread into the dark
+      const f = c.t - SURGE.turn;
+      if (f < 0.25) pose = S.pose({ crouch: 8, tip: -0.3, jaw: 1, palp: 1, k: 3 });
+      else { const q = easeIn(clamp((f - 0.35) / 1.1, 0, 1)); S.z = q * 560; pose = S.pose({ legs: 'curl', k: 1.6 }); this.thread = { x: S.x, y: S.y }; }
+    } else {
+      const sg = surgeAt(c.t);
+      S.ang = angTo(S, p);
+      if (t < 2.3 && !c.matEarly) pose = unfold();
+      else if (!sg) pose = reel(0.8, 0.5 + Math.sin(c.t * 9) * 0.2);
+      else if (sg.hit < 0) pose = reel(0.3 + sg.q * 0.5, 1 - sg.q);
+      else { const d = Math.exp(-sg.hit * 5); pose = reel(0.4 + 0.5 * d, Math.min(1, sg.hit * 4)); }
+      const lead = c.surges.reduce((a, q) => a + (q.done === 'held' ? 1 : q.done === 'slip' ? -0.6 : 0), 0), a = angTo(H, p);
+      S.x = H.x + Math.cos(a) * lead * 14; S.y = H.y + Math.sin(a) * lead * 14;
+    }
+    S.vx = S.vy = 0;
+    S.t = pose;
     S.update(dt);
   }
-  drawArise(ctx, t) {
-    const a = clamp((t - 2.2) / 0.5, 0, 1);
-    this.corpseFade = 1 - a;
-    if (this.shade && this.shade.J && a > 0) pixMon(ctx, this.shade.J, G.settings.style, KITS.matron, { rig: this.shade, m: { lit: 4, full: 1 }, shadow: true, alpha: a, eyeBright: 1.5 + a, light: this.lit && this.lit.light, fast: true });
+  drawArise(ctx, t, c) {
+    let a = clamp((t - 2.2) / 0.5, 0, 1);
+    const f = c && c.kind === 'lost' ? c.t - SURGE.turn : -9, gone = f > 0 ? smooth(clamp((f - 1.2) / 0.5, 0, 1)) : 0;
+    if (c && !c.willing && c.kind !== 'won') a = Math.max(a, c.t > SURGE.fire ? 0.55 : 0);
+    this.corpseFade = (1 - a) * (1 - (f > 0 ? smooth(clamp((f - 0.5) / 1, 0, 1)) : 0));
+    const S = this.shade, L = PixLayer.begin(ctx), P = (x, y, u) => [Math.round(scrX(x, y) * ART_S), Math.round(scrY(x, y, u) * ART_S)];
+    // the thread she climbs, from her up into the dark
+    if (this.thread && S) { const [x, y0] = P(S.x, S.y, S.z + 30), [, y1] = P(S.x, S.y, S.z + 900); for (let y = y1; y < y0; y++) L.dot(x, y, PK(y % 7 < 5 ? '#b8b2c8' : '#5a5468')); }
+    // silk wound round the line, more each surge, out from her towards him
+    if (c && this.silk > 0 && c.sever < 0 && S && S.J && !c.willing) {
+      const g = this.ariseGrip(c), h = G.player.rig.spr && G.player.rig.spr.hand;
+      if (g && h) {
+        const [x0, y0] = P(g.x, g.y, g.u), x1 = Math.round(scrX(G.player.x, G.player.y) * ART_S) + h.x, y1 = Math.round(scrY(G.player.x, G.player.y, G.player.z) * ART_S) + h.y, n = Math.hypot(x1 - x0, y1 - y0) * 0.45 * this.silk;
+        for (let i = 0; i < n; i++) { const k = i / Math.hypot(x1 - x0, y1 - y0), x = Math.round(lerp(x0, x1, k)), y = Math.round(lerp(y0, y1, k) + Math.sin(k * Math.PI) * 6), w = (i % 4 < 2 ? 2 : 1) + (i < n * 0.4 ? 1 : 0); L.row(x, y - w, 1, PK('#e8e4f0')); L.row(x, y + w, 1, PK('#8a849c')); if (i % 3 === 0) L.dot(x, y, PK('#ffffff')); }
+      }
+    }
+    L.end();
+    if (S && S.J && a > 0) pixMon(ctx, S.J, G.settings.style, KITS.matron, { rig: S, m: { lit: 4, full: 1 }, shadow: true, alpha: Math.ceil(a * (1 - gone) * 8) / 8, eyeBright: 1.5 + a, light: this.lit && this.lit.light, fast: true });
   }
 
   // ------------------------------------------------------------ animation

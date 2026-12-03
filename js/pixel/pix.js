@@ -385,7 +385,7 @@ function sprShadow(g, st, x, y, sx, sy, alpha) {
 
 // Afterimage: the silhouette in one colour, fading out where FX draws ghosts.
 const PixGhosts = { pool: [], i: 0 };
-function sprGhost(st, x, y, color, life, tag) {
+function sprGhost(st, x, y, color, life, tag, wy = Depth.cur) {
   const pool = PixGhosts.pool;
   if (pool.length < 16) { const c = document.createElement('canvas'); pool.push({ c, g: c.getContext('2d') }); }
   const L = pool[PixGhosts.i++ % pool.length], q = L.g;
@@ -396,7 +396,7 @@ function sprGhost(st, x, y, color, life, tag) {
   q.globalCompositeOperation = 'source-in';
   q.fillStyle = color; q.fillRect(0, 0, st.w, st.h);
   FX.ghosts = FX.ghosts.filter(n => n.img !== L.c);
-  FX.ghosts.push({ img: L.c, pw: st.w, ph: st.h, dx: x + st.ox / ART_S, dy: y + st.oy / ART_S, w: st.w / ART_S, h: st.h / ART_S, life, max: life, tag });
+  FX.ghosts.push({ img: L.c, pw: st.w, ph: st.h, dx: x + st.ox / ART_S, dy: y + st.oy / ART_S, w: st.w / ART_S, h: st.h / ART_S, life, max: life, tag, wy });
 }
 
 // ---------------------------------------------------------------- eight directions

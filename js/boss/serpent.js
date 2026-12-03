@@ -704,13 +704,43 @@ class Serpent {
   }
 
   // ------------------------------------------------------------ Arise
+  // Its own (arise.js). Black flame runs along the body where it lies, and its shadow lifts itself out of the
+  // floor with the sword in its jaws. Close, it coils tight round the line and squeezes, and the line creaks; each
+  // surge it reels and wrenches. Free: it sheds. He is left holding an empty skin while it slides away under the
+  // floor. His: it is drawn out of the body towards him in one long pull, like a blade from a sheath, coils at his
+  // side and lifts its head and hisses, the sword in its jaws.
 
-  // Black flame runs along the body where it lies, and its shadow lifts itself out of the floor and
-  // hisses, the sword in its jaws.
-  ariseStep(t, dt) {
+  get ariseOwn() { return true; }
+  get ariseKeeps() { return true; }
+  get ariseTimes() { const w = G.cine && G.cine.willing; return { howl: SURGE.top + (w ? 2.0 : 1.3), end: SURGE.top + (w ? 2.0 : 1.3) + 1.9, ash: 1.7 }; }
+  ariseY() { return this.shade ? this.shade.y : this.y; }
+  ariseAshAt(c) { return c && c.kind === 'lost' ? this : this.shade || this; }
+  ariseGrip(c) {
+    const S = this.shade;
+    // (refused: the line ends in the skin it left)
+    if (c.kind === 'lost' || !S || !S.J || c.k < 2.3 || c.willing) { const J = this.body.J; return J ? { ...J.pts[Math.floor(SP_N * 0.35)], u: 14 } : null; }
+    return { x: S.x, y: S.y, u: 22 };
+  }
+  ariseOpen(c) { c.spCoiled = true; Sfx.play('spHiss', 0); }
+  ariseSurge(c, i, what) {
+    const S = this.shade;
+    if (what === 'tell') { Sfx.play('spHiss', 0); this.creak = 1; }
+    if (what === 'land' && S) { Sfx.play('spGrind'); S.play('jar', angTo(S, G.player), { keep: true, grip: 'm', blend: 0.12 }); this.spBack = c.t + 0.5; }
+  }
+  ariseBreak(c) {
+    // it sheds: he is left holding the skin, and the line only goes slack once it has slipped away
+    const S = this.shade;
+    c.sever = -1;
+    Sfx.play('spHiss', 1); Sfx.play('ariseBreak'); Cam.shake(10, 0.4);
+    FX.flames.forEach(q => { q.life = Math.min(q.life, 0.25); });
+    if (S) S.play('shedEnd', S.dir, { keep: true, grip: 'm', blend: 0.2 });
+    return true;
+  }
+
+  ariseStep(t, dt, c) {
     const B = this.body, J = B.J;
     if (!J) return;
-    if (t > 0.3 && t < 2.6) {
+    if (t > 0.3 && t < 2.6 && !ariseBurnt(c)) {
       const h = clamp((t - 0.3) / 1.8, 0, 1);
       this.lick = (this.lick || 0) + dt * 50;
       for (; this.lick > 1; this.lick--) { const p = J.pts[Math.floor(rand(SP_N))]; FX.flame(p.x + rand(-10, 10), p.y + rand(-6, 6), { h: lerp(20, 70, h) * rand(0.7, 1.2), w: rand(8, 14), life: rand(0.5, 0.9), rise: 30 + h * 50 }); }
@@ -719,16 +749,48 @@ class Serpent {
       const S = (this.shade = new SpBody(B.x, B.y, { first: 'down', dir: B.dir, quiet: true }));
       S.shadowForm = true; S.real = true; S.torn = true;
       for (let i = 0; i < 80; i++) S.update(STEP);
+      this.ariseHome = { x: S.home.x, y: S.home.y };
     }
-    const S = this.shade;
-    if (t > 2.9 && !this.did.shadeUp) { this.did.shadeUp = true; S.play('getup', S.dir, { keep: true, grip: 'm', blend: 0.3 }); }
-    if (t > 4.0 && !this.did.shadeHiss) { this.did.shadeHiss = true; S.play('arrive2', S.dir, { keep: true, grip: 'm', blend: 0.3 }); Sfx.play('spHiss', 1); }
+    const S = this.shade, p = G.player, H = this.ariseHome, once = k => !this.did[k] && (this.did[k] = true);
+    this.creak = Math.max(0, (this.creak || 0) - dt * 2);
+    if (!c || c.willing || c.kind === 'won') {
+      const w = !c || c.willing, r = t - SURGE.top, go = w ? 0.8 : 0.1, coil = go + 0.5, howl = this.ariseTimes.howl - SURGE.top;
+      if (w && t > 2.9 && once('shadeUp')) S.play('getup', S.dir, { keep: true, grip: 'm', blend: 0.3 });
+      // drawn out towards him in one long pull, like a blade from its sheath
+      const spot = this.ariseSpot || (this.ariseSpot = (() => { const d = Math.max(1, dist(p, H)), q = { x: p.x + (H.x - p.x) / d * 95, y: p.y + (H.y - p.y) / d * 95 - 40, r: 40 }; keepInRoom(q); return q; })());
+      if (r > go && once('drawn')) { S.play('rest', angTo(H, p), { keep: true, grip: 'm', blend: 0.15 }); Sfx.play('spHiss', 2); Sfx.play('spSwing'); }
+      if (r > go) { const q = easeOut(clamp((r - go) / 0.5, 0, 1)); S.base.x = S.home.x = lerp(H.x, spot.x, q); S.base.y = S.home.y = lerp(H.y, spot.y, q); }
+      if (r > coil && once('coiled')) S.play('shed', angTo(spot, p) + Math.PI * 0.4, { keep: true, grip: 'm', blend: 0.35 });
+      if (r > howl && once('shadeHiss')) S.play('arrive2', angTo(spot, p) + Math.PI * 0.6, { keep: true, grip: 'm', blend: 0.3 });
+    } else if (c.kind === 'lost') {
+      // and away under the floor
+      const f = c.t - SURGE.turn;
+      if (f > 0.5 && f < 1.5 && Math.random() < dt * 8) { const q = S.J ? S.J.pts[Math.floor(rand(SP_N))] : S; S.dig(q.x, q.y, 8); }
+      if (f > 0.5 && once('spGone')) Sfx.play('spDig');
+      if (f > 1.6 && c.sever < 0) c.sever = 0;
+    } else {
+      // coiled tight on the line
+      if (t > 2.3 && once('spCoil') && (Sfx.play('spWrap'), true)) S.play('shed', angTo(H, p), { keep: true, grip: 'm', blend: 0.4 });
+      if (this.spBack && c.t > this.spBack) { this.spBack = 0; S.play('shed', angTo(H, p), { keep: true, grip: 'm', blend: 0.3 }); }
+      const lead = c.surges.reduce((a, q) => a + (q.done === 'held' ? 1 : q.done === 'slip' ? -0.6 : 0), 0), a = angTo(H, p);
+      S.base.x = S.home.x = H.x + Math.cos(a) * lead * 14; S.base.y = S.home.y = H.y + Math.sin(a) * lead * 14;
+    }
     S.update(dt);
   }
-  drawArise(ctx, t) {
-    const a = clamp((t - 2.2) / 0.5, 0, 1);
-    this.corpseFade = 1 - a;
-    if (this.shade && this.shade.J && a > 0) this.shade.draw(ctx, { alpha: a, eyeBright: 1.5 + a, light: this.lit && this.lit.light });
+  drawArise(ctx, t, c) {
+    let a = clamp((t - 2.2) / 0.5, 0, 1);
+    const f = c && c.kind === 'lost' ? c.t - SURGE.turn : -9, gone = f > 0 ? smooth(clamp((f - 0.5) / 1, 0, 1)) : 0;
+    if (c && !c.willing && c.kind !== 'won') a = Math.max(a, c.t > SURGE.fire ? 0.6 : 0);
+    // (refused, the skin it left lies there: the old body, pale, until it goes to ash)
+    this.corpseFade = f > 0 ? lerp(1 - a, 0.85, smooth(clamp(f / 0.5, 0, 1))) * (1 - smooth(clamp((f - 1.7) / 1, 0, 1))) : 1 - a;
+    const S = this.shade;
+    // the line wound in its coils creaks
+    if (c && S && S.J && c.kind === 'fight' && c.t > SURGE.fire) {
+      const L = PixLayer.begin(ctx), [x, y] = [Math.round(scrX(S.x, S.y) * ART_S), Math.round(scrY(S.x, S.y, 22) * ART_S)], T = Math.floor(G.time * 20);
+      for (let i = 0; i < 3; i++) { const R = 10 + i * 5 + (this.creak > 0.3 ? (T % 2) : 0); for (let k = 0; k < 24; k++) { const v = k / 24 * TAU; if ((k + i * 3) % 4 === 0) continue; L.dot(Math.round(x + Math.cos(v) * R), Math.round(y + Math.sin(v) * R * 0.45 - i * 3), PK(k % 6 < 3 ? '#2a1478' : '#05030f')); } }
+      L.end();
+    }
+    if (S && S.J && a > 0) S.draw(ctx, { alpha: Math.ceil(a * (1 - gone) * 8) / 8, eyeBright: 1.5 + a, light: this.lit && this.lit.light });
   }
 
   // For the boss lab: as it is in an act.

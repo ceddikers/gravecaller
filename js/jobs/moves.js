@@ -22,8 +22,8 @@ const GLOAM = {
     { id: 'GH0', name: 'NIGHTFALL', wind: 0.17, hold: 0.04, active: 0.1, rec: 0.38, span: 2.9, range: 140, mult: 2.2, stagger: 6, kb: 300, tier: 3, step: 30, fx: 'wall' },
     { id: 'GH1', name: 'RISING GLOAM', wind: 0.16, hold: 0.03, active: 0.09, rec: 0.42, span: 1.2, range: 150, mult: 3.0, stagger: 10, kb: 420, tier: 3, step: 16, launch: true, counter: true, fx: 'spike' },
     { id: 'GH2', name: 'UMBRAL REAP', wind: 0.14, active: 0.2, rec: 0.3, span: TAU, range: 160, mult: 3.6, stagger: 12, kb: 360, tier: 3, move: 60, hitAt: 0.5, spin: true, fx: 'whip' },
-    { id: 'GH3', name: 'GLOAM RISING', wind: 0.18, hold: 0.06, active: 0.1, rec: 0.6, aoe: 175, mult: 5.5, stagger: 16, kb: 460, tier: 4, plant: true, fx: 'rise', waves: 2 },
-    { id: 'GH4', name: 'ECLIPSE', wind: 0.22, hold: 0.14, active: 0.1, rec: 0.85, aoe: 225, mult: 7.5, stagger: 22, kb: 560, tier: 4, plant: true, fx: 'eclipse' },
+    { id: 'GH3', name: 'GLOAM RISING', pos: 'behind', wind: 0.18, hold: 0.06, active: 0.1, rec: 0.6, aoe: 175, mult: 5.5, stagger: 16, kb: 460, tier: 4, plant: true, fx: 'rise', waves: 2 },
+    { id: 'GH4', name: 'ECLIPSE', pos: 'onto', wind: 0.22, hold: 0.14, active: 0.1, rec: 0.85, aoe: 225, mult: 7.5, stagger: 22, kb: 560, tier: 4, plant: true, fx: 'eclipse' },
   ],
 };
 // the shadow fist up, then down into the floor, then the blade rising after what it threw
@@ -132,6 +132,21 @@ function jobUse(job) {
 // ---------------------------------------------------------------- what the moves add
 const JobFX = {
   list: [], fires: [], puffs: [], thorns: [],
+  // Whether something at depth y is drawn now. The fires used to be split only by his depth (front: in front of him),
+  // so a flame in front of him was drawn over every enemy too, even one it was behind. In the game they're drawn a slice
+  // at a time between the bodies (Depth in fx/fx.js, depthSlices in jobs.js).
+  inBand(y, front, py) { return Depth.band || Depth.after ? Depth.in(y) : (y >= py) === front; },
+  // how far toward and away from the viewer one of the shadow's shapes reaches (for the slices it is drawn in)
+  reach(q) {
+    const s = Math.sin(q.a || 0);
+    if (q.kind === 'claw' || q.kind === 'lance') { const a = q.y + s * 14, b = q.y + s * ((q.kind === 'lance' ? 40 : 30) + q.len); return [Math.min(a, b) - 16, Math.max(a, b) + 16]; }
+    if (q.kind === 'spike') return [q.y - 40, q.y + 40];
+    if (q.kind === 'rise') return [q.y - q.r1 - 10, q.y + q.r1 + 10];
+    if (q.kind === 'whip') return [q.src.y - q.r, q.src.y + q.r];
+    if (q.kind === 'link') return [Math.min(q.src.y, q.e.y), Math.max(q.src.y, q.e.y)];
+    if (q.kind === 'pin') return [q.e.y - q.e.r, q.e.y + q.e.r];
+    return null;
+  },
   // one source of shadow flame on the floor at (x, y): about h tall, w wide (world units), burning for life seconds.
   // It breathes out puffs of black fire that rise, sway, shrink and tear off at the top, so the flame keeps moving.
   fire(x, y, h, w, life, z0 = 0) {
@@ -152,7 +167,7 @@ const JobFX = {
     // with a glowing violet rim, a violet heart only low down, a hot spark at the root, and pointed tips that lick
     // up and tear off, leaning the way the flame is swaying
     const L = PixLayer.begin(g), C = { edge: packRGB(104, 48, 226), oldEdge: packRGB(46, 18, 112), body: packRGB(16, 6, 36), old: packRGB(7, 2, 16), heart: packRGB(58, 24, 146), inner: packRGB(150, 104, 255), core: packRGB(214, 198, 255), body2: packRGB(110, 52, 232) };
-    const list = this.puffs.filter(u => (u.y >= py) === front).sort((a, b) => a.y - b.y);
+    const list = this.puffs.filter(u => this.inBand(u.y, front, py)).sort((a, b) => a.y - b.y);
     const at = u => { const k = u.t / u.life, ph = u.seed + G.simTime * 11 + k * 3, z = u.z0 + u.h * Math.pow(k, 1.15), sx = u.x + u.ox * (1 + 1.4 * k) + Math.sin(ph) * k * u.sway + u.lean * u.h * k * k;
       const r = u.r0 * Math.min(1, u.t / 0.05 + 0.4) * Math.pow(1 - k, 0.8) * (0.85 + 0.15 * Math.sin(u.flick + G.simTime * 23));
       return [scrX(sx, u.y) * ART_S, scrY(sx, u.y, z) * ART_S, r * ART_S, k, Math.cos(ph) * 0.6 + u.lean]; };
@@ -182,7 +197,7 @@ const JobFX = {
     for (const [X, Y, R, k] of P) if (k < 0.05) L.dot(Math.round(X), Math.round(Y + R * 0.4), C.core);
     // black thorns: curved spines of shadow that tear off the flame and curl away, rimmed in violet
     for (const q of this.thorns) {
-      if ((q.y >= py) !== front) continue;
+      if (!this.inBand(q.y, front, py)) continue;
       const k = q.t / q.life, grow = Math.min(1, k / 0.3), fade = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1, n = 7, pts = [];
       for (let i = 0; i <= n; i++) {
         const u = i / n, len = q.len * grow * u, bend = q.curl * u * u;
@@ -216,7 +231,7 @@ const JobFX = {
     }
     // bolts: crackling violet lightning, its shape jumping every couple of frames
     for (const q of this.list) {
-      if (q.kind !== 'bolt' || q.t < 0 || (q.y0 >= py) !== front) continue;
+      if (q.kind !== 'bolt' || q.t < 0 || !this.inBand(q.y0, front, py)) continue;
       const fr = Math.floor(q.t * 30 / 2), A = [scrX(q.x0, q.y0) * ART_S, scrY(q.x0, q.y0, q.z0) * ART_S], B = [scrX(q.x1, q.y1) * ART_S, scrY(q.x1, q.y1, q.z1) * ART_S];
       if ((fr + q.seed) % 5 === 4) continue;   // a flicker off
       const zig = (a, b, depth, sd) => {
@@ -233,7 +248,7 @@ const JobFX = {
     }
     // sparkles: four-point twinkles of light hanging in the air
     for (const q of this.list) {
-      if (q.kind !== 'twinkle' || q.t < 0 || (q.y >= py) !== front) continue;
+      if (q.kind !== 'twinkle' || q.t < 0 || !this.inBand(q.y, front, py)) continue;
       const k = q.t / q.life, X = Math.round(scrX(q.x, q.y) * ART_S), Y = Math.round(scrY(q.x, q.y, q.z + q.t * 14) * ART_S), big = Math.sin(Math.PI * k) > 0.6;
       L.dot(X, Y, C.core);
       if (big) { L.dot(X - 1, Y, C.inner); L.dot(X + 1, Y, C.inner); L.dot(X, Y - 1, C.inner); L.dot(X, Y + 1, C.inner); }
@@ -298,6 +313,7 @@ const JobFX = {
         const reach = k < 0.3 ? k / 0.3 : k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
         const ax = q.x + Math.cos(q.a) * 14, ay = q.y + Math.sin(q.a) * 14, len = q.len * reach;
         const bx = ax + Math.cos(q.a) * len, by = ay + Math.sin(q.a) * len, A = P(ax, ay, q.z), B = P(bx, by, q.z);
+        if (!Depth.in((ay + by) / 2)) continue;
         tongue(A, B, 2.6, 1.2);
         for (const s of [-1, 0, 1]) {
           const ta = q.a + s * 0.5, T = P(bx + Math.cos(ta) * 16 * reach, by + Math.sin(ta) * 16 * reach, q.z + (s === 0 ? 4 : 0));
@@ -306,6 +322,7 @@ const JobFX = {
       } else if (q.kind === 'lance') {
         const reach = Math.min(1, k / 0.25), fade = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1;
         const a0 = 40, a1 = a0 + q.len * reach;
+        if (!Depth.in(q.y + Math.sin(q.a) * (a0 + a1) / 2)) continue;
         const A = P(q.x + Math.cos(q.a) * a0, q.y + Math.sin(q.a) * a0, q.z), B = P(q.x + Math.cos(q.a) * a1, q.y + Math.sin(q.a) * a1, q.z);
         tongue(A, B, 2 * fade + 0.6, 0.2); L.dot(B[0], B[1], C.glint);
       } else if (q.kind === 'spike') {
@@ -313,7 +330,7 @@ const JobFX = {
         const up = k < 0.18 ? k / 0.18 : k < 0.5 ? 1 : 1 - (k - 0.5) / 0.5;
         for (const [ox, oy, s] of q.ring) {
           const B = P(q.x + ox, q.y + oy), h = q.h * s * up, w = 3 + 4 * s;
-          if (h < 1) continue;
+          if (h < 1 || !Depth.in(q.y + oy)) continue;
           L.poly([[B[0] - w, B[1]], [B[0] + w * 0.4, B[1] - h], [B[0] + w, B[1]]], C.core);
           L.line(B[0] - w, B[1] - 1, B[0] + w * 0.4, B[1] - h, C.edge); L.dot(Math.round(B[0] + w * 0.4), Math.round(B[1] - h), C.glint);
         }
@@ -332,7 +349,7 @@ const JobFX = {
         pts.sort((p1, p2) => p1.y - p2.y);
         for (const p of pts) {
           const B = P(p.x, p.y), h = q.h * p.s, w = 3 + 4 * p.s, lean = Math.cos(p.a) * w * 0.7;
-          if (h < 1) continue;
+          if (h < 1 || !Depth.in(p.y)) continue;
           L.oval(B[0], B[1], w + 1.5, 1.4, C.deep);
           L.poly([[B[0] - w, B[1]], [B[0] + lean, B[1] - h], [B[0] + w, B[1]]], C.core);
           L.line(B[0] - w, B[1] - 1, B[0] + lean, B[1] - h, C.edge); L.dot(Math.round(B[0] + lean), Math.round(B[1] - h), C.glint);
@@ -344,18 +361,19 @@ const JobFX = {
         for (let i = 0; i <= n; i++) {
           const a = q.a0 + (q.a1 - q.a0) * sweep * (i / n), rr = q.r * (0.35 + 0.65 * i / n);
           const p = P(src.x + Math.cos(a) * rr, src.y + Math.sin(a) * rr, 30);
-          if (prev) tongue(prev, p, (2.4 - 1.8 * i / n) * fade + 0.3, 0.3);
+          if (prev && Depth.in(src.y + Math.sin(a) * rr)) tongue(prev, p, (2.4 - 1.8 * i / n) * fade + 0.3, 0.3);
           prev = p;
         }
       } else if (q.kind === 'link') {
         // a pale line from him to something his shadows are sent at
         const a = P(q.src.x, q.src.y, 60), e = q.e, b = P(e.x, e.y, e.r * 1.6);
-        if (k < 0.7) L.line(a[0], a[1], b[0], b[1], k < 0.2 ? C.pale : C.ghost, 3, Math.floor(q.t * 30));
+        if (k < 0.7 && Depth.in((q.src.y + e.y) / 2)) L.line(a[0], a[1], b[0], b[1], k < 0.2 ? C.pale : C.ghost, 3, Math.floor(q.t * 30));
       } else if (q.kind === 'pin') {
         // pale hands of the dead round something held down
         const e = q.e, B = P(e.x, e.y), up = k < 0.2 ? k / 0.2 : 1 - Math.max(0, k - 0.6) / 0.4;
         for (let i = 0; i < 4; i++) {
           const a = i / 4 * TAU + 0.4, x = B[0] + Math.cos(a) * e.r * ART_S * 0.9, y = B[1] + Math.sin(a) * e.r * ART_S * 0.4, h = 10 * up;
+          if (!Depth.in(e.y + Math.sin(a) * e.r * 0.9)) continue;
           L.line(x, y, x - Math.cos(a) * 3, y - h, C.ghost); L.dot(Math.round(x - Math.cos(a) * 3), Math.round(y - h), C.pale);
         }
       }
@@ -364,7 +382,7 @@ const JobFX = {
     for (const [e, th] of JOB.threads) {
       const B = P(e.x, e.y, e.r * 1.4), sway = Math.sin(th.t * 3 + th.seed) * 3, top = [B[0] + sway, B[1] - 14];
       const fade = th.t > 6 ? 1 - (th.t - 6) : 1;
-      if (fade <= 0) continue;
+      if (fade <= 0 || !Depth.in(e.y + 0.5)) continue;
       L.line(B[0], B[1], top[0], top[1], C.ghost, 2, Math.floor(th.t * 12));
       L.dot(Math.round(top[0]), Math.round(top[1]), C.pale); L.dot(Math.round(top[0]) + 1, Math.round(top[1]), C.ghost);
     }

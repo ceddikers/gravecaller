@@ -45,18 +45,84 @@ const wfinName = id => (JOB.on && FIN[JOB.on][id] ? FIN[JOB.on][id] : WFIN[id]).
 // ---------------------------------------------------------------- the effects the jobs add, in the game's loop
 const simStep1 = simStep;
 simStep = function (dt) { jobSync(); simStep1(dt); JobFX.update(dt); };
-let jobDrawn = false;
+let jobDrawn = false, jobBanded = false;
+// Every effect at its own depth (Depth in fx/fx.js): the world's bodies and props are cut into slices by how near the
+// viewer they stand, and each slice that holds an effect becomes one more thing sorted in among them, which draws the
+// effects in it: shadow fires, flames, slashes, sparks, skill effects, shots, his sword's smear, and the effects bosses
+// spread over the arena. Whatever is drawn after the last slice finds nothing left to draw.
+function depthSlices() {
+  const r = G.room, p = G.player, keys = [p, ...G.enemies, ...G.allies, ...G.decoys, ...G.phantoms, ...G.corpses, ...(r.things || []).filter(t => !t.jobBand), ...((r.set && r.set.props) || [])];
+  const ys = [...new Set(keys.filter(e => e && !e.absent && !(e.hidden && !e.def)).map(e => e.y))].sort((a, b) => a - b);
+  const slot = y => { let lo = 0, hi = ys.length; while (lo < hi) { const m = (lo + hi) >> 1; if (ys[m] <= y) lo = m + 1; else hi = m; } return lo; };
+  const used = new Map(), mark = (y, what) => { const i = slot(y); let u = used.get(i); if (!u) used.set(i, (u = {})); u[what] = true; };
+  const span = (a, b, what) => { for (let i = slot(a); i <= slot(b); i++) { let u = used.get(i); if (!u) used.set(i, (u = {})); u[what] = true; } };
+  for (const f of FX.flames) mark(f.y, 'chunky');
+  for (const q of FX.slashes) mark((q.src || q).y + 0.5, 'chunky');
+  for (const q of [...FX.cuts, ...FX.jaws, ...FX.bits]) mark(q.y, 'chunky');
+  for (const q of [...FX.parts, ...FX.stars]) mark(q.y, 'fx');
+  for (const q of SkillFX.list) if (q.pics || SKF_OVER[q.kind]) mark(q.y, 'chunky');
+  for (const u of JobFX.puffs) mark(u.y, 'fire');
+  for (const q of JobFX.thorns) mark(q.y, 'fire');
+  for (const q of JobFX.list) {
+    if (q.cy !== undefined) { const R = Math.max(q.r0 || 0, q.r1 || 0, q.r || 0) + (q.dr || 0) + 40; span(q.cy - R, q.cy + R, 'fire'); }
+    else if (q.y0 !== undefined) span(Math.min(q.y0, q.y1 === undefined ? q.y0 : q.y1) - 20, Math.max(q.y0, q.y1 === undefined ? q.y0 : q.y1) + 20, 'fire');
+    else if (q.y !== undefined) span(q.y - 20, q.y + 20, 'fire');
+  }
+  for (const q of JobFX.list) { const R = q.t >= 0 && JobFX.reach(q); if (R) span(R[0], R[1], 'shade'); }
+  for (const [e] of JOB.threads) mark(e.y + 0.5, 'shade');
+  for (const q of FX.ghosts) if (q.wy != null && !q.tag) mark(q.wy - 0.01, 'ghost');
+  // effects a boss draws itself that reach out over the arena (its depths: where each one stands)
+  const sbs = G.boss ? [G.boss, G.boss.body].filter(o => o && o.spread && o.depths) : [];
+  for (const o of sbs) o.depths((a, b = a) => span(a, b, 'spread'));
+  for (const pr of G.projectiles) { if (!pr._draw0) { const d0 = pr.draw; pr._draw0 = d0; pr.draw = function (g) { if (!Depth.after) d0.call(this, g); }; } mark(pr.y, 'shots'); }
+  const bfx = r.goal && r.goal.over && G.boss && G.boss.body && G.boss.body.fx && G.boss.body.fx.over ? G.boss.body.fx : null;
+  if (bfx) for (const l of ['fields', 'giants', 'air', 'blooms']) for (const q of bfx[l] || []) mark(q.y !== undefined ? q.y : q.from ? q.from.y : 1e8, 'boss');
+  // his own: the job's effects round him and his sword's smear, just in front of him
+  if (p && !p.absent) mark(p.y + 0.5, 'own');
+  if (!used.size) return [];
+  const last = Math.max(...used.keys());
+  return [...used].map(([i, u]) => {
+    const lo = i ? ys[i - 1] : -1e9, hi = i < ys.length ? ys[i] : 1e9;
+    return { jobBand: true, thing: true, x: 0, y: i === 0 ? hi - 0.25 : i === ys.length ? lo + 0.25 : (lo + hi) / 2, z: 0, r: 0, update() {},
+      draw(g) {
+        Depth.band = [lo, hi];
+        try {
+          if (u.ghost) FX.drawGhosts(g);
+          if (u.spread) for (const o of sbs) o.spread(g);
+          if (u.shade) JobFX.draw(g);
+          if (u.fire) JobFX.drawFires(g, true, 0);
+          if (u.chunky || u.own) Lens.chunky(q => {
+            FX.drawFlames(q); FX.drawSlashes(q, G.settings.style); SkillFX.over(q);
+            if (u.own) { Depth.band = null; drawSmear(q, p.smear, gearStyle(), G.simTime); Depth.band = [lo, hi]; }
+          });
+          if (u.shots) for (const pr of G.projectiles) if (Depth.in(pr.y)) pr._draw0(g);
+          if (u.fx) FX.draw(g);
+          if (u.boss && bfx) bfx.over(g);
+        } finally { Depth.band = null; if (i === last) Depth.after = true; }
+      } };
+  });
+}
 const render1 = render;
-render = function (alpha) { jobSync(); jobDrawn = false; render1(alpha); };
+render = function (alpha) {
+  jobSync(); jobDrawn = false;
+  const r = G.room;
+  jobBanded = Depth.on = !!(r && G.player && G.state === 'run' && G.sub !== 'cine');
+  if (jobBanded) {
+    // each body's draw notes its depth, so an afterimage it leaves stays there
+    for (const e of [G.player, ...G.enemies, ...G.allies, ...G.decoys, ...G.phantoms]) if (e && typeof e.draw === 'function' && !e._depthDraw) { const d0 = e.draw; e._depthDraw = true; e.draw = function (...a) { const was = Depth.cur; Depth.cur = this.y; try { return d0.apply(this, a); } finally { Depth.cur = was; } }; }
+    if (!r.things) r.things = []; r.things = r.things.filter(t => !t.jobBand); r.things.push(...depthSlices());
+  }
+  try { render1(alpha); } finally { Depth.after = false; Depth.band = null; Depth.on = false; Depth.cur = null; if (r && r.things) r.things = r.things.filter(t => !t.jobBand); }
+};
 const fxClear1 = FX.clear.bind(FX);
 FX.clear = function () { fxClear1(); jobFxClear(); };
 const fxGround1 = FX.drawGround.bind(FX);
 FX.drawGround = function (g) { fxGround1(g); JobFX.drawGround(g); };
 const fxGhosts1 = FX.drawGhosts.bind(FX);
-FX.drawGhosts = function (g, ...r) { fxGhosts1(g, ...r); if (!r.length && G.player) JobFX.drawFires(g, false, G.player.y); };
+FX.drawGhosts = function (g, ...r) { fxGhosts1(g, ...r); if (!r.length && G.player && !jobBanded) JobFX.drawFires(g, false, G.player.y); };
 const fxFlames1 = FX.drawFlames.bind(FX);
 FX.drawFlames = function (g) {
-  if (!jobDrawn && G.player) { jobDrawn = true; JobFX.drawFires(g, true, G.player.y); JobFX.draw(g); }
+  if (!jobDrawn && G.player) { jobDrawn = true; if (!jobBanded) { JobFX.drawFires(g, true, G.player.y); JobFX.draw(g); } }
   fxFlames1(g);
 };
 

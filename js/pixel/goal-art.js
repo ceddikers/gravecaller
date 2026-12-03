@@ -214,6 +214,7 @@ function drawSpikeRow(ctx, plate, y) {
 // painted into the room. (gx, gy): a point on the plate, in ground units. Returns a colour.
 const PLATE = ['#17141c', '#2c2832', '#46404a', '#6a626c', '#8e868c'].map(h => packRGB(...hexRGB(h)));
 function plateAt(q, gx, gy, px, py) {
+  if (q[5] && q[5] !== 'spikes') return HAZARD_FLOOR[q[5]](q, gx, gy, px, py);
   const [x, y, w, h] = q, n = Math.max(1, Math.floor(w / 38)), step = w / n, odd = Math.floor((gy - y) / 34) % 2, edge = Math.min(gx - x, x + w - gx, gy - y, y + h - gy);
   if (edge < 4) return PLATE[gy - y < 4 || gx - x < 4 ? 0 : 4];
   if (edge < 13) return PLATE[(Math.floor((gx + gy) / 26) % 3 === 0 ? 1 : 3) + (edge > 10 ? -1 : 0)];
@@ -222,6 +223,186 @@ function plateAt(q, gx, gy, px, py) {
   if (d < 10) return PLATE[cy > 0 ? 4 : 1];
   if (hash2(px >> 1, py >> 1, 17) > 0.91) return packRGB(88, 52, 40);
   return PLATE[2 + (hash2(px >> 2, py >> 1, 18) > 0.72 ? 1 : 0) - (Math.abs(cx) > step / 2 - 2 ? 1 : 0)];
+}
+
+// ---------------------------------------------------------------- the other hazards (world/goals.js)
+
+// The floor under each: painted into the room like the spike plates. (gx, gy): ground units; returns a colour.
+const SOOT = ['#120c0c', '#241814', '#3a2a22', '#5a4434', '#7c624c'].map(h => packRGB(...hexRGB(h)));
+const SLABSTONE = ['#121116', '#24222a', '#37343e', '#4a4652', '#5e5a66', '#76727c'].map(h => packRGB(...hexRGB(h)));
+function plateEdge(x, y, w, h, gx, gy) {
+  const edge = Math.min(gx - x, x + w - gx, gy - y, y + h - gy);
+  if (edge < 4) return PLATE[gy - y < 4 || gx - x < 4 ? 0 : 4];
+  if (edge < 13) return PLATE[(Math.floor((gx + gy) / 26) % 3 === 0 ? 1 : 3) + (edge > 10 ? -1 : 0)];
+  return 0;
+}
+const HAZARD_FLOOR = {
+  // iron grates: a slot with bars across it for each vent, soot and scorching round them
+  vents(q, gx, gy, px, py) {
+    const [x, y, w, h] = q, e = plateEdge(x, y, w, h, gx, gy);
+    if (e) return e;
+    const n = Math.max(1, Math.floor(w / 38)), step = w / n, odd = Math.floor((gy - y) / 34) % 2;
+    const cx = modp(gx - x - odd * step / 2, step) - step / 2, cy = modp(gy - y, 34) - 17, off = odd && (gx - x < step / 2 || x + w - gx < step / 2);
+    if (!off && Math.abs(cx) < 12 && Math.abs(cy) < 5) return Math.abs(cy) > 3.5 ? PLATE[cy > 0 ? 4 : 1] : modp(gx, 6) < 2 ? PLATE[2] : packRGB(26, 8, 4);
+    const d = off ? 99 : Math.hypot(cx / 1.6, cy);
+    if (d < 13 && hash2(px >> 1, py, 31) < 0.8 - d / 18) return SOOT[1 + (hash2(px, py >> 1, 32) > 0.7 ? 1 : 0)];
+    if (hash2(px >> 1, py >> 1, 33) > 0.93) return SOOT[3];
+    return PLATE[2 + (hash2(px >> 2, py >> 1, 18) > 0.72 ? 1 : 0)];
+  },
+  // a long slot down the middle for the blade's edge, and the plate round it scored by it, end to end
+  blades(q, gx, gy, px, py) {
+    const [x, y, w, h] = q, e = plateEdge(x, y, w, h, gx, gy);
+    if (e) return e;
+    const my = y + h / 2, dy = gy - my;
+    if (Math.abs(dy) < 5) return Math.abs(dy) > 3.5 ? PLATE[dy > 0 ? 4 : 1] : packRGB(8, 6, 12);
+    // scratches: long shallow strokes along the plate, brighter where fresh
+    const lane = Math.floor((gy - y) / 7), sc = hash2(lane, Math.floor((gx - x) / 90), 41);
+    if (sc > 0.55 && modp(gy - y, 7) < 1.2 && hash2(lane, Math.floor((gx - x) / 22), 42) > 0.25) return PLATE[sc > 0.85 ? 4 : 3];
+    if (hash2(px >> 1, py >> 1, 17) > 0.93) return packRGB(88, 52, 40);
+    return PLATE[2 + (hash2(px >> 2, py >> 1, 18) > 0.74 ? 1 : 0)];
+  },
+  // flagstones the slabs have broken: a dark seam round each, cracks running out from a dent in the middle, grit
+  slabs(q, gx, gy, px, py) {
+    const [x, y, w, h] = q, nx = Math.max(1, Math.round(w / SLABS.cell)), ny = Math.max(1, Math.round(h / SLABS.cell)), cw = w / nx, chh = h / ny;
+    const i = Math.min(nx - 1, Math.floor((gx - x) / cw)), j = Math.min(ny - 1, Math.floor((gy - y) / chh)), lx = gx - x - i * cw, ly = gy - y - j * chh;
+    const edge = Math.min(lx, cw - lx, ly, chh - ly);
+    if (edge < 3) return SLABSTONE[0];
+    if (edge < 6) return SLABSTONE[ly < 6 || lx < 6 ? 1 : 4];
+    const dx = lx - cw / 2, dy = ly - chh / 2, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx), sd = hash2(i, j, x + y) * 50;
+    for (let c = 0; c < 6; c++) {
+      const ca = c / 6 * TAU + Math.sin(sd + c) * 0.5 + Math.sin(d * 0.08 + c + sd) * 0.18;
+      if (Math.abs(angDiff(a, ca)) * d < 1.1 && d < cw * (0.3 + 0.18 * hash2(c, i + j, 43))) return SLABSTONE[0];
+    }
+    if (d < 14) return SLABSTONE[d < 9 ? 1 : 2];
+    if (hash2(px >> 1, py >> 1, 44) > 0.92) return SLABSTONE[1];
+    return SLABSTONE[3 + (hash2(px >> 2, py >> 1, 45) > 0.7 ? 1 : 0) - (dy < -chh / 2 + 10 ? 1 : 0)];
+  },
+};
+
+// Fire out of a row of vents. While it gathers, the slots glow; then a tongue of flame out of each, flickering.
+function drawVentRow(ctx, plate, y) {
+  const L = PixLayer.begin(ctx), n = Math.max(1, Math.floor(plate.w / 38)), row = Math.floor((y - plate.y) / 34), odd = row % 2, t = G.time;
+  const C = ['#fff8d8', '#ffe07a', '#ffa83c', '#f0641c', '#a8280c', '#4a1008'].map(h => packRGB(...hexRGB(h))), Y = Math.round(scrY(0, y) * ART_S);
+  const lights = [];
+  for (let i = 0; i < n - odd; i++) {
+    const x = plate.x + (i + 0.5 + odd / 2) * plate.w / n, X = Math.round(x * ART_S);
+    if (plate.up <= 0.02) {
+      // the glow in the slot as it gathers
+      const k = plate.k, hot = k > 0.7 && Math.floor(t * 14 + i) % 2 ? C[1] : k > 0.4 ? C[3] : C[4];
+      for (let j = -5; j <= 5; j++) if (bayer(X + j, Y) < k + 0.15) L.dot(X + j, Y, hot);
+      if (i % 3 === 1) lights.push([x, y, 40, k * 0.1]);
+      continue;
+    }
+    const H = Math.round(38 * plate.up * (0.82 + 0.18 * Math.sin(t * 31 + i * 2.3 + row))), sway = Math.sin(t * 9 + i) * 0.8;
+    for (let j = 0; j < H; j++) {
+      const f = j / H, wd = 4.2 * Math.pow(1 - f, 0.55) + (j < 3 ? 1.5 : 0), ox = Math.sin(j * 0.45 - t * 22 + i) * 1.4 * f + sway * f * 2;
+      const a = Math.round(X + ox - wd), b = Math.round(X + ox + wd);
+      for (let px = a; px <= b; px++) {
+        const e = Math.abs(px - X - ox) / Math.max(0.6, wd);
+        let c = f > 0.85 ? (bayer(px, Y - j) < 0.5 ? C[4] : C[5]) : e > 0.75 ? C[3] : e > 0.4 || f > 0.55 ? C[2] : f > 0.3 ? C[1] : C[0];
+        if (f > 0.7 && bayer(px + j, Y - j) > 1.2 - f) continue;
+        L.dot(px, Y - j, c);
+      }
+    }
+    if (i % 3 === 1) lights.push([x, y, 58, 0.11 * plate.up]);
+  }
+  L.end();
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const [x, yy, r, a] of lights) if (a > 0.01) glow(ctx, scrX(x, yy), scrY(x, yy, 30), r, '#ff8a2a', a);
+  ctx.restore();
+}
+
+// A slab of stone hanging over its cell, or fallen onto it: a top and a front, with chisel marks. seen: how much of it
+// shows (it comes out of and goes back into the dark).
+function drawSlab(ctx, c, z, seen) {
+  const T = 72, X0 = Math.round(c.x * ART_S) + 2, X1 = Math.round((c.x + c.w) * ART_S) - 2, W = X1 - X0;
+  const Yt0 = Math.round(scrY(0, c.y, z + T) * ART_S) + 1, Yt1 = Math.round(scrY(0, c.y + c.h, z + T) * ART_S) - 1, Yf1 = Math.round(scrY(0, c.y + c.h, z) * ART_S) - 1;
+  const L = PixLayer.begin(ctx), sd = c.seed, dim = Math.round((1 - seen) * 3);
+  const S = k => SLABSTONE[clamp(k - dim, 0, 5)], iron = [packRGB(14, 12, 18), packRGB(40, 36, 46), packRGB(78, 72, 84), packRGB(132, 124, 136)];
+  // the chains it hangs from, up into the dark from its back corners
+  if (z > 4) for (const cx of [X0 + 8, X1 - 8]) for (let y = Yt0 - 1; y > Yt0 - 260; y--) { const k = modp(y, 6); L.dot(cx, y, k < 3 ? iron[2] : iron[1]); if (k === 1) L.dot(cx + 1, y, iron[0]); }
+  const mid = Math.round((Yt1 + Yf1) / 2), band = [mid - 3, mid + 3];
+  for (let Y = Yt0; Y <= Yf1; Y++) for (let X = X0; X <= X1; X++) {
+    const ex = Math.min(X - X0, X1 - X);
+    let col;
+    if (Y <= Yt1) {
+      // the top: a carved border, big worn patches of stone, a crack or two
+      const ey = Math.min(Y - Yt0, Yt1 - Y), groove = ex === 3 || ey === 2;
+      if (ex < 1 || ey < 1) col = S(Y - Yt0 < 1 || X - X0 < 1 ? 5 : 2);
+      else if (groove && ex >= 3 && ey >= 2) col = S(1);
+      else if (ex === 4 || ey === 3) col = S(5);
+      else { const h = hash2((X + sd) >> 3, (Y + sd) >> 2, sd); col = Math.abs(X - X0 - W * 0.3 - Math.sin(Y * 0.7 + sd) * 2) < 0.6 && Y > Yt0 + 5 && Y < Yt1 - 8 ? S(1) : h > 0.7 ? S(3) : hash2(X, Y, sd + 3) > 0.94 ? S(5) : S(4); }
+    } else {
+      // the front: a lit lip, grooves cut down it, an iron band with rivets, and a broken edge underneath
+      const fy = Y - Yt1;
+      if (Y >= band[0] && Y <= band[1]) col = Y === band[0] ? iron[3] : Y === band[1] ? iron[0] : modp(X - X0 - 5, 12) === 0 && Y === mid ? iron[3] : iron[1 + (hash2(X >> 1, Y, sd) > 0.7 ? 1 : 0)];
+      else if (fy < 2) col = S(4);
+      else if (Y >= Yf1 - 1) col = (X + Math.floor(hash2(X >> 1, 0, sd) * 3)) % 4 < 2 ? S(0) : S(1);
+      else if (ex < 1) col = S(1);
+      else if (modp(X - X0 + 3, 14) === 0) col = S(1);
+      else if (modp(X - X0 + 3, 14) === 1) col = S(3);
+      else col = hash2(X >> 2, Y >> 1, sd + 2) > 0.85 ? S(1) : S(2);
+    }
+    L.dot(X, Y, col);
+  }
+  L.end();
+}
+function drawSlabShadow(ctx, q, a) {
+  const L = PixLayer.begin(ctx), dark = packRGB(4, 4, 10);
+  for (const c of q.cells) {
+    const X0 = Math.round(c.x * ART_S) + 3, X1 = Math.round((c.x + c.w) * ART_S) - 3, Y0 = Math.round(scrY(0, c.y) * ART_S) + 2, Y1 = Math.round(scrY(0, c.y + c.h) * ART_S) - 2;
+    for (let Y = Y0; Y <= Y1; Y++) for (let X = X0; X <= X1; X++) if (bayer(X, Y) < a * 0.7) L.dot(X, Y, dark);
+  }
+  L.end();
+}
+
+// A great blade swinging on its chain: the chain runs up into the dark to where it hangs from, the blade is a crescent
+// of steel with a bright edge, and a smear of pale pixels trails behind it while it moves fast.
+function drawBlade(ctx, q) {
+  const cy = q.y + q.h / 2, lift = q.away * 520, z = 16 + 34 * q.s * q.s + lift, pz = 560;
+  const PX = Math.round((q.x + q.w / 2) * ART_S), PY = Math.round(scrY(0, cy, pz) * ART_S);
+  const L = PixLayer.begin(ctx), t = G.time;
+  const steel = ['#20222c', '#3e4250', '#6a7080', '#a2a8b6', '#e6ecf4'].map(h => packRGB(...hexRGB(h))), link = [packRGB(30, 28, 36), packRGB(96, 92, 104), packRGB(150, 146, 156)];
+  const at = (s, zz) => [q.x + q.w / 2 + s * (q.w / 2 - 14), zz];
+  const draw = (s, zz, ghost) => {
+    const [bx] = at(s, zz), BX = bx * ART_S, BY = scrY(0, cy, zz) * ART_S, dx = BX - PX, dy = BY - PY, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+    if (!ghost) {
+      // the chain, a link at a time
+      // (only its last stretch shows; above that it is lost in the dark)
+      for (let d = Math.max(0, len - 150); d < len - 16; d += 1) { const lx = Math.round(PX + ux * d), ly = Math.round(PY + uy * d), k = Math.floor(d / 4) % 2; if (d < len - 120 && bayer(lx, ly) > (d - len + 150) / 30) continue; L.dot(lx, ly, link[k ? 2 : 1]); if (k) L.dot(lx + 1, ly, link[0]); }
+    }
+    // the blade: a crescent hanging off the chain's end, edge down and out
+    const R = 27;
+    for (let j = -R - 4; j <= R + 4; j++) for (let i = -R - 4; i <= R + 4; i++) {
+      // in the blade's own frame: v down the chain, w across it. A broad crescent, edge down; a rod up its middle to
+      // a ring where the chain holds it
+      const v = i * ux + j * uy, w = -i * uy + j * ux, d1 = Math.hypot(w, v - 2), d2 = Math.hypot(w * 0.9, v + 16);
+      const hub = Math.hypot(w, v + 15) < 4.5, rod = Math.abs(w) < 1.6 && v > -15 && v < 0;
+      const blade = d1 <= R && d2 >= R * 0.9 && v > -12;
+      if (!hub && !rod && !blade) continue;
+      const X = Math.round(BX + i), Y = Math.round(BY + j);
+      if (ghost) { if (blade && bayer(X, Y) < ghost) L.dot(X, Y, steel[3]); continue; }
+      let col;
+      if (hub) col = Math.hypot(w, v + 15) < 2 ? steel[0] : steel[3];
+      else if (rod && !blade) col = Math.abs(w) < 0.6 ? steel[3] : steel[1];
+      else if (d1 > R - 1.4) col = steel[4];                                      // the edge
+      else if (d1 > R - 3.2) col = (Math.floor(t * 8 + w * 0.2) % 5 === 0) ? steel[4] : steel[3];
+      else if (d2 < R * 0.9 + 1.3) col = steel[0];                                // the back of it
+      else col = (w > 0) === (q.v > 0) ? steel[2] : steel[1];                     // the face toward the light
+      L.dot(X, Y, col);
+    }
+  };
+  // a smear behind it, where it just was, while it's fast
+  const fast = Math.min(1, Math.abs(q.v) / 2.2) * (1 - q.away);
+  if (fast > 0.2) for (let g = 3; g >= 1; g--) { const s = Math.sin((q.ph || 0) - g * 0.09); draw(s, 16 + 34 * s * s + lift, 0.28 * fast * (1 - g / 4)); }
+  draw(q.s, z, 0);
+  L.end();
+}
+function drawBladeShadow(ctx, q) {
+  if (q.away >= 1) return;
+  const L = PixLayer.begin(ctx), dark = packRGB(4, 4, 10), X = Math.round(q.bx * ART_S), Y = Math.round(scrY(0, q.y + q.h / 2) * ART_S), k = 1 - q.away;
+  for (let j = -4; j <= 4; j++) for (let i = -16; i <= 16; i++) if ((i * i) / 256 + (j * j) / 16 < 1 && bayer(X + i, Y + j) < 0.55 * k) L.dot(X + i, Y + j, dark);
+  L.end();
 }
 
 // ---------------------------------------------------------------- a quiet fire

@@ -534,10 +534,16 @@ class SpBody {
       rig: this.rig, ...this.lit, light: this.lit && this.lit.light && { ...this.lit.light, shade: this.lit.light.shade * 0.5 }, tint: null,
       cue: [this.id, this.steps].join(), fast: true, eyeBright: 1, shadow: this.shadowForm, ...o,
     });
-    // venom in the air
+    this.drawDrops(g);
+  }
+  // venom in the air: in the game each drop is drawn at its own depth among the bodies (Depth.here; jobs.js depthSlices)
+  depths(add) { for (const d of this.drops) add(d.y); }
+  spread(g) { this.drawDrops(g); }
+  drawDrops(g) {
     if (!this.drops.length) return;
     const L = PixLayer.begin(g), V = SP_KIT.pal.venom[0].map(PK), B = SP_KIT.pal.blood[0].map(PK);
     for (const d of this.drops) {
+      if (!Depth.here(d.y)) continue;
       const x = Math.round(scrX(d.x, d.y) * ART_S), y = Math.round(scrY(d.x, d.y, Math.max(0, d.z)) * ART_S), C = d.kind === 'blood' ? B : V;
       L.dot(x, y - 1, C[0]); L.dot(x - 1, y, C[0]); L.dot(x + 1, y, C[0]); L.dot(x, y + 1, C[0]); L.dot(x, y, C[3] || C[2]);
       if (d.big) { L.dot(x, y + 2, C[1]); L.dot(x + 1, y + 1, C[2]); }

@@ -236,15 +236,26 @@ class ChBody {
   drawPetals(g, which) {
     const L = PixLayer.begin(g);
     for (const b of this.petals) {
-      if (which === 'floor' ? !b.down : b.down || (b.y > this.y) !== (which === 'front')) continue;
+      if (which === 'floor' ? !b.down : b.down || (Depth.on ? which !== 'front' || !Depth.here(b.y) : (b.y > this.y) !== (which === 'front'))) continue;
       if (b.down && b.t - b.down > 4 && Math.floor(b.t * 12) % 2) continue;
       this.drawPetal(L, b, Math.round(scrX(b.x, b.y) * ART_S), Math.round(scrY(b.x, b.y, b.z) * ART_S));
     }
-    if (which === 'front' && this.one) this.drawPetal(L, { t: this.one.t * 0.7, seed: 0, tone: 0, red: this.one.red }, Math.round(scrX(this.one.x, this.one.y) * ART_S) - 1, Math.round(scrY(this.one.x, this.one.y, this.one.z) * ART_S), true);
+    if (which === 'front' && this.one && Depth.here(this.one.y)) this.drawPetal(L, { t: this.one.t * 0.7, seed: 0, tone: 0, red: this.one.red }, Math.round(scrX(this.one.x, this.one.y) * ART_S) - 1, Math.round(scrY(this.one.x, this.one.y, this.one.z) * ART_S), true);
     L.end();
   }
 
   drawGround(g) { this.fx.ground(g); this.drawPetals(g, 'floor'); }
+  // Her petals in the air, the trails of her dashes and her cuts reach out over the arena: in the game each is drawn
+  // at its own depth among the bodies (Depth.here; jobs.js depthSlices), not in front of or behind her as a whole.
+  depths(add) {
+    for (const b of this.petals) if (!b.down) add(b.y);
+    if (this.one) add(this.one.y);
+    const F = this.fx;
+    for (const q of F.trails) for (const p of q.pts) add(p.y);
+    for (const q of F.marks) { if (q.k === 'whirl') add(q.y - q.r, q.y + q.r); else { const e = q.y + Math.sin(q.a) * q.len; add(Math.min(q.y, e), Math.max(q.y, e)); } }
+    if (F.one) add(F.one.Y === undefined ? F.one.y : F.one.Y);
+  }
+  spread(g) { this.drawPetals(g, 'front'); this.fx.front(g); }
   // o: { J, tint, jolt, alpha }, all from the fight
   draw(g, o = {}) {
     const li = this.lit || {}, w = this.look;

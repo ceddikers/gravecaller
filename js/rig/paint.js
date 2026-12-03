@@ -386,7 +386,7 @@ function captureGhost(src, color, W, H, dx, dy, tag, life) {
   g.fillStyle = color; g.fillRect(0, 0, W, H);
   g.globalCompositeOperation = 'source-over';
   FX.ghosts = FX.ghosts.filter(x => x.img !== L.c);
-  FX.ghosts.push({ img: L.c, pw: W, ph: H, dx, dy, w: BOX.w, h: BOX.h, life, max: life, tag });
+  FX.ghosts.push({ img: L.c, pw: W, ph: H, dx, dy, w: BOX.w, h: BOX.h, life, max: life, tag, wy: Depth.cur });
 }
 
 // Weapon smear: a crescent between the tip's recent path and a line 42% down the blade, with a

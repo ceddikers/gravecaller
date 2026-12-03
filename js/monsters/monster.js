@@ -137,6 +137,8 @@ class Monster extends Wolf {
         const dx = this.x - o.x, dy = this.y - o.y, dd = Math.hypot(dx, dy), min = this.r + o.r;
         if (dd > 0 && dd < min && !d.rooted) { const q = (d.heavy ? 0.2 : 0.5) * (min - dd) / dd; this.x += dx * q; this.y += dy * q; }
       }
+      // and never inside him or anyone on his side: through and out on a lunge, otherwise back out (space/ground.js)
+      Path.spacing(this, ally ? G.enemies : [G.player, ...G.allies, ...G.decoys], dt);
     }
     keepInRoom(this);
     this.animate(dt, ox, oy, tg);
