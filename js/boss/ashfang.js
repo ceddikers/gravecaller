@@ -309,7 +309,7 @@ class Ashfang {
         const rear = B[2] ? B[1].at + 0.45 : 99;
         if (this.t > rear && this.once('rear')) Sfx.play('rear', ASH.size);
         face = this.t > rear ? B[2].ang : this.t < B[1].at ? B[0].ang : B[1].ang;
-        if (this.t > last.at + this.rec(B[2] ? 0.8 : 0.5)) this.endMove();
+        if (this.t > last.at + this.rec(B[2] ? 0.8 : 0.5)) { this.greed(); this.endMove(); }
         break;
       }
 
@@ -596,7 +596,7 @@ class Ashfang {
       case 'recover':
         // (spent after a Hackle Blaze: his mane smokes)
         if (this.spent && this.rig.J && Math.random() < dt * 14) { const n = V.lerp(this.rig.J.sho, this.rig.J.head, Math.random()); FX.smoke(n.x, n.y, '#3a2a2a', { z: n.u + 10, size: 12, up: 70 }); }
-        if (this.t > this.recoverT) this.endMove();
+        if (this.t > this.recoverT) { this.greed(); this.endMove(); }
         break;
 
       case 'jar': jarBack(this, dt); if (this.t > PARTS.jar) jarDone(this); break;
@@ -632,6 +632,13 @@ class Ashfang {
     }
     if (!['leap', 'bound', 'cling', 'intro'].includes(this.state) || this.z <= 0) pitClamp(this, 2);
     this.animate(dt, p);
+  }
+
+  // Greed: someone still hitting him as the last move of a set ends can get one more, straight away (greedy() in
+  // framework.js). Behind him, it is the kick; in front or at his side, his jaws or his mane.
+  greed() {
+    const P = G.player, behind = Math.abs(angDiff(this.ang, angTo(this, P))) > 2;
+    if (greedy(this, behind ? ['kick'] : this.parts.mane.broken ? ['snap'] : ['snap', 'blaze'], this.act < 3 && this.hp / this.maxHp <= ASH.acts[this.act - 1].gate)) Sfx.play('snarl');
   }
 
   endMove() {
@@ -929,6 +936,7 @@ class Ashfang {
       return 'hit';
     }
 
+    if (src === P) this.struckAt = G.simTime;
     if (this.down) dmg *= 1.3;
     if (this.check && src === P) this.check.v -= (opts.stagger || 1.5) * 1.6 + dmg / 30;
     // break damage: a share of every hit aimed at a part, all of it while he is down

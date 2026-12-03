@@ -557,6 +557,12 @@ class BellWarden {
     if (this.act === 2 && k <= BELL.last && !this.midnight) { this.midnight = true; this.queue = ['midnight']; return; }
     this.nextSet();
   }
+  // Greed: someone still hitting him as the last move of a set ends can get one more, straight away (greedy() in
+  // framework.js): something for close in, with whatever he has in his hands.
+  greed() {
+    const k = this.hp / this.maxHp, turning = !!this.roll || !!this.pend || (this.act === 1 ? k <= BELL.acts[0].gate : k <= BELL.last && !this.midnight);
+    if (greedy(this, this.act === 1 ? ['short', 'punch', 'toll1'] : ['mace', 'sweep', 'dong1'], turning, '#7ce8cc')) Sfx.play('bellBlock');
+  }
   endMove() {
     this.gapT = this.queue.length ? 0.12 : rand(...BELL.gap[this.act - 1]);
     this.S = null; this.sweep = null; this.castTo = null; this.kick = false;
@@ -623,7 +629,7 @@ class BellWarden {
 
       // (with more of the set to come, he goes straight on to it partway through: a combo)
       case 'recover':
-        if (this.t > this.recoverT * (this.queue.length && this.S && !this.S.hold && !this.kick ? BELL.link : 1)) this.endMove();
+        if (this.t > this.recoverT * (this.queue.length && this.S && !this.S.hold && !this.kick ? BELL.link : 1)) { this.greed(); this.endMove(); }
         break;
 
       // twice round his head, and up into the rafters
@@ -818,6 +824,7 @@ class BellWarden {
       return 'block';
     }
 
+    if (mine) this.struckAt = G.simTime;
     if (this.down) dmg *= this.downKind === 'belled' ? 1.5 : 1.3;
     // with his helm broken there is nothing over the light in him
     if (mine && this.parts.helm.broken && front < HEAD.arc && !opts.crit) { dmg *= CRIT; FX.bitBurst(this.head.x, this.head.y, 190, 5, { speed: 200, up: 120, cols: ['#ffffff', '#ffe08a', '#3cf0c0'] }); }

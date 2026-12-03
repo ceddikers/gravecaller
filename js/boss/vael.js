@@ -691,6 +691,12 @@ class Vael {
     if (this.act === 2 && k <= A.gate) { this.go('vowGo'); return; }
     this.nextSet();
   }
+  // Greed: someone still hitting him as the last move of a set ends can get one more, straight away (greedy() in
+  // framework.js): a short chain, the cut at arm's length, or the one along the line through him.
+  greed() {
+    const turning = this.act < 3 && this.hp / this.maxHp <= VAEL.acts[this.act - 1].gate;
+    if (greedy(this, this.act === 3 ? ['chain1', 'measure', 'gallows', 'shears'] : ['chain1', 'measure', 'gallows'], turning, '#e8b860')) Sfx.play('vaelParry');
+  }
   endMove() {
     this.z = 0; this.pips = 0; this.sheath = false; this.volleyed = false;
     this.gapT = this.queue.length ? 0.06 : rand(...VAEL.gap[this.act - 1]);
@@ -755,7 +761,7 @@ class Vael {
       }
 
       case 'recover':
-        if (this.t > this.recoverT) this.endMove();
+        if (this.t > this.recoverT) { this.greed(); this.endMove(); }
         break;
 
       case 'guard': {
@@ -941,6 +947,7 @@ class Vael {
     if (this.down) dmg *= this.downKind === 'disarmed' ? 1.8 : 1.3;
     if (this.check && mine) this.check.v -= (opts.stagger || 1.5) * 1.6 + dmg / 36;
     if (mine) chipPart(this, this.partFor(P), dmg * partShare(this), opts.echo);
+    if (mine) this.struckAt = G.simTime;
     this.hp -= dmg; this.flash = 0.07; this.hurtT = 0.16;
     const rel = angDiff(this.ang, opts.ang || 0);
     this.hitS = Math.sin(rel); this.hitF = Math.cos(rel);

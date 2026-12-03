@@ -496,6 +496,17 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
+- **As built (v0.27.3, not pushed): bosses pick by range, moves rest, and every boss answers greed.** The user asked for all
+  three. Every move is tagged close, mid or far (`RANGES` in `boss/framework.js`; Chiyo, Eschar, the serpent and Rourke are
+  worked out from each move's own `far`). `nextSetOf` no longer plays an act's sets in order and then shuffles them: after the
+  act's first set, each pick is weighted by how far off the hunter is (3 for a set whose opener suits the range, 1 for one range
+  out, 0.35 for two). A move rests 8 s after it is used (longer for the big ones): one that opened a set can't open another
+  until then, and a set with a resting move anywhere else in it is 0.55 times as likely. Ashfang, the Bell Warden, Matron Silk,
+  Vael and Chiyo now answer greed too (`greedy()` and each one's `greed()`), with the same odds as the others.
+  - *Not changed.* Eschar's first act still deals from its sword decks, so range doesn't touch it.
+  - *Checked* with `tools/boss-ai-test.js` (add it to a `?lab=` page and call `runAll()`): all nine bosses, every act, with the
+    hunter held at 150, 420 and 900 units. No errors; picks lean to the right range; greed is answered. Nobody has played it.
+
 - **As built (v0.27.2): the katana at rest.** The user picked it from the list of what was left. 0.6 s after his last attack the
   katana goes back in its scabbard and his sword hand rests on the hilt (`sheathAmt` in `tickGear`, `hilted` and `PP.hilt` for the
   pose). It comes out fast as an attack starts, and Maelstrom leaves it sheathed. Base hunter and Gloamblade; the scythe has none.

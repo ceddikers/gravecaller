@@ -28,24 +28,94 @@ function drawCheckBar(ctx, C, head, up) {
   L.end();
 }
 
-// The next set of an act. The first time through, they come in order. After that they all come round
-// again, shuffled, and never the same one twice running. From the act's `slow`th set on, a slow kill
-// makes him angrier: enrage goes up once every `every` sets.
-// once: those that only come the first time.
+// ---------------------------------------------------------------- range and cooldowns
+//
+// Every move suits a range: close, mid or far. When a boss picks its next set, it looks at how far off the
+// hunter is, and a set that opens with a move for that range is much more likely (any set can still come).
+// A move that has just been used rests for a while. One that opened a set (or answered greed) can't open another
+// until it has rested. One that only came later in a set, or is only later in the set being weighed, makes that
+// set less likely instead: with moves shared between so many sets, nothing else would be left to pick.
+//
+// near, mid: how far off the hunter is, at most, to be close, or at middle range (further is far).
+// match, next, off: how likely a set is when its opener suits the range, is one range out, or two.
+// any: for a move that suits every range. cool: how long a move rests, in seconds, if it doesn't say.
+// also: how much less likely a set is for each resting move in it that isn't barred outright.
+const RANGE = { near: 270, mid: 540, match: 3, next: 1, off: 0.35, any: 1.2, cool: 8, also: 0.55 };
+// What each move suits: 'close', 'mid', 'far' or 'any', and (after a colon) how long it rests if not RANGE.cool.
+// A move's number is left off (snap3 is snap), so each kind of move rests together.
+const RANGES = {
+  ashfang: { snap: 'close', kick: 'close', blaze: 'close', shake: 'close', pounce: 'mid', lunge: 'mid', stalk: 'mid', charge: 'far', rebound: 'far', call: 'far:30' },
+  bell: {
+    toll: 'close', short: 'close', punch: 'close', peal: 'close:14', mace: 'close', sweep: 'close', dong: 'close', out: 'close:12',
+    long: 'mid', ls: 'mid', sl: 'mid', lsl: 'mid', rush: 'mid', rushS: 'mid', bash: 'mid', in: 'mid:12', roll: 'mid:14',
+    cast: 'far', castS: 'far', skim: 'far', answer: 'far', hurl: 'far:14',
+  },
+  matron: { stabs: 'close', bite: 'close', cage: 'close', lunge: 'mid', venom: 'mid', spit: 'far', pull: 'far', drop: 'far', net: 'far', pluck: 'any:12', brood: 'far:25' },
+  vael: {
+    chain: 'close', slip: 'close', late: 'close', gallows: 'close', shears: 'close', guard: 'close:12', measure: 'mid',
+    draw: 'far', fan: 'far', wave: 'far', waveX: 'far', sink: 'far', volley: 'far:14', loose: 'far:12',
+  },
+  thole: {
+    drill: 'close', notmine: 'close', spasm: 'close', whip: 'close', rend: 'close', drop: 'close', stand: 'any', litter: 'mid', bolt: 'mid',
+    pair: 'far', home: 'far:16', roots: 'far:14', heart: 'far:16', outcry: 'far:22',
+  },
+  // (the rest are worked out from how near each of their moves has them come before it starts: its far)
+  chiyo: { pinwheel: ':16', clearings: ':16', redrib: ':18', garland: ':14', ages: ':16' },
+  eschar: { skyreap: ':16', litany: ':14', white: ':14' },
+  serpent: { mill: ':20', burrow: ':12' },
+  rourke: { bigguns: ':18', rites: ':14', eclipse: ':14' },
+};
+const RANGE_FAR = { chiyo: () => CHM, eschar: () => ESM, serpent: () => SPM, rourke: () => RKM };
+const RANGE_NAMES = ['close', 'mid', 'far'];
+
+// A move's range and rest: { fam (what it rests with), r, cool }
+function moveRange(b, m) {
+  const T = RANGES[b.type] || {}, F = RANGE_FAR[b.type], M = F ? F() : null, bare = m.replace(/\d+$/, '');
+  // (a winged, or unsheathed, or hardened version of a move rests with the plain one)
+  const short = /[a-z][A-Z]$/.test(bare) && (T[bare.slice(0, -1)] || (M && M[bare.slice(0, -1)])) ? bare.slice(0, -1) : bare;
+  const fam = T[m] ? m : T[bare] ? bare : short, [r, cool] = (T[m] || T[bare] || T[short] || '').split(':');
+  const far = M && (M[m] || M[bare]) ? (M[m] || M[bare]).far : 0;
+  return { fam, r: r || (far ? (far <= 400 ? 'close' : far <= 640 ? 'mid' : 'far') : 'any'), cool: +cool || RANGE.cool };
+}
+// How far off the hunter is: 0 close, 1 mid, 2 far. (Whoever it is after, if he is dead.)
+function rangeNow(b) {
+  const P = G.player.dead && b.target ? b.target() : G.player, d = dist(b, P);
+  return d <= RANGE.near ? 0 : d <= RANGE.mid ? 1 : 2;
+}
+// lead: it opened a set, or answered greed
+function coolMove(b, m, lead) { const R = moveRange(b, m); (b.cools = b.cools || {})[R.fam] = { until: G.simTime + R.cool, lead }; }
+// 0: rested. 1: resting. 2: resting, and it led
+function moveCooling(b, m) { const c = (b.cools || {})[moveRange(b, m).fam]; return c && c.until > G.simTime ? (c.lead ? 2 : 1) : 0; }
+// How likely a set is, from here. rest: whether resting moves count
+function setWeight(b, set, at, rest = true) {
+  const R = moveRange(b, set[0]), i = RANGE_NAMES.indexOf(R.r), gap = Math.abs(i - at);
+  let w = i < 0 ? RANGE.any : gap === 0 ? RANGE.match : gap === 1 ? RANGE.next : RANGE.off;
+  if (rest) set.forEach((m, j) => { const c = moveCooling(b, m); if (c) w *= !j && c === 2 ? 0 : RANGE.also; });
+  return w;
+}
+
+// The next set of an act. An act opens with its first set. After that, each is picked by how far off the hunter
+// is and by what is rested (see above), and never the same one twice running. From the act's `slow`th set on, a
+// slow kill makes him angrier: enrage goes up once every `every` sets.
+// once: those that only come once in an act.
 function nextSetOf(b, { sets, slow }, every, once = () => false) {
-  const i = b.setIdx++, key = n => sets[n].join();
+  const i = b.setIdx++, key = s => s.join();
   if (i >= slow && (i - slow) % every === 0) { b.loops++; b.enrage++; }
-  if (i < sets.length) { b.bag = []; b.lastSet = key(i); return sets[i].slice(); }
-  if (!b.bag || !b.bag.length) {
-    // (a list can hold the same set twice)
-    for (let tries = 0; tries < 40; tries++) {
-      b.bag = shuffled(sets.map((s, n) => n).filter(n => !once(sets[n])));
-      if (b.bag.every((n, j) => key(n) !== (j ? key(b.bag[j - 1]) : b.lastSet))) break;
-    }
+  if (!i) b.onceDone = {};
+  let set = sets[0];
+  if (i) {
+    const at = rangeNow(b), can = sets.filter(s => key(s) !== b.lastSet && !(once(s) && b.onceDone[key(s)]));
+    let ws = can.map(s => setWeight(b, s, at));
+    // (everything it could open with is resting: the range alone decides)
+    if (!ws.some(w => w > 0)) ws = can.map(s => setWeight(b, s, at, false));
+    let k = Math.random() * ws.reduce((a, w) => a + w, 0);
+    set = can[can.length - 1] || sets[0];
+    for (let n = 0; n < can.length; n++) { k -= ws[n]; if (k < 0) { set = can[n]; break; } }
   }
-  const n = b.bag.shift();
-  b.lastSet = key(n);
-  return sets[n].slice();
+  b.lastSet = key(set);
+  if (once(set)) b.onceDone[key(set)] = true;
+  set.forEach((m, j) => coolMove(b, m, !j));
+  return set.slice();
 }
 
 // Combos. A move with a link time goes straight into the next one of its set then, rather than playing out
@@ -85,9 +155,25 @@ function moveOver(b, answers) {
   if (!list.length) return false;
   b.queue = [pick(list)];
   b.answered = true;
+  coolMove(b, b.queue[0], true);
   // it snarls, and something flares round it
   b.snarl();
   FX.ring(b.x, b.y, 30, 150, '#ff5a3c', 0.32, 7);
+  b.flash = 0.12;
+  return true;
+}
+// The same, for a boss whose moves are states of its own: asked as the last move of a set finishes its recovery.
+// list: what it could answer with. turning: its act is about to turn. true if it has queued an answer
+function greedy(b, list, turning, col = '#ff5a3c') {
+  if (b.queue.length || G.lab) return false;
+  const P = G.player, was = b.answered;
+  b.answered = false;
+  if (was || turning || P.dead || G.simTime - (b.struckAt || -9) > GREED.fresh || dist(b, P) > GREED.near || Math.random() > GREED.chance[b.act - 1]) return false;
+  if (!list.length) return false;
+  b.queue = [pick(list)];
+  b.answered = true;
+  coolMove(b, b.queue[0], true);
+  FX.ring(b.x, b.y, 30, 150, col, 0.32, 7);
   b.flash = 0.12;
   return true;
 }

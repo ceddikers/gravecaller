@@ -618,6 +618,13 @@ class Chiyo {
 
   // Back to moving round you. (Whatever she was doing, her body carries on from there.)
   roam() { const B = this.body; if (B.sword === 'pull') B.sword = 'hand'; B.go('roam', B.ang); B.vx = B.vy = B.pace = 0; }
+  // Greed: someone still hitting her as the last move of a set ends can get one more, straight away (greedy() in
+  // framework.js). The sword is home by then, as it always is, and it comes out again.
+  greed() {
+    if (!CHM[this.move] || /^(stow|roam)/.test(this.move)) return;
+    const k = this.hp / this.maxHp - 1e-6, turning = this.act === 1 ? k <= CH_FIGHT.change : this.act === 2 && (k <= CH_FIGHT.last || (!this.danceDone && k <= CH_FIGHT.dance));
+    greedy(this, [['first', 'eddy'], ['bough', 'bare'], ['firstR', 'eddyR']][this.act - 1].filter(m => m !== this.move), turning, '#ff8fa8');
+  }
   endMove() {
     this.marks = []; this.move = null; this.check = null; if (!this.flowing) this.fields = [];
     const keep = this.queue.length && ['bough', 'bare'].includes(this.queue[0]);
@@ -727,6 +734,7 @@ class Chiyo {
     // on to the next move of the set: once her sword is home and you have had a moment, or while what she has
     // sent across the court is still crossing it
     const on = this.queue.length > 0 && B.extra <= 0;
+    if (t >= M.end && !this.queue.length) this.greed();
     if (t >= M.end || (on && M.link && t >= M.link && this.clicked && this.marks.every(k => k.done || !k.shape || !k.shape.length))) this.endMove();
     else if (on && M.flow && t >= M.flow) { this.flowing = true; this.endMove(); }
   }
@@ -890,6 +898,7 @@ class Chiyo {
       if (this.state !== 'dying') this.knockDown(2.9);
       return 'hit';
     }
+    if (mine) this.struckAt = G.simTime;
     if (this.down) dmg *= 1.3;
     if (this.check && mine) this.check.v -= (opts.stagger || 1.5) * CH_LAST.stagger + dmg * CH_LAST.dmg;
     // hitting her frees whoever she has hold of

@@ -248,6 +248,12 @@ class Matron {
     if (this.behindT > 2) { this.behindT = 0; this.queue = ['barbs']; return; }
     this.nextSet();
   }
+  // Greed: someone still hitting her as the last move of a set ends can get one more, straight away (greedy() in
+  // framework.js): her legs, the cage of them, or (in the last act) her bite.
+  greed() {
+    const turning = !!this.toAct || (this.act < 3 && this.hp / this.maxHp <= MATRON.acts[this.act - 1].gate);
+    if (greedy(this, this.act === 3 ? ['bite', 'stabs', 'cage'] : ['stabs', 'cage'], turning, '#c8f0a0')) Sfx.play('matHiss');
+  }
   endMove() {
     this.z = 0; this.hidden = false; this.shapes = []; this.next = null; this.thread = null; this.planted = {};
     if (this.toAct) { this.act = this.toAct; this.toAct = 0; this.setIdx = 0; this.enrage = Math.floor(this.enrage / 2); this.queue = []; }
@@ -512,7 +518,7 @@ class Matron {
         break;
       }
 
-      case 'recover': if (this.t > this.recoverT) this.endMove(); break;
+      case 'recover': if (this.t > this.recoverT) { this.greed(); this.endMove(); } break;
       case 'jar': jarBack(this, dt); if (this.t > PARTS.jar) jarDone(this); break;
 
       case 'weaveGo': case 'weave': this.updateWeave(dt); face = angTo(this, P); rate = 2; break;
@@ -689,6 +695,7 @@ class Matron {
       if (this.hp <= 0) this.die(); else this.knockDown(2.5, 'countered');
       return 'hit';
     }
+    if (mine) this.struckAt = G.simTime;
     if (this.down) dmg *= 1.3;
     if (this.check && mine) this.check.v -= (opts.stagger || 1.5) * 1.6 + dmg / 38;
     if (mine) chipPart(this, this.partFor(P), dmg * partShare(this), opts.echo);
