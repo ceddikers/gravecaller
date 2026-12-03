@@ -33,6 +33,10 @@ const GEAR = {
   mantle: { heal: 0.04, cd: 4 },
   robe: { calm: 6, k: 0.6 },
   blossom: { time: 6, k: 1.3 },
+  // (v0.27.0) the Living Sheath's: venom is small bites of his attack for each dose, twice a second
+  fang: { most: 5, life: 4, every: 0.5, per: 0.05 },
+  shed: { cd: 10 },
+  tongue: { doses: 3 },
 };
 // Broken Leash: a low cut that covers a lot of ground. It takes the place of one light attack.
 const PROWL = { id: 'PROWL', wind: 0.1, active: 0.1, rec: 0.2, span: 2.5, range: 124, mult: 2, tier: 2, step: 0, move: 170 };
@@ -49,6 +53,8 @@ const WFIN = {
   // to follow. Then he sheathes it, and as it goes home everything it touched bursts open
   katana: { id: 'IAI', name: 'MAELSTROM', wind: 0.14, hold: 0.04, active: 0.5, rec: 0.8, aoe: 165, mult: 1.2, stagger: 4, kb: 10, tier: 2, step: 55, wfin: 'katana',
     storm: { ticks: 4, mult: 0.6, r: 165, stagger: 2, sheathe: 0.34, burst: 3.6, burstStagger: 14, style: 'edge' } },
+  // the blade thrown out to its whole length like a striking snake: everything on the line is hit, and its venom bursts
+  fangblade: { id: 'LASH', name: "SERPENT'S LASH", wind: 0.16, hold: 0.05, active: 0.1, rec: 0.46, span: 0.5, range: 290, mult: 5.4, stagger: 20, kb: 120, tier: 4, step: 20, wfin: 'fangblade', burst: 0.5 },
   pinion: { id: 'BWING', name: 'BLOODWING', wind: 0.16, active: 0.24, rec: 0.36, span: Math.PI * 2, range: 178, mult: 6.8, stagger: 20, kb: 420, tier: 4, move: 60, hitAt: 0.5, spin: true, wfin: 'pinion', heal: 0.08 },
 };
 // The heavy attack that comes after n lights, with whatever weapon he has on.
@@ -64,7 +70,7 @@ const DROPS = { salt: 0.55, perXp: 0.4, basic: 0.2, cap: { salt: 50, basic: 3 },
 // that making everything takes about 16 runs (docs/plan/05 section 5). A floor gives at most 45% of it, so the whole
 // run has to be walked to get it all.
 const RUN_SALT = { kennel: 100, chapel: 120, silk: 130, hall: 140, stair: 160, garden: 180, grove: 200 };
-const GATE_BASIC = { kennel: 'pelt', chapel: 'silt', silk: 'thread', hall: 'rust', stair: 'glass', garden: 'petal' };
+const GATE_BASIC = { kennel: 'pelt', chapel: 'silt', silk: 'thread', hall: 'rust', stair: 'glass', garden: 'petal', grove: 'scale' };
 // A keepsake: 30% a win, and 10% more for every win without one.
 const KEEP = { base: 0.3, miss: 0.1 };
 
@@ -77,6 +83,7 @@ const MATS = {
   rust: { name: 'Oath Rust', icon: 'mRust', gate: 'hall' },
   glass: { name: 'Lamp Glass', icon: 'mGlass', gate: 'stair' },
   petal: { name: 'Swept Petal', icon: 'mPetal', gate: 'garden' },
+  scale: { name: 'Mire Scale', icon: 'mScale', gate: 'grove' },
   ember: { name: 'Kennel Ember', icon: 'mEmber', boss: 'ashfang' },
   bronze: { name: 'Drowned Bronze', icon: 'mBronze', boss: 'bell' },
   oath: { name: 'Broken Oath', icon: 'mOath', boss: 'vael' },
@@ -84,6 +91,7 @@ const MATS = {
   lamp: { name: 'Cold Lamp', icon: 'mLamp', boss: 'thole' },
   pinionK: { name: 'Red Pinion', icon: 'mPinion', boss: 'eschar' },
   bloom: { name: 'Last Blossom', icon: 'mBloom', boss: 'chiyo' },
+  venom: { name: 'Venom Sac', icon: 'mVenom', boss: 'serpent' },
   fang: { name: 'Alpha\'s Fang', icon: 'mFang', part: ['ashfang', 'fang'], says: 'fang' },
   mane: { name: 'Burnt Mane', icon: 'mMane', part: ['ashfang', 'mane'], says: 'mane' },
   shackle: { name: 'Shackle Bone', icon: 'mBone', part: ['ashfang', 'leg'], says: 'leg' },
@@ -102,6 +110,9 @@ const MATS = {
   bough: { name: 'Cut Bough', icon: 'mBough', part: ['chiyo', 'branch'], says: 'branch' },
   sleeve: { name: 'Torn Sleeve', icon: 'mSleeve', part: ['chiyo', 'sleeve'], says: 'sleeve' },
   tsuba: { name: 'Sword Guard', icon: 'mTsuba', part: ['chiyo', 'guard'], says: 'sword guard' },
+  hoodPlate: { name: 'Hood Plate', icon: 'mHoodP', part: ['serpent', 'hood'], says: 'hood' },
+  vertebra: { name: 'Coil Vertebra', icon: 'mVert', part: ['serpent', 'coil'], says: 'coil' },
+  barb: { name: 'Tail Barb', icon: 'mBarb', part: ['serpent', 'tail'], says: 'tail' },
 };
 // Whether a part of a boss is one of a material's.
 const partOf = (M, type, name) => !!M.part && M.part[0] === type && M.part.slice(1).includes(name);
@@ -152,6 +163,11 @@ const ITEMS = {
     say: () => `After ${GEAR.katana.rest} s without attacking, your next light attack is a draw cut that deals ${GEAR.katana.k} times its damage.`,
     fin: p => `A short step in, and the katana cuts in every direction round you. The cuts stay hanging in the air. When you sheathe it, they all open at once on everything inside: ${p.atkP} attack × ${WFIN.katana.storm.burst} = ${Math.round(p.atkP * WFIN.katana.storm.burst)}.`,
   },
+  fangblade: {
+    name: 'The Living Edge', slot: 'weapon', col: '#b8e03c', icon: 'iFang', cost: { salt: 300, scale: 6, venom: 1, barb: 2, vertebra: 1 },
+    say: p => `Light attacks that hit leave a dose of venom, up to ${GEAR.fang.most}, for ${GEAR.fang.life} s. Each dose deals ${p.atkP} attack × ${GEAR.fang.per} = ${Math.max(1, Math.round(p.atkP * GEAR.fang.per))} damage every ${GEAR.fang.every} s.`,
+    fin: p => `The blade thrown out to its whole length, like a strike. On everything it hits, the venom bursts for ${p.atkP} attack × ${WFIN.fangblade.burst} = ${Math.round(p.atkP * WFIN.fangblade.burst)} a dose, and is left at full strength.`,
+  },
   hide: {
     name: 'Kennel Hide', slot: 'armour', col: '#ff9a5a', icon: 'iHide', cost: { salt: 100, pelt: 6, ember: 1, mane: 2, shackle: 1 },
     say: () => `If you are hit within ${GEAR.hide.within} s of a dash, the hit deals ${pctOf(1 - GEAR.hide.k)} less damage. At most every ${GEAR.hide.cd} s.`,
@@ -180,6 +196,10 @@ const ITEMS = {
     name: 'The Unswept Robe', slot: 'armour', col: '#ff8fb4', icon: 'iRobe', cost: { salt: 280, petal: 6, bloom: 1, sleeve: 2, bough: 1 },
     say: () => `If nothing has hit you for ${GEAR.robe.calm} s, the next hit deals ${pctOf(1 - GEAR.robe.k)} less damage.`,
   },
+  shed: {
+    name: 'Shed Skin', slot: 'armour', col: '#b8e03c', icon: 'iShed', cost: { salt: 300, scale: 6, venom: 1, hoodPlate: 2, vertebra: 1 },
+    say: () => `Your dash leaves your skin standing where you were. Enemies go for it for ${BLINK.life} s. At most every ${GEAR.shed.cd} s.`,
+  },
   leash: {
     name: 'Broken Leash', slot: 'charm', col: '#ff9a4a', icon: 'iLeash', cost: { salt: 80, pelt: 8 },
     say: p => `After you run for ${GEAR.leash.run} s, your next light attack is a low, pouncing cut: ${p.atkP} attack × ${PROWL.mult}${tal('whet') ? ` × ${TN.whetted}` : ''} = ${Math.round(p.lightDmg(PROWL.mult))}. It still fills a pip.`,
@@ -195,6 +215,10 @@ const ITEMS = {
   candle: {
     name: 'Toller\'s Candle', slot: 'charm', col: '#ffe8b0', icon: 'iCandle', cost: { salt: 180, silt: 6, thread: 4 },
     say: () => `+${GEAR.candle.arise}% chance for a boss to rise. Enemies on the road are drawn to your shadows. Bosses aren't.`,
+  },
+  tongue: {
+    name: 'Forked Tongue', slot: 'charm', col: '#b8e03c', icon: 'iTongue', cost: { salt: 220, scale: 8 },
+    say: p => `A perfect dodge leaves ${GEAR.tongue.doses} doses of venom in whoever struck at you: ${Math.max(1, Math.round(p.atkP * GEAR.fang.per))} damage a dose every ${GEAR.fang.every} s, for ${GEAR.fang.life} s.`,
   },
   blossom: {
     name: 'Fallen Blossom', slot: 'charm', col: '#ff8fb4', icon: 'iBlossom', cost: { salt: 200, petal: 8 },

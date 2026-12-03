@@ -496,6 +496,12 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
+- **As built (v0.27.0): the Living Sheath's items.** The user asked for them ("build snake items").
+  - The Living Edge (weapon): light attacks leave doses of venom (class `Venom`); its finisher is Serpent's Lash (pose `LASH`),
+    a long strike that bursts the venom on everything it hits. Each job reuses its own long-reach finisher under another name.
+  - Shed Skin (armour, three looks): a dash leaves his skin behind as a decoy, every 10 s.
+  - Forked Tongue (charm): a perfect dodge envenoms the attacker.
+  - New materials: Mire Scale (the grove's), Venom Sac (keepsake), Hood Plate, Coil Vertebra, Tail Barb.
 - **As built (v0.26.0): polish, four armours and Chiyo's katana.** The user picked these from a polish list, and said Chiyo's weapon must be a katana.
   - *Bodies.* The serpent stays in its arena (Hoop Roll, Venom Wake). The hunter steps out of its coils. Whoever walks into the
     other is the one eased out, so a standing boss is a wall and can't be pushed (`Path.bossClear`, `Path.outOfCoils`).

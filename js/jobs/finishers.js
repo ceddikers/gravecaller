@@ -32,6 +32,10 @@ const FIN = {
   },
 };
 
+// (the Living Edge: each job strikes with its own long reach, under another name. Venom is the weapon's, so it stays)
+FIN.gloam.fangblade = { ...FIN.gloam.needle, name: 'BLACK COIL' };
+FIN.mourn.fangblade = { ...FIN.mourn.needle, name: 'COILED REAP' };
+
 // Soft shadow (user, 2026-12-02): shadows that are not shadow flame (from his hand, off his shadows) are drawn
 // soft: no outline, dithered at the edges as if see-through, and they break up into specks as they fade.
 const SOFT_BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];

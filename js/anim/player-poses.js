@@ -259,6 +259,16 @@ Object.assign(AP, {
     F: pz({ st: stn(5.5, 10, 11, 4, [19, -4], [-11, 5, 1]), crouch: 22, leanF: 0.62, twist: 0.2, hR: { f: 38, s: 6, u: 20 }, hL: { f: 30, s: -16, u: 44 }, bYaw: 0.05, bPitch: -0.46 }),
     E: pz({ st: stn(13, 1, -2, -1, [7, -5], [-6, 5]), crouch: 5, leanF: -0.12, twist: 0.4, hR: { f: 10, s: 20, u: 62 }, hL: { f: 6, s: -16, u: 58 }, bYaw: 0.6, bPitch: 0.5 }),
   },
+  // Serpent's Lash (the Living Edge): reared back like a snake about to strike, the blade drawn up and back over his
+  // sword shoulder and his free hand out along the line; then the whole arm thrown out flat, as far as it goes, from
+  // a long low lunge; and it whips back across him.
+  LASH: {
+    G: pz({ st: stn(12, -6, -4, -2, [8, -4], [-11, 5]), crouch: 6, leanF: -0.22, twist: 1.05, hR: { f: -16, s: 14, u: 92 }, hL: { f: 26, s: -6, u: 70 }, bYaw: 2.9, bPitch: 0.5 }),
+    S: pz({ st: stn(5.2, 10, 10, 3, [21, -3], [-14, 5]), crouch: 22, leanF: 0.6, twist: -0.6, hR: { f: 41, s: 8, u: 46 }, hL: { f: -22, s: -16, u: 60 }, bYaw: 0.2, bPitch: -0.02,
+      feet: { L: { f: 23, s: -4, u: 0 }, R: { f: -17, s: 6, u: 0 } } }),
+    F: pz({ st: stn(8, 4, 4, 1, [16, -4], [-11, 5]), crouch: 14, leanF: 0.2, twist: -1.0, hR: { f: 10, s: -22, u: 60 }, hL: { f: -12, s: -18, u: 58 }, bYaw: -2.2, bPitch: 0.1 }),
+    E: pz({ st: stn(11.5, 0, -1, 0, [9, -4], [-8, 4]), crouch: 6, leanF: 0, twist: 0.5, hR: { f: 6, s: 22, u: 56 }, hL: { f: 4, s: -18, u: 58 }, bYaw: 1.2, bPitch: -0.4 }),
+  },
   // Maelstrom (the katana): sunk low with the blade back at his left hip and both hands on it, as if sheathed. Then
   // cut after cut, each a different way (flurry: the poses he flickers through while it is out). Then he stands,
   // quite calm, and slides it home at his hip.
@@ -303,6 +313,7 @@ const SLASHES = {
   WLINE: { thrust: true, w: 16, len: 245, z: 17, life: 0.22 },
   LWATCH: { a0: 1.75, a1: -0.6, tilt: 1.57, w: 56, big: true },
   BWING: { a0: 1.4, a1: 1.4 - TAU, tilt: 0.06, w: 52, r: 160, big: true, life: 0.28 },
+  LASH: { thrust: true, w: 12, len: 290, z: 22, life: 0.22 },
   // (Maelstrom's first cut out of the scabbard; the rest are its own: Maelstrom in player/gear.js)
   IAI: { a0: -1.2, a1: 1.1, tilt: 0.16, w: 9, r: 84, life: 0.1, cols: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'] },
 };

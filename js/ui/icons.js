@@ -220,6 +220,38 @@ const ICONS = {
     '................', '.....YYYYYY.....', '...YYyyyyyyYY...', '..YyyYYYYYYyyY..', '..YyY.kkkk.YyY..', '.YyY.kk..kk.YyY.', '.YyYkk.ww.kkYyY.', '.YyYk.w..w.kYyY.',
     '.YyYk.w..w.kYyY.', '.YyYkk.ww.kkYyY.', '.YyY.kk..kk.YyY.', '..YyY.kkkk.YyY..', '..YyyYYYYYYyyY..', '...YYyyyyyyYY...', '.....YYYYYY.....', '................',
   ],
+  iFang: [
+    '..............lw', '.............lLl', '............lLk.', '...........GlL..', '..........lLk...', '.........GlL....', '........lLk.....', '.......GlL......',
+    '......lLk.......', '.....GlL........', '...YYLk.........', '..YkyY..........', '..kGkY..........', '.kGk............', 'kGk.............', 'kk..............',
+  ],
+  iShed: [
+    '................', '..GGG......GGG..', '.GlllG....GlllG.', '.GlGlGGkkGGlGlG.', '.GGllGkkkkGllGG.', '..GGGkkllkkGGG..', '...kkkllllkkk...', '...kklGllGlkk...',
+    '...kkllllllkk...', '...kklGllGlkk...', '....kkllllkk....', '....ekkllkke....', '...e.ekkkke.e...', '..e..e.kk.e..e..', '.....e....e.....', '................',
+  ],
+  iTongue: [
+    '................', '.....GGGGGG.....', '...GGllllllGG...', '..GllllllllllG..', '..GlkllllllklG..', '..GllllllllllG..', '...GGllllllGG...', '.....GGmmGG.....',
+    '.......mm.......', '.......mm.......', '......mmmm......', '.....mm..mm.....', '....mm....mm....', '....m......m....', '................', '................',
+  ],
+  mScale: [
+    '................', '................', '......GGGG......', '....GGllllGG....', '...GllwllllLG...', '..GllwlllllLLG..', '..GlllllllLLLG..', '..GllllllLLLLG..',
+    '..GlllllLLLLLG..', '...GllLLLLLLG...', '...GGLLLLLLGG...', '.....GGLLGG.....', '.......GG.......', '................', '................', '................',
+  ],
+  mVenom: [
+    '................', '.......ll.......', '......lwwl......', '......lwll......', '.....GlllLG.....', '....GllllLLG....', '...GlwlllLLLG...', '...GlwllLLLLG...',
+    '...GllllLLLLG...', '...GlllLLLLLG...', '....GLLLLLLG....', '.....GGLLGG.....', '.......ll.......', '........l.......', '.......l........', '................',
+  ],
+  mHoodP: [
+    '................', '.....GGGGGG.....', '...GGllllllGG...', '..GllGllllGllG..', '.GllGllllllGllG.', '.GlGllkllkllGlG.', '.GlGllkllkllGlG.', '.GllGllllllGllG.',
+    '..GllGllllGllG..', '..GlllGGGGlllG..', '...GllllllllG...', '....GGllllGG....', '......GGGG......', '................', '................', '................',
+  ],
+  mVert: [
+    '................', '....s......s....', '...sSs....sSs...', '...sSSs..sSSs...', '....sSSssSSs....', '.....sSwwSs.....', '..sssSwSSwSsss..', '.sSSSSwSSwSSSSs.',
+    '..sssSwSSwSsss..', '.....sSwwSs.....', '....sSSssSSs....', '...sSSs..sSSs...', '...sSs....sSs...', '....s......s....', '................', '................',
+  ],
+  mBarb: [
+    '................', '............G...', '...........Gl...', '..........GlG...', '.....G...GlG....', '....GlG.GlG.....', '.....GlGlG......', '..G...GlG.......',
+    '.GlG.GlGlG......', '..GlGlG.GlG.....', '...GlG...GlG....', '..GlG.....G.....', '.GlG............', '.GG.............', '................', '................',
+  ],
   mPelt: [
     '................', '..E..E..E..E....', '.EeEEeEEeEEeE...', '.EeeeeeeeeeeEE..', '.EesSsseeSsseE..', '..EeeeeeeeeeeE..', '..EesseeeesseE..', '.EeeeeeeeeeeeE..',
     '.EeSseeeeSseeEE.', '.EeeeeeeeeeeeeE.', '..EeeeoeeeoeeE..', '..EEeeeeeeeeEE..', '...EEeEEeEEeE...', '....E..E..E.....', '................', '................',

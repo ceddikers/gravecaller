@@ -24,6 +24,7 @@ Object.assign(Player.prototype, {
     this.lastDash = -9; this.stillT = 0;      // when he last dashed, and how long since (for the plate)
     this.runT = 0; this.prowlT = 0;           // how long he has been running, and how long the pounce is kept
     this.helmOn = null; this.helmT = 0;       // who the helm is watching, and until when
+    this.shedAt = 0; this.wasDash = false;     // when his skin can be shed again
     this.shroudAt = this.mantleAt = 0;        // when the shroud and the mantle are next ready
     this.vigilUsed = false;                   // the Long Vigil has saved him in this room
     this.robeAt = G.simTime + GEAR.robe.calm; // when the robe is calm again
@@ -41,6 +42,14 @@ Object.assign(Player.prototype, {
   },
   tickGear(dt) {
     const now = G.simTime;
+    // Shed Skin: as a dash begins, his skin is left standing there
+    const dashing = this.state === 'dash';
+    if (dashing && !this.wasDash && wears('shed') && now >= this.shedAt && G.state === 'run') {
+      this.shedAt = now + GEAR.shed.cd;
+      G.decoys.push(new Decoy(this));
+      FX.bitBurst(this.x, this.y, 30, 10, { speed: 160, up: 140, life: 0.6, cols: ['#f0ffc8', '#b8e03c', '#4c6a18'] }); Sfx.play('gearHide');
+    }
+    this.wasDash = dashing;
     if (this.state === 'dash') { this.lastDash = now; this.stillT = 0; } else if (wears('plate')) {
       const was = this.stillT;
       this.stillT += dt;
@@ -88,6 +97,7 @@ Object.assign(Player.prototype, {
       FX.bitBurst(e.x, e.y, 30, 10, { speed: 220, up: 200, life: 0.7, cols: ['#fff0f6', '#ff8fb4', '#a02c64'] });
     }
     if (fin && wears('tooth')) this.bleed(e, dmg);
+    if (wears('fangblade') && !isSkill && !fin && this.kind === 'light') this.envenom(e, 1);
     if (wears('needle') && !isSkill) { if (fin) this.cinch(e); else if (this.kind === 'light') this.thread(e, 1); }
     if (fin && wears('pinion')) this.mend(dmg * GEAR.pinion.heal);
     if (!isSkill && wears('chain') && ['light', 'smash'].includes(this.kind)) {
@@ -95,6 +105,13 @@ Object.assign(Player.prototype, {
       if (q < GEAR.chain.near) { this.mp = Math.min(this.maxMp, this.mp + GEAR.chain.mana); FX.bitBurst(this.x, this.y, 44, 3, { speed: 110, up: 160, cols: ['#e4fbff', '#5fd8ff', '#2a6cd0'] }); }
       else if (q > GEAR.chain.far) { FX.ring(e.x, e.y, e.r, e.r + 26, '#a8e8cc', 0.22, 4); Sfx.play('gearChain'); }
     }
+  },
+  // n more doses of venom in e.
+  envenom(e, n) {
+    if (e.dead || e.state === 'corpse' || (!e.measure && (!e.die || (!e.def && !e.isBoss)))) return;
+    let q = G.projectiles.find(t => t instanceof Venom && t.e === e && !t.dead);
+    if (!q) G.projectiles.push(q = new Venom(e));
+    q.n = Math.min(GEAR.fang.most, q.n + n); q.t = 0;
   },
   bleed(e, dmg) {
     if (!e.measure && (!e.die || (!e.def && !e.isBoss))) return;   // (stone and cages don't bleed)
@@ -173,6 +190,10 @@ Object.assign(Player.prototype, {
       G.projectiles.push(new WatchWave(this.x + c * 60, this.y + n * 60, this.atkAng, a.wave));
       FX.crack(this.x + c * 80, this.y + n * 80, 60);
       Sfx.play('slam'); Sfx.play('lastWatch');
+    } else if (a.wfin === 'fangblade') {
+      SkillFX.add('pierce', this.x, this.y, { ang: this.atkAng, z: 30, len: a.range, life: 0.3, cols: air });
+      for (let i = 0; i < 4; i++) FX.cut(this.x + c * (50 + i * 62) - n * (i % 2 ? 9 : -9), this.y + n * (50 + i * 62) + c * (i % 2 ? 9 : -9), 28, Math.atan2(n * TILT, c) + (i % 2 ? 0.5 : -0.5), 60, 2, { c: '#b8e03c', dark: '#16300a', life: 0.2 + i * 0.04 });
+      Sfx.play('widowLine');
     } else if (a.wfin === 'katana') {
       // the cuts begin, all round him
       G.projectiles.push(new Maelstrom(this, a));
@@ -198,6 +219,14 @@ Object.assign(Player.prototype, {
         if (e.dead) continue;
         this.thread(e, GEAR.needle.most);
         if (!e.isBoss && !(e.def && (e.def.heavy || e.def.rooted))) { const ang = angTo(e, this), d = Math.max(0, dist(this, e) - e.r - this.r - 30); e.kx = Math.cos(ang) * Math.min(d * 4, a.pull * 4); e.ky = Math.sin(ang) * Math.min(d * 4, a.pull * 4); }
+      }
+    } else if (a.wfin === 'fangblade') {
+      for (const e of hits) {
+        const q = G.projectiles.find(t => t instanceof Venom && t.e === e && !t.dead);
+        if (q && q.n && !e.dead) {
+          if (bleedHit(e, this.atkP * a.burst * q.n)) { FX.text(e.x, e.y, Math.round(this.atkP * a.burst * q.n), '#c8f05a', 16, e.r * 1.8 + 50); FX.bitBurst(e.x, e.y, e.isBoss ? 60 : 26, 16, { speed: 280, up: 260, life: 0.7, cols: VENOM_BITS }); }
+        }
+        if (!e.dead) this.envenom(e, GEAR.fang.most);
       }
     } else if (a.wfin === 'pinion') this.mend(dmg * hits.length * a.heal);
   },
@@ -232,6 +261,7 @@ Object.assign(Player.prototype, {
     if (id === 'plate') return clamp(this.stillT / GEAR.plate.still, 0, 1);
     if (id === 'leash') return this.prowlT > 0 ? 1 : clamp(this.runT / GEAR.leash.run, 0, 1);
     if (id === 'sun') return this.suns.length / GEAR.sun.swords;
+    if (id === 'shed') return clamp(1 - (this.shedAt - now) / GEAR.shed.cd, 0, 1);
     if (id === 'katana') return clamp((now - this.swungAt) / GEAR.katana.rest, 0, 1);
     if (id === 'shroud') return clamp(1 - (this.shroudAt - now) / GEAR.shroud.cd, 0, 1);
     if (id === 'vigil') return this.vigilUsed ? 0 : 1;
@@ -268,6 +298,7 @@ Object.assign(Player.prototype, {
       this.mend(this.maxHp * GEAR.mantle.heal);
       FX.bitBurst(this.x, this.y, 50, 14, { speed: 240, up: 200, life: 0.9, cols: ['#ffe0e4', '#ff4a5a', '#8c0c1c', '#24040a'] });
     }
+    if (wears('tongue') && src && G.enemies.includes(src) && !src.dead) { this.envenom(src, GEAR.tongue.doses); FX.bitBurst(src.x, src.y, 30, 8, { speed: 180, up: 160, life: 0.6, cols: VENOM_BITS }); }
     if (wears('blossom')) { this.blossomT = G.simTime + GEAR.blossom.time; FX.bitBurst(this.x, this.y, 60, 8, { speed: 140, up: 180, life: 0.8, cols: ['#fff0f6', '#ff8fb4', '#a02c64'] }); }
   },
 
@@ -462,6 +493,32 @@ class WatchWave {
   }
 }
 
+// ---------------------------------------------------------------- the Living Edge
+
+// Venom in something: every dose bites a little, twice a second, until it wears off.
+const VENOM_BITS = ['#f0ffc8', '#b8e03c', '#4c6a18', '#16300a'];
+class Venom {
+  constructor(e) { Object.assign(this, { e, n: 0, t: 0, tick: 0, x: e.x, y: e.y, z: 0, dead: false }); }
+  update(dt) {
+    const e = this.e, V = GEAR.fang;
+    this.x = e.x; this.y = e.y; this.t += dt;
+    if (e.dead || e.state === 'corpse' || this.t > V.life || !this.n) { this.dead = true; return; }
+    if (Math.random() < dt * 3 * this.n) FX.bit(e.x + rand(-e.r, e.r) * 0.6, e.y + 2, { z: rand(10, e.isBoss ? 70 : 28), vz: 0, grav: 380, life: 0.5, cols: VENOM_BITS });
+    if ((this.tick += dt) < V.every) return;
+    this.tick = 0;
+    const dmg = Math.max(1, G.player.atkP * V.per) * this.n;
+    if (bleedHit(e, dmg)) FX.text(e.x + rand(-12, 12), e.y, Math.max(1, Math.round(dmg)), '#b8e03c', 11, e.r * 1.8 + 30);
+  }
+  // a dot over it for each dose
+  draw(ctx) {
+    const e = this.e;
+    if (e.hidden || (this.t > GEAR.fang.life - 1 && Math.floor(this.t * 10) % 2)) return;
+    const L = PixLayer.begin(ctx), X = Math.round(scrX(e.x, e.y) * ART_S), Y = Math.round(scrY(e.x, e.y, (e.isBoss ? 70 : 30) + e.r) * ART_S);
+    for (let i = 0; i < this.n; i++) { const x = X + (i - (this.n - 1) / 2) * 4; L.row(x - 1, Y, 3, packRGB(22, 48, 10)); L.dot(x, Y - 1, packRGB(22, 48, 10)); L.dot(x, Y + 1, packRGB(22, 48, 10)); L.dot(x, Y, i % 2 ? packRGB(184, 224, 60) : packRGB(240, 255, 200)); }
+    L.end();
+  }
+}
+
 // ---------------------------------------------------------------- the Sleeved Katana
 
 // Maelstrom: while he cuts, cuts open in every direction round him, and stay there, hanging in the air. Each hits what
@@ -593,6 +650,7 @@ const MOTE_COLS = {
   rust: [[40, 22, 6], [196, 128, 48], [255, 226, 160]],
   glass: [[16, 34, 8], [150, 210, 70], [244, 255, 200]],
   petal: [[76, 12, 48], [255, 143, 180], [255, 240, 246]],
+  scale: [[22, 48, 10], [140, 190, 60], [240, 255, 200]],
 };
 class SaltMote {
   constructor(from, n, id = 'salt') {

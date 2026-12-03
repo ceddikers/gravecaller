@@ -561,6 +561,8 @@ const SETS = {
       iron: ['#050705', '#0e120c', '#1a2016', '#2e3a26', '#8a9a6c', '#eaf4c8'], strap: ['#141c08', '#3a5418'] },
     mantle: { coat: ['#080405', '#120809', '#1e0d10', '#30161a', '#5e2c32'], lining: ['#2a040a', '#a0101e'], hood: ['#0a0506', '#180a0c', '#2a1014', '#481c22'],
       fur: ['#0a0406', '#1c0a0e', '#3c141c', '#8c2a34'], iron: ['#070304', '#14080a', '#241014', '#3e1c22', '#a06a70', '#f6dcdc'], strap: ['#2a040a', '#a0101e'] },
+    shed: { coat: ['#060906', '#0c120c', '#162018', '#243426', '#4c6448'], lining: ['#1c2c08', '#6c9a1c'], hood: ['#2a3020', '#566440', '#909c70', '#d4dcb4'],
+      fur: ['#2a3020', '#6a7850', '#b4c090', '#f0f6d8'], iron: ['#050805', '#0c140c', '#16241a', '#28402c', '#7ca070', '#e6f6d0'], strap: ['#1c2c08', '#6c9a1c'] },
     robe: { coat: ['#08060c', '#120e1a', '#1e1830', '#2e2648', '#5a4e7c'], lining: ['#5c1c38', '#ff8fb4'], hood: ['#0a0810', '#161222', '#261f3a', '#3c3258'],
       fur: ['#3a1c2a', '#8c4a66', '#e8a0b8', '#ffe6ee'], strap: ['#5c1c38', '#ff8fb4'], belt: '#3a1024' },
   },
@@ -572,6 +574,7 @@ const SETS = {
     shroud: { iron: ['#07040a', '#140a16', '#24122a', '#3e2248', '#9a7aa8', '#f0e2f4'], fur: ['#2a1826', '#5c3a54', '#b08aa4', '#f4e4ee'], coat: ['#07050a', '#100a14', '#1c1222', '#2e1e36', '#5c466a'], lining: ['#3a0c24', '#8c2458'] },
     vigil: { iron: ['#050705', '#0e120c', '#1a2016', '#2e3a26', '#8a9a6c', '#eaf4c8'], coat: ['#060705', '#0e100b', '#191c14', '#2a2e20', '#565c44'], lining: ['#141c08', '#3a5418'] },
     mantle: { iron: ['#070304', '#14080a', '#241014', '#3e1c22', '#a06a70', '#f6dcdc'], fur: ['#0a0406', '#1c0a0e', '#3c141c', '#8c2a34'], coat: ['#080405', '#120809', '#1e0d10', '#30161a', '#5e2c32'], lining: ['#2a040a', '#a0101e'] },
+    shed: { iron: ['#050805', '#0c140c', '#16241a', '#28402c', '#7ca070', '#e6f6d0'], fur: ['#2a3020', '#6a7850', '#b4c090', '#f0f6d8'], coat: ['#060906', '#0c120c', '#162018', '#243426', '#4c6448'], lining: ['#1c2c08', '#6c9a1c'] },
     robe: { iron: ['#07050a', '#120c14', '#20141f', '#3a2434', '#b08a9c', '#fdeaf0'], fur: ['#3a1c2a', '#8c4a66', '#e8a0b8', '#ffe6ee'], coat: ['#08060c', '#120e1a', '#1e1830', '#2e2648', '#5a4e7c'], lining: ['#5c1c38', '#ff8fb4'] },
   },
 };
@@ -1121,6 +1124,12 @@ function jobHeadGear(P, at, c, n, under) {
       if (c * sd > -0.75) { const q = [at(1.4, sd * 4.4, 4.6), at(0.6, sd * 6.6, 7.6), at(2.6, sd * 6.4, 11)]; prPart(); prChain(q, [1.5, 1.2, 0.4], R, 0.8); prLine(q[1], q[2], R.l, true); prDot(q[2], R.h); }
     }
     if (!under && n < 0.5) for (let k = 0; k < 4; k++) { const a = at(-3.6 - k * 0.5, (k - 1.5) * 1.6, 6.6 - k * 0.3), b = at(-7.4 - k * 0.3, (k - 1.5) * 2.2, 3.6 - k); prPart(); prCap(a, b, 1, 0.4, F, 0.6); prDot(b, F.h); }
+  } else if (P.armour === 'shed') {
+    // the hood is its shed skin, pale and papery: the snake's own head lies along the top of it, eyes lit, and two
+    // fangs hang over his brow
+    const R = P.R.iron, q = [at(-5.4, 0, 6.4), at(-1.4, 0, 7.8), at(3, 0, 7), at(6.2, 0, 5)];
+    prPart(); prChain(q, [1.4, 1.8, 2, 1.2], R, 0.8); prLine(q[0], q[2], R.l, true);
+    for (const sd of [-1, 1]) { if (c * sd < -0.6) continue; prDot(at(4.4, sd * 1.6, 6.4), PK(P.soul[2])); if (n > -0.4) { const f0 = at(5.6, sd * 1.4, 3.6); prLine(f0, { x: f0.x, y: f0.y + 2 }, PK(P.fur[3]), true); } }
   } else if (P.armour === 'robe') {
     // a sprig of her blossom tucked into the hood at his left temple
     if (c > -0.6 && n > -0.5) {
@@ -1173,6 +1182,9 @@ function jobShoulders(P, B, front, toViewer, away) {
           prPart(); prChain(q, [1.4, 1.3, 0.4], F, 0.7); prLine(q[0], q[2], F.l, true); prDot(q[2], F.h);
         }
         gearSlab([s(sd, -2.2, 4.4, 8), s(sd, 2.4, 4.4, 7.8), s(sd, 2.6, 8.2, 7.4), s(sd, -2.2, 8.4, 8), s(sd, 0.6, 8.4, 2.4)], R, 0);
+      } else if (P.armour === 'shed') {
+        // two narrow scales down the sword shoulder, one on the other
+        for (const [u, o, w] of (sd > 0 ? [[3.6, 10.4, 2.2], [6.6, 9.4, 2.8]] : [[6, 8.6, 2.2]])) { gearSlab([s(sd, -w, o - 4.6, u + 1.4), s(sd, w, o - 4.6, u + 1.4), s(sd, -w - 0.3, o - 1, u + 0.6), s(sd, w + 0.3, o - 1, u + 0.6), s(sd, 0, o, u - 2.6)], R, 0.5); prDot(s(sd, 0, o - 0.6, u - 1.8), R.h); }
       } else if (P.armour === 'robe') {
         // one narrow lacquered plate hanging flat down the sword arm, laced in pink
         if (sd > 0) {
@@ -1228,6 +1240,15 @@ function jobCollar(P, B, under) {
       if ((B.near(ca, sa) < -0.35) !== under) continue;
       const root = B.at(ca * 2.2, sa * 3.6, 8.8), tip = B.at(ca * 5 * (ca < -0.3 ? long : 1), sa * 7.2, (ca < -0.3 ? 2 : 4.4) + (k % 3) * 0.8);
       prPart(); prCap(root, tip, 1.3, 0.5, F, 0.6); prLine(root, tip, k % 2 ? F.l : F.m, true); prDot(tip, F.h);
+    }
+  }
+  if (P.armour === 'shed') {
+    // a strip of its shed skin round his neck, hanging down in front
+    const F = P.furR;
+    for (const sd of [-1, 1]) {
+      if ((B.near(1, sd) < -0.3) !== under) continue;
+      const q = [B.at(-1, sd * 3.2, 9.2), B.at(1.6, sd * 2.8, 7.4), B.at(2.2, sd * 2.6, 2.4), B.at(2.2, sd * 2.8, -1.6 - (sd > 0 ? 1.4 : 0))];
+      prPart(); prChain(q, [1, 1, 0.9, 0.4], F, 0.5); prDot({ x: lerp(q[2].x, q[3].x, 0.5), y: lerp(q[2].y, q[3].y, 0.5) }, F.h);
     }
   }
   if (P.armour === 'shroud') {

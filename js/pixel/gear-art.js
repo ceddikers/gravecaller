@@ -39,6 +39,13 @@ const BLADES = {
     tint: { steel: ['#060806', '#161c12', '#4c5a3a', '#e8f4c8'], guard: ['#0c100a', '#3a4426', '#a8c070'], grip: '#1c2014', soul: ['#4c8418', '#a8dc3c', '#f4ffb8'], edgeGlow: '#a8dc3c' },
     slash: ['#16300a', '#4c8418', '#c8f05a', '#f8ffe0'], smear: ['#5c9a20', '#c8f05a', '#f8ffe0'],
   },
+  // the Living Sheath's own blade: jointed like a spine, each joint a little narrower than the last, with a hooked
+  // fang for a point and venom in its seams
+  fangblade: {
+    half: [[0, 1.3, 1.3], [0.05, 3.4, 3.4], [0.09, 1.8, 1.8], [0.2, 2.9, 2.2], [0.24, 1.7, 1.5], [0.38, 2.7, 2], [0.42, 1.6, 1.4], [0.56, 2.5, 1.8], [0.6, 1.5, 1.3], [0.74, 2.3, 1.6], [0.78, 1.4, 1.2], [0.9, 2.2, 0.8], [1, 0.1, 0.1]], core: [0.1, 0.8],
+    tint: { steel: ['#070a06', '#182014', '#6c8050', '#eef8d0'], guard: ['#0c100a', '#34421e', '#a0b860'], grip: '#1a2010', soul: ['#5c8a14', '#b8e03c', '#f4ffc0'], edgeGlow: '#b8e03c' },
+    slash: ['#16300a', '#4c7a14', '#c2e84a', '#f8ffe0'], smear: ['#5c8a1c', '#c2e84a', '#f8ffe0'],
+  },
   // Chiyo's katana: long, narrow and a little curved to the eye, a small round guard, a wrapped grip, and a pale
   // edge the colour of her blossom
   katana: {
@@ -87,6 +94,11 @@ Object.assign(COATS, {
   mantle: {
     iron: ['#070304', '#14080a', '#241014', '#3e1c22', '#a06a70', '#f6dcdc'], fur: ['#0a0406', '#1c0a0e', '#3c141c', '#8c2a34'],
     coat: ['#080405', '#120809', '#1e0d10', '#30161a', '#5e2c32'], lining: ['#2a040a', '#a0101e'],
+  },
+  // the Living Sheath's: its own scales, green-black, with the pale skin it shed
+  shed: {
+    iron: ['#050805', '#0c140c', '#16241a', '#28402c', '#7ca070', '#e6f6d0'], fur: ['#2a3020', '#6a7850', '#b4c090', '#f0f6d8'],
+    coat: ['#060906', '#0c120c', '#162018', '#243426', '#4c6448'], lining: ['#1c2c08', '#6c9a1c'],
   },
   // Chiyo's: dark lacquer and night-blue cloth, lined with her blossom
   robe: {
@@ -302,6 +314,14 @@ function gearShoulder(P, B, sd) {
     }
     if (sd > 0 && !hidden) gearSpike(s(1.4, 9, 8.6), s(4.6, 12.6, 17.4), 2.2, R);
     gearSlab([s(-2.6, 4.6, 8.2), s(3, 4.6, 8), s(3.4, 9.4, 8), s(-2.6, 9.6, 8.4), s(0.6, 9.8, 2.6)], R, 0);
+  } else if (P.armour === 'shed') {
+    // scales, each over the one below, down the shoulder; and on the sword side its head, laid along the top of them
+    for (const [u, o, w] of [[2.4, 12.6, 2.6], [5, 12.4, 3.2], [7.6, 11, 3.6]]) { gearSlab([s(-w, o - 5.6, u + 1.4), s(w, o - 5.6, u + 1.4), s(-w - 0.4, o - 1, u + 0.6), s(w + 0.4, o - 1, u + 0.6), s(0, o, u - 3)], R, 0.5); prDot(s(0, o - 0.6, u - 2), R.h); }
+    if (sd > 0 && !hidden) {
+      const q = [s(-5, 6, 9.4), s(-1.6, 9.4, 10.6), s(2.6, 11.6, 10.2), s(5.6, 12.6, 8.8)];
+      prPart(); prChain(q, [1.6, 1.9, 2.1, 1.3], R, 0.8); prLine(q[0], q[2], R.l, true);
+      prDot({ x: q[2].x, y: q[2].y - 1 }, PK(P.soul[2])); prDot(q[3], R.h);
+    }
   } else if (P.armour === 'robe') {
     // the square shoulder plate of a lacquered harness, laced with her blossom's colour, hanging flat down each arm
     gearSlab([s(-3.6, 5, 8.6), s(3.6, 5, 8.6), s(-3.8, 9.8, 8), s(3.8, 9.8, 8), s(-3.8, 11.4, 0.6), s(3.8, 11.4, 0.6)], R, 0);
@@ -398,6 +418,15 @@ function gearCollar(P, B, under) {
     }
     // the crystal it bled into, at his throat
     if (!under && B.n > -0.2) { const p = B.at(2.6, 0, 6.6); prPart(); prEll(p, 1.3, 1.6, ramp(P.lining[1])); prDot(p, PK(P.soul[2])); prDot({ x: p.x, y: p.y + 1 }, PK(P.soul[1])); }
+  } else if (P.armour === 'shed') {
+    // a strip of the skin it shed, hung round his neck like a stole, pale and papery, down past his belt in front
+    const F = P.furR;
+    for (const sd of [-1, 1]) {
+      if ((B.near(1, sd) < -0.3) !== under) continue;
+      const q = [B.at(-1, sd * 3.6, 9.4), B.at(1.6, sd * 3.2, 7.6), B.at(2.4, sd * 3, 2), B.at(2.2, sd * 3.2, -2.6 - (sd > 0 ? 1.6 : 0))];
+      prPart(); prChain(q, [1.2, 1.2, 1.1, 0.5], F, 0.5);
+      for (let i = 1; i < 3; i++) prDot({ x: lerp(q[i].x, q[i + 1].x, 0.5), y: lerp(q[i].y, q[i + 1].y, 0.5) }, F.h);
+    }
   } else if (P.armour === 'robe') {
     // the robe's crossed collar, edged in her blossom, and a sprig of it at his left shoulder
     if (!under && B.n > -0.3) {
