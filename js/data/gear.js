@@ -27,7 +27,7 @@ const GEAR = {
   sun: { swords: 4, k: 1.4 },
   candle: { arise: 10, lure: 0.6 },
   // (v0.26.0) Chiyo's katana, the three new armours and hers, and her charm
-  katana: { rest: 1.5, k: 2 },
+  katana: { rest: 1.5, k: 2, sheathe: 0.6 },
   shroud: { time: 2, k: 0.6, boss: 0.8, cd: 6 },
   vigil: {},
   mantle: { heal: 0.04, cd: 4 },

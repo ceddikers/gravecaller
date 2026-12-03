@@ -496,6 +496,10 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
+- **As built (v0.27.2): the katana at rest.** The user picked it from the list of what was left. 0.6 s after his last attack the
+  katana goes back in its scabbard and his sword hand rests on the hilt (`sheathAmt` in `tickGear`, `hilted` and `PP.hilt` for the
+  pose). It comes out fast as an attack starts, and Maelstrom leaves it sheathed. Base hunter and Gloamblade; the scythe has none.
+  The draw cut's 1.5 s now counts from the end of his last attack, not its start.
 - **As built (v0.27.0): the Living Sheath's items.** The user asked for them ("build snake items").
   - The Living Edge (weapon): light attacks leave doses of venom (class `Venom`); its finisher is Serpent's Lash (pose `LASH`),
     a long strike that bursts the venom on everything it hits.

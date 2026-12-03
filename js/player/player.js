@@ -693,9 +693,18 @@ class Player {
 
   // ------------------------------------------------------------------ animation
 
+  // The katana at rest: his sword hand goes across to the hilt at his left hip, and the blade lies in its scabbard.
+  hilted(p, k = this.sheathAmt || 0) {
+    if (k <= 0) return p;
+    const H = PP.hilt;
+    p.hR = { f: lerp(p.hR.f, H.hR.f, k), s: lerp(p.hR.s, H.hR.s, k), u: lerp(p.hR.u, H.hR.u, k) };
+    p.bYaw = lerp(p.bYaw, H.bYaw, k); p.bPitch = lerp(p.bPitch, H.bPitch, k);
+    return p;
+  }
   computePose() {
-    this.sheathK = 0;
-    if (this.state === 'dash') return clonePose(this.cutting ? PP.rush : PP.dash);
+    // (how much of the blade is in the scabbard, for the drawing: all of it at rest, none once it is drawn)
+    this.sheathK = this.sheathAmt || 0;
+    if (this.state === 'dash') return this.cutting ? clonePose(PP.rush) : this.hilted(clonePose(PP.dash));
     if (this.state === 'rush') return clonePose(PP.rush);
     if (this.state === 'blink') return this.blinkPose();
     const sp = Math.hypot(this.vx, this.vy);
@@ -709,6 +718,7 @@ class Player {
     base.hR.f += g * 5 * a; base.hR.u += Math.max(0, g) * 3 * a;
     base.bPitch += g * 0.06 * a;
     base.leanF += this.accLean;
+    this.hilted(base);
     if (this.state === 'attack') return this.attackPose(base);
     if (this.state === 'spin') return this.spinPose(base);
     if (this.skidT > 0) return mixPose(base, PP.skid, smooth(clamp(this.skidT / this.skidMax * 1.6, 0, 1)));
@@ -748,7 +758,7 @@ class Player {
       const k = clamp((t - done) / (T.end - done), 0, 1);
       const held = K.E ? 0.46 : 0.55, u = (k - held) / (1 - held);
       // (a blade that is sheathed: how far in it is, for the drawing. It comes out again as he straightens up)
-      if (K.sheathe) this.sheathK = u < 0 ? smooth(clamp((t - T.act) / (a.storm ? a.storm.sheathe : 0.3), 0, 1)) : 1 - smooth(clamp(u / 0.6, 0, 1));
+      if (K.sheathe) this.sheathK = this.sheathAmt = Math.max(u < 0 ? smooth(clamp((t - T.act) / (a.storm ? a.storm.sheathe : 0.3), 0, 1)) : wears('katana') ? 1 : 1 - smooth(clamp(u / 0.6, 0, 1)), 0);
       if (u < 0) {
         // the weight behind a blow carries him further than he meant to go, and back
         const over = this.kind === 'light' ? 0.15 : 0.35;

@@ -31,6 +31,8 @@ function pz(o) {
 const PP = {
   // sword held low and forward on the right side, tip near the floor
   guard: pz({ crouch: 3, leanF: 0.06, twist: 0.18, hR: { f: 13, s: 11, u: 55 }, hL: { f: 6, s: -12, u: 57 }, bYaw: 0.55, bPitch: -0.45 }),
+  // the katana in its scabbard: the sword hand across his body on the hilt at his left hip (only the hand and blade are used)
+  hilt: pz({ hR: { f: 9, s: -11, u: 52 }, bYaw: -2.75, bPitch: -0.38 }),
   // running: leaning in, sword hand low at the hip, blade trailing behind and down toward the floor
   run: pz({ crouch: 7, leanF: 0.42, twist: -0.06, hR: { f: -4, s: 12, u: 46 }, hL: { f: 4, s: -10, u: 54 }, bYaw: 2.9, bPitch: -0.62 }),
   // sprinting out of a fight: low and far forward, the free arm pumping, the blade swept back along his side

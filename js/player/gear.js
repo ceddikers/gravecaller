@@ -42,6 +42,13 @@ Object.assign(Player.prototype, {
   },
   tickGear(dt) {
     const now = G.simTime;
+    // the katana goes back in its scabbard a moment after he stops attacking, and comes out fast
+    // (a move that ends by sheathing it leaves it there)
+    const home = this.state === 'attack' && AP[this.atk.id] && AP[this.atk.id].sheathe && this.t >= atkTimes(this.atk).act;
+    if (home) this.swungAt = now - GEAR.katana.sheathe - 0.01; else if (['attack', 'spin', 'rush'].includes(this.state) || this.cutting) this.swungAt = now;
+    const rest = wears('katana') && !this.dead && (typeof JOB === 'undefined' || JOB.on !== 'mourn') && (home || ['move', 'dash', 'blink'].includes(this.state)) && !this.cutting && now - this.swungAt > GEAR.katana.sheathe;
+    this.sheathAmt = chase(this.sheathAmt || 0, rest ? 1 : 0, rest ? 7 : 26, dt);
+    if (this.sheathAmt < 0.01) this.sheathAmt = 0;
     // Shed Skin: as a dash begins, his skin is left standing there
     const dashing = this.state === 'dash';
     if (dashing && !this.wasDash && wears('shed') && now >= this.shedAt && G.state === 'run') {
