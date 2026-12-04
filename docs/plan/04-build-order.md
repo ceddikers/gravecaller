@@ -496,6 +496,43 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
+- **As built (v0.39.0, "The Roll"): the Roll, titles, scarf colours, two lost parties, and the Old Wound.** Build 8 of
+  `09-home-runs-red-gates.md` (Parts C and A), after the user said "push and keep building" (2026-12-04). **Pushed after "Push it" (2026-12-04);
+  not played.**
+  - *The Roll* (`js/world/roll.js`). Every gate boss he has beaten, in gate order, one after another. It opens at four bosses,
+    from a THE ROLL button in the Mastery tab (Pell's desk). One life: health carries, three potions to start and one more
+    after each kill (six at most), and shadows come back whole for each fight. No memories or boons. Between fights there is
+    a pause card with each split, the best for each boss and the time so far, and ON TO <NEXT>; it moves on by itself after 10 s.
+    Each fight is a FIGHT AGAIN, so it pays nothing. It keeps how far he got, the whole time and each boss's best split. The
+    first time through: the title Rollcalled and the ASH scarf. A RED button opens once every Red boss he can reach has
+    been beaten on Red (at least two), with the title Red Ledger and the EMBER scarf. Dying ends it: the death screen says
+    where, with ROLL AGAIN.
+    Not built from the plan: the short walk between arenas is a pause card.
+  - *Titles.* Chosen in the Status window at home (click one to wear it, click again to take it off; each one's tip says what
+    it was for). It shows under his rank at home and in the System window. New sources: all five feats of a boss (Packbreaker,
+    Hourkeeper, Silkcutter, Oathtaker, Stairwalker, Petalfall, Sheathbreaker; given on coming home, old saves included), a whole lost party,
+    and the Roll and Red Roll. The title screen doesn't show it yet.
+  - *Scarf colours.* The scarf the job and gear looks all keep takes the chosen colour (a look of its own on top of
+    `gearStyle`). Chosen beside the titles once there is more than one.
+  - *Lost parties* (`js/world/lost.js`). The Kestrel Party (the Kennel) and the Bellringers (the Chapel), four hunters each, a name and one line apiece.
+    A full run's 'hunter' find (floor one or two) is the next one he hasn't found: a hunter against the wall with their
+    party's lantern still burning, behind its room's pack. A window says who they were and how many are found. Two found:
+    the party's memory can be offered by fallen hunters (KEPT LIGHT: a perfect dodge throws a shadow knife at whoever
+    struck; THE HOURS: every third skill costs no mana). All four: a title (Lamplighter, Bellringer). Pell's registry has four
+    lanterns; the first two belong to these parties and burn brighter for each one found. Other gates have no party yet.
+  - *Old Wound.* A gate's 'wound' find, for the first four gates: a cracked stone with what the boss left behind (Ashfang's fang,
+    the Warden's reel, Silk's spinneret, Vael's visor). Five blows break it, and that part starts the boss fight at half.
+    Kept through TRY AGAIN.
+  - *Checks.* `tools/roll-test.html` (lost hunters, the party memory, the title, the old wound on the boss, both party
+    memories, the whole Roll with carried health and potions, the prize, a death in it, the scarf in his look, boss titles at
+    home, the lantern lit). Pictures `tools/polish/shots/roll-*.png`.
+  - *Playtest checklist.*
+    1. Run the Roll once. Say where you died and whether you'd go again.
+    2. Find a lost hunter, then go home and look at the lanterns by Pell's desk.
+    3. Break an old wound and fight the boss. Did it feel worth it?
+    4. Wear a title. Is anything you expected missing from the list?
+    5. Is the pause between Roll fights long enough, or too long?
+
 - **As built (v0.38.0, "More Red"): Red Matron Silk and Red Vael.** Build 7 of `09-home-runs-red-gates.md` (Part B, the
   second Red build), after the user said "keep building off the plan now" (2026-12-04). **Pushed with v0.37.0 and v0.38.0 together (2026-12-04); not played.** What
   the two gain is only in `SPOILERS-red-gates.md` (not in git); Red Thole waits for the user (decision 3 of plan 09).

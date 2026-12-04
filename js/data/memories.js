@@ -11,6 +11,8 @@ const MEM = {
   debt: { k: 2, most: 4 },                                          // the last hit he took, paid back (never more than `most` times his attack)
   twin: { k: 0.5, reach: 900 },                                     // a second signature, at this strength
   orders: { most: 6, least: 2 },                                    // Gravecall raises this many at most, and at least
+  lantern: { reach: 700 },                                          // a perfect dodge sends a knife (Old Grip's) at whoever struck
+  hours: { every: 3 },                                              // every third skill costs no mana
 };
 
 // who: the fallen hunter it comes from. line: what is left of them. on: what sets it off (two offered together never
@@ -32,6 +34,11 @@ const MEMS = {
     say: () => `When a shadow uses its signature, the nearest other shadow uses its own on the same enemy, at ${pctOf(MEM.twin.k)} damage, for no Authority.` },
   orders: { name: 'STANDING ORDERS', icon: 'grave', on: 'grave', needs: 'grave', who: 'MARSHAL ODE', line: 'Fewer, and they stay. That was the whole of it.',
     say: () => `Gravecall raises ${MEM.orders.most} at most, and they stay until they fall or you leave the floor. Never more than ${MEM.orders.most} at once.` },
+  // the lost parties' own (world/lost.js): offered only once two of the party are found
+  lantern: { name: 'KEPT LIGHT', icon: 'mLamp', on: 'perfect', party: 'kennel', who: 'THE KESTREL PARTY', line: 'Whatever is in the cages hates the light.',
+    say: () => `A perfect dodge throws a shadow knife at whoever struck at you: ${pctOf(MEM.grip.mult)} of your attack.` },
+  hours: { name: 'THE HOURS', icon: 'uToll', on: 'skill', party: 'chapel', who: 'THE BELLRINGERS', line: 'We kept the hours, even down there.',
+    say: () => `Every ${['', '', 'second', 'third', 'fourth'][MEM.hours.every]} skill you use costs no mana.` },
 };
 
 // The Undertaker's boons. price: what the second one costs. priced: never the free one.

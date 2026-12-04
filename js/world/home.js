@@ -460,7 +460,7 @@ const HOME_SPR = {
   },
   // ---- the rooms built from timber inside the hall (HOME_ROOMS): a back wall, and a slanting side wall each side
   // Each is anchored on the room's back line (the back wall at its middle, a side wall halfway across its slant), so they sort there.
-  roomBack(id) {
+  roomBack(id, lit = '') {
     const Rm = HOME_ROOMS.find(q => q.id === id), half = (Rm.bx1 - Rm.bx0) / 2, H = Rm.H, reg = id === 'registry';
     const wood = HRR(...HOME_COL.wood.slice(1)), dark = HRR(...HOME_COL.wood.slice(0, 4)), iron = ramp('#34343e', 0.45);
     const fill = reg ? ramp('#7e7466', 0.22, 0.5) : HRR('#24180f', '#3a2a1c', '#55402a', '#6e5638');
@@ -512,9 +512,11 @@ const HOME_SPR = {
     for (const x of posts) { prPart(); prPoly([HP(x - 3, 2), HP(x + 3, 2), HP(x + 3, -H), HP(x - 3, -H)], wood, 0.8); }
     if (reg) [-0.75, -0.25, 0.25, 0.75].forEach((f, i) => {
       // the lost parties' lanterns hang from the top plate, dark until a party is found
-      const x = half * f, y = -H + 14 + (i % 2) * 3;
+      // (lit: how many of that party he has found, 0 to 4: world/lost.js. The more, the warmer)
+      const x = half * f, y = -H + 14 + (i % 2) * 3, n = +(String(lit).split(',')[i] || 0);
       prPart(); prLine(HP(x, -H + 3), HP(x, y - 5), iron.m);
-      prPart(); prPoly([HP(x - 3, y - 4), HP(x + 3, y - 4), HP(x + 3.6, y + 4), HP(x - 3.6, y + 4)], glass, 0.5);
+      prPart(); prPoly([HP(x - 3, y - 4), HP(x + 3, y - 4), HP(x + 3.6, y + 4), HP(x - 3.6, y + 4)], n ? ramp(['#5a2c10', '#8c4a14', '#c8781c', '#ffb83c'][n - 1], 0.4, 0.6) : glass, 0.5);
+      if (n) { prDot(HP(x, y), PK(n > 2 ? '#fff4c8' : '#ffd27a')); prDot(HP(x, y + 1), PK('#ffb050')); }
       prPart(); prCap(HP(x - 4, y - 5), HP(x + 4, y - 5), 0.8, 0.8, iron); prCap(HP(x - 4, y + 5), HP(x + 4, y + 5), 0.8, 0.8, iron);
     });
     return sprKeep({}, true, null, reg ? '#ffd27a' : '#ffb468');
@@ -602,7 +604,10 @@ const Home = {
     if (here.some(q => q.id === 'quill')) put('pack', 432, HOME_FOOT - 24);
     // the two timber rooms: walls, then what's in them
     for (const Rm of HOME_ROOMS) {
-      put('roomBack', (Rm.bx0 + Rm.bx1) / 2, Rm.yb, Rm.id);
+      const lit = Rm.id === 'registry' ? [0, 1, 2, 3].map(i => Lost.found(s, Object.keys(LOST)[i]).length).join() : '';
+      put('roomBack', (Rm.bx0 + Rm.bx1) / 2, Rm.yb, Rm.id, lit);
+      // a lost party's lantern gives a little light for each of them found
+      if (lit) lit.split(',').forEach((n, i) => { if (+n) T(hx((Rm.bx0 + Rm.bx1) / 2 + (Rm.bx1 - Rm.bx0) / 2 * [-0.75, -0.25, 0.25, 0.75][i]), hy(Rm.yb) + 2, (Rm.H - 14 - (i % 2) * 3) / ART_S, 70 + 30 * n, { stand: true, col: [255, 190, 110], flame: ['#020306', '#04060c', '#ffffff'] }); });
       put('roomSide', (Rm.bx0 + Rm.fx0) / 2, Rm.yb, Rm.id, -1); put('roomSide', (Rm.bx1 + Rm.fx1) / 2, Rm.yb, Rm.id, 1);
     }
     put('desk', 940, 470); put('strongbox', 1134, 434); put('ledgers', 1120, 508);                           // Pell's registry

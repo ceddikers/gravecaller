@@ -204,6 +204,7 @@ const fmtTime = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStar
 
 function drawResults() {
   const res = G.results, s = G.save;
+  if (res.roll) { drawRollResults(res); return; }   // (the Roll: world/roll.js)
   if (res.again) { drawAgainResults(res); return; }   // (a boss fought again: world/again.js)
   box(0, 0, VW, VH, 'rgba(0,0,0,0.55)');
   const x = VW / 2 - 330, y = 56, w = 660, h = 610;
@@ -260,9 +261,9 @@ function drawDead() {
     return;
   }
   if (G.again) {
-    txt('NOTHING IS LOST. IT WAS ONLY PRACTICE', VW / 2, 340, 14, 'rgba(255,200,190,0.8)', 'center', 600, 3);
+    txt(G.roll ? `THE ROLL ENDS AT ${BOSSES[G.roll.list[G.roll.i]].name.toUpperCase()}: ${G.roll.i} OF ${G.roll.list.length} BEATEN` : 'NOTHING IS LOST. IT WAS ONLY PRACTICE', VW / 2, 340, 14, 'rgba(255,200,190,0.8)', 'center', 600, 3);
     if (btn(VW / 2 - 270, 400, 250, 46, Again.back(), { size: Again.back().length > 12 ? 11 : undefined })) Again.leave();
-    else if (btn(VW / 2 + 20, 400, 250, 46, 'TRY AGAIN')) Again.retry();
+    else if (btn(VW / 2 + 20, 400, 250, 46, G.roll ? 'ROLL AGAIN' : 'TRY AGAIN')) Again.retry();
     return;
   }
   if (G.room.floor) {
@@ -319,9 +320,7 @@ function drawStatusPanel(x, y, w, h) {
   }
   // the titles he has earned, at home (the window is shorter in a gate)
   if (G.state === 'hub') {
-    const T = s.titles || [];
-    txt('TITLES', x + 50, y + 530, 11, 'rgba(180,210,255,0.7)', 'left', 600, 2);
-    txt(T.length ? T.join('  ·  ') : 'None yet. Red Gates and the yard give them.', x + 130, y + 530, 12, T.length ? '#ffd88a' : 'rgba(180,210,255,0.5)', 'left', 600, 0);
+    drawTitleRow(x + 50, y + 512, w - 100);   // (a title to wear, and a scarf: below)
   }
   STAT_INFO.forEach((st, i) => {
     const yy = y + 280 + i * 58;
@@ -415,6 +414,7 @@ function drawFeatsPanel(x, y, w, h) {
   }
   txt(allFeats(s, type) ? 'All five feats are done: that earned a talent point.' : 'Finish all five feats to earn a talent point.', x + 50, gy + 78, 12, '#ffe08a', 'left', 600, 0.5);
   drawAgainRow(x, y + h - 64, w, type);   // FIGHT AGAIN (world/again.js)
+  drawRollRow(x + 40, y + h + 10, w - 80);   // THE ROLL, under the panel (world/roll.js)
 }
 
 // What every key does, with the player's own keys. Changing them is in Options (ui/options.js).

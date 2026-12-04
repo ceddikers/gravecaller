@@ -207,6 +207,7 @@ const Hub = {
   drawHud() {
     const s = G.save, p = G.player, q = this.near;
     txt(`${rankOf(s)}-RANK HUNTER   LEVEL ${s.level}`, 28, 36, 12, '#c4d8f8', 'left', 600, 3, 'line');
+    if (wornTitle()) txt(wornTitle(), 28, 56, 11, '#ffd88a', 'left', 700, 3, 'line');   // (the title he wears: world/roll.js)
     const todo = s.points > 0 || anyForge(s) || (throneOpen(s) && talentsLeft(s) > 0);
     txt(`[${Bind.label('status')}] SYSTEM`, 28, VH - 26, 11, todo ? '#ffd75a' : '#8fa4cc', 'left', 700, 2, 'line');
     if (todo) diamond(14, VH - 31, 3, Math.floor(G.time * 2) % 2 ? '#fff0b0' : '#ffd75a');
@@ -242,6 +243,7 @@ const Hub = {
     }
     txt('GRAVECALLER', 44, 112, 44, '#ffffff', 'left', 800, 4);
     txt(`${rankOf(s)}-RANK HUNTER   LEVEL ${s.level}`, 46, 138, 13, '#c4d8f8', 'left', 600, 3, 'line');
+    if (wornTitle()) txt(wornTitle(), 46, 160, 12, '#ffd88a', 'left', 700, 3, 'line');
     const px = 490, py = 70, pw = 740, ph = 590;
     ({ status: drawStatusPanel, skills: drawSkillsPanel, forge: drawForgePanel, shadows: drawShadowsPanel, feats: drawFeatsPanel, controls: drawControlsPanel }[G.hubTab] || drawStatusPanel)(px, py, pw, ph);
   },

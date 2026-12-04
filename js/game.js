@@ -94,6 +94,7 @@ function frameUpdate(rdt) {
     G.hold = Bind.holding('command') ? G.hold + rdt : Math.max(0, G.hold - rdt * 2);
     if (G.hold >= 1) { Bind.latch.command = false; startCine(); }
   } else if (G.sub === 'cine') updateCine(rdt);
+  else if (G.sub === 'rollBreak') Roll.step(rdt);   // (between two fights of the Roll: world/roll.js)
 }
 
 function simStep(dt) {
@@ -659,7 +660,7 @@ function drawRun(alpha) {
   if (imp && imp.rim > 0) edgeFade('#b8d2ff', 0.45, 0.95, (G.settings.flashes === 'soft' ? 0.2 : 0.55) * Math.ceil(clamp(imp.rim / 0.12, 0, 1) * 4) / 4);
   if (Stage.lb > 0.01) letterbox(74 * Stage.lb);
   if (G.sub === 'cine') drawCine();
-  else if (!['results', 'dead', 'passed'].includes(G.sub)) drawHud();
+  else if (!['results', 'dead', 'passed', 'rollBreak'].includes(G.sub)) drawHud();
   if (G.watch) drawWatch(); else if (G.lab) drawLab();
 
   const b = G.boss;
@@ -679,6 +680,7 @@ function drawRun(alpha) {
   if (G.wheel) drawWheel();
   if (G.sub === 'choose') RunUI.draw();
   if (G.sub === 'results') drawResults();
+  if (G.sub === 'rollBreak') drawRollBreak();
   if (G.sub === 'dead') drawDead();
   if (G.sub === 'passed') drawExamPassed();
 
