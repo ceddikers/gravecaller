@@ -339,7 +339,7 @@ Object.assign(MatRed, {
         b.go(m); const N = V.nest, q = b.target(), C = { x: q.x, y: q.y, r: N.r + 10 };
         pitClamp(C);
         const a0 = angTo(C, b);
-        b.nest = { C, a0, dir: pick([-1, 1]), from: { x: b.x, y: b.y }, laid: 0 };
+        b.nest = { C, a0, dir: pick([-1, 1]), from: { x: b.x, y: b.y }, laid: 0, knots: [] };
         b.T = N.land;
         b.rmarks = [MatRed.mark(Shape.band(C.x, C.y, 0, TAU, N.r0, N.r), N.snap), MatRed.mark(Shape.circle(C.x, C.y, N.hole), N.land, N.snap)];
         Sfx.play('matSkitter'); return true;
@@ -513,7 +513,7 @@ Object.assign(MatRed, {
       const a = n.a0 + n.dir * TAU * (t - N.run) / N.round, p = on(a);
       b.x = p.x; b.y = p.y; face = a + n.dir * Math.PI / 2; rate = 16;
       const go = Math.floor((t - N.run) / N.round * 30);
-      for (; n.laid <= go; n.laid++) { const q = on(n.a0 + n.dir * TAU * n.laid / 30); Web.knot(q.x, q.y); }
+      for (; n.laid <= go; n.laid++) { const q = on(n.a0 + n.dir * TAU * n.laid / 30), kn = Web.knot(q.x, q.y); if (kn && !n.knots.includes(kn)) n.knots.push(kn); }
       if (Math.random() < 0.5) FX.dust(b.x, b.y, 1, face + Math.PI, { speed: 120, size: 6, life: 0.3 });
     } else if (t < N.leap) { face = angTo(b, C); rate = 8; if (b.once('turn')) n.at = { x: b.x, y: b.y }; }
     else {
@@ -527,6 +527,8 @@ Object.assign(MatRed, {
         // the ring snaps shut
         b.hitAll([k.s], N.dmg, { shove: 200 });
         Sfx.play('matPluck'); Sfx.play('webCut', 2); Cam.shake(10, 0.3);
+        // the ring tears as it snaps: a third of it stays on the floor, frayed, so the floor doesn't fill up with rings
+        if (Web.w) { n.knots.forEach((kn, i) => { if (i % 3 && !kn.cut) Web.snap(kn, false); }); Web.w.dirty = true; }
         for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; FX.cut(C.x + Math.cos(a) * N.R, C.y + Math.sin(a) * N.R, 10, a + Math.PI / 2, rand(80, 130), 2.2, { c: i % 3 ? '#ff9ac0' : '#ffffff', dark: MAT_COLS.dark, life: 0.24 }); }
       } else {
         b.z = 0;
@@ -601,7 +603,7 @@ Object.assign(MatRed, {
       case 'rLarder': {
         // up on her hind legs, hauling the threads hand over hand
         const q = Math.sin(t * 9);
-        return { tip: 0.5 + Math.sin(n * 2) * 0.03, fwd: -8, crouch: -3, jaw: 0.6 + q * 0.2, palp: 1, abd: -0.3, a: 1, hold: { 0: [40 + q * 12, 26, 64 + q * 8], 4: [40 - q * 12, -26, 64 - q * 8] }, k: 2 };
+        return { tip: 0.5 + Math.sin(n * 2) * 0.03 + Math.abs(q) * 0.06, fwd: -8 + q * 3, crouch: -3 + Math.abs(q) * 3, jaw: 0.6 + q * 0.2, palp: 1, abd: -0.3, a: 1, hold: { 0: [40 + q * 12, 26, 64 + q * 8], 4: [40 - q * 12, -26, 64 - q * 8] }, k: 2 };
       }
     }
     return null;

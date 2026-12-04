@@ -496,6 +496,15 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
+- **As built (v0.41.1, "Red Polish"): a polish pass the user asked for (2026-12-05).** Not pushed.
+  - In the Red Hollow, a move that rings web round the hunter now tears most of it away as it snaps. A third stays on the floor,
+    frayed, so the floor doesn't fill up with rings. One of Red Matron's poses leans with each pull instead of standing still.
+  - Every new Red move was stepped through and cut into pose sheets (`tools/red-poses.html?b=matron|thole|vael|ashfang|bell`).
+    No broken or frozen poses were found. The long Red warnings hold one pose for a second or more, but each boss still
+    trembles or twitches through them.
+  - The old Red test pages (`tools/red-test.html`, `red-shot.html`, `options-test.html`, `options-shot.html`) loaded the game from
+    a server path, so they gave nothing when opened from disk. They load it from the folder now. `red-test` passes (45 ok).
+  - Tests, one or two at a time: red-matron-deep 50 ok, red-test 45 ok, red2 34 ok. Nothing played by hand.
 - **As built (v0.41.0, "Red Variations"): Red moves come out differently.** After the user asked that Red Gate moves feel
   different and that there be new ones (2026-12-04). **Not pushed; not played.** What changed is written only in
   `SPOILERS-red-gates.md`.
