@@ -496,8 +496,173 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
+- **As built (v0.33.0, "The Yard"): the yard, the post, the slate, six drills, and FIGHT AGAIN.** Build 6 of
+  `09-home-runs-red-gates.md` (Parts E and C), after the user said "keep going" with builds 4 and 5 unpushed. **Not pushed;
+  not played.**
+  - *The ring (`js/world/yard.js`).* Walking down into the sand in front of Brannoch's lodge draws his weapon and puts the game
+    into a fight right there in the house: his deployed shadows come in as fighters, the people go on with their day. Walking
+    out (moving outward past the kerb; a blow or a dash can't push him out) puts the weapon away, heals him, resets his
+    cooldowns and brings his shadows back to heel. Nothing in it gives XP, flames, salt, materials or kill records, and his
+    health stops at 1. Escape in the ring gives RESUME, THE SLATE, OPTIONS, STATUS and LEAVE THE RING.
+  - *The training post.* A new prop with its own skeleton: a thick stake bound in chain, a dented pot helm, a stone base with
+    wedges, and one iron arm on a collar with a weight hung on a chain. The arm turns on the collar (blows knock it round),
+    the post rocks away from blows and sags when staggered. Its health is 60 × his attack and fills again (at once when it runs
+    out, or after 4 s left alone). Three parts (helm, arm, base, 10 × his attack each) with the boss gold corners: the part
+    nearest the cursor is the one aimed at. Broken, the helm lies by the base, the arm hangs and the base cracks and leans; each
+    grows back after 6 s. A stagger bar (blows × 1.6) holds it down 3 s. Numbers over it stay up 0.7 s longer.
+  - *What it does* (set at the slate): STILL; SWING (a marked cone every 3 s, 0.9 s warning, 6% of his health; the slate counts
+    perfect dodges in a row); BLUE (the same swing, blue warning, the post tinted blue for the last 0.55 s, when a move that can
+    counter, from in front, knocks the arm spinning and drops it 1.5 s); FLOOR (a circle on him, a cone, a lane or a ring, never
+    the same twice, 1 s warning, every 2.2 s, counted as read or not); GRAB (a red lane, then a hooked chain that wraps him the
+    way silk does: four presses to get out; 4.2 s apart); CROWD (twelve small enemies of kinds he has met, coming in from the
+    edge as fast as he cuts them down, for sweeps and Gravecall).
+  - *Calling a monster.* Every kind he has killed (recorded from now on, and for older saves every kind from gates he has
+    cleared, and every shadow he owns) can be called in: the Bestiary trial's waves (the Kennel's wolves got their own), with
+    his own build and shadows. The post stands aside until every wave is beaten. The Bestiary keeps its own viewer and trials.
+  - *The slate* stands by the ring's right side (a place at home, and in the ring's pause menu). Tabs: THE POST (the six
+    settings, the readouts' bests, RESET: cooldowns ready, mana and Authority full, pips empty), CALL, MOVES and DRILLS.
+    In the ring the top right shows the setting, damage and stagger a second over the last 3 s with the best since he stepped
+    in, the setting's own count, and the drills not done.
+  - *The move slate (changed from the plan).* It lists his light attack, each heavy attack (after 0 to 4 or 5 light attacks,
+    with weapon and job versions), his four skills, dash and counter, with his own keys, numbers, and a blue diamond on
+    anything that can counter. **SHOW plays the move on him in the ring** (he walks up to the post and does it; any press of
+    his own stops it) instead of on a small hunter drawn on the slate: the game has no second hunter to animate there.
+  - *Drills.* The Chain (each heavy attack landed on the post), The Step (five perfect dodges in a row), The Answer (three
+    counters), The Aim (a part broken), The Break (the stagger bar filled within 20 s of its first blow), The Word (a
+    signature and six raised with Gravecall), each counted within one visit. 20 salt each, once. All six give the title
+    "Yard-Proven" (kept with the Red Gate titles; titles aren't shown anywhere yet). Brannoch has three new lines: the yard
+    once after a death, the drills once he has been in the ring, and all six. His idle line about the yard not being ready
+    is replaced.
+  - *FIGHT AGAIN (`js/world/again.js`).* A row at the bottom of the Mastery tab (Pell's desk): any gate boss he has beaten,
+    NORMAL or RED (Red once its Red version is beaten), from act I, II or III (the acts each boss has). Straight into the boss
+    arena with his own build and squad and three potions; no road, memories or boons. It pays nothing: no XP, salt,
+    materials, feats, Arise, grades, spoils or Dispatch work, and dying to it isn't news at home. It keeps its own best time
+    and best Dominance for each boss (Normal and Red apart), shown in the row and on its own results screen; a fight from
+    act II or III starts once the entrance is over, at just under that act's health, and **keeps neither** (the plan only
+    said no time; Dominance is skipped too because half a fight would inflate it). TRY AGAIN on death starts it over.
+  - *Counters (the user, 2026-12-04: "sometimes i use my counter when the boss is charging its blue move but it never
+    works").* Checked headless (`tools/counter-test.html`: every boss's blue moves, a real counter thrown from in front at
+    10/40/70/90% of the flash, for the base hunter and the Mourncaller). Three causes, all fixed:
+    1. **The Mourncaller's Rise Beneath (the heavy attack after one light) had lost its counter flag**, so a Mourncaller's
+       heavy attack never countered anything. It counters now, like Rising Fang and Rising Gloam.
+    2. **A counter pressed late in the flash landed after it ended and was refused.** Rising Fang takes about 0.2 s to
+       land, so the last fifth of a short flash (Ashfang's lunge is 0.65 s) was a dead zone. Counters are now judged
+       when they start (`lateCounter` in `boss/parts.js`): one started during the flash counts if it lands within 0.35 s.
+       Every boss and the yard post use it. Result: every blue move counters at 10, 40 and 70% for both jobs; the only
+       misses left are at 90% when the boss has already lunged past him.
+    3. **Only the heavy attack after exactly one light attack counters** (plus Vital Thrust), so with two or more pips the
+       heavy attack was a Crescent Reap or a Gravebreaker. A heavy attack that can't counter, thrown into a blue flash,
+       now says NOT A COUNTER over him. The rule itself is unchanged.
+  - *Overflow.* `tools/overflow-test.html` records every line of text and every panel, slab, button and row on 50 screens
+    (title, every hub window, gates, Low Gate, slate, talk, options, pause, the ring, a floor, every boss's intro and
+    fight, results, Arise, death, FIGHT AGAIN, both exams, the bestiary) and flags text out of its box, off the screen or
+    on other text. Fixed: the yard panel and its footer, the yard and FIGHT AGAIN subtitles, the FIGHT AGAIN results line,
+    two slate lines and the chain drill line, the Mastery grade row (COMMANDER ran into MARSHAL; now laid out by width),
+    and the heavy attack line under a boss's name (the Living Sheath's long title ran over it; the line now waits until
+    the name is gone). What's left on the list is meant to sit on top: hover tips and the pause window.
+  - *Not done from the plan.* The Roll and titles you can pick (4.3, 4.4) are a later build. Brannoch's lines were written by
+    Claude in his voice, like the others.
+  - *Playtest checklist.*
+    1. Walk into the ring and back out. Did drawing and sheathing feel right, and is it clear where the edge is?
+    2. Set the post to SWING, then BLUE, then GRAB at the slate. Do the warnings read, and are the counter and break-out fair?
+    3. Break each of the post's parts and fill its stagger bar. Do the readouts at the top right help?
+    4. Open MOVES at the slate and SHOW a few. Is that a good way to learn them, or do you want the small hunter on the slate?
+    5. Fight a boss again from the Mastery tab, once from the start and once from act II. Counter its blue move late in
+       the flash, and on a Mourncaller. Do counters land now when you expect them to?
+
+- **As built (v0.32.0, "The Low Gate"): one of each, and work for the ones at home.** Build 5 of `09-home-runs-red-gates.md`
+  (Part F), after the user said "continue building the plan" with build 4 unpushed. **Not pushed; not played.**
+  - *Decision 1 of section 11 (packs) was still open.* Built as the plan suggested: one roster line for each type, and a pack
+    type can stand as several bodies (its old `max`, now `field`). Each body costs its Command; a lead's first body costs 1.
+    All its bodies share one level, grade and XP. This keeps the user's "stack little guys" squads. Easy to change to one body.
+  - *Repeat arises.* A type he has still drops flames at its usual chance; holding F on one sends it streaking into the
+    nearest body of that shadow (or into his own shadow) for a share of a level: 20% from a horde type (Fangling, Spiderling,
+    Slag Imp, Thrall, Oathblade), 30% from other small ones, 50% from a champion, twice that from a marked enemy, and 50%
+    every time he kills a boss he already has (shown on the results screen). That XP can take a shadow up to 3 levels past
+    his own; XP from play still stops at his level. The first-Arise gift and the A SOUL room reward follow the same rule.
+  - *Grades for small shadows.* Elite at level 8, Knight at 14, Commander at 20. **The gentler steps were used** (× 1.15,
+    1.3, 1.5) rather than a boss's (× 1.3, 1.7, 2.2): the plan asked for a bot check first and none was run, so the safer
+    table went in. Boss shadows keep Dominance grades and their own multipliers.
+  - *The wheel* shows one entry for each shadow; the nearest body does it. Pack Sense still counts the other bodies.
+  - *Save version 12.* Each type with several entries keeps the best (grade, then level), the others' XP is added to it (under
+    the repeat rule), and as many bodies stand out as were deployed; a lead among them stays lead. One hub notice.
+  - *Dispatch (`js/shadows/dispatch.js`).* The Low Gate at home opens it once he has passed the D-rank exam (before that, it
+    opens the Shadows tab). One party at D-rank, two from C. A party is 1 to 3 shadows, sent to any gate whose boss he has
+    beaten; one standing with him is called back. Carry by grade 1, 2, 3, 5, 8, halved (rounded down) under the gate's
+    suggested level. Salt 3.5% of the gate's run salt per point of carry, at most 40%; the gate's basic material, one per two
+    points, at most 6. No dice; the window shows the exact haul before SEND. They come home with him after the next gate run
+    in which he breaks an anchor or kills the boss (not exams, trials or the lab), pouring out of the Low Gate with a small
+    window of what they brought. While away they earn 50% of his XP. An away shadow can't be deployed.
+  - *The Shadows tab.* One line for each type, ×N for a pack that's out, AWAY for one in a party, a BODIES stepper (− n +) for
+    pack types, costs with bodies counted, and the three grade levels listed.
+  - *Not done from the plan.* The run-bot count of flames per run (to tune the shares) and the salt-per-hour check for
+    Dispatch weren't run. The party doesn't walk out of the Low Gate as figures, only as shade bursting from it.
+  - *Playtest checklist.*
+    1. Load your old save. Is your squad the same? Read the notice and check the Shadows tab.
+    2. Raise a type you already own and watch where the flame goes. Did it feel worth picking up?
+    3. Change a pack's bodies with − and +, then take it into a gate.
+    4. Send a party through the Low Gate, clear a room's anchor in a gate, and come home. Was the haul worth it?
+    5. Say whether Elite, Knight and Commander small shadows feel stronger enough to notice.
+
+- **As built (v0.31.0, "Coming Home"): the home.** Build 4 of `09-home-runs-red-gates.md` (Part D), from the approved sketch,
+  after the user approved the four people (hand-toned, detailed, Brannoch without the smile, idle turning) and said "Yes, build it".
+  **Not pushed; not played.**
+  - *The room (`js/world/home.js`).* The hub's menu screen is gone: he walks out of the door into the house drawn from the sketch,
+    lit by its own lamps, braziers, the hearth, the desk candle and the moon. Walls, props and people block him; nothing hostile can
+    be there, and the attack, dash, potion and skill keys do nothing. His deployed shadows walk after him to the old hub spots, and
+    keep clear of the people.
+  - *Places.* [F] by the gate opens the gate picker; by the forge, the seat, the desk and the Low Gate it opens the System window on
+    FORGE, THRONE, MASTERY and SHADOWS. The seat's bowls burn violet once Ashfang is dead. The gate's lamp takes the colour of the
+    gate last chosen. The status key opens the window anywhere (it and Escape close it), and Escape opens the pause menu.
+  - *The gate picker (`js/ui/gates.js`).* Every gate in three rank columns, with each exam under the rank it leads out of. A card
+    shows the boss (dim until beaten), its rank and level, what opens it if it's locked, and once beaten its best time, feats and the
+    grade of the shadow raised from it. NORMAL / RED and START ON FLOOR 3 sit under the list where they apply. Arrows, Enter, Escape
+    or the mouse.
+  - *People (`js/pixel/people.js`, `js/data/talk.js`, `js/ui/talk.js`).* Dagny, Pell, Brannoch and Quill, each on the hunter's
+    renderer, hand-toned in all eight facings, breathing and blinking, turning head first toward him when he's near (within reason
+    of where they face). [F] talks. Each has one new thing to say per visit, the most fitting one not yet heard (first visit, kills,
+    raised shadows, ranks, a death last run, grudges, the job, gear he wears, Red clears, level, army size), then an everyday line.
+    What was heard is saved in `said`. 21 conversations for Dagny, 22 for Pell, 21 for Brannoch and 19 for Quill, four of each
+    everyday, two to four lines each. Someone with something new looks up as he comes in. Quill is there on the first visit, then
+    7 times in 10. Lines type out with a blip in each person's pitch (the voices volume).
+  - *Their own rooms (the user's asks after the first pictures: "give them each their own little area", then "more integrated
+    ... not just a rectangle but an actual in depth room").* Two rooms are cut into the back wall and seen through their openings,
+    their side walls slanting in like a stage set's; two are timber rooms built in the hall, open at the front.
+    - Dagny's smithy (back left, under a strapped timber lintel): the forge is built into its back wall (dressed stone hearth,
+      glowing coals, hood and flue, soot up the wall), her tools on a board beside it, racks on the side walls, embers on the
+      floor; an anvil, a quench trough with tongs, a coal bin, a grindstone and a barrel. Dagny stands by the anvil.
+    - Quill's bunk (an arched alcove between the next two pillars, a curtain pulled back): boards underfoot, panelled walls,
+      a box bed across the back with a shelf of his things (a whittled bird, a waterskin, a candle stub), his map of the gates
+      above it, a lantern with its own light, and his pack only while he's in.
+    - Pell's registry (front right): a plank floor a step up from the hall, a timber-framed back wall with ledgers on shelves,
+      scroll cubbies, pinned notices, the Roll, a cabinet, drawers and a lit lamp, the lost parties' four dark lanterns along its
+      top, and a shuttered hatch in one side wall; the desk, a strongbox and a stack of ledgers inside.
+    - Brannoch's lodge (left, open to the yard): an earth and straw floor, board walls with spears, hung swords, two old shields,
+      a helm and a coil of rope, pegs and a cloak on the side wall; his bench and a bucket of practice swords. He stands at its
+      front, over the yard.
+    - He walks into all four. Only he goes into the smithy and the bunk: his shadows are taller than the openings, so they wait
+      in the hall. The timber rooms' walls block walking; their fronts are open. The forge (F) is now at the smithy's hearth.
+  - *Added to options.* TEXT SPEED (slow 26, normal 46, fast 80 letters a second, or at once), under GAME.
+  - *Changed from the plan.* The yard is drawn with Brannoch in it, but training there is build 6. The first visit shows one line
+    of keys low on the screen instead of a tutorial.
+  - *Checked headless (Chrome).* Pictures of arriving, talking, the desk, the seat, the yard, the System window and the picker
+    (a hunter partway in, and a fresh save) in `tools/home/shots/`. Escape opens and closes the pause menu, C the window, the
+    attack key does nothing, F at the gate opens the picker, Enter enters the Kennel, and coming back rebuilds the house. Build 3's
+    92 checks and build 2's checks still pass.
+  - *Fixed in that check.* Exam bosses broke the picker (they have no shadow portrait; their plate now shows the rank letter), a
+    shadow could stand on the person he was talking to, locked text ran off the cards, and the hub read a room that a gate had just
+    replaced.
+  - *Known.* Mirrored facings swap one-sided details on the people. The Living Sheath has no portrait yet (a "?").
+  - *Not checked.* Nobody has walked it with real keys, heard the blips, or read the lines in order over many visits.
+  - *Playtest checklist.*
+    1. Walk the whole house. Does anything block you that shouldn't, or let you through that shouldn't?
+    2. Use each place (gate, forge, seat, desk, Low Gate) once. Does each open what you expect, and does C / Escape feel right?
+    3. Talk to everyone twice in one visit, then come back from a gate and talk again. Does what they say fit what you just did?
+    4. Pick a gate from the picker, a locked one and a Red one. Is everything you need on the card?
+    5. Does coming home feel like something? Say what you'd change first.
+
 - **As built (v0.30.0, "Every Key"): options and key rebinding.** Build 3 of `09-home-runs-red-gates.md` (Part G), after the
-  user said "continue" (with build 2 not yet played). **Not pushed, and not played by the user yet.**
+  user said "continue" (with build 2 not yet played). **Pushed with build 2 after "push both" (c7365f6, 2026-12-04); not played yet.**
   - *Keys.* `js/core/binds.js` holds every action (16, in five groups) with two slots each; nothing else names a key. Mouse
     buttons count as keys (left, right, middle, both side buttons; the side ones no longer go back a page). Bindings are saved
     with the settings, only where they differ from the defaults. Labels follow the player's keyboard where the browser can say.
@@ -534,7 +699,7 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
     exam since Rourke replaced the Measure (v0.24.0), so it doesn't get far.
 
 - **As built (v0.29.0, "Red Gates"): Red Gates.** Build 2 of `09-home-runs-red-gates.md` (Part B), after the user said
-  "continue on the build". **Not pushed, and not played by the user yet.** What the Red bosses gain is only in
+  "continue on the build". **Pushed with build 3 after "push both" (c7365f6, 2026-12-04); not played yet.** What the Red bosses gain is only in
   `SPOILERS-red-gates.md` (not in git).
   - *Opening and choosing.* A gate's Red version opens once its boss is beaten and his rank is at least one above the gate's
     (`redOpen` in `js/world/red.js`). Today that is the Red Ashen Kennel at D-rank and the Red Drowned Chapel at C-rank; the
@@ -793,7 +958,8 @@ Ideas that are good and not for now. Add to this instead of to the current miles
 **What comes next (2026-12-03):** the user asked for a plan covering run rewards, Red Gates, a boss rush, a walkable
 home, the training yard, one shadow of each type with Dispatch, and an options menu with rebinding. It is
 `09-home-runs-red-gates.md`: eight builds, v0.28.0 to v0.35.0. Build 1 (run rewards) is live as v0.28.1. Build 2 (Red Gates,
-v0.29.0) is built and waits for the user to play it. The rest are not started.
+v0.29.0) and build 3 (options, v0.30.0) are live and wait for the user to play them. Build 4 (the home, v0.31.0), build 5 (shadows and
+Dispatch, v0.32.0) and build 6 (the yard and FIGHT AGAIN, v0.33.0) are built and not pushed. The rest are not started.
 
 - A hidden eleventh boss.
 - A fourth weapon.

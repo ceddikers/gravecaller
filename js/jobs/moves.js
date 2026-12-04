@@ -73,7 +73,7 @@ const MOURN = {
   ],
   smashes: [
     { id: 'MH0', name: 'HAND OFF', wind: 0.14, hold: 0.04, active: 0.09, rec: 0.36, span: 1.4, range: 150, mult: 2.2, stagger: 6, kb: 40, tier: 3, step: 20, fx: 'fling' },
-    { id: 'MH1', name: 'RISE BENEATH', wind: 0.16, hold: 0.03, active: 0.09, rec: 0.42, span: 1.0, range: 170, mult: 3.0, stagger: 10, kb: 120, tier: 3, plant: true, launch: true, fx: 'beneath' },
+    { id: 'MH1', name: 'RISE BENEATH', wind: 0.16, hold: 0.03, active: 0.09, rec: 0.42, span: 1.0, range: 170, mult: 3.0, stagger: 10, kb: 120, tier: 3, plant: true, launch: true, counter: true, fx: 'beneath' },   // (it counters, as Rising Fang does: it had lost the flag)
     { id: 'MH2', name: "SHEPHERD'S CIRCLE", wind: 0.14, active: 0.2, rec: 0.32, span: TAU, range: 150, mult: 3.4, stagger: 12, kb: 300, tier: 3, move: 40, hitAt: 0.5, spin: true, fx: 'circle' },
     { id: 'MH3', name: 'REAPING ORDER', wind: 0.2, hold: 0.08, active: 0.08, rec: 0.5, span: 1.4, range: 130, mult: 2.6, stagger: 12, kb: 160, tier: 4, plant: true, fx: 'order' },
     { id: 'MH4', name: 'REAPING ORDER', wind: 0.22, hold: 0.12, active: 0.08, rec: 0.6, span: 1.4, range: 130, mult: 3.4, stagger: 16, kb: 200, tier: 4, plant: true, fx: 'order', twice: true },

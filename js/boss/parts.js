@@ -67,6 +67,24 @@ function jarDone(b) { b.queue = []; b.endMove(); b.gapT = PARTS.gap; }
 function partShake(part, px = 2) { const k = clamp((part.lit - G.simTime) / 0.16, 0, 1); return k ? Math.round(Math.sin(G.simTime * 95) * px * k) : 0; }
 const PART_CHIPS = ['#fff6d0', '#d8a84a', '#5a3c1a'];
 
+// ---------------------------------------------------------------- counters
+// Whether a boss is showing its blue flash now: the same test each boss's own takeHit makes (and the yard's post).
+const BLUE_NOW = {
+  ashfang: b => b.state === 'lunge',
+  bell: b => b.state === 'strike' && !!b.S && !!b.S.blue,
+  vael: b => b.state === 'swing' && !!b.S && !!b.S.blue,
+  matron: b => b.state === 'lunge' || (b.state === 'dart' && b.t < 0.14),
+  thole: b => b.state === 'move' && !!b.M && !!b.M.blue && b.body.t < b.M.blue,
+  chiyo: b => !!b.blueNow, eschar: b => !!b.blueNow,
+  post: b => !!(b.mv && b.mv.k === 'swing' && b.mv.blue && b.mv.t >= b.mv.tell - YARD.swing.blue && b.mv.t < b.mv.tell),
+};
+const bossBlue = b => !!(b && !b.dead && BLUE_NOW[b.type] && BLUE_NOW[b.type](b));
+// A counter is judged when he starts it (the user, 2026-12-04: "sometimes i use my counter when the boss is charging its
+// blue move but it never works"): a move that can counter, started while the flash is on, still counters if it lands
+// within COUNTER_LATE seconds, even if the flash has ended by then. Rising Fang takes about 0.2 s to land.
+const COUNTER_LATE = 0.35;
+const lateCounter = (b, opts) => !!opts.counter && opts.ctrOf === b && G.simTime - opts.ctrAt <= COUNTER_LATE && !b.down && !b.staged;
+
 // Four small corners round the part he is aiming at.
 function drawAimedPart(g) {
   const b = G.boss, P = G.player;

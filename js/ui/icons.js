@@ -415,6 +415,7 @@ const PORTRAIT_AT = {
 const portraits = {}, portraitSprites = {};
 function portraitSprite(type) {
   if (type in portraitSprites) return portraitSprites[type];
+  if (!WOLF[type] && !KITS[type]) return (portraitSprites[type] = null);
   const w = makeMob(type, 0, 0, 'ally'), kit = w.kit;
   w.state = 'chase'; w.t = 0; w.flairCd = 99; w.ang = w.rig.ang = w.lastAng = Math.PI / 2;
   w.rig.reset(0, 0, Math.PI / 2);

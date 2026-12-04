@@ -1,152 +1,243 @@
 'use strict';
-// The hub: the hunter waits before the gate with every shadow he has deployed, and the System window
-// beside him holds his stats, skills, talents, gear, shadows, mastery and controls. Deploying or recalling a shadow
-// happens on the stage as well as in the list.
+// The hub is home (docs/plan/09, Part D): the hunters' gatehouse (world/home.js), where he walks. The main gate opens
+// the gate picker (ui/gates.js); the forge, the seat, the desk and the Low Gate open the System window at their own
+// tab, and the status key opens it anywhere. The people there talk (ui/talk.js). His deployed shadows follow him.
+// Escape is the pause menu. He doesn't fight at home: the attack keys do nothing here.
 
 const HUB_TABS = [['status', 'STATUS'], ['skills', 'SKILLS'], ['throne', 'THRONE'], ['forge', 'FORGE'], ['shadows', 'SHADOWS'], ['feats', 'MASTERY'], ['controls', 'CONTROLS']];
-// where each shadow stands: how far to the hunter's side and behind him (-) or in front (+)
-// (the first two have room for something big)
+// where each shadow walks, from the hunter: how far to his side, and behind him (-) or in front (+)
 const HUB_SPOTS = [[-88, -24], [92, -24], [-62, 50], [64, 52], [-122, 36], [124, 38], [-44, -66], [46, -66], [-118, -80], [120, -80], [0, 84]];
+// what each place opens (world/home.js)
+const PLACE_SAYS = { gates: 'CHOOSE A GATE', shadows: 'YOUR SHADOWS', low: 'SEND SHADOWS TO WORK', forge: 'FORGE', throne: 'THE THRONE', feats: 'MASTERY AND FIGHT AGAIN', slate: 'THE POST, YOUR MOVES, DRILLS' };
 
 const Hub = {
   room: null, acc: 0, alpha: 0, skill: 'rend', shadow: null, seen: null, boss: 'ashfang',
   item: null, tryOn: null,   // what is picked in the Forge, and what he is trying on
+  win: false,                // the System window is open
+  near: null,                // what he could use from where he stands
+  arrive: 0,                 // he is walking out of the gate
+  aim: null, eagerT: 0,
 
   enter(tab) {
-    G.state = 'hub'; G.sub = 'view'; G.exam = null;
+    G.state = 'hub'; G.sub = 'view'; G.exam = null; G.yard = null; G.again = null;
     Run.clear();   // he is home: the run is over (world/run.js)
     G.hubTab = tab || G.hubTab || 'status';
-    const W = 1400, H = 1300;
+    const s = G.save;
+    s.homes = (s.homes || 0) + 1; writeSave();
     G.run = { xp: 0, time: 0, hits: 0, potions: 0, perfects: 0, staggers: 0 };
-    this.room = G.room = { i: 1, W, H, def: { waves: [] }, wave: 0, cleared: true, portal: { x: W / 2, y: 95 }, arena: buildArena(W, H) };
-    Object.assign(G, { enemies: [], allies: [], projectiles: [], hazards: [], souls: [], corpses: [], decoys: [], phantoms: [], pools: [], wheel: null, fKey: null, boss: null, cine: null, lab: null, impact: null, toast: null, trans: null, tokens: 0, hitstop: 0, slowT: 0, lvlBanner: 0, hold: 0, fade: 0, lockInput: false });
+    this.room = G.room = Home.make();
+    Object.assign(G, { enemies: [], allies: [], projectiles: [], hazards: [], souls: [], corpses: [], decoys: [], phantoms: [], pools: [], wheel: null, fKey: null, boss: null, cine: null, lab: null, impact: null, toast: null, trans: null, tokens: 0, hitstop: 0, slowT: 0, lvlBanner: 0, hold: 0, fade: 1, lockInput: false });
     FX.clear(); Stage.reset(); Sfx.intensity(false);
-    if (Array.isArray(G.save.news) && G.save.news.length) {
-      const id = G.save.news.shift();
-      if (!G.save.news.length) delete G.save.news;
-      const at = slotOf(G.save, 'grave'), key = at >= 0 ? slotKey(at) : '';
+    if (Array.isArray(s.news) && s.news.length) {
+      const id = s.news.shift();
+      if (!s.news.length) delete s.news;
+      const at = slotOf(s, 'grave'), key = at >= 0 ? slotKey(at) : '';
       if (id === 'squad') G.toast = { text: 'YOUR LEAD COSTS 1 COMMAND, SO OTHERS CAN JOIN IT. SEE SHADOWS', t: 7 };
       if (id === 'stats') G.toast = { text: 'STATS HAVE CHANGED. RESET YOUR POINTS FREE IN STATUS', t: 7 };
       if (id === 'drops') G.toast = { text: 'ENEMIES NOW DROP MATERIALS. BOSSES ONLY SOMETIMES LEAVE KEEPSAKES', t: 7 };
       if (id === 'forge') G.toast = { text: 'THE FORGE IS OPEN. GATES NOW LEAVE YOU MATERIALS', t: 7 };
       if (id === 'grave') G.toast = { text: `NEW SKILL: GRAVECALL  ${key ? `[${key}]` : '-  PUT IT ON A KEY IN SKILLS'}`, t: 7 };
+      if (id === 'one') G.toast = { text: 'ONE SHADOW OF EACH TYPE NOW: YOUR REPEATS WERE FOLDED INTO THEM. SEE SHADOWS', t: 8 };
     }
+    if (!G.toast && s.homes <= 1) G.toast = { text: `${Bind.move()} TO WALK.  ${Bind.label('command')} BY THE GATE TO CHOOSE ONE.  ${Bind.label('status')} FOR THE SYSTEM WINDOW`, t: 8 };
+    // he walks out of the gate
     const p = G.player = new Player();
-    p.place(W / 2, 236, Math.PI / 2);
+    p.place(HOME.door.x, HOME.door.y, Math.PI / 2);
+    this.arrive = 0.42; this.aim = null; this.win = false; this.near = null; this.eagerT = 0;
     this.acc = 0; this.shadow = null; this.tryOn = null;
+    Talky.done = {}; Talk.end(); GatePicker.close(); LowGate.close();
+    // shadows sent through the Low Gate come home with him, if he did something in a gate that counts
+    this.haul = partiesHome(s);
     this.sync(true);
-    const c = this.view();
-    Cam.snap(c.x, c.y, c.z);
+    if (this.haul.length) this.lowGateBurst(this.haul.reduce((k, q) => k + q.types.length, 0));
+    Cam.snap(scrX(p.x, p.y), scrY(p.x, p.y, 45), this.zoom());
   },
   get on() { return G.state === 'hub' && !!this.room && G.room === this.room; },
   // Call when starting anything else.
-  leave() { if (this.room && G.room === this.room) G.room = null; this.room = null; },
+  leave() { if (this.room && G.room === this.room) G.room = null; this.room = null; Home.news = null; Talk.end(); GatePicker.close(); LowGate.close(); Slate.close(); this.win = false; this.haul = []; },
 
-  // The camera keeps him in the middle of the space left of the window.
-  view() { const p = G.player, z = BASE_ZOOM * 1.5; return { x: scrX(p.x, p.y) + (VW / 2 - 246) / z, y: scrY(p.x, p.y) - 104 / z, z }; },
+  zoom() { return BASE_ZOOM * (Talk.on ? 1.22 : 1.1); },
+  // The gate's colour: the one picked, red for a Red Gate, grey while it's shut
+  glow() {
+    const s = G.save, id = GATES[G.gate] ? G.gate : 'kennel', red = redOpen(s, id) && !!(G.settings.red || {})[id];
+    return red ? RED.col : gateOpen(s, id) ? GATES[id].glow || '#4a9cff' : '#4a5470';
+  },
+  open(tab) { this.win = true; G.hubTab = tab || G.hubTab || 'status'; this.tryOn = null; Sfx.play('ui'); },
+  use(q) {
+    if (q.kind === 'talk') { Talk.start(q.P); return; }
+    if (q.act === 'gates') GatePicker.open();
+    else if (q.act === 'low') { if (partiesFor(G.save)) LowGate.open(); else this.open('shadows'); }
+    else if (q.act === 'slate') Slate.open();
+    else this.open(q.act);
+  },
+  // shade pouring into the Low Gate as a party goes, or out of it as one comes home
+  lowGateBurst(n = 3) {
+    const L = HOME.places.find(q => q.id === 'low');
+    for (let i = 0; i < n; i++) shadeBurst(L.x + (i - (n - 1) / 2) * 34, L.y + 10, 16, 70, 26);
+  },
+  partyOut() { this.lowGateBurst(); },
 
-  // The shadows on the stage are the ones deployed.
+  // The shadows with him are the ones deployed, each with as many bodies as it stands as.
   sync(quiet) {
-    const p = G.player, out = G.save.shadows.filter(s => s.deployed);
+    const p = G.player, want = new Map(G.save.shadows.filter(s => s.deployed).map(s => [s, bodiesOf(s)])), have = new Map();
     for (const a of [...G.allies]) {
-      if (out.includes(a.sh)) continue;
+      const k = (have.get(a.sh) || 0) + 1;
+      if (k <= (want.get(a.sh) || 0)) { have.set(a.sh, k); continue; }
       G.allies.splice(G.allies.indexOf(a), 1);
       shadeBurst(a.x, a.y, 14, 60, a.r);
     }
-    for (const sh of out.sort((a, b) => SHADOW_DEFS[b.type].cost - SHADOW_DEFS[a.type].cost)) {
-      if (G.allies.some(a => a.sh === sh)) continue;
+    for (const sh of [...want.keys()].sort((a, b) => SHADOW_DEFS[b.type].cost - SHADOW_DEFS[a.type].cost)) for (let n = have.get(sh) || 0; n < want.get(sh); n++) {
       const used = new Set(G.allies.map(a => a.spot)), big = SHADOW_DEFS[sh.type].big || mobDef(sh.type).r > 34, free = HUB_SPOTS.map((q, i) => i).filter(i => !used.has(i));
       const spot = (big ? free[0] : free.find(i => i > 1)) ?? free[0] ?? 0, [dx, dy] = HUB_SPOTS[spot];
       const w = makeMob(sh.type, p.x + dx, p.y + dy, 'ally', sh.grade);
       bindShadow(w, sh);
       w.spot = spot; w.pickTarget = () => null;
+      Home.collide(w);
       w.ang = w.rig.ang = w.lastAng = Math.PI / 2; w.rig.reset(w.x, w.y, w.ang);
       if (quiet) { w.state = 'chase'; w.t = 0; } else { shadeBurst(w.x, w.y, 14, 64, w.r); Sfx.play('reform'); }
       w.home = { x: w.x, y: w.y };
       G.allies.push(w);
     }
   },
+  // What a party brought home, set down in front of him: a small window until he closes it
+  drawHaul() {
+    const L = this.haul, w = 600, h = 96 + L.length * 54, x = (VW - w) / 2, y = VH - h - 60;
+    panel(x, y, w, h, 'BACK THROUGH THE LOW GATE');
+    L.forEach((q, i) => {
+      const yy = y + 88 + i * 54;
+      txt(`FROM ${GATES[q.gate].name.toUpperCase()}: ${q.types.map(t => SHADOW_DEFS[t].name).join(', ')}`, x + 28, yy, 12, '#c8b4ff', 'left', 700, 1);
+      txt(`+${q.salt} SALT${q.basic ? `    +${q.basic} ${MATS[q.mat].name.toUpperCase()}` : ''}`, x + 28, yy + 22, 14, '#ffd88a', 'left', 700, 1);
+    });
+    txt(`[${Bind.label('command')}] OK`, x + w - 24, y + h - 16, 11, '#8fb4e8', 'right', 700, 1);
+  },
 
   update(rdt) {
     if (!this.on) this.enter(G.hubTab);
-    if (Bind.menu('back') && !JobPick.wanted(G.save)) { Bind.eatMenu('back'); Pause.open(); return; }
+    const s = G.save, picking = JobPick.wanted(s);
+    if (!picking) {
+      if (this.haul && this.haul.length && this.arrive <= 0) {
+        if (Bind.pressed('command') || Bind.menu('ok', true) || Bind.menu('back') || Input.mouse.lp) { Bind.eat('command'); Bind.eatMenu('back'); Input.mouse.lp = false; this.haul = []; Sfx.play('ui', 0.5); }
+      }
+      else if (GatePicker.on) GatePicker.update();
+      else if (LowGate.on) LowGate.update();
+      else if (Slate.on) Slate.update();
+      else if (Talk.on) Talk.update(rdt);
+      else if (this.win) { if (Bind.menu('back') || Bind.pressed('status')) { Bind.eatMenu('back'); Bind.eat('status'); this.win = false; Sfx.play('ui', 0.5); } }
+      else {
+        if (Bind.menu('back')) { Bind.eatMenu('back'); Pause.open(); return; }
+        if (Bind.pressed('status')) { Bind.eat('status'); this.open(G.hubTab); }
+        else if (Bind.pressed('command') && this.near && this.arrive <= 0) { Bind.eat('command'); this.use(this.near); }
+      }
+    }
+    // a gate, an exam or the title may have taken him out of the house just now
+    if (G.state !== 'hub' || !this.on || !this.room) return;
     this.sync(false);
-    const p = G.player, m = Input.mouse;
+    const p = G.player, free = !picking && !this.win && !Talk.on && !GatePicker.on && !LowGate.on && !Slate.on && !(this.haul && this.haul.length), room = this.room;
     p.recalc();
-    // he turns after the mouse but always keeps his face to the viewer
-    const look = Cam.toGround(m.x, m.y), aim = { x: look.x, y: Math.max(p.y + 60, look.y) };
+    // he walks with the moving keys, and only them
+    let mx = 0, my = 0;
+    if (this.arrive > 0) { this.arrive -= rdt; my = 1; }
+    else if (free) {
+      mx = (Bind.down('right') ? 1 : 0) - (Bind.down('left') ? 1 : 0); my = (Bind.down('down') ? 1 : 0) - (Bind.down('up') ? 1 : 0);
+      const k = Math.hypot(mx, my); if (k > 1) { mx /= k; my /= k; }
+    }
+    for (const a of ['light', 'heavy', 'dash', 'potion', ...SKILL_ACTS]) if (!this.win) Bind.eat(a);
+    const who = Talk.on && Talk.on.P;
+    if (who) this.aim = { x: who.x, y: who.y };
+    else if (mx || my) this.aim = { x: p.x + mx * 300, y: p.y + my * 300 };
+    const aim = this.aim || { x: p.x, y: p.y + 300 };
+    // the people: someone with something new to say looks up as he comes in
+    if ((this.eagerT -= rdt) <= 0) { this.eagerT = 0.5; for (const P of room.people) P.eager = !!Talky.fresh(P.id); }
+    room.arena.torches[room.gateLamp].col = hexRGB(this.glow());
+    G.fade = Math.max(0, G.fade - rdt * 2.5);
     this.acc = Math.min(this.acc + rdt, 0.1);
     while (this.acc >= STEP) {
       this.acc -= STEP;
       for (const e of [p, ...G.allies]) { e.px = e.x; e.py = e.y; e.pz = e.z || 0; }
       G.simTime += STEP;
-      p.readInput({ mx: 0, my: 0, aim });
+      p.readInput({ mx, my, aim });
       p.update(STEP);
-      for (const a of G.allies) { a.update(STEP); a.x = chase(a.x, a.home.x, 6, STEP); a.y = chase(a.y, a.home.y, 6, STEP); }
+      if (this.arrive <= 0) Home.collide(p, 16, true);
+      // his shadows walk after him and stand about him when he stops
+      G.allies.forEach((a, i) => {
+        const [dx, dy] = HUB_SPOTS[a.spot ?? i % HUB_SPOTS.length];
+        a.home = { x: p.x + dx * 0.8, y: p.y + dy * 0.8 - 30 };
+        a.update(STEP); a.x = chase(a.x, a.home.x, 3, STEP); a.y = chase(a.y, a.home.y, 3, STEP);
+        // and give the people room: a shadow never stands on someone or between him and them
+        for (const P of room.people) {
+          const d = Math.hypot(a.x - P.x, a.y - P.y), min = 64 + (a.r || 20) * 0.9;
+          if (d < min && d > 0.01) { a.x = P.x + (a.x - P.x) / d * min; a.y = P.y + (a.y - P.y) / d * min; }
+        }
+        Home.collide(a);
+      });
+      for (const P of room.people) P.update(STEP, p);
     }
+    this.near = free && this.arrive <= 0 ? Home.near(p) : null;
     this.alpha = clamp(this.acc / STEP, 0, 1);
-    const c = this.view();
-    Cam.update(rdt, c.x, c.y, c.z, null);
+    // stepping down into the ring draws his weapon (world/yard.js)
+    if (free && this.arrive <= 0 && Yard.d(p) < YARD.in) { Yard.enter(); return; }
+    // the camera follows him, and leans in a little toward whoever he is talking to
+    const fx = who ? (p.x + who.x) / 2 : p.x, fy = who ? (p.y + who.y) / 2 : p.y;
+    Cam.update(rdt, scrX(fx, fy), scrY(fx, fy, who ? 60 : 45), this.zoom(), room);
   },
 
   draw() {
     if (!this.on) this.enter(G.hubTab);
-    const ents = [G.player, ...G.allies], s = G.save;
+    const ents = [G.player, ...G.allies];
     interpOn(ents, this.alpha);
     drawWorld(this.alpha);
     interpOff(ents);
     uiStart();
+    edgeFade('#03030c', 0.62, 1.2, 0.8);
+    if (G.fade > 0) box(0, 0, VW, VH, `rgba(0,0,0,${G.fade})`);
+    if (GatePicker.on) { GatePicker.draw(); return; }
+    if (LowGate.on) { LowGate.draw(); return; }
+    if (Slate.on) { Slate.draw(); return; }
+    if (this.win) { this.drawWindow(); return; }
+    this.drawHud();
+    if (Talk.on) Talk.draw();
+    if (this.haul && this.haul.length && this.arrive <= 0) this.drawHaul();
+  },
+
+  // Walking about: his rank in a corner, what the keys do, and what is near him
+  drawHud() {
+    const s = G.save, p = G.player, q = this.near;
+    txt(`${rankOf(s)}-RANK HUNTER   LEVEL ${s.level}`, 28, 36, 12, '#c4d8f8', 'left', 600, 3, 'line');
+    const todo = s.points > 0 || anyForge(s) || (throneOpen(s) && talentsLeft(s) > 0);
+    txt(`[${Bind.label('status')}] SYSTEM`, 28, VH - 26, 11, todo ? '#ffd75a' : '#8fa4cc', 'left', 700, 2, 'line');
+    if (todo) diamond(14, VH - 31, 3, Math.floor(G.time * 2) % 2 ? '#fff0b0' : '#ffd75a');
+    txt(`[ESC] MENU`, 28 + txtWidth(`[${Bind.label('status')}] SYSTEM`, 11, 2) + 28, VH - 26, 11, '#8fa4cc', 'left', 700, 2, 'line');
+    if (!q || Talk.on) return;
+    // over the place, or the person
+    const x = q.kind === 'talk' ? q.P.x : q.x, y = q.kind === 'talk' ? q.P.y : q.y, z = q.kind === 'talk' ? 104 : q.id === 'gate' ? 150 : q.id === 'seat' ? 140 : 90;
+    const sx = VW / 2 + (scrX(x, y) - Cam.x) * Cam.zoom, sy = VH / 2 + (scrY(x, y, z) - Cam.y) * Cam.zoom;
+    const line = q.kind === 'talk' ? `[${Bind.label('command')}]  TALK TO ${q.name}` : `[${Bind.label('command')}]  ${q.name}`;
+    txt(line, sx, sy, 14, '#ffffff', 'center', 700, 2, 'line');
+    if (q.kind === 'place') txt(q.act === 'low' && !partiesFor(s) ? PLACE_SAYS.shadows : PLACE_SAYS[q.act], sx, sy + 18, 11, '#a4bce4', 'center', 600, 1, 'line');
+    void p;
+  },
+
+  // The System window, over the room
+  drawWindow() {
+    const s = G.save;
+    box(0, 0, VW, VH, 'rgba(2,3,12,0.5)');
     sideFade(VW, 400);
-    edgeFade('#03030c', 0.62, 1.2, 0.9);
     stamp(ditherArt('hubtop', UI_W, 74, '#03030c', (x, y) => 0.85 * (1 - y / 74), 10), 0, 0);
     stamp(ditherArt('hubfoot', UI_W, 100, '#03030c', (x, y) => 0.9 * Math.min(1, y / 50), 10), 0, VH - 200);
-
     if (G.hubTab === 'throne') box(0, 0, VW, VH, 'rgba(2,3,12,0.45)');
     HUB_TABS.forEach(([id, label], i) => {
       const x = 490 + i * 106;
       if (btn(x, 22, 104, 38, label, { size: 12, gap: 1, active: G.hubTab === id })) { G.hubTab = id; this.tryOn = null; }
       if ((id === 'status' && s.points > 0) || (id === 'forge' && anyForge(s)) || (id === 'throne' && throneOpen(s) && talentsLeft(s) > 0)) diamond(x + 95, 28, 3, '#ffd75a');
     });
+    if (btn(26, 22, 120, 38, `CLOSE  [${Bind.label('status')}]`, { size: 11 })) { this.win = false; return; }
     if (G.hubTab === 'throne') {
-      txt(`${rankOf(s)}-RANK HUNTER   LEVEL ${s.level}`, 46, 50, 13, '#c4d8f8', 'left', 600, 3, 'line');
+      txt(`${rankOf(s)}-RANK HUNTER   LEVEL ${s.level}`, 160, 46, 13, '#c4d8f8', 'left', 600, 3, 'line');
       drawThronePanel();
       return;
     }
-
-    txt('GRAVECALLER', 44, 72, 44, '#ffffff', 'left', 800, 4);
-    txt(`${rankOf(s)}-RANK HUNTER   LEVEL ${s.level}`, 46, 98, 13, '#c4d8f8', 'left', 600, 3, 'line');
-
-    // which gate: the arrows go through them once there is more than one
-    const ids = Object.keys(GATES), at = Math.max(0, ids.indexOf(G.gate)), gate = GATES[ids[at]], open = gateOpen(s, ids[at]);
-    this.room.portal.glow = open ? gate.glow : '#4a5470';
-    // (once its boss is beaten, the box to start on its third floor sits between its name and the button)
-    // a cleared gate he has outranked has a second, red tab: its Red Gate (world/red.js)
-    const reds = G.settings.red || (G.settings.red = {}), hasRed = redOpen(s, ids[at]), red = hasRed && !!reds[ids[at]];
-    if (hasRed) [['NORMAL', false], ['RED', true]].forEach(([label, on], i) => {
-      if (btn(246 - 104 + i * 106, 526, 102, 26, label, { size: 10, gap: 1, active: red === on })) { reds[ids[at]] = on; writeSettings(); Sfx.play(on ? 'marked' : 'gift', 0.5); }
-    });
-    if (red) this.room.portal.glow = RED.col;
-    const deep = !red && open && deepOpen(s, ids[at]), up = deep ? 22 : 0;
-    if (deep && tickBox(246, 594, 'START ON FLOOR 3', !!G.settings.deep)) { G.settings.deep = !G.settings.deep; writeSettings(); }
-    const name = (red ? 'RED ' : '') + gate.name.toUpperCase();
-    txt(name, 246, 586 - up, txtWidth(name, 19, 4) > 290 ? 15 : 19, red ? '#ff8a90' : open ? '#e4f2ff' : '#7886a8', 'center', 700, 4, 'line');
-    txt(red ? `${'EDCB'[gateRank(ids[at]) + 1]}-RANK  -  ONE FLOOR, SEALED` : open ? gate.rank + (gate.level ? `   LEVEL ${gate.level}+` : '') : (s.clears ? gate.how : 'Defeat Ashfang, then pass the exam').toUpperCase(), 246, 606 - up, 11, red ? '#ff5a64' : open ? '#a4bce4' : '#ffd75a', 'center', 600, open ? 4 : 1, 'line');
-    if (red) tipFor(96, 574, 300, 40, () => [['Red Gate', 'title'], ['The gate reopened a rank up: its third floor alone, then its boss.'], [`Its enemies have ${Math.round((RED.foeHp - 1) * 100)}% more health and hit ${Math.round((RED.foeDmg - 1) * 100)}% harder. Every hall has a marked one, and every anchor must break.`], [`The boss has ${Math.round((RED.bossHp - 1) * 100)}% more health, hits ${Math.round((RED.bossDmg - 1) * 100)}% harder, and has moves of his own.`], [`What you gather is held until the boss dies. Leave and it is lost.`], [`Pays ${RED.pay}x XP and salt. Only a Red kill can raise a Marshal (${GRADE_MIN[4]} Dominance).`, 'num']]);
-    [-1, 1].forEach(d => { if (btn(246 + d * 178 - 18, 624, 36, 36, d < 0 ? '<' : '>', { size: 16 })) G.gate = ids[(at + d + ids.length) % ids.length]; });
-    if (btn(96, 618, 300, 48, red ? 'ENTER RED GATE' : 'ENTER GATE', { size: red ? 16 : 18, disabled: !open })) { if (red) RedGate.start(); else startRun(); return; }
-    // the exam for the next rank, once he is ready for it
-    const exam = examFor(s);
-    let menuX = 176;
-    if (exam) {
-      const past = examPast(s, exam), label = past ? EXAMS[exam].again : EXAMS[exam].name, long = label.length > 12;
-      // both buttons, centred under the gate
-      const w = long ? 190 : 146, x = 246 - (w + 154) / 2;
-      menuX = x + w + 8;
-      if (btn(x, 676, w, 28, label, { size: long ? 10 : 11, gap: long ? 1 : undefined, active: !past })) { startExam(exam); return; }
-      if (!past) diamond(x + w - 8, 680, 3, Math.floor(G.time * 2) % 2 ? '#fff0b0' : '#ffd75a');
-    }
-    if (btn(menuX, 676, exam ? 146 : 140, 28, 'MAIN MENU', { size: 10 })) { this.leave(); Title.enter(); return; }
-
+    txt('GRAVECALLER', 44, 112, 44, '#ffffff', 'left', 800, 4);
+    txt(`${rankOf(s)}-RANK HUNTER   LEVEL ${s.level}`, 46, 138, 13, '#c4d8f8', 'left', 600, 3, 'line');
     const px = 490, py = 70, pw = 740, ph = 590;
     ({ status: drawStatusPanel, skills: drawSkillsPanel, forge: drawForgePanel, shadows: drawShadowsPanel, feats: drawFeatsPanel, controls: drawControlsPanel }[G.hubTab] || drawStatusPanel)(px, py, pw, ph);
   },
@@ -275,8 +366,9 @@ function drawShadowsPanel(x, y, w, h) {
     if (btn(x + 30, yy, 262, step - 6, '', { active: on })) Hub.shadow = sh;
     const mid = yy + (step - 6) / 2;
     diamond(x + 48, Math.round(mid / 2) * 2, 4, isChampion(sh.type) ? '#ffd88a' : '#b49cff', '#04050f', sh.deployed ? 1 : 0, '#141a38');
-    txt(def.name.toUpperCase(), x + 66, mid + (step > 44 ? -2 : 6), 13, isChampion(sh.type) && !on ? '#ffe2a0' : '#ffffff', 'left', 700, 1);
-    if (step > 44) txt(`${GRADES[sh.grade].toUpperCase()}${sh === lead ? '  LEADS' : isChampion(sh.type) ? '  CHAMPION' : ''}`, x + 66, mid + 16, 10, on ? '#f4ecff' : GRADE_COL[sh.grade], 'left', 700, 1);
+    const away = isAway(s, sh), n = bodiesOf(sh);
+    txt(def.name.toUpperCase() + (n > 1 ? `  ×${n}` : ''), x + 66, mid + (step > 44 ? -2 : 6), 13, away ? '#8a86a4' : isChampion(sh.type) && !on ? '#ffe2a0' : '#ffffff', 'left', 700, 1);
+    if (step > 44) txt(`${GRADES[sh.grade].toUpperCase()}${away ? '  AWAY' : sh === lead ? '  LEADS' : isChampion(sh.type) ? '  CHAMPION' : ''}`, x + 66, mid + 16, 10, on ? '#f4ecff' : away ? '#8a86a4' : GRADE_COL[sh.grade], 'left', 700, 1);
     txt('LV ' + sh.level, x + 280, mid + (step > 44 ? -2 : 6), 12, on ? '#ffffff' : '#c8b4ff', 'right', 800);
   });
 
@@ -288,10 +380,10 @@ function drawShadowsPanel(x, y, w, h) {
   const top = sh.level >= s.level, need = shadowXpNeed(sh.level);
   txt('LEVEL ' + sh.level, cx + 102, y + 188, 13, '#e4d8ff', 'left', 800, 1);
   bar(cx + 196, y + 180, cw - 214, 6, sh.xp / need, top ? '#6a6490' : '#b49cff');
-  tipFor(cx + 100, y + 172, cw - 110, 24, () => [['Shadow levels', 'title'], [top ? 'As high as your own level. It can\'t go past you.' : `${Math.floor(sh.xp)} / ${need} experience`, top ? 'text' : 'num'], [`Deployed shadows earn everything you do. The rest earn ${STORED_XP * 100}%.`], ['Each level adds 8% of the starting health and damage.', 'num']]);
+  tipFor(cx + 100, y + 172, cw - 110, 24, () => [['Shadow levels', 'title'], [`${Math.floor(sh.xp)} / ${need} experience`, 'num'], [`Deployed shadows earn everything you do, those away working ${AWAY_XP * 100}%, the rest ${STORED_XP * 100}%. What you earn can't take one past your own level.`], [def.boss ? `Killing ${def.name} again gives it ${SOUL_XP.boss * 100}% of a level, and can take it up to ${PAST_CAP} levels past yours.` : `Raising another ${def.name} gives it ${Math.round(soulShare(sh.type) * 100)}% of a level (twice that from a marked one), and can take it up to ${PAST_CAP} levels past yours.`, 'num'], ['Each level adds 8% of the starting health and damage.', 'num']]);
 
   const big = isChampion(sh.type), B = BONDS[sh.type];
-  const mult = `grade × ${GRADE_MULT[sh.grade]}, level × ${shadowLvlMult(sh.level).toFixed(2)}`, T = TRAITS[sh.type], lv = n => sh.level >= n;
+  const mult = `grade × ${gradeMult(sh.type, sh.grade)}, level × ${shadowLvlMult(sh.level).toFixed(2)}`, T = TRAITS[sh.type], lv = n => sh.level >= n;
   const rows = [
     ['HEALTH', `${Math.round(q.hp)}`, true, () => [['Health', 'title'], [`${base.hp} × ${SHADOW_HP} as a shadow, ${mult} = ${Math.round(q.hp)}`, 'num'], ['Your own stats never change it.']]],
     ['DAMAGE', `${Math.round(q.dmg * 10) / 10}`, true, () => [['Damage', 'title'], [`${base.dmg}, ${mult} = ${Math.round(q.dmg * 10) / 10}`, 'num'], [`Doubled when you tap ${Bind.label('command')} to order a strike. Your own stats never change it.`]]],
@@ -300,7 +392,7 @@ function drawShadowsPanel(x, y, w, h) {
     ...(T ? [['LEVEL 5', `${T.name}: ${T.say(T)}`, lv(5)]] : []),
     ...(T && WOLF[sh.type] ? [['LEVEL 10', `Second Bite: after a lunge, bites whatever is in reach for × ${GNASH.mult} damage`, lv(10)]] : []),
     ...(SIGS[sh.type].say && sigSay(sh.type, true) !== sigSay(sh.type) ? [['LEVEL 15', SIGS[sh.type].grow ? `${SIGS[sh.type].name} ${SIGS[sh.type].grow(SIGS[sh.type])}` : `${SIGS[sh.type].name} grows: ${sigSay(sh.type, true)}`, lv(15)]] : []),
-    ...(def.boss ? [] : [['LEVEL 20', 'rises one grade', lv(20)]]),
+    ...(def.boss ? [] : [['GRADES', `${[8, 14, 20].map((n, i) => `${GRADES[i + 1]} at ${n} (× ${SMALL_GRADE_MULT[i + 1]})`).join(', ')}`, true]]),
   ];
   let yy = y + 226;
   for (const [k, v, on, tip] of rows) {
@@ -310,16 +402,27 @@ function drawShadowsPanel(x, y, w, h) {
     yy += n * 17 + 6;
   }
 
-  const by = y + h - 76;
+  const by = y + h - 76, away = s.away.find(q => q.types.includes(sh.type));
+  if (away) { txt(`AWAY IN ${GATES[away.gate].name.toUpperCase()}. BACK AFTER YOUR NEXT GATE RUN`, cx + 16, by + 23, 12, '#8a86a4', 'left', 700, 0); return; }
+  // a pack: how many bodies it stands as
+  if ((def.field || 1) > 1) {
+    const n = bodyN(sh), sx = cx + cw - 124, sy = y + 150;
+    if (btn(sx, sy, 30, 28, '-', { size: 14, disabled: n <= 1 })) { setBodies(s, sh, n - 1); writeSave(); }
+    txt(`${n}/${def.field}`, sx + 54, sy + 20, 13, '#ffffff', 'center', 800, 1);
+    txt('BODIES', sx + 54, sy - 6, 9, '#b49cff', 'center', 700, 0);
+    const more = n < def.field && (!sh.deployed || squadCost(s.shadows) + costOf(sh) <= s.command);
+    if (btn(sx + 78, sy, 30, 28, '+', { size: 14, disabled: !more })) { setBodies(s, sh, n + 1); writeSave(); }
+    tipFor(sx, sy, 108, 28, () => [['Bodies', 'title'], [`One ${def.name} entry can stand as up to ${def.field} bodies. They share its level, grade and experience.`], [`Each body costs ${def.cost} Command (if it leads, its first body costs ${LEAD_COST}).`, 'num']]);
+  }
   if (sh.deployed) {
     const leads = sh === lead, can = canLead(s, sh);
-    txt(leads ? `LEADS: COSTS ${LEAD_COST}` : `COSTS ${def.cost} COMMAND`, cx + 16, by + 23, 12, leads ? '#ffd88a' : '#c8b4ff', 'left', 700, 0);
+    txt(leads ? `LEADS: COSTS ${costAs(sh, sh)}` : `COSTS ${costAs(sh, lead)}`, cx + 16, by + 23, 12, leads ? '#ffd88a' : '#c8b4ff', 'left', 700, 0);
     if (btn(cx + cw - 126, by, 110, 34, 'RECALL', { size: 13 })) { recallShadow(s, sh); writeSave(); }
     if (!leads && btn(cx + cw - 246, by, 112, 34, 'MAKE LEAD', { size: 12, disabled: !can })) { setLead(s, sh); writeSave(); }
     if (!leads && !can) tipFor(cx + cw - 246, by, 112, 34, () => [['Make lead', 'title'], [`With it leading, your squad would cost ${squadCost(s.shadows, sh)}. You have ${s.command}.`]]);
   } else {
     const next = leadWith(s, sh);
-    txt(!next ? `COSTS ${def.cost}. NOT ENOUGH COMMAND` : next === sh ? `COSTS ${LEAD_COST}, AS LEAD` : `COSTS ${def.cost} COMMAND`, cx + 16, by + 23, 12, next === sh ? '#ffd88a' : '#c8b4ff', 'left', 700, 0);
-    if (btn(cx + cw - 156, by, 140, 34, 'DEPLOY', { size: 13, disabled: !next })) { deployShadow(s, sh); writeSave(); }
+    txt(!next ? `COSTS ${costAs(sh, null)}. NOT ENOUGH COMMAND` : next === sh ? `COSTS ${costAs(sh, sh)}, AS LEAD` : `COSTS ${costAs(sh, null)} COMMAND`, cx + 16, by + 23, 12, next === sh ? '#ffd88a' : '#c8b4ff', 'left', 700, 0);
+    if (btn(cx + cw - 156, by, 140, 34, 'DEPLOY', { size: 13, disabled: !canDeploy(s, sh) })) { deployShadow(s, sh); writeSave(); }
   }
 }

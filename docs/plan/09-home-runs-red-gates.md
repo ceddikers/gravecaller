@@ -1,8 +1,12 @@
 # 09 · Run rewards, Red Gates, a home, working shadows, the yard and a real options menu
 
 **Status (2026-12-04): build 1 (Part A, run rewards) is live as v0.28.1. Build 2 (Part B, Red Gates) is built as v0.29.0 and
-build 3 (Part G, options and rebinding) as v0.30.0; neither is pushed or played by the user yet. Nothing else is built.** What
-was built, and where it differs from the plan, is in `04-build-order.md` under "As built (v0.28.0)", "(v0.29.0)" and "(v0.30.0)". Written after the user asked what the game was missing next to
+build 3 (Part G, options and rebinding) as v0.30.0; both were pushed live together (c7365f6, 2026-12-04) and haven't been played yet.
+Build 4 (the home) is built as v0.31.0 "Coming Home" from the approved sketch and people, with a room for each person, and
+build 5 (Part F, shadows and Dispatch) as v0.32.0 "The Low Gate", and build 6 (Parts E and C 4.2, the yard and FIGHT AGAIN)
+as v0.33.0 "The Yard" (2026-12-04); none of the three is pushed or played. Decision 1 (packs) was built the suggested way,
+as several bodies on one line.** What was built, and where it differs from the plan, is in `04-build-order.md` under
+"As built (v0.28.0)" to "(v0.33.0)". Written after the user asked what the game was missing next to
 Sephiria, Hades, Monster Hunter, The Unliving and the official Solo Leveling game, then answered the list point by point
 and said "develop a complete plan for this".
 
@@ -366,6 +370,42 @@ The Undertaker stays inside the gates.
   to be told: people who notice his rank, his shadows and his losses. **Send the user ten sample lines, two or three
   from each person, and settle the tone before writing the rest.**
 - **What appears at home after each boss** stays undescribed, as the spoilers file already says.
+
+**The sketch and ten sample lines (sent 2026-12-04, waiting for the user's answer).** The lit sketch is
+`tools/home/sketch.html` (pictures in `tools/home/shots/`, not shipped): the main gate in the middle of the back wall with
+a ring set in the floor before it, the Low Gate to its right with three shadows standing about, the forge and its chimney
+on the left, the seat cold in a dark alcove on the right, the hunters' long table, the desk with its beam of dark lanterns
+front right, and the sunken yard front left. Sconces on the pillars and braziers on the floor; moonlight on the yard. The
+four people in it are rough figures. **The user's answer (2026-12-04): "these all look so low quality, id like them to have
+their own 8 direction sprites ... and be in the same design as the player."** So every person is now built exactly as the
+hunter is: a look on his rig and renderer (`js/pixel/people.js`, not loaded by the game yet), with hand-made head maps
+(hair as a shape that `hairify` shades into strands) and torso maps in five views mirrored to eight, his leg maps in their
+colours, and their arms and what they carry drawn in code. Quill came first (`tools/home/shots/quill-4.png`); the user then
+asked for each to be **unique** (their own build, silhouette and stance) and sent a reference sheet for each of the four
+(prompts in `home-people-prompts.md`). All four are now drawn from those (2026-12-04): each has their own leg length and
+width on the rig's own knees and ankles, their own body and head drawn by material in five views (`paintShape` lights
+each material from the upper left with a texture: strands, fur, mail, folds, a braid), their own arms and stance (Quill
+arms folded, Brannoch on his staff, Pell holding a roll, Dagny's hammer on her shoulder) and props in code. Pictures:
+`tools/home/shots/people-four-1.png` (standing) and `people-four-run-1.png` (running). Not yet in the game; waiting for
+the user's approval. Known limit: the three mirrored facings swap one-sided details (Quill's cape and streak). The user
+then asked for more detail ("you can tell where the body parts are"), compared a hand-toned front with these, and chose
+it ("detailed is better but the old man doesnt need the smile"). Every view of all four is now toned by hand pixel by
+pixel like the hunter (`QUILL_HAND` etc. in people.js, looks `npc:quill+`), arms and hands drawn in when standing and
+swung in code when running; pictures `tools/home/shots/hand-stand-2.png` and `hand-run-2.png`. The ten lines, to settle
+the tone:
+
+| Who | When | Line |
+|---|---|---|
+| Dagny | First time home | "You're the one who came back from the Kennel alone? Put whatever you dragged out on the bench. I'll tell you if it's worth the coal." |
+| Dagny | Carrying a part of Ashfang's | "That's a fang off the alpha. Don't sell it. Bring me two more like it and I'll make you something that bites back." |
+| Dagny | Wearing something she made | "It sits right on you. Took me three nights. Don't scratch it on the first day." |
+| Pell | First time home | "Name? ... It's already on the roll. E-rank. The lowest line on the page, but it's on the page." |
+| Pell | A new rank | "D-rank. I moved your name up a line this morning. You'd be surprised how few names move." |
+| Pell | A boss's shadow in the room for the first time | "That thing by the Low Gate. I'm not going to write down what it is. I'm going to write down that it's yours." |
+| Brannoch | Back from dying to a boss | "You went in fast and came out faster. Sit a minute. The gate will still be there when your hands stop shaking." |
+| Brannoch | Nothing new (an idle line) | "I went through that gate forty-one times. The forty-second I watched from here. Somebody has to." |
+| Quill | First time home | "Same week, same rank, same terrible gate. I got out with a cut on my arm. What did you get?" |
+| Quill | After Ashfang's first kill | "You brought the alpha back with you. ...I'm not jealous. I'm going back in tonight, that's all." |
 
 ### 5.6 Code
 

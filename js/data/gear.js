@@ -272,7 +272,7 @@ function fixGear(s) {
 
 // ---------------------------------------------------------------- what is left behind
 
-const matsCount = () => !G.trial && !G.lab && G.state === 'run';
+const matsCount = () => !G.trial && !G.lab && !G.yard && !G.again && G.state === 'run';
 const addMat = (s, id, n) => { s.mats[id] = matCount(s, id) + n; };
 
 // Something has died on the road: it may leave salt, and its gate's material. Shadows, the dead he raised

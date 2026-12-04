@@ -311,6 +311,11 @@ class Player {
 
   startAttack(a, kind, moving) {
     this.state = 'attack'; this.t = 0; this.atk = a; this.kind = kind;
+    // a counter is judged as it starts (boss/parts.js: lateCounter). A heavy attack that can't counter, thrown into a
+    // blue flash, says so, since only the one after a single light attack can
+    const flash = G.boss && bossBlue(G.boss);
+    this.ctrAt = a.counter && flash ? G.simTime : -9; this.ctrOf = a.counter && flash ? G.boss : null;
+    if (flash && kind === 'smash' && !a.counter && dist(this, G.boss) < 420) FX.text(this.x, this.y, 'NOT A COUNTER', '#9fc4f0', 13, 130);
     this.hitDone = false; this.struck = false; this.slashed = this.flung = false; this.atkAng = this.aim; this.ringT = -1;
     this.gest = null; this.brakeT = 0;
     this.chainT = 0; this.stepIn = null; this.leap = null; this.skidT = 0; this.from = null; this.route = null;
@@ -543,7 +548,7 @@ class Player {
     const ang = angTo(this, e);
     const tier = a.tier || 1;
     const res = e.takeHit(dmg, this, {
-      ang, kb: a.kb || 110, crit, tier, launch: !!a.launch, armourToo: a.id === 'RISING' && tal('launcher'), hold: air ? TN.launcher.hold : 0, counter: !!a.counter, echo: !!a.echo, smash: fin ? a.id : null,
+      ang, kb: a.kb || 110, crit, tier, launch: !!a.launch, armourToo: a.id === 'RISING' && tal('launcher'), hold: air ? TN.launcher.hold : 0, counter: !!a.counter, ctrAt: this.ctrAt, ctrOf: this.ctrOf, echo: !!a.echo, smash: fin ? a.id : null,
       stagger: (a.stagger || 1.5) * (side === 'front' ? HEAD.stagger : 1) * (a.vital && back ? 2 : 1) * (isSkill ? 1 : this.gearStagger(e, a)),
     });
     if (!res) return false;

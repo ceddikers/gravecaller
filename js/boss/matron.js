@@ -685,7 +685,7 @@ class Matron {
   takeHit(dmg, src, opts = {}) {
     if (['dying', 'corpse', 'intro', 'weaveGo', 'turn3'].includes(this.state) || this.hidden || this.z > 70) return null;
     const P = G.player, mine = src === P, front = Math.abs(angDiff(this.ang, angTo(this, src || P)));
-    if ((this.state === 'lunge' || (this.state === 'dart' && this.t < 0.14)) && mine && opts.counter && front < 1.3) {
+    if ((this.state === 'lunge' || (this.state === 'dart' && this.t < 0.14) || lateCounter(this, opts)) && mine && opts.counter && front < 1.3) {
       G.run.counters = (G.run.counters || 0) + 1;
       Sfx.play('counter'); Sfx.play('matScream', 1.2); feel(5, this);
       FX.ring(this.x, this.y, 20, 280, '#6ab8ff', 0.5, 10);

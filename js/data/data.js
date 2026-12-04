@@ -2,13 +2,13 @@
 // Game state, save data, and the numbers that define progression.
 
 const SAVE_KEY = 'gravecaller_save_v1';
-const SAVE_VERSION = 11;
+const SAVE_VERSION = 12;
 const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.30.0';
-const BUILD_NAME = 'Every Key';
+const GAME_VERSION = '0.33.0';
+const BUILD_NAME = 'The Yard';
 
 // Marshal, the fifth, is only won in a Red Gate (world/red.js), and only by a boss's shadow
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander', 'Marshal'];
@@ -16,35 +16,36 @@ const GRADE_MULT = [1, 1.3, 1.7, 2.2, 2.8];
 const GRADE_COL = ['#9aa4b8', '#5fd0ff', '#b48cff', '#ffcf5a', '#ff4a5a'];
 const GRADE_MIN = [0, 30, 55, 80, 90]; // Dominance score needed for each grade
 
-// Shadows you can own. `max` is how many of that type the roster holds.
-// cost: in Command, or 1 for whoever leads (see leadOf). big: a champion, which has a bond
+// Shadows you can own: one of each type (since v0.32.0, the user's decision). `field` is how many bodies that one entry
+// can stand as: a pack type fields several, all sharing its level, grade and XP. Raising a type he has feeds it instead.
+// cost: in Command for each body, or 1 for whoever leads (see leadOf). big: a champion, which has a bond
 const SHADOW_DEFS = {
-  fangling: { name: 'Fangling', cost: 1, max: 4 },
-  ridgeback: { name: 'Ridgeback', cost: 2, max: 1, big: true },
-  ashfang: { name: 'Ashfang', cost: 5, max: 1, boss: true, big: true },
-  bell: { name: 'Bell Warden', cost: 5, max: 1, boss: true, big: true },
-  matron: { name: 'Matron Silk', cost: 5, max: 1, boss: true, big: true },
-  vael: { name: 'Vael', cost: 5, max: 1, boss: true, big: true },
-  thole: { name: 'Thole', cost: 5, max: 1, boss: true, big: true },
-  chiyo: { name: 'Chiyo', cost: 5, max: 1, boss: true, big: true },
-  serpent: { name: 'The Living Sheath', cost: 5, max: 1, boss: true, big: true },
-  oathblade: { name: 'Oathblade', cost: 2, max: 2 },
-  oathlance: { name: 'Oathlance', cost: 2, max: 2 },
-  thrall: { name: 'Thrall', cost: 1, max: 3 },
-  acolyte: { name: 'Acolyte', cost: 2, max: 2 },
-  toller: { name: 'Toller', cost: 2, max: 2 },
-  weaver: { name: 'Weaver', cost: 2, max: 2 },
-  watchman: { name: 'Watchman', cost: 2, max: 2 },
-  bearer: { name: 'Bearer', cost: 2, max: 2 },
-  clutch: { name: 'Clutch', cost: 2, max: 2 },
+  fangling: { name: 'Fangling', cost: 1, field: 4 },
+  ridgeback: { name: 'Ridgeback', cost: 2, field: 1, big: true },
+  ashfang: { name: 'Ashfang', cost: 5, field: 1, boss: true, big: true },
+  bell: { name: 'Bell Warden', cost: 5, field: 1, boss: true, big: true },
+  matron: { name: 'Matron Silk', cost: 5, field: 1, boss: true, big: true },
+  vael: { name: 'Vael', cost: 5, field: 1, boss: true, big: true },
+  thole: { name: 'Thole', cost: 5, field: 1, boss: true, big: true },
+  chiyo: { name: 'Chiyo', cost: 5, field: 1, boss: true, big: true },
+  serpent: { name: 'The Living Sheath', cost: 5, field: 1, boss: true, big: true },
+  oathblade: { name: 'Oathblade', cost: 2, field: 2 },
+  oathlance: { name: 'Oathlance', cost: 2, field: 2 },
+  thrall: { name: 'Thrall', cost: 1, field: 3 },
+  acolyte: { name: 'Acolyte', cost: 2, field: 2 },
+  toller: { name: 'Toller', cost: 2, field: 2 },
+  weaver: { name: 'Weaver', cost: 2, field: 2 },
+  watchman: { name: 'Watchman', cost: 2, field: 2 },
+  bearer: { name: 'Bearer', cost: 2, field: 2 },
+  clutch: { name: 'Clutch', cost: 2, field: 2 },
   // strays on the road, from gates that haven't opened yet
-  spiderling: { name: 'Spiderling', cost: 1, max: 6 },
-  leaper: { name: 'Leaper', cost: 3, max: 1, big: true },
-  warden: { name: 'Warden', cost: 3, max: 1, big: true },
-  imp: { name: 'Slag Imp', cost: 1, max: 4 },
-  golem: { name: 'Golem', cost: 4, max: 1, big: true },
-  stormling: { name: 'Stormling', cost: 2, max: 3 },
-  eel: { name: 'Eel', cost: 3, max: 1, big: true },
+  spiderling: { name: 'Spiderling', cost: 1, field: 6 },
+  leaper: { name: 'Leaper', cost: 3, field: 1, big: true },
+  warden: { name: 'Warden', cost: 3, field: 1, big: true },
+  imp: { name: 'Slag Imp', cost: 1, field: 4 },
+  golem: { name: 'Golem', cost: 4, field: 1, big: true },
+  stormling: { name: 'Stormling', cost: 2, field: 3 },
+  eel: { name: 'Eel', cost: 3, field: 1, big: true },
 };
 
 // boss: whose they are (Ashfang's if it isn't said). What earns them is in boss/gates.js.
@@ -176,6 +177,11 @@ function newSave() {
     keep: {},              // how many wins in a row each boss has left no keepsake (never shown)
     job: null,             // 'gloam' or 'mourn': the path chosen after Eschar (jobs/jobs.js)
     talents: {}, muts: {},                 // learned talents, and which version of each skill is used (data/talents.js)
+    said: {}, homes: 0,    // which lines he has heard at home, and how many times he has come home (data/talk.js)
+    away: [],              // shadows sent through the Low Gate: [{ gate, types }] (shadows/dispatch.js)
+    met: {},               // every kind he has killed, to call into the yard (world/yard.js)
+    drills: {}, yard: 0,   // Brannoch's drills done, and how many times he has stepped into the ring
+    again: {},             // FIGHT AGAIN's bests: { boss or 'boss.red': { best, dom, n } } (world/again.js)
     version: SAVE_VERSION,
   };
 }
@@ -226,6 +232,29 @@ const MIGRATIONS = {
     if (s.clears > 0 || s.level > 1) addNews(s, 'drops');
     s.version = 11; return s;
   },
+  // Version 12 keeps one shadow of each type. For each type with several, the best (grade, then level) is kept, and
+  // everything the others earned goes into it, under the rule for repeat arises (up to PAST_CAP levels past his own).
+  // As many bodies stand out as were deployed, so his squad is the same.
+  11: s => {
+    const by = new Map();
+    for (const sh of s.shadows) { if (!by.has(sh.type)) by.set(sh.type, []); by.get(sh.type).push(sh); }
+    let merged = false;
+    s.shadows = [...by.values()].map(L => {
+      const keep = [...L].sort((a, b) => b.grade - a.grade || (b.level || 1) - (a.level || 1) || (b.xp || 0) - (a.xp || 0))[0], def = SHADOW_DEFS[keep.type];
+      if (L.length < 2 || !def) return keep;
+      merged = true;
+      let pool = 0;
+      for (const o of L) if (o !== keep) { for (let lv = 1; lv < (o.level || 1); lv++) pool += shadowXpNeed(lv); pool += o.xp || 0; }
+      const dep = L.filter(o => o.deployed).length;
+      keep.deployed = dep > 0; keep.out = clamp(dep || 1, 1, def.field || 1);
+      if (L.some(o => o.lead)) keep.lead = true; else delete keep.lead;
+      keep.level = keep.level || 1; keep.xp = keep.xp || 0;
+      feedXp(s, keep, pool);
+      return keep;
+    });
+    if (merged) addNews(s, 'one');
+    s.version = 12; return s;
+  },
 };
 
 function gainGrave(s) {
@@ -246,7 +275,8 @@ function readSave(raw) {
   while (s.version < SAVE_VERSION && MIGRATIONS[s.version]) s = MIGRATIONS[s.version](s);
   fixLoadout(s);
   if (!s.bosses || typeof s.bosses !== 'object') s.bosses = {};
-  for (const sh of s.shadows) { sh.level = sh.level || 1; sh.xp = sh.xp || 0; }
+  for (const sh of s.shadows) { sh.level = sh.level || 1; sh.xp = sh.xp || 0; gradeByLevel(sh); }
+  fixAway(s);
   fixArise(s);
   fixSquad(s);
   fixTalents(s);
@@ -323,11 +353,16 @@ const xpNeed = level => 2 * (Math.floor(50 * Math.pow(level, 1.6)) + 30);
 const LEAD_COST = 1;
 const isChampion = type => !!SHADOW_DEFS[type]?.big;
 const costOf = sh => SHADOW_DEFS[sh.type].cost;
+// How many bodies an entry stands as when it's out (a pack type, 1 to its field), and what it costs that way: the lead's
+// first body costs LEAD_COST, every other body what its type costs.
+const bodyN = sh => clamp(sh.out || 1, 1, SHADOW_DEFS[sh.type].field || 1);
+const bodiesOf = sh => (sh.deployed ? bodyN(sh) : 0);
+const costAs = (sh, lead) => (sh === lead ? LEAD_COST + (bodyN(sh) - 1) * costOf(sh) : bodyN(sh) * costOf(sh));
 const dearest = list => list.reduce((best, s) => (!best || costOf(s) > costOf(best) || (costOf(s) === costOf(best) && s.grade > best.grade) ? s : best), null);
 // The one leading, or null with nobody out. It is also the one a boss watches most.
 const leadOf = shadows => shadows.find(s => s.deployed && s.lead) || dearest(shadows.filter(s => s.deployed));
 // What those out cost, with this one leading.
-const squadCost = (shadows, lead = leadOf(shadows)) => shadows.reduce((sum, s) => sum + (!s.deployed ? 0 : s === lead ? LEAD_COST : costOf(s)), 0);
+const squadCost = (shadows, lead = leadOf(shadows)) => shadows.reduce((sum, s) => sum + (s.deployed ? costAs(s, lead) : 0), 0);
 function setLead(save, lead) { for (const s of save.shadows) if (s === lead) s.lead = true; else delete s.lead; }
 
 // Whether it could lead those out now.
@@ -336,16 +371,27 @@ const canLead = (save, sh) => sh.deployed && squadCost(save.shadows, sh) <= save
 // out, or it only fits if somebody else does.
 function leadWith(save, sh) {
   const out = save.shadows.filter(s => s.deployed && s !== sh), now = leadOf(out), all = [...out, sh];
-  const fits = l => l && all.reduce((sum, s) => sum + (s === l ? LEAD_COST : costOf(s)), 0) <= save.command;
+  const fits = l => l && all.reduce((sum, s) => sum + costAs(s, l), 0) <= save.command;
   return (isChampion(sh.type) && !(now && isChampion(now.type)) ? [sh, now] : [now, sh]).concat(dearest(all)).find(fits) || null;
 }
-const canDeploy = (save, sh) => !!leadWith(save, sh);
-// Brings it out. Returns false if his Command won't stretch to it.
+// Whether it's away working (shadows/dispatch.js): then it can't come out until it's back.
+const isAway = (save, sh) => (save.away || []).some(q => q.types.includes(sh.type));
+const canDeploy = (save, sh) => !isAway(save, sh) && !!leadWith(save, { ...sh, out: 1 });
+// Brings it out, with as many of its bodies as fit. Returns false if his Command won't stretch to one.
 function deployShadow(save, sh) {
-  const lead = leadWith(save, sh);
+  if (isAway(save, sh)) return false;
+  let lead = null;
+  for (let n = bodyN(sh); n >= 1 && !lead; n--) { sh.out = n; lead = leadWith(save, sh); }
   if (!lead) return false;
   sh.deployed = true;
   setLead(save, lead);
+  return true;
+}
+// Changes how many bodies a pack entry that's out stands as. Returns false if his Command won't stretch to it.
+function setBodies(save, sh, n) {
+  const was = sh.out;
+  sh.out = clamp(n, 1, SHADOW_DEFS[sh.type].field || 1);
+  if (sh.deployed && squadCost(save.shadows) > save.command) { sh.out = was; return false; }
   return true;
 }
 function recallShadow(save, sh) {
@@ -355,9 +401,14 @@ function recallShadow(save, sh) {
 // Makes sure those out can be, and that one of them leads: this one, if it's given. Small ones stay before
 // big ones. Returns how many were sent back.
 function fixSquad(save, lead = leadOf(save.shadows)) {
-  let left = save.command - LEAD_COST, sent = 0;
+  let sent = 0;
+  for (const s of save.shadows) if (s.deployed && isAway(save, s)) { s.deployed = false; sent++; }
+  if (lead && !lead.deployed) lead = leadOf(save.shadows);
+  if (lead) while (lead.out > 1 && costAs(lead, lead) > save.command) lead.out--;
+  let left = save.command - (lead ? costAs(lead, lead) : 0);
   for (const s of [...save.shadows].filter(q => q.deployed && q !== lead).sort((a, b) => costOf(a) - costOf(b) || b.grade - a.grade)) {
-    if (costOf(s) <= left) left -= costOf(s); else { s.deployed = false; sent++; }
+    while (s.out > 1 && costAs(s, lead) > left) s.out--;
+    if (costAs(s, lead) <= left) left -= costAs(s, lead); else { s.deployed = false; sent++; }
   }
   setLead(save, lead);
   return sent;

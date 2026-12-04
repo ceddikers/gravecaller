@@ -97,11 +97,11 @@ function rollRewards(goals) {
   const list = shuffled(['potion', 'mend', 'xp', ...(soulTypes().length ? ['soul'] : [])]);
   return goals.map((g, i) => (g === 'rest' ? null : list[i]));
 }
-// Who a soul here could belong to: those he has room for.
+// Who a soul here could belong to: anything on this road (one he already has feeds it).
 function soulTypes() {
   if (!G.save.ariseUnlocked) return [];
   const road = roadNow();
-  return [...new Set([...road.brood, ...road.marked.map(m => m[0])])].filter(t => SHADOW_DEFS[t] && G.save.shadows.filter(s => s.type === t).length + G.souls.filter(s => s.type === t).length < SHADOW_DEFS[t].max);
+  return [...new Set([...road.brood, ...road.marked.map(m => m[0])])].filter(t => SHADOW_DEFS[t]);
 }
 
 // ---------------------------------------------------------------- rooms and doors

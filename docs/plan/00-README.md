@@ -23,6 +23,12 @@ It is written so that someone with none of the conversation behind it can build 
 
 Read in that order. Start building at `04-build-order.md`, milestone 1.
 
+**Shared references** in `C:\Users\Cedef\OneDrive\Documents\sprite-library`:
+- `DESIGN-PHILOSOPHY.md`: why the game looks this way.
+- `GUIDE.md`: the rules for sprites, motion, bosses and effects.
+- `vfx/`: picture sheets of every effect and every boss move, with recipes and palettes. The sheets are made
+  by `tools/vfx-sheets/`.
+
 ---
 
 ## 1. What the game is

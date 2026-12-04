@@ -6,6 +6,19 @@ The boss framework and the first ten bosses. Read `00-README.md` first. The tool
 **Spoiler note.** This file describes every boss's normal fight in full, because the plan was asked for
 in full. What each boss adds in its Red Gate version is kept out, in `SPOILERS-red-gates.md`.
 
+**References for building a boss** (shared sprite library, `C:\Users\Cedef\OneDrive\Documents\sprite-library`):
+- `DESIGN-PHILOSOPHY.md` section 5 covers where a boss comes from (the user's idea, never an invented batch) and the order
+  that worked: sprite approved alone, its own skeleton, one signature image, moves as GIFs, then "build it".
+- `GUIDE.md` section 6 covers sculpting, dark bosses, moves, warnings and each monster's own skeleton; sections 4 and 5 cover
+  motion and key poses.
+- `vfx/sheets/bosses/` holds every boss in this game filmed move by move, one row per move, with warnings and both
+  phases. Check a new boss's moves against these so no signature shape repeats. Chiyo's phase 2 is in its own
+  SPOILERS file.
+- `vfx/sheets/00-palettes.png` lists every effect palette; give a new boss colours away from the others.
+- `vfx/README.md` has the recipe for each effect, and sheets 25–29 show the boss clips the user approved.
+- Make the boss's sheet with `tools/vfx-sheets/bossvfx.py`: add the boss's moves to its list, run it, and look at
+  the sheet before showing the user.
+
 ---
 
 ## 1. Rules for every boss

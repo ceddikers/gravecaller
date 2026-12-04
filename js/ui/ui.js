@@ -21,8 +21,8 @@ function drawHud() {
   const p = G.player, s = G.save, b = G.boss, r = G.room;
 
   // room label and shadow squad
-  txt(G.trial ? 'TRIAL' : G.exam ? EXAMS[G.exam.id].place : gateNow().name.toUpperCase(), 28, 36, 15, '#e4f2ff', 'left', 700, 4, 'line');
-  txt(G.trial ? `${KITS[G.trial.id].name.toUpperCase()}   WAVE ${Math.max(1, r.wave + 1)} / ${r.def.waves.length}` : G.exam ? EXAMS[G.exam.id].name : `${gateNow().rank}   ${r.floor ? (isRed() ? 'RED GATE' : 'FLOOR ' + (r.n + 1) + ' / 3') : r.def.boss ? 'BOSS' : 'ROOM ' + (r.i + 1) + ' / ' + (gateNow().rooms.length - 1) + (r.def.goal && !r.doors ? '   ' + GOALS[r.def.goal].name : '')}`, 28, 58, 12, '#a4bce4', 'left', 600, 2, 'line');
+  txt(G.yard ? 'THE YARD' : G.again ? 'FIGHT AGAIN' : G.trial ? 'TRIAL' : G.exam ? EXAMS[G.exam.id].place : gateNow().name.toUpperCase(), 28, 36, 15, '#e4f2ff', 'left', 700, 4, 'line');
+  txt(G.yard ? 'NOTHING IS EARNED HERE' : G.again ? Again.label() : G.trial ?`${KITS[G.trial.id].name.toUpperCase()}   WAVE ${Math.max(1, r.wave + 1)} / ${r.def.waves.length}` : G.exam ? EXAMS[G.exam.id].name : `${gateNow().rank}   ${r.floor ? (isRed() ? 'RED GATE' : 'FLOOR ' + (r.n + 1) + ' / 3') : r.def.boss ? 'BOSS' : 'ROOM ' + (r.i + 1) + ' / ' + (gateNow().rooms.length - 1) + (r.def.goal && !r.doors ? '   ' + GOALS[r.def.goal].name : '')}`, 28, 58, 12, '#a4bce4', 'left', 600, 2, 'line');
   // each deployed shadow, and how long until a fallen one is back
   // (the lead first, with its bond under it)
   const leads = leadOf(s.shadows), bondAt = bondNow();
@@ -97,8 +97,11 @@ function drawHud() {
     // a glint on each lit one
     if (lit) for (const [gx, gy] of [[0, -16], [0, 14], [-16, 0], [14, 0]]) box(x + gx, cy + gy, 2, 2, p.pips >= 3 ? '#fff0b0' : '#a8dcff');
   }
-  if (next.counter) diamond(cx + txtWidth('HEAVY ATTACK: ' + next.name, 12, 3) / 2 + 14, cy - 24, 2, '#6ab8ff');
-  txt('HEAVY ATTACK: ' + next.name, cx, cy - 18, 12, gold ? '#ffd75a' : '#cfe2ff', 'center', 700, 3, 'line');
+  // (not while a boss's name is up: a long title runs across it)
+  if (!(b && b.state === 'intro')) {
+    if (next.counter) diamond(cx + txtWidth('HEAVY ATTACK: ' + next.name, 12, 3) / 2 + 14, cy - 24, 2, '#6ab8ff');
+    txt('HEAVY ATTACK: ' + next.name, cx, cy - 18, 12, gold ? '#ffd75a' : '#cfe2ff', 'center', 700, 3, 'line');
+  }
   // Heavy Rhythm: a notch for each different heavy attack landed, all lit while a Flourish is ready
   if (tal('rhythm')) for (let i = 0; i < TN.rhythm; i++) {
     const lit = p.flourish || i < p.rhythm.length, x = cx + (most - 1) * 13 + 30 + i * 12;
@@ -136,6 +139,7 @@ function drawHud() {
   // controls reminder in the first room. H, or a click on it, folds it away (and that is remembered)
   G.keysBox = null;
   if (r.i === 0 && !G.exam) drawKeys(s);
+  if (G.yard) Yard.hud();   // (under the controls window: world/yard.js)
   const under = 88 + squad.length * 26 + (bondAt && squad.length ? 16 : 0);
   if (r.floor) Floor.hud(under);
   RunUI.hud(under);   // (what he carries this run, on floors and at the boss)
@@ -196,6 +200,7 @@ const fmtTime = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStar
 
 function drawResults() {
   const res = G.results, s = G.save;
+  if (res.again) { drawAgainResults(res); return; }   // (a boss fought again: world/again.js)
   box(0, 0, VW, VH, 'rgba(0,0,0,0.55)');
   const x = VW / 2 - 330, y = 56, w = 660, h = 610;
   panel(x, y, w, h, res.red ? 'RED GATE CLEARED' : 'GATE CLEARED');
@@ -221,9 +226,11 @@ function drawResults() {
     : res.odds ? `${name} RAISED AT ${GRADES[res.dom.grade].toUpperCase()} GRADE`
       : res.won ? `SHADOW GRADE UP: ${GRADES[res.prev].toUpperCase()} > ${GRADES[res.dom.grade].toUpperCase()}`
         : `SHADOW STAYS ${GRADES[sh ? sh.grade : 0].toUpperCase()} - BEAT THAT GRADE TO IMPROVE IT`;
+  // a boss he already had: half a level for its shadow, every kill
+  if (res.fed) txt(`${name}'S SHADOW  +${Math.round(res.fed.share * 100)}% OF A LEVEL${res.fed.up ? `  ·  NOW LEVEL ${sh.level}` : ''}`, VW / 2, ty + 64, 11, '#c8b4ff', 'center', 700, 1);
   txt(line, VW / 2, ty + 44, 14, lost ? BOSSES[type].tones[1] : res.won ? '#b49cff' : 'rgba(200,220,255,0.7)', 'center', 700, 2);
 
-  const fy = ty + 76;
+  const fy = ty + (res.fed ? 90 : 76);
   if (res.newFeats.length) {
     // one under another, or in two columns when there are too many for that
     const L = res.newFeats.map(f => `FEAT: ${f.name.toUpperCase()}   ${FEAT_SAYS}`);
@@ -246,6 +253,12 @@ function drawDead() {
     txt(EXAMS[G.exam.id].boss ? 'YOU CAN TRY AGAIN WHENEVER YOU LIKE' : 'YOU CAN TAKE THE EXAM AGAIN WHENEVER YOU LIKE', VW / 2, 340, 14, 'rgba(255,200,190,0.8)', 'center', 600, 3);
     if (btn(VW / 2 - 270, 400, 250, 46, 'RETURN TO HUB')) endExam();
     else if (btn(VW / 2 + 20, 400, 250, 46, 'TRY AGAIN')) startExam(G.exam.id);
+    return;
+  }
+  if (G.again) {
+    txt('NOTHING IS LOST. IT WAS ONLY PRACTICE', VW / 2, 340, 14, 'rgba(255,200,190,0.8)', 'center', 600, 3);
+    if (btn(VW / 2 - 270, 400, 250, 46, 'RETURN HOME')) Hub.enter('feats');
+    else if (btn(VW / 2 + 20, 400, 250, 46, 'TRY AGAIN')) Again.retry();
     return;
   }
   if (G.room.floor) {
@@ -374,7 +387,12 @@ function drawFeatsPanel(x, y, w, h) {
   });
   const gy = y + 134 + list.length * 52 + 26;
   txt('SHADOW GRADE BY DOMINANCE', x + 50, gy, 12, 'rgba(180,210,255,0.8)', 'left', 600, 3);
-  GRADES.forEach((g, i) => txt(`${g.toUpperCase()} ${GRADE_MIN[i]}+`, x + 50 + i * 165, gy + 26, 13, GRADE_COL[i], 'left', 700, 2));
+  { // each grade right after the last, with the spare room shared out between them
+    const L = GRADES.map((g, i) => `${g.toUpperCase()} ${GRADE_MIN[i]}+`), W = L.map(s => txtWidth(s, 13, 1) * 1.1);
+    const gap = Math.max(14, Math.floor((w - 100 - W.reduce((a, b) => a + b, 0)) / (L.length - 1)));
+    let gx = x + 50;
+    L.forEach((s, i) => { txt(s, gx, gy + 26, 13, GRADE_COL[i], 'left', 700, 1); gx += W[i] + gap; });
+  }
   if (sh) txt('A cleaner kill raises the shadow\'s grade, and that never fails.', x + 50, gy + 54, 12, 'rgba(200,220,255,0.65)', 'left', 600, 0.5);
   else {
     // the chance: what he has now, and the most Dominance could add
@@ -386,6 +404,7 @@ function drawFeatsPanel(x, y, w, h) {
     tipFor(x + 46, gy + 34, w - 100, 30, () => [['Chance to rise', 'title'], [`${BOSSES[type].name}'s will: ${O.parts[0][1]}%`, 'num'], [`Feats: ${O.parts[2][1]}%  (${ARISE.feat}% each)`, 'num'], [`Grudge: ${O.parts[3][1]}%  (${ARISE.grudge}% each time it refuses)`, 'num'], ...(wears('candle') ? [[`Toller's Candle: ${GEAR.candle.arise}%`, 'num']] : []), [`Dominance: up to ${top.parts[1][1]}%  (${ARISE.dom}% a point)`, 'num'], ['Once it is yours, raising its grade never fails.']]);
   }
   txt(allFeats(s, type) ? 'All five feats are done: that earned a talent point.' : 'Finish all five feats to earn a talent point.', x + 50, gy + 78, 12, '#ffe08a', 'left', 600, 0.5);
+  drawAgainRow(x, y + h - 64, w, type);   // FIGHT AGAIN (world/again.js)
 }
 
 // What every key does, with the player's own keys. Changing them is in Options (ui/options.js).

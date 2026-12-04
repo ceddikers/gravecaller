@@ -47,7 +47,7 @@ function resize() {
 // ------------------------------------------------------------------ frame and step
 
 function simRunning() {
-  return G.state === 'run' && G.sub !== 'status' && G.sub !== 'cine' && G.sub !== 'choose' && G.sub !== 'pause' && !Options.on;
+  return G.state === 'run' && G.sub !== 'status' && G.sub !== 'cine' && G.sub !== 'choose' && G.sub !== 'pause' && G.sub !== 'slate' && !Options.on;
 }
 
 function frame(rdt) {
@@ -87,6 +87,7 @@ function frameUpdate(rdt) {
   else if (G.sub === 'play' && stat) G.sub = 'status';
   else if (G.sub === 'status' && (stat || esc)) { Bind.eatMenu('back'); if (Pause.from) Pause.open(); else G.sub = 'play'; }
   else if (G.sub === 'choose' && (stat || esc)) RunUI.close();
+  else if (G.sub === 'slate') Slate.update();   // (the yard's slate: world/yard.js)
   else if (G.sub === 'arisePrompt') {
     if (Bind.toggles() && Bind.pressed('command')) Bind.latch.command = !Bind.latch.command;
     G.hold = Bind.holding('command') ? G.hold + rdt : Math.max(0, G.hold - rdt * 2);
@@ -258,7 +259,7 @@ function enterRoom(i) {
   G.fade = 1;
   // nobody comes into an exam with him
   if (G.exam && !def.boss) { G.room.cleared = true; setupMeasure(G.room); return; }
-  if (G.exam) p.potions = 0; else G.save.shadows.filter(s => s.deployed).forEach((s, k) => {
+  if (G.exam) p.potions = 0; else fielded(G.save).forEach((s, k) => {
     const side = k % 2 ? 1 : -1;
     spawnWolf(s.type, p.x + side * (80 + Math.floor(k / 2) * 70), p.y + 30, 'ally', s.grade, s);
   });
@@ -289,18 +290,37 @@ function spawnWolf(type, x, y, team, grade, sh) {
 }
 
 const SOUL_LIFE = 45;   // how long a flame waits for him, in seconds
-function dropSoul(type, x, y, least = 0) {
+// A type he already has still leaves flames: raising one feeds that shadow (see raiseSoul). marked: from a marked enemy.
+function dropSoul(type, x, y, least = 0, marked = false) {
   const def = SHADOW_DEFS[type];
   if (!G.save.ariseUnlocked || !def || def.boss || G.state === 'bestiary') return;
-  const owned = G.save.shadows.filter(s => s.type === type).length;
-  const pending = G.souls.filter(s => s.type === type).length;
-  if (owned + pending >= def.max || (!G.trial && Math.random() > Math.max(least, mobDef(type).soul))) return;
-  G.souls.push({ x, y, type, life: SOUL_LIFE, hold: 0 });
+  if (G.yard || G.again) return;   // (nothing is earned in the yard, or fighting a boss again: world/yard.js, world/again.js)
+  if (!G.trial && Math.random() > Math.max(least, mobDef(type).soul)) return;
+  G.souls.push({ x, y, type, life: SOUL_LIFE, hold: 0, marked });
+}
+
+// The bodies standing with him, one entry for each body (a pack entry that's out as three is here three times).
+const fielded = save => save.shadows.filter(s => s.deployed).flatMap(s => Array(bodiesOf(s)).fill(s));
+
+// A flame of a type he has: it streaks into the nearest body of that shadow, or sinks into his own shadow if none is out,
+// and that shadow takes its share of a level.
+function feedSoul(soul, sh) {
+  const s = G.save, p = G.player, was = sh.level, g = sh.grade, share = soulShare(soul.type, soul.marked);
+  const n = share * shadowXpNeed(sh.level);
+  feedXp(s, sh, n);
+  const to = G.allies.filter(a => a.sh === sh && !a.dead).sort((a, b) => dist(a, soul) - dist(b, soul))[0] || p;
+  for (let i = 0; i <= 12; i++) { const t = i / 12; FX.smoke(lerp(soul.x, to.x, t), lerp(soul.y, to.y, t), '#8a6cff', { z: 30 + Math.sin(t * Math.PI) * 50, spread: 4, up: 40, life: 0.35 + t * 0.4, size: 9 - t * 3 }); }
+  FX.ring(to.x, to.y, 8, 70, '#b49cff', 0.4, 6);
+  FX.text(to.x, to.y, `+${Math.round(share * 100)}% ${SHADOW_DEFS[sh.type].name.toUpperCase()}`, '#c8b4ff', 18, 110);
+  if (sh.level > was || sh.grade > g) shadowRose(sh); else Sfx.play('soul');
+  writeSave();
 }
 
 function raiseSoul(soul) {
   G.player.gesture('raise', 0.6);
   soul.life = 0;
+  const have = G.save.shadows.find(x => x.type === soul.type);
+  if (have) { feedSoul(soul, have); return; }
   const sh = { type: soul.type, grade: 0, deployed: false, level: 1, xp: 0 };
   G.save.shadows.push(sh);
   if (deployShadow(G.save, sh)) {
@@ -316,7 +336,7 @@ function raiseSoul(soul) {
 }
 
 function gainXp(n) {
-  if (!n || G.trial || G.state === 'bestiary') return;
+  if (!n || G.trial || G.yard || G.again || G.state === 'bestiary') return;
   const s = G.save, was = s.level;
   s.xp += n; G.run.xp += n;
   let up = false;
@@ -356,6 +376,7 @@ function onBossDead() {
   const redFeats = red ? RedGate.feats(s, type, run) : [];
   newFeats.push(...redFeats);
   const firstKill = !B.record(s).clears;
+  workDone();
   gainXp(Math.round(bossXp(type, firstKill) * (red ? RED.pay : 1)));
   if (red) { redWon(s, type, run.time); RedGate.payOut(s); } else B.won(s, run.time);   // (a Red kill: its own record, and what it held is his now)
   const owned = s.shadows.find(x => x.type === type), prev = owned ? owned.grade : -1;
@@ -387,6 +408,8 @@ function drawLab() {
 }
 
 function roomLogic(dt) {
+  if (G.yard) { Yard.logic(dt); return; }   // (the ring at home: world/yard.js)
+  if (G.again) Again.step();                // (a boss fought again: world/again.js)
   if (G.room.floor) { Floor.logic(dt); return; }
   const r = G.room, p = G.player;
   if (!r.def.boss && !r.cleared) {
@@ -424,10 +447,12 @@ function render(alpha) {
   const under = () => { if (G.state === 'title') Title.draw(); else if (G.state === 'bestiary') Bestiary.draw(); else if (G.state === 'hub') Hub.draw(); else drawRun(alpha); };
   if (Pause.on || Options.on) mouseAway(under); else under();
   uiStart();   // (most screens have already)
-  if (G.toast) {
+  // at home it sits low, out of the way of what he walks up to, and waits while a window is open
+  const home = G.state === 'hub', ty = home ? VH - 132 : 150;
+  if (G.toast && !(home && (Hub.win || GatePicker.on || Talk.on))) {
     ctx.globalAlpha = Math.min(1, G.toast.t);
-    panel(VW / 2 - 330, 150, 660, 46);
-    txt(G.toast.text, VW / 2, 180, 15, '#cfeaff', 'center', 700, 2);
+    panel(VW / 2 - 330, ty, 660, 46);
+    txt(G.toast.text, VW / 2, ty + 30, 15, '#cfeaff', 'center', 700, 2);
     ctx.globalAlpha = 1;
   }
   if (Pause.on) { if (Options.on) mouseAway(() => Pause.draw()); else Pause.draw(); }
@@ -527,7 +552,7 @@ function drawWorld(alpha) {
     }
     ctx.restore();
     drawBurning(ctx, G.hazards);
-    drawFoePools(ctx, list.filter(e => e !== p && e.team !== 'ally' && e.state !== 'intro').map(e => [e.x, e.y, e.r * (e.isBoss ? 1.9 : 2.1), e.isBoss ? '#ff5a2a' : '#ff3a2a']));
+    drawFoePools(ctx, list.filter(e => e !== p && e.team !== 'ally' && e.state !== 'intro' && !e.noPool).map(e => [e.x, e.y, e.r * (e.isBoss ? 1.9 : 2.1), e.isBoss ? '#ff5a2a' : '#ff3a2a']));
 
     if (r.goal && r.goal.marks) r.goal.marks(ctx);
     for (const d of r.doors || []) { drawPortal(ctx, scrX(d.x, d.y), scrY(d.x, d.y, 58), 62, roadNow().glow, G.time); drawSign(ctx, d); }
@@ -646,6 +671,7 @@ function drawRun(alpha) {
     txt(`${Bind.label('status')} / ESC  -  ${Pause.from ? 'BACK' : 'RESUME'}`, VW / 2, 638, 14, '#dcecff', 'center', 700, 3, 'line');
   }
 
+  if (G.sub === 'slate') Slate.draw();
   if (G.sub === 'arisePrompt') drawArisePrompt();
   if (G.wheel) drawWheel();
   if (G.sub === 'choose') RunUI.draw();

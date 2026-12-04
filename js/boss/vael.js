@@ -899,7 +899,7 @@ class Vael {
     const P = G.player, mine = src === P, front = Math.abs(angDiff(this.ang, angTo(this, src || P)));
 
     // Counter: a hit that can counter, on his front during the blue flash.
-    if (this.state === 'swing' && this.S.blue && mine && opts.counter && front < 1.3) {
+    if (this.S && this.S.blue && (this.state === 'swing' || (!this.clash && this.state === 'recover' && lateCounter(this, opts))) && mine && opts.counter && front < 1.3) {
       G.run.counters = (G.run.counters || 0) + 1;
       Sfx.play('counter'); Sfx.play('vaelParry'); feel(5, this);
       FX.ring(this.x, this.y, 20, 260, '#6ab8ff', 0.5, 10);

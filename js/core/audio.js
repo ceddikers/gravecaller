@@ -13,6 +13,7 @@ const SOUND_KINDS = ['master', 'music', 'fx', 'voice', 'amb', 'ui'];
 const SOUND_KIND_OF = {};
 for (const n of ['ui', 'deny', 'learn', 'unlearn', 'levelup', 'wheel', 'gift', 'wear', 'forge', 'crown', 'rankUp', 'shadowUp']) SOUND_KIND_OF[n] = 'ui';
 for (const n of ['tide']) SOUND_KIND_OF[n] = 'amb';   // (the water rising in a flooded room)
+SOUND_KIND_OF.blip = 'voice';   // (people at home talking: ui/talk.js)
 
 const Sfx = (() => {
   let ac = null, master = null, noiseBuf = null, droneGain = null, droneFilter = null, out = null, away = false;
@@ -151,6 +152,8 @@ const Sfx = (() => {
     graveEnd(s = 1) { noise(0.4, 2400, 500, 0.05, 0.9, 'bandpass'); voice(220 / s, 90 / s, 0.3, 0.03, 5); },
     resonate() { [1, 2.76, 4.1].forEach((k, i) => tone(294 * k, 290 * k, 0.7 - i * 0.15, 'sine', 0.13 / (i + 1))); noise(0.2, 900, 160, 0.14, 0.7, 'lowpass'); },
     measure() { tone(720, 700, 0.08, 'sine', 0.05); tone(1080, 1060, 0.12, 'sine', 0.035, 0.05); },
+    // a soft blip for each few letters someone at home says, in their own pitch
+    blip(f = 300) { tone(f, f * 0.97, 0.05, 'triangle', 0.045); tone(f * 2, f * 1.94, 0.03, 'sine', 0.012); },
     seal(n = 1) { [1, 1.5, 2, 3].forEach((k, i) => tone((260 + n * 65) * k, (258 + n * 65) * k, 0.9 - i * 0.15, 'sine', 0.14 / (i + 1), i * 0.04)); noise(0.5, 6000, 1400, 0.12, 1); },
     rankUp() { [262, 330, 392, 523, 659].forEach((f, i) => { tone(f, f, 0.9, 'triangle', 0.1, i * 0.11); tone(f * 2, f * 2, 0.6, 'sine', 0.05, i * 0.11); }); noise(1.2, 3000, 8000, 0.05, 0.8); },
     bellTap() { [1, 2.76, 5.4].forEach((k, i) => tone(880 * k, 872 * k, 0.5 - i * 0.12, 'sine', 0.1 / (i + 1))); noise(0.02, 5200, 3000, 0.08, 3); },

@@ -819,7 +819,7 @@ class BellWarden {
     if (['dying', 'corpse', 'intro', 'turn', 'requiemGo'].includes(this.state)) return null;
     const P = G.player, mine = src === P, front = Math.abs(angDiff(this.ang, angTo(this, src || P)));
 
-    if (this.state === 'strike' && this.S.blue && mine && opts.counter && front < 1.3) { this.countered(dmg); return 'hit'; }
+    if (this.S && this.S.blue && (this.state === 'strike' || (this.state === 'recover' && lateCounter(this, opts))) && mine && opts.counter && front < 1.3) { this.countered(dmg); return 'hit'; }
 
     // The bell on his arm stops everything from in front. It can still be cracked.
     if (this.guarding && front < BELL.guard) {

@@ -30,9 +30,11 @@ function settleArise(s, type, dom) {
   s.ariseUnlocked = true;
   if (first) { equipNew(s, 'grave'); addNews(s, 'grave'); }
   if (owned) {
-    const improved = dom.grade > owned.grade;
+    // a boss he already has: half a level every kill, and a grade if this kill was cleaner
+    const improved = dom.grade > owned.grade, was = owned.level;
+    feedXp(s, owned, SOUL_XP.boss * shadowXpNeed(owned.level));
     if (improved) s.owed.push({ type, grade: dom.grade });
-    return { odds: null, won: improved, gift: null };
+    return { odds: null, won: improved, gift: null, fed: { share: SOUL_XP.boss, up: owned.level - was } };
   }
   // (the dice are thrown and saved now. The surges he holds in the scene can only add to his side of it.)
   const grudge = s.grudge[type] || 0, odds = ariseOdds(s, type, dom.total), roll = Math.random() * 100, won = roll < odds.total, gift = !won && first ? 'fangling' : null;
@@ -57,8 +59,9 @@ function flipArise(s, res, type) {
 function claimShadow(s, o) {
   const boss = !!SHADOW_DEFS[o.type].boss;
   s.owed = s.owed.filter(q => q.type !== o.type);
-  let sh = boss && s.shadows.find(x => x.type === o.type);
-  if (sh) sh.grade = Math.max(sh.grade, o.grade);
+  let sh = s.shadows.find(x => x.type === o.type);
+  if (sh && boss) sh.grade = Math.max(sh.grade, o.grade);
+  else if (sh) { feedXp(s, sh, soulShare(o.type) * shadowXpNeed(sh.level)); return sh; }   // (a small one he has: it feeds it)
   else { sh = { type: o.type, grade: o.grade, deployed: false, level: 1, xp: 0 }; s.shadows.push(sh); }
   if (boss) delete s.grudge[o.type];
   if (!sh.deployed) {

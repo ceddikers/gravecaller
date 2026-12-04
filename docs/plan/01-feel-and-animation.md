@@ -1,6 +1,8 @@
 # 01 · Feel, animation and look
 
-How to make the game stop feeling stiff. Read `00-README.md` first.
+How to make the game stop feeling stiff. Read `00-README.md` first. For the rules the game ended up with, see the
+shared sprite library: `C:\Users\Cedef\OneDrive\Documents\sprite-library\GUIDE.md` (sprites, motion, effects) and `DESIGN-PHILOSOPHY.md` (the reasons).
+Effect pictures, frame by frame, are in `vfx\sheets\`.
 
 Much of this comes from techniques already proven in Chalice (`Documents\newtry\newtry1\game`), the
 user's earlier action game. Where a number is quoted "from Chalice" it was read from that code. Port

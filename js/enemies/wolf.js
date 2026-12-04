@@ -30,7 +30,7 @@ class Wolf {
     const d = mobDef(type);
     this.type = type; this.def = d; this.team = team; this.grade = grade;
     this.x = x; this.y = y; this.z = 0; this.vz = 0; this.r = d.r;
-    const mult = team === 'ally' ? GRADE_MULT[grade] : 1;
+    const mult = team === 'ally' ? gradeMult(type, grade) : 1;
     this.maxHp = this.hp = d.hp * mult * (team === 'ally' ? 1.6 : 1);
     this.dmg = d.dmg * mult;
     this.ang = rand(TAU);
@@ -474,8 +474,9 @@ class Wolf {
     const col = this.team === 'ally' ? '#6a4cff' : '#ff4a3a';
     FX.burst(this.x, this.y, 8 + this.r * 0.4, col, { speed: 260, life: 0.5, z: this.r });
     if (this.team === 'foe') {
+      noteMet(this.type);                      // (he has met its kind: it can be called into the yard, world/yard.js)
       gainXp(foeXp(this));                     // (nothing for the wolves Ashfang calls, so they can't be farmed)
-      if (!this.brood) dropSoul(this.type, this.x, this.y, this.marked ? 0.5 : 0);
+      if (!this.brood) dropSoul(this.type, this.x, this.y, this.marked ? 0.5 : 0, !!this.marked);
       Grave.note(this);
     }
   }

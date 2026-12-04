@@ -100,7 +100,7 @@ function heelSpot(p, H) {
 // The eyes of the hunter's own wolves, out in the dark round them: they circle while the fight goes on, scatter if
 // it breaks free, and come in close and look up (howling with it) when it is his.
 function drawPackEyes(g, c, H) {
-  const n = Math.min(8, (G.save.shadows || []).filter(x => x.deployed && SHADOW_DEFS[x.type] && !SHADOW_DEFS[x.type].boss).length);
+  const n = Math.min(8, (G.save.shadows || []).filter(x => x.deployed && SHADOW_DEFS[x.type] && !SHADOW_DEFS[x.type].boss).reduce((k, x) => k + bodiesOf(x), 0));
   if (!n || c.t < 0.8) return;
   const p = G.player, mx = (H.x + p.x) / 2, my = (H.y + p.y) / 2, f = c.f === undefined ? -9 : c.f, lost = c.kind === 'lost' && f > 0.4, won = c.k > ASH_RISE.howl;
   const L = PixLayer.begin(g), E = PK('#c8b8ff'), D = PK('#5a3cc0');
@@ -935,7 +935,7 @@ class Ashfang {
     const P = G.player;
 
     // Counter: a hit that can counter, on his front during the blue flash, cancels the lunge and drops him.
-    if (this.state === 'lunge' && src === P && opts.counter && Math.abs(angDiff(this.ang, angTo(this, P))) < 1.2) {
+    if ((this.state === 'lunge' || lateCounter(this, opts)) && src === P && opts.counter && Math.abs(angDiff(this.ang, angTo(this, P))) < 1.2) {
       G.run.counters = (G.run.counters || 0) + 1;
       Sfx.play('counter'); feel(5, this);
       FX.ring(this.x, this.y, 20, 260, '#6ab8ff', 0.5, 10);

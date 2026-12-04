@@ -7,7 +7,7 @@
 
 // Fixed by type, grade and level. Nothing about the hunter changes them.
 function shadowStats(type, grade, level) {
-  const d = mobDef(type), m = GRADE_MULT[grade] * shadowLvlMult(level);
+  const d = mobDef(type), m = gradeMult(type, grade) * shadowLvlMult(level);
   return { hp: d.hp * SHADOW_HP * m, dmg: d.dmg * m };
 }
 function bindShadow(w, sh) {
@@ -16,25 +16,57 @@ function bindShadow(w, sh) {
   w.maxHp = q.hp; w.hp = q.hp * k; w.dmg = q.dmg;
 }
 
-// Every shadow learns from what the hunter kills; those left behind learn a quarter as much. None
-// can pass the hunter's own level.
-function shadowXp(n) {
-  const s = G.save;
-  for (const sh of s.shadows) {
-    sh.xp += n * (sh.deployed ? 1 : STORED_XP);
-    let up = false;
-    while (sh.level < s.level && sh.xp >= shadowXpNeed(sh.level)) {
-      sh.xp -= shadowXpNeed(sh.level); sh.level++; up = true;
-      if (sh.level >= 20 && !sh.rose && !SHADOW_DEFS[sh.type].boss) { sh.rose = true; sh.grade = Math.min(3, sh.grade + 1); }   // (never past Commander: Marshal is won in a Red Gate)
-    }
-    if (sh.level >= s.level) sh.xp = Math.min(sh.xp, shadowXpNeed(sh.level));
-    const w = up && G.allies.find(a => a.sh === sh && !a.dead);
-    if (!w) continue;
+// Small shadows rise a grade at these levels (a boss's shadow only by Dominance), and their grades multiply more gently
+// than a boss's (docs/plan/09, 7.2: the gentler steps, so a full pack of Knights doesn't outdo a boss).
+const SMALL_GRADE_AT = [0, 8, 14, 20];
+const SMALL_GRADE_MULT = [1, 1.15, 1.3, 1.5, 1.8];
+const gradeMult = (type, grade) => (SHADOW_DEFS[type] && SHADOW_DEFS[type].boss ? GRADE_MULT : SMALL_GRADE_MULT)[grade] || 1;
+function gradeByLevel(sh) {
+  if (!SHADOW_DEFS[sh.type] || SHADOW_DEFS[sh.type].boss) return false;
+  let g = 0;
+  SMALL_GRADE_AT.forEach((lv, i) => { if (sh.level >= lv) g = i; });
+  if (g <= sh.grade) return false;
+  sh.grade = g;
+  return true;
+}
+// What a flame of a type he already has is worth to that shadow: a share of its next level (docs/plan/09, 7.2).
+// A marked enemy's flame is worth twice its row; killing a boss he already has, half a level every time.
+const SOUL_XP = { horde: 0.2, small: 0.3, champion: 0.5, boss: 0.5, marked: 2 };
+const HORDE_TYPES = ['fangling', 'spiderling', 'imp', 'thrall', 'oathblade'];
+const soulShare = (type, marked) => (SHADOW_DEFS[type].boss ? SOUL_XP.boss : isChampion(type) ? SOUL_XP.champion : HORDE_TYPES.includes(type) ? SOUL_XP.horde : SOUL_XP.small) * (marked ? SOUL_XP.marked : 1);
+// XP from play stops at his own level; XP from repeat arises can take a shadow this many levels past it.
+const PAST_CAP = 3;
+
+// Puts XP into one shadow, levelling it as far as `most` allows (his level, or past it for a repeat arise). What doesn't
+// fit is kept, up to one level's worth. Returns how many levels it rose.
+function feedXp(s, sh, n, most = s.level + PAST_CAP) {
+  sh.xp += n;
+  let up = 0;
+  while (sh.level < most && sh.xp >= shadowXpNeed(sh.level)) { sh.xp -= shadowXpNeed(sh.level); sh.level++; up++; }
+  if (sh.level >= most) sh.xp = Math.min(sh.xp, shadowXpNeed(sh.level));
+  gradeByLevel(sh);
+  return up;
+}
+// A shadow that rose: every body of it standing takes its new strength, and shows it
+function shadowRose(sh) {
+  for (const w of G.allies.filter(a => a.sh === sh && !a.dead)) {
     bindShadow(w, sh);
     w.hp = w.maxHp;
     shadeBurst(w.x, w.y, 10, 60, w.r);
     FX.text(w.x, w.y, 'LV ' + sh.level, '#c8b4ff', 18, w.r * 1.8 + 60);
-    Sfx.play('shadowUp');
+  }
+  Sfx.play('shadowUp');
+}
+
+// Every shadow learns from what the hunter kills; those left behind learn a quarter as much, those away working half.
+// XP from play can't take one past the hunter's own level (one that a repeat arise has taken past it keeps its level).
+function shadowXp(n) {
+  const s = G.save;
+  for (const sh of s.shadows) {
+    const was = sh.level, g = sh.grade, k = sh.deployed ? 1 : isAway(s, sh) ? AWAY_XP : STORED_XP;
+    if (sh.level >= s.level) { sh.xp = Math.min(sh.xp + n * k, shadowXpNeed(sh.level)); continue; }
+    feedXp(s, sh, n * k, s.level);
+    if (sh.level > was || sh.grade > g) shadowRose(sh);
   }
 }
 
@@ -134,7 +166,10 @@ function orderStrike() {
 }
 
 function openWheel() {
-  const m = Input.mouse, list = [...G.allies.filter(a => !a.dead && !a.temp && SIGS[a.type]).map(w => ({ type: w.type, w })), ...G.pools.map(pool => ({ type: pool.type, pool }))];
+  // one for each shadow, not each body: the nearest of its bodies standing does it, or one of its pools re-forms for it
+  const m = Input.mouse, p = G.player, list = [], seen = new Set();
+  for (const w of G.allies.filter(a => !a.dead && !a.temp && SIGS[a.type]).sort((a, b) => dist(a, p) - dist(b, p))) { const k = w.sh || w; if (!seen.has(k)) { seen.add(k); list.push({ type: w.type, w }); } }
+  for (const pool of G.pools) { const k = pool.sh || pool; if (!seen.has(k)) { seen.add(k); list.push({ type: pool.type, pool }); } }
   if (!list.length) return;
   const R = 104 + Math.max(0, list.length - 6) * 15;
   G.wheel = { t: 0, ox: m.x, oy: m.y, cx: clamp(m.x, R + 60, VW - R - 60), cy: clamp(m.y, R + 70, VH - R - 70), R, list, sel: -1, target: enemyNear(G.mouseWorld) };

@@ -119,7 +119,7 @@ const Floor = {
     p.px = p.x; p.py = p.y;
     Cam.snap(scrX(p.x, p.y), scrY(p.x, p.y, 45));
     G.fade = 1;
-    G.save.shadows.filter(s => s.deployed).forEach((s, k) => {
+    fielded(G.save).forEach((s, k) => {
       const side = k % 2 ? 1 : -1, q = { x: p.x + side * (80 + Math.floor(k / 2) * 70), y: p.y + 30, r: 30 };
       keepInRoom(q);
       spawnWolf(s.type, q.x, q.y, 'ally', s.grade, s);
@@ -582,6 +582,7 @@ const Floor = {
     endBrood();
     r.goal = null; r.def = r.base; r.box = null; r.active = null; r.cleared = true;
     r.broken++;
+    workDone();   // (a party through the Low Gate comes home with him now: shadows/dispatch.js)
     if (a.goal === 'traps') grantBoon();   // a hazard room cleared: a boon for the rest of the run
     Sfx.play('stoneBreak'); Sfx.play('soul'); Sfx.intensity(false);
     Cam.shake(16, 0.5);

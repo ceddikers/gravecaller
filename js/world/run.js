@@ -89,7 +89,7 @@ const Run = {
     if (id === 'coffin') {
       s.command++; s.coffin = true;
       // the strongest shadow he left at home that now fits comes up beside him
-      for (const sh of s.shadows.filter(q => !q.deployed).sort((a, b) => b.grade - a.grade || b.level - a.level)) if (deployShadow(s, sh)) { spawnWolf(sh.type, p.x + 70, p.y + 30, 'ally', sh.grade, sh); break; }
+      for (const sh of s.shadows.filter(q => !q.deployed && !isAway(s, q)).sort((a, b) => b.grade - a.grade || b.level - a.level)) if (deployShadow(s, sh)) { for (let i = 0; i < bodiesOf(sh); i++) spawnWolf(sh.type, p.x + 70 + i * 40, p.y + 30, 'ally', sh.grade, sh); break; }
     }
     Sfx.play('gift');
     FX.ring(p.x, p.y, 10, 160, '#ffd27a', 0.6, 8);

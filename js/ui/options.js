@@ -69,6 +69,7 @@ const Options = {
   game() {
     return [
       pickRow('CUTSCENES', 'scenes', [['short', 'SPED UP ON REPEAT'], ['full', 'ALWAYS FULL']], 'Once you have watched a boss arrive or change, a quicker version can play next time, or the whole scene every time.', 'short'),
+      pickRow('TEXT SPEED', 'textSpeed', [['slow', 'SLOW'], ['normal', 'NORMAL'], ['fast', 'FAST'], ['now', 'AT ONCE']], 'How fast what people at home say is written out: 26, 46 or 80 letters a second, or the whole line at once.', 'normal'),
       pickRow('CONTROLS WINDOW', 'keysWindow', [['open', 'OPEN'], ['folded', 'FOLDED'], ['hidden', 'HIDDEN']], `The list of keys in the corner of a gate's first room. ${Bind.label('keys')} or a click folds it.`, 'open'),
       pickRow('KEY TIPS', 'tips', ON_OFF, 'What a key on the action bar does, when the mouse rests on it.', true),
       pickRow('HOLD TO KEEP ATTACKING', 'holdChain', ON_OFF, `Hold ${Bind.label('light')} to keep swinging light attacks. Off: one press, one swing.`, true),
@@ -304,17 +305,21 @@ const Pause = {
   close() { this.on = false; this.confirm = null; if (G.state === 'run' && G.sub === 'pause') G.sub = 'play'; },
   items() {
     const E = G.exam && EXAMS[G.exam.id];
-    const out = G.state === 'hub' ? ['menu', 'MAIN MENU'] : G.trial ? ['leave', 'LEAVE TRIAL'] : E ? ['leave', E.leave || (E.boss ? 'LEAVE THE FIELD' : 'LEAVE THE EXAM')] : ['leave', isRed() ? 'LEAVE THE RED GATE' : 'LEAVE THE GATE'];
+    if (G.yard) return [['resume', 'RESUME'], ['slate', 'THE SLATE'], ['options', 'OPTIONS'], ['status', 'STATUS'], ['leave', 'LEAVE THE RING']];
+    const out = G.state === 'hub' ? ['menu', 'MAIN MENU'] : G.again ? ['leave', 'LEAVE THE FIGHT'] : G.trial ? ['leave', 'LEAVE TRIAL'] : E ? ['leave', E.leave || (E.boss ? 'LEAVE THE FIELD' : 'LEAVE THE EXAM')] : ['leave', isRed() ? 'LEAVE THE RED GATE' : 'LEAVE THE GATE'];
     return [['resume', 'RESUME'], ['options', 'OPTIONS'], ['status', 'STATUS'], out];
   },
   act(id) {
     if (id === 'resume') this.close();
     else if (id === 'options') Options.open();
     else if (id === 'status') {
-      if (G.state === 'hub') { this.close(); G.hubTab = 'status'; }
+      if (G.state === 'hub') { this.close(); Hub.open('status'); }
       else { this.on = false; this.from = true; G.sub = 'status'; }
     } else if (id === 'menu') { this.close(); Hub.leave(); Title.enter(); }
+    else if (id === 'slate') { this.close(); Slate.open(); }
     else if (id === 'leave') {
+      if (G.yard) { this.close(); Yard.leave(); return; }
+      if (G.again) { this.close(); Hub.enter('feats'); return; }
       if (G.trial) { this.close(); endTrial(); return; }
       if (G.exam) { this.close(); endExam(); return; }
       const red = isRed(), kept = Run.on() && (G.run.mems.length || G.run.deals.length);
