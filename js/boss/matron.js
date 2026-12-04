@@ -173,7 +173,7 @@ class Matron {
 
   // ------------------------------------------------------------ choreography
 
-  nextSet() { this.queue = nextSetOf(this, MATRON.acts[this.act - 1], 4); }
+  nextSet() { this.queue = nextSetOf(this, (this.red ? MAT_RED_ACTS : MATRON.acts)[this.act - 1], 4); }
   legs() { return (this.parts.legR.broken ? 0 : 1) + (this.parts.legL.broken ? 0 : 1); }
 
   startMove(m) {
@@ -202,6 +202,7 @@ class Matron {
     this.begin(m);
   }
   begin(m) {
+    if (this.red && MatRed.begin(this, m)) return;   // (Red: her own moves, and her old ones done differently)
     const M0 = MATRON.moves;
     this.n = 0; this.N = 1; this.locked = false; this.next = null; this.planted = {};
     switch (m) {
@@ -299,7 +300,7 @@ class Matron {
   // framework.js): her legs, the cage of them, or (in the last act) her bite.
   greed() {
     const turning = !!this.toAct || (this.act < 3 && this.hp / this.maxHp <= MATRON.acts[this.act - 1].gate);
-    if (greedy(this, this.act === 3 ? ['bite', 'stabs', 'cage'] : ['stabs', 'cage'], turning, '#c8f0a0')) Sfx.play('matHiss');
+    if (greedy(this, this.red ? MatRed.greed(this) : this.act === 3 ? ['bite', 'stabs', 'cage'] : ['stabs', 'cage'], turning, '#c8f0a0')) Sfx.play('matHiss');
   }
   endMove() {
     this.z = 0; this.hidden = false; this.shapes = []; this.next = null; this.thread = null; this.planted = {}; this.husk = false; this.ropeAt = null; this.egged = false;
@@ -308,7 +309,7 @@ class Matron {
     this.go('idle');
   }
   // (another move to come in this set: she goes into it sooner, a combo)
-  rest(sec) { this.shapes = []; this.next = null; this.recoverT = this.queue.length ? Math.max(0.3, sec * MATRON.link) : sec; this.go('recover'); }
+  rest(sec) { if (this.red && MatRed.chain(this)) return; this.shapes = []; this.next = null; this.recoverT = this.queue.length ? Math.max(0.3, sec * MATRON.link) : sec; this.go('recover'); }
 
   // ------------------------------------------------------------ update
 
@@ -322,7 +323,8 @@ class Matron {
     let face = null, rate = 6;
     this.heat = chase(this.heat, this.dark ? 0 : ['idle', 'recover', 'down', 'splay', 'intro'].includes(this.state) ? this.act : Math.min(5, this.act + 2), 5, dt);
 
-    switch (this.state) {
+    const RS = this.red && MatRed.step(this, dt);   // (Red: a move of her own)
+    if (RS) { face = RS.face; rate = RS.rate || rate; } else switch (this.state) {
       case 'intro': this.updateIntro(dt); face = Math.PI / 2; break;
 
       case 'idle': {
@@ -1259,6 +1261,7 @@ class Matron {
           : { crouch: Math.sin(n * 1.5) * 1.2, tip: 0.05, abd: 0.06 + Math.sin(n * 1.5 + 0.8) * 0.06, abs: Math.sin(n * 0.8) * 0.09, palp: 0.3 + Math.sin(n * 5) * 0.2, jaw: 0.15 + Math.max(0, Math.sin(n * 1.1)) * 0.25, a: 0.3, hold: feel, k: 0.9 };
       }
     }
+    if (this.red) p = MatRed.pose(this, t, k) || p;
     if (this.hurtT > 0 && !this.down) { const q = this.hurtT / 0.16; p.tip = (p.tip || 0) - this.hitF * 0.06 * q; p.roll = (p.roll || 0) + this.hitS * 0.08 * q; }
     R.t = R.pose(p);
     R.update(dt);

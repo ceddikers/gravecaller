@@ -162,6 +162,7 @@ class ThSlab {
     if (this.broken) return;
     this.broken = true;
     this.paint();
+    TholeRed.broke(this);   // (Red: boss/thole-red.js)
     Sfx.play('collapse'); Cam.shake(9, 0.3);
     FX.dust(this.x, this.y, 18, ang, { speed: 260, size: 12 });
     FX.bitBurst(this.x, this.y, 8, 30, { speed: 340, up: 340, life: 0.9, cols: ['#a8b09a', '#66726a', '#283234'] });
@@ -217,6 +218,7 @@ class Thole {
     this.check = null; this.holdDone = false; this.rim = 0; this.rimTo = 0; this.gripT = 0; this.motes = []; this.litT = 0.5;
     this.tgt = null; this.dead = false; this.log = [];
     this.sync();
+    if (isRed()) TholeRed.init(this);   // (the Red Watch Hall: boss/thole-red.js)
   }
 
   sync() { const b = this.body; this.x = b.x; this.y = b.y; this.z = b.z; this.ang = b.ang + (b.late || 0); }
@@ -225,31 +227,31 @@ class Thole {
   get rays() { return this.body.rays; }
   get down() { return ['down', 'dying', 'corpse'].includes(this.state); }
   get head() { const J = this.rig.J; return J ? { x: J.head.x, y: J.head.y } : { x: this.x, y: this.y }; }
-  get dmgMult() { return TH_FIGHT.might * (1 + this.enrage * 0.1); }
+  get dmgMult() { return TH_FIGHT.might * TholeRed.might(this) * (1 + this.enrage * 0.1); }
   get staged() { return ['intro', 'change', 'rise', 'dying', 'corpse'].includes(this.state); }
   get untimed() { return this.state === 'change' || this.state === 'rise'; }
-  light() { const c = this.rig.c; return { col: [150, 225, 60], a: (0.2 + c.hot * 0.36 + c.orb * 0.3) * (1 - this.dark), r: 240 + c.hot * 130 + c.orb * 150 }; }
+  light() { const c = this.rig.c; return { col: this.red ? TholeRed.light() : [150, 225, 60], a: (0.2 + c.hot * 0.36 + c.orb * 0.3) * (1 - this.dark), r: 240 + c.hot * 130 + c.orb * 150 }; }
 
   // ------------------------------------------------------------ choreography
 
-  nextSet() { this.queue = nextSetOf(this, TH_FIGHT.acts[this.act - 1], 4); }
+  nextSet() { this.queue = nextSetOf(this, (this.red ? TH_RED_ACTS : TH_FIGHT.acts)[this.act - 1], 4); }
 
   startMove(m) {
     this.choose();
     this.log.push({ m, t: G.run.time });
     if (this.log.length > 10) this.log.shift();
-    const A = TH_ACTS[m];
+    const A = TH_ACTS[((this.red && THM_RED[m]) || THM[m]).act || m];
     // already up, or already down
     if (m === (this.wild ? 'drop' : 'stand')) { this.endMove(); return; }
     // in the other form: he changes first
     if (m !== 'drop' && m !== 'stand' && !!A.wild !== this.wild) { this.queue.unshift(m); m = this.wild ? 'stand' : 'drop'; }
-    const M = THM[m], to = M.spot && M.spot(this);
+    const M = (this.red && THM_RED[m]) || THM[m], to = M.spot && M.spot(this);
     if (to && dist(this, to) > 60) { this.then = m; this.to = to; this.from = dist(this, to); this.roam(); this.go('goto'); Sfx.play('thScuttle'); return; }
     this.begin(m);
   }
 
   begin(m) {
-    const M = THM[m], B = this.body, q = this.target();
+    const M = (this.red && THM_RED[m]) || THM[m], B = this.body, q = this.target();
     this.move = m; this.M = M; this.si = 0; this.asked = false; this.hand = pick([-1, 1]); this.cuts = 0; this.spared = false; this.run1 = {};
     let dir = angTo(this, q);
     if (M.way) { B.t = 0; dir = M.way(this, q, dir); }
@@ -261,7 +263,7 @@ class Thole {
       B.fit = clamp(dist(this, at) / (112 * AU), 0.1, 3.4);
       const n = this.parts.shoulder.broken ? 3 : 5;
       B.en.orbs = Array.from({ length: n }, (_, i) => { const v = dir + (i + 0.5) / n * TAU, p = { x: at.x + Math.cos(v) * 370, y: at.y + Math.sin(v) * 370, r: 60 }; pitClamp(p); return { ...p, i, hp: 2 }; });
-    } else B.play(m, dir, true);
+    } else B.play(M.act || m, dir, true);   // (act: a Red move played with one of his actions, boss/thole-red.js)
     B.one = this.parts.blade.broken && m === 'pair' ? -this.hand : 0;
     B.blocks = this.slabs.filter(s => !s.broken);
     B.seed = [31, 47, 83, 12][this.seed++ % 4];
@@ -342,6 +344,7 @@ class Thole {
     if (!this.down) this.stagger = Math.max(0, this.stagger - 2.5 * dt);
     this.rim = chase(this.rim, this.rimTo, 1.6, dt);
     this.stepRim(dt);
+    if (this.red) TholeRed.step(this, dt);
 
     switch (this.state) {
       case 'intro': this.updateIntro(dt); break;
@@ -382,9 +385,9 @@ class Thole {
         break;
       case 'dying': this.updateDying(dt); break;
     }
-    strayStep(this, dt, this.act > 1 && (['idle', 'goto'].includes(this.state) || (this.state === 'move' && TH_GRASP.with.includes(this.move))), TH_GRASP.every[this.act - 1], (x, y) => thGrasp(this, x, y));
+    strayStep(this, dt, this.act > 1 && (['idle', 'goto'].includes(this.state) || (this.state === 'move' && (TH_GRASP.with.includes(this.move) || TholeRed.grasps(this, this.move)))), TH_GRASP.every[this.act - 1], (x, y) => thGrasp(this, x, y));
     if (this.state === 'idle' || this.state === 'goto') pitClamp(Object.assign(B, { r: this.r }), 10); else { B.pace = 0; B.vx = B.vy = 0; }
-    B.update(this.state === 'move' && TH_GRASP.with.includes(this.move) ? dt * TH_FIGHT.tempo[this.act - 1] : dt);
+    B.update(this.red && this.state === 'move' && this.M.tempo ? dt * this.M.tempo : this.state === 'move' && TH_GRASP.with.includes(this.move) ? dt * TH_FIGHT.tempo[this.act - 1] : dt);
     this.sync();
   }
 
@@ -410,10 +413,11 @@ class Thole {
         const s = k.shape[0], q = clamp((t - h.t) / (h.to - h.t), 0, 1);
         this.land(h.blow, k.got, [{ ...s, len: s.len * q }], s.ang);
         if (q >= 1) k.done = true;
-      } else { this.land(h.blow, k.got, k.shape); k.done = true; }
+      } else { this.land(h.blow, k.got, k.shape); k.done = true; if (this.red) TholeRed.landed(this, h.blow, k.shape); }
       // (and breaks any slab it goes over)
       if (m === 'bolt' || m === 'rend') for (const s of this.slabs) if (!s.broken && k.shape.some(v => Shape.hits(v.k === 'lane' && h.to ? { ...v, len: v.len * clamp((t - h.t) / (h.to - h.t), 0, 1) } : v, { x: s.x, y: s.y, r: 34 }))) s.smash(B.dir);
     }
+    if (this.red) TholeRed.during(this, dt);   // (Red: boss/thole-red.js)
     if (m === 'home') this.updateThreads(dt);
     if (m === 'hold') this.updateHold(dt);
     // without his spine, it takes him longer to get up from what he has done to himself
@@ -785,6 +789,7 @@ class Thole {
 
   drawGround(ctx) {
     this.drawRim(ctx);
+    if (this.red) TholeRed.drawGround(ctx, this);
     const t = this.body.t;
     if (this.state === 'move') {
       // blows that belong together are painted as one
@@ -853,6 +858,7 @@ class Thole {
     let tint = null;
     if (this.flash > 0) tint = { color: this.flash > 0.5 ? '#ffffff' : '#f4ffd0', a: this.flash > 0.5 ? 1 : Math.min(0.2, this.flash * 4) };
     else if (blue) tint = { color: '#2a7ce8', a: 0.14 + Math.abs(Math.sin(B.t * 22)) * 0.34 };
+    else tint = TholeRed.tint(this);   // (Red: a red cast over him)
     B.lit = this.lit;
     B.draw(ctx, {
       J, tint, jolt: G.hitstop > 0 && this.flash > 0 ? 1.5 : 0, eye: this.dark > 0 ? (1 - this.dark) * 0.8 : this.down ? 0.5 : undefined,

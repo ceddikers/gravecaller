@@ -346,7 +346,7 @@ class BellWarden {
   // ------------------------------------------------------------ choreography
 
   nextSet() {
-    this.queue = nextSetOf(this, BELL.acts[this.act - 1], 4);
+    this.queue = nextSetOf(this, (this.red ? BELL_RED.acts : BELL.acts)[this.act - 1], 4);   // (Red: boss/bell-red.js)
   }
 
   startMove(m) {
@@ -357,12 +357,13 @@ class BellWarden {
     if (m === 'roll') { if (this.pend || this.roll || this.act < 2) { this.startPlan(BELL.moves[this.act > 1 ? 'mace' : 'punch']); return; } this.go('set'); this.path = null; Sfx.play('bellSet'); return; }
     if (m === 'hurl') { if (this.pend || this.roll) { this.endMove(); return; } this.go('hurl'); Sfx.play('chainOut'); return; }
     if (m === 'fetch') { if (!this.pend) { this.endMove(); return; } this.go('fetch'); Sfx.play('chainIn'); return; }
-    let list = BELL.moves[m];
+    const mv = n => (this.red ? BellRed.list(this, n) : BELL.moves[n]);   // (Red: his own way of each, boss/bell-red.js)
+    let list = mv(m);
     // without his drum he has no more chain to let out, and while the bell is swinging he can't use it
-    if (this.parts.reel.broken) list = list.includes('cast') ? BELL.moves.toll1 : list.includes('far3') ? BELL.moves.short : list.map(s => (s === 'long' ? 'short' : s));
+    if (this.parts.reel.broken) list = this.red ? BellRed.reel(this, list) : list.includes('cast') ? BELL.moves.toll1 : list.includes('far3') ? BELL.moves.short : list.map(s => (s === 'long' ? 'short' : s));
     const loose = this.pend || this.roll;
-    if (loose && list.some(s => BELL.strikes[s].free || BELL.strikes[s].look === 'dong')) list = BELL.moves[this.act > 1 ? 'sweep' : 'punch'];
-    if (loose && list.includes('bash')) list = BELL.moves.rush;
+    if (loose && list.some(s => BELL.strikes[s].free || BELL.strikes[s].look === 'dong')) list = mv(this.act > 1 ? 'sweep' : 'punch');
+    if (loose && (this.red ? list.some(s => BELL.strikes[s].look === 'bash') : list.includes('bash'))) list = mv('rush');
     this.startPlan(list);
   }
 
@@ -414,6 +415,7 @@ class BellWarden {
     if (S.qtr !== undefined) { const c = this.shapes[0]; for (let i = 0; i < 6; i++) { const a = c.ang + (i % 3 - 1) * 0.42, d = 150 + Math.floor(i / 3) * 190; this.answerFx(x + Math.cos(a) * d, y + Math.sin(a) * d, 60); } }
     if (S.pull) this.ring(this.shapes[0].x, this.shapes[0].y, 290, 16, 100);
     if (S.look === 'cast') this.castTo = { x: this.shapes[0].x, y: this.shapes[0].y };
+    if (this.red) BellRed.landed(this, S);   // (Red: what follows his blows, boss/bell-red.js)
     this.landFx(S, x, y, this.aim);
     this.after();
   }
@@ -422,7 +424,7 @@ class BellWarden {
     this.sweep = null;
     if (this.state !== 'strike') return;      // something stopped him as it landed
     if (this.si + 1 < this.plan.length) { this.hit(this.si + 1); return; }
-    if (this.plan === BELL.moves.midnight) { this.knockDown(4.5, 'spent'); return; }
+    if (this.plan === BELL.moves.midnight || (this.red && S.spent)) { this.knockDown(4.5, 'spent'); return; }
     this.recoverT = S.rec; this.go('recover');
   }
   hitAll(shapes, S, seen) {
@@ -614,7 +616,7 @@ class BellWarden {
   // framework.js): something for close in, with whatever he has in his hands.
   greed() {
     const k = this.hp / this.maxHp, turning = !!this.roll || !!this.pend || (this.act === 1 ? k <= BELL.acts[0].gate : k <= BELL.last && !this.midnight);
-    if (greedy(this, this.act === 1 ? ['short', 'punch', 'toll1'] : ['mace', 'sweep', 'dong1'], turning, '#7ce8cc')) Sfx.play('bellBlock');
+    if (greedy(this, this.red ? BELL_RED.greed[this.act - 1] : this.act === 1 ? ['short', 'punch', 'toll1'] : ['mace', 'sweep', 'dong1'], turning, '#7ce8cc')) Sfx.play('bellBlock');
   }
   endMove() {
     this.gapT = this.queue.length ? 0.12 : rand(...BELL.gap[this.act - 1]);
@@ -661,7 +663,7 @@ class BellWarden {
 
       case 'strike': {
         const S = this.S, T = this.T, rush = S.rush || 0.1;
-        if (this.sweep) { this.updateSweep(dt); break; }
+        if (this.sweep) { this.updateSweep(dt); if (this.red && S.hand && this.sweep) { face = BellRed.handFace(this); rate = 9; } break; }
         if (!this.locked) {
           this.lookAgain();
           this.aimStrike();

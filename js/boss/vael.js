@@ -562,7 +562,7 @@ class Vael {
   // ------------------------------------------------------------ choreography
 
   nextSet() {
-    this.queue = nextSetOf(this, VAEL.acts[this.act - 1], 4);
+    this.queue = nextSetOf(this, (this.red ? VAEL_RED.acts : VAEL.acts)[this.act - 1], 4);   // (Red: sets of its own)
   }
 
   startMove(m) {
@@ -572,13 +572,13 @@ class Vael {
     // without his halo he can light only three swords
     if (this.parts.halo.broken && (m === 'chain4' || m === 'chain5')) m = 'chain3';
     if (m === 'kneel') { this.kneelN = 0; this.go('kneel'); Sfx.play('armour'); return; }
-    if (m === 'circle') { if (this.circle) { this.startPlan(this.closing(VAEL.moves.chain1)); return; } this.go('circleGo'); this.ringAt = null; Sfx.play('vaelSheathe'); return; }
+    if (m === 'circle') { if (this.circle) { this.startPlan(this.closing(this.red ? VaelRed.move(this, 'rChain1') : VAEL.moves.chain1)); return; } this.go('circleGo'); this.ringAt = null; Sfx.play('vaelSheathe'); return; }
     if (m.startsWith('borrow') && G.projectiles.filter(q => q.borrowed && !q.dead).length >= VAEL.borrowed.most) m = 'word';
     if (m === 'loose') {
       this.go('loose'); this.shots = Math.min(VAEL.loose.most[this.act - 1], 7 - this.fallN); this.pips = 0; this.was = null; Sfx.play('vaelCall');
       return;
     }
-    if (m === 'volley') { this.go('volley'); this.shots = Math.min(VAEL.volley.most[this.act - 1], 7 - this.fallN); this.shot = 0; this.pips = 0; Sfx.play('vaelCall'); } else if (m === 'guard') { this.go('guard'); this.caught = false; Sfx.play('vaelGuard'); } else if (m === 'sink') { this.go('sink'); Sfx.play('vaelSink'); } else this.startPlan(this.closing(VAEL.moves[m]));
+    if (m === 'volley') { this.go('volley'); this.shots = Math.min(VAEL.volley.most[this.act - 1], 7 - this.fallN); this.shot = 0; this.pips = 0; Sfx.play('vaelCall'); } else if (m === 'guard') { this.go('guard'); this.caught = false; Sfx.play('vaelGuard'); } else if (m === 'sink') { this.go('sink'); Sfx.play('vaelSink'); } else this.startPlan(this.closing(this.red ? VaelRed.move(this, m) : VAEL.moves[m]));
   }
 
   // There is no sitting out of reach: he is beside them before the first cut.
@@ -640,6 +640,7 @@ class Vael {
     if (S.shapes.length) this.hitAll(this.shapes, (S.dmg + (S.kneel ? VAEL.kneel.more * Math.min(this.kneelN, VAEL.kneel.most) : 0)) * this.dmgMult, { ang: a, counterable: !!S.blue });
     if (S.borrow) this.plantBorrowed(this.shapes[0]);
     this.landFx(S, x, y, a);
+    if (S.red) VaelRed.landed(this, S);   // (Red-only swings: what else they leave)
     if (S.pip) { this.pips++; this.flare = 1; Sfx.play('oathLit', this.pips); } else if (!S.swords && !S.slip) this.pips = 0;
     if (this.clash) { this.nextBeat(); return; }
     if (this.state !== 'swing') return;      // something stopped him as it landed
@@ -755,7 +756,7 @@ class Vael {
   // framework.js): a short chain, the cut at arm's length, or the one along the line through him.
   greed() {
     const turning = this.act < 3 && this.hp / this.maxHp <= VAEL.acts[this.act - 1].gate;
-    if (greedy(this, this.act === 3 ? ['chain1', 'measure', 'gallows', 'shears'] : ['chain1', 'measure', 'gallows'], turning, '#e8b860')) Sfx.play('vaelParry');
+    if (greedy(this, this.red ? VaelRed.greed(this) : this.act === 3 ? ['chain1', 'measure', 'gallows', 'shears'] : ['chain1', 'measure', 'gallows'], turning, '#e8b860')) Sfx.play('vaelParry');
   }
   endMove() {
     this.z = 0; this.pips = 0; this.sheath = false; this.volleyed = false;
@@ -831,7 +832,7 @@ class Vael {
         // down on one knee with the point in the floor, as he was found. He counts what he is given
         const K = VAEL.kneel;
         face = angTo(this, this.target()); rate = 1.6;
-        if (this.t >= K.time) { this.aim = angTo(this, this.target()); this.startPlan(['kneelRise']); }
+        if (this.t >= K.time) { this.aim = angTo(this, this.target()); this.startPlan(VaelRed.then(this, ['kneelRise'])); }
         break;
       }
       case 'circleGo': {
@@ -853,7 +854,7 @@ class Vael {
         // the flat of the blade, held out. He turns to whoever he is fighting, but slowly.
         const C = VAEL.guard, hold = (C.hold + this.guards * C.more) * (this.parts.gauntlet.broken ? 0.55 : 1);
         face = angTo(this, this.target()); rate = 2.6;
-        if (this.caught && this.t > C.up) { this.aim = angTo(this, G.player); this.tgt = null; this.startPlan(['answer']); break; }
+        if (this.caught && this.t > C.up) { this.aim = angTo(this, G.player); this.tgt = null; this.startPlan(VaelRed.then(this, ['answer'])); break; }
         if (this.t > C.up + hold) { this.recoverT = 0.5; this.go('recover'); }
         break;
       }
@@ -901,7 +902,7 @@ class Vael {
         if (d > 12) { const go = Math.min(d, v * dt); this.x += Math.cos(a) * go; this.y += Math.sin(a) * go; }
         this.ang = a;
         if (Math.random() < dt * 24) FX.flame(this.x + rand(-40, 40), this.y + rand(-24, 24), { h: rand(14, 26), w: 6, life: 0.4, kind: 'dusk' });
-        if ((d < 20 && this.t > 0.6) || this.t > VAEL.under.most) { this.aim = this.ang; this.startPlan(['erupt']); }
+        if ((d < 20 && this.t > 0.6) || this.t > VAEL.under.most) { this.aim = this.ang; this.startPlan(VaelRed.then(this, ['erupt'])); }
         break;
       }
 
@@ -1019,7 +1020,7 @@ class Vael {
       G.run.parried = (G.run.parried || 0) + 1;
       this.parry(opts);
       this.aim = angTo(this, P); this.tgt = null; this.queue = [];
-      this.startPlan(['answer']);
+      this.startPlan(VaelRed.then(this, ['answer']));
       return 'block';
     }
     if (mine && opts.smash && !this.down && !this.parts.visor.broken) {

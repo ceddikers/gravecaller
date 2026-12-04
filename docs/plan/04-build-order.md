@@ -496,6 +496,29 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
+- **As built (v0.41.0, "Red Variations"): Red moves come out differently.** After the user asked that Red Gate moves feel
+  different and that there be new ones (2026-12-04). **Not pushed; not played.** What changed is written only in
+  `SPOILERS-red-gates.md`.
+  - All five Red bosses (Ashfang, the Bell Warden, Matron Silk, Vael and Thole) do most of their moves a Red way and have
+    three or four new Red-only moves, which come up in their Red acts. Each boss file calls its Red file only when the
+    fight is Red, so the normal fights are unchanged.
+  - *Checks.* One deep test per boss in `tools/`: `red-ashfang-deep-test` (74), `red-bell-deep-test` (89),
+    `red-matron-deep-test` (50), `red-vael-deep-test` (63), `red-thole-deep-test` (37, in four parts). Each checks that
+    every Red move hits inside its warning and misses outside it, that warnings keep the minimums, that a minute of each
+    act runs without errors, and that the normal fight is the same. Not seen on screen yet.
+  - *Playtest checklist.* Fight any Red boss you've already beaten. Say which moves surprised you, which felt unfair, and
+    whether any new pose looks stiff.
+
+- **As built (v0.40.0, "The Red Watch"): Red Thole.** The rest of build 7, after the user answered decision 3 with "You
+  write them secretly" (2026-12-04). **Not pushed; not played.** His additions are written only in
+  `SPOILERS-red-gates.md` and were never shown to the user. Outcry and phase 2's balance are untouched.
+  - The Red Long Stair opens at C-rank once he is beaten. 35% more health, 20% more damage, a red cast and light, his
+    additions (`js/boss/thole-red.js`), and a feat with a title. He joins the Red Roll's list.
+  - *Checks.* `tools/red3-test.html`: 13 checks (his numbers, each addition, the feat, the normal fight unchanged, the gate
+    opening). Not run: bots on Red, and a clear by hand.
+  - *Playtest checklist.* Open the Red Long Stair. Say what you noticed first, what felt fair and what felt cheap, try for
+    the feat, and say what you'll remember.
+
 - **As built (v0.39.0, "The Roll"): the Roll, titles, scarf colours, two lost parties, and the Old Wound.** Build 8 of
   `09-home-runs-red-gates.md` (Parts C and A), after the user said "push and keep building" (2026-12-04). **Pushed after "Push it" (2026-12-04);
   not played.**

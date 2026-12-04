@@ -223,6 +223,7 @@ class Ashfang {
     if (m === 'blaze' && this.parts.mane.broken) m = 'kick';        // nothing left to burn
     if (m === 'fling' && AshRed.startFling(this)) return;           // (Red: what is left of the carcass)
     if (m === 'fling') m = 'charge';
+    if (this.red && AshRed.start(this, m)) return;                    // (Red: his own moves, and how the rest come out)
     if (m === 'pack' && !this.packWolves().length) m = 'lunge';       // nobody to bark at
     if (m === 'chain') {
       this.chainAng = angTo(this, this.target()); this.chainSide = (G.lab && G.lab.side) || (Math.random() < 0.5 ? -1 : 1); this.chainMake(); this.hitSet = new Set(); this.chainRel = 0;
@@ -257,6 +258,7 @@ class Ashfang {
       // when each bite lands (and, once it is aimed, its angle)
       const S = M.snap, two = S.tell + S.chain;
       this.bites = (m === 'snap3' ? [S.tell, two, two + S.third] : [S.tell, two]).map(at => ({ at }));
+      if (this.red) AshRed.bites(this, m);
       this.go('snap'); Sfx.play('snarl');
     }
     else if (m.startsWith('pounce')) {
@@ -317,7 +319,7 @@ class Ashfang {
     const p = this.target(), M = ASH.moves;
     let face = null;
     this.rig.paw = null;
-    if (this.links) { if (['chain', 'recover'].includes(this.state)) this.chainStep(dt); else this.links = null; }
+    if (this.links) { if (['chain', 'recover'].includes(this.state)) this.chainStep(dt); else if (!(this.red && AshRed.holdsChain(this))) this.links = null; }
     if (this.held && this.state !== 'jawHold') { if (G.player.wrap === this.held) this.held.q.dead = true; this.held = null; }   // (knocked out of a Jaw Lock: he lets go)
 
     // Ember Wake: in Act II on, while the mane stands, embers stream from his back
@@ -329,7 +331,8 @@ class Ashfang {
     // stand (each marked 1.2 s), so standing still out of his way isn't enough
     strayStep(this, dt, this.act >= 2 && !this.parts.mane.broken && ['stalk', 'cling'].includes(this.state), [1.05, 1.45], (x, y) => new Cinder(this, x, y, 1.2, true));
 
-    switch (this.state) {
+    if (this.red && AshRed.owns(this.state)) face = AshRed.update(this, dt, p);   // (Red: his own moves)
+    else switch (this.state) {
       case 'intro': this.updateIntro(dt); break;
 
       case 'idle': {
@@ -382,6 +385,7 @@ class Ashfang {
           Cam.shake(18, 0.4); Sfx.play('slam'); this.rig.squash(0.82);
           this.landAt = this.rig.time;
           FX.bitBurst(this.x, this.y, 6, 34, { speed: 520, up: 420, life: 0.8, cols: EMBER_BITS });
+          if (this.red) AshRed.landed(this);
           this.pounces--;
           if (this.pounces > 0) { this.lookAgain(); this.pwind = M.pounce.next; this.go('pounce'); }
           else {
@@ -429,7 +433,7 @@ class Ashfang {
         this.went += go; this.x += Math.cos(face) * go; this.y += Math.sin(face) * go;
         if (Math.random() < dt * 70) FX.bit(this.x + rand(-30, 30), this.y + rand(-20, 20), { z: rand(4, 80), vx: -Math.cos(face) * 160, vy: -Math.sin(face) * 160, vz: rand(20, 160), n: 2, grav: 200, cols: EMBER_BITS });
         this.runInto(S.dmg, face, this.cutShape());
-        if (this.went >= this.cutTo - 0.5) { this.cutTo = undefined; this.wheelAng = face + Math.PI; this.go('wheel'); Sfx.play('rear', ASH.size); FX.dust(this.x, this.y, 12, face, { speed: 300, size: 12 }); }
+        if (this.went >= this.cutTo - 0.5) { if (this.red && AshRed.recut(this, p)) break; this.cutTo = undefined; this.wheelAng = face + Math.PI; this.go('wheel'); Sfx.play('rear', ASH.size); FX.dust(this.x, this.y, 12, face, { speed: 300, size: 12 }); }
         break;
       }
 
@@ -507,12 +511,12 @@ class Ashfang {
         if (Math.random() < dt * 70) FX.dust(this.x + Math.cos(face) * 60, this.y + Math.sin(face) * 60, 2, face + rand(-0.8, 0.8), { speed: 280, size: 11, up: 120 });
         if (k < 0.85) this.runInto(S.dmg, face, this.skidShape(this, this.skidTo - dist(this.from, this)));
         if (this.act >= 2 && !this.parts.mane.broken) { this.emberD += at - was; if (this.emberD > 95) { this.emberD = 0; G.hazards.push({ x: this.x, y: this.y, r: 46, life: 5, tick: 0 }); } }
-        if (k >= 1) { this.go('recover'); this.recoverT = this.rec(0.8); }
+        if (k >= 1) { if (this.red && AshRed.reboundAgain(this)) break; this.go('recover'); this.recoverT = this.rec(0.8); }
         break;
       }
 
       case 'shake': {
-        const S = M.shake, R = S.rings.slice(0, this.act >= 3 ? 3 : 2);
+        const S = M.shake, R = (this.red ? ASH_RX.shake : S.rings).slice(0, this.act >= 3 ? 3 : 2);
         if (this.t < 0.3) face = angTo(this, p);
         if (this.t > S.start && this.t < R[R.length - 1][0] + 0.3) {
           if (Math.floor(this.t / 0.16) !== Math.floor((this.t - dt) / 0.16)) Sfx.play('ashShake');
@@ -572,7 +576,7 @@ class Ashfang {
         face = this.chainAng;
         if (left <= 0 && this.once('whip')) this.whip();
         if (left <= 0) this.chainHits();
-        if (this.t >= C.tell + C.sweep + 0.45) { this.go('recover'); this.recoverT = this.rec(C.rest); }
+        if (this.t >= C.tell + C.sweep + 0.45) { if (this.red && AshRed.backSwing(this)) break; this.go('recover'); this.recoverT = this.rec(C.rest); }
         break;
       }
 
@@ -602,7 +606,7 @@ class Ashfang {
           G.hazards.push({ x: f.x, y: f.y, r: B.w * 0.5, life: B.burn, tick: 0.5 });
         }
         if (Math.floor(this.t / 0.2) !== Math.floor((this.t - dt) / 0.2)) Sfx.play('claws', ASH.size * 0.6);
-        if (this.barsGone >= TAU) { FX.dust(this.x, this.y, 14, face, { speed: 300, size: 12 }); this.go('recover'); this.recoverT = this.rec(B.rest); }
+        if (this.barsGone >= TAU) { FX.dust(this.x, this.y, 14, face, { speed: 300, size: 12 }); this.go('recover'); this.recoverT = this.rec(B.rest); if (this.red) AshRed.afterBars(this); }
         break;
       }
 
@@ -673,7 +677,7 @@ class Ashfang {
         // (he looks back over the shoulder nearer the viewer, so his face shows)
         if (left > K.aim || !this.kickSide) this.kickSide = Math.sign(Math.cos(face)) || 1;
         if (left <= 0 && this.once('kick')) this.kickOut();
-        if (this.t >= K.tell + 0.3) { this.go('recover'); this.recoverT = this.rec(K.rest + (this.parts.leg.broken ? K.lame.rest : 0)); this.kicked = true; }
+        if (this.t >= K.tell + 0.3) { if (this.red && AshRed.kickAgain(this)) break; this.go('recover'); this.recoverT = this.rec(K.rest + (this.parts.leg.broken ? K.lame.rest : 0)); this.kicked = true; }
         break;
       }
 
@@ -688,6 +692,7 @@ class Ashfang {
         }
         if (this.t > 0.4 && this.t < B.tell - B.still && Math.floor(this.t / 0.22) !== Math.floor((this.t - dt) / 0.22)) Sfx.play('ashShake');
         if (this.t >= B.tell && this.once('burst')) this.burst();
+        if (this.red && AshRed.blazeOn(this)) break;
         if (this.t >= B.tell + 0.35) { this.go('recover'); this.recoverT = this.rec(B.rest); this.spent = true; }
         break;
       }
@@ -718,6 +723,7 @@ class Ashfang {
           const h = this.head;
           FX.bite(h.x, h.y, 62, 42, '#ffb070');
           this.landAt = this.rig.time;
+          if (this.red && AshRed.lungeAgain(this)) break;
           this.go('recover'); this.recoverT = this.rec(0.8);
         }
         break;
@@ -897,6 +903,7 @@ class Ashfang {
       if (P.wrap) { this.held = P.wrap; this.held.q.draw = () => {}; this.pin = { x: P.x, y: P.y }; this.ang = Math.PI / 2; this.go('jawHold');   // (jaws, not silk; and he stands over them from behind, so they are seen)
         Sfx.play('bite'); Sfx.play('snarl'); return; }
     }
+    if (this.red && AshRed.jawAgain(this)) return;
     this.go('recover'); this.recoverT = this.rec(0.85);
   }
 
@@ -922,6 +929,7 @@ class Ashfang {
   }
 
   hitWall() {
+    if (this.red && AshRed.bounce(this)) return;   // (Red: off the wall and across again)
     this.rig.squash(0.8);
     Cam.shake(20, 0.45); Sfx.play('slam');
     FX.burst(this.x, this.y, 24, '#ffb080', { speed: 500, up: 260, grav: 600, life: 0.7 });
@@ -1343,8 +1351,8 @@ class Ashfang {
     const leapPose = q => (q < 0.2 ? qpose({ legs: 'spring', crouch: -1, pitch: 0.42, arch: -3, neck: 0.4, jaw: 0.8, ears: 1, bristle: 0.6, tail: 0.1, k: 4 })
       : q < 0.62 ? qpose({ legs: 'lunge', crouch: -1, pitch: 0.16 - q * 0.25, arch: -3.5, neck: 1, jaw: 1, ears: 1, headPitch: 0.25, tail: 0.1, k: 3 })
         : qpose({ legs: 'reach', crouch: 0, pitch: -0.38, arch: 2, neck: 0.8, jaw: 1, ears: 1, tail: 0.6, k: 3 }));
-    let p;
-    switch (st) {
+    let p = this.red ? AshRed.posed(this, st, t, now, leapPose) : null;
+    if (!p) switch (st) {
       case 'intro':
         p = this.z > 0 ? qpose({ legs: 'reach', pitch: -0.3, arch: 2.5, jaw: 0.6, ears: 1, tail: 0.8, bristle: 0.8, k: 2 })
           : t < 1.05 ? qpose({ crouch: 11 * (1 - span(0.55, 1.05)), pitch: -0.3 * (1 - span(0.5, 1)), headPitch: -0.6, neck: -0.4, arch: 4 * (1 - span(0.5, 1.05)), bristle: 0.5, ears: 0.6, k: 2 })
