@@ -204,7 +204,7 @@ const fmtTime = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStar
 
 function drawResults() {
   const res = G.results, s = G.save;
-  if (res.roll) { drawRollResults(res); return; }   // (the Roll: world/roll.js)
+  if (res.rollDone) { drawRollResults(res); return; }   // (the Roll: world/roll.js. Not res.roll: that is the Arise dice)
   if (res.again) { drawAgainResults(res); return; }   // (a boss fought again: world/again.js)
   box(0, 0, VW, VH, 'rgba(0,0,0,0.55)');
   const x = VW / 2 - 330, y = 56, w = 660, h = 610;

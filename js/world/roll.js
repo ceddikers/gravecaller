@@ -104,7 +104,7 @@ const Roll = {
   },
   finish() {
     const R = G.roll, s = G.save, rec = this.rec(s, R.red), P = ROLL_PRIZE[this.key(R.red)], first = !rec.done;
-    const res = { roll: true, red: R.red, time: R.time, splits: R.splits.slice(), list: R.list.slice(), newBest: rec.best === null || R.time < rec.best, first, prize: first ? P : null };
+    const res = { rollDone: true, red: R.red, time: R.time, splits: R.splits.slice(), list: R.list.slice(), newBest: rec.best === null || R.time < rec.best, first, prize: first ? P : null };
     rec.best = res.newBest ? R.time : rec.best; rec.done++;
     if (first) { Titles.give(s, P.title); s.scarves = s.scarves || []; if (!s.scarves.includes(P.scarf)) s.scarves.push(P.scarf); }
     R.ended = true;
