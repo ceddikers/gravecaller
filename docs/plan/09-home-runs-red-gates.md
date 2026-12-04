@@ -4,8 +4,9 @@
 build 3 (Part G, options and rebinding) as v0.30.0; both were pushed live together (c7365f6, 2026-12-04) and haven't been played yet.
 Build 4 (the home) is built as v0.31.0 "Coming Home" from the approved sketch and people, with a room for each person, and
 build 5 (Part F, shadows and Dispatch) as v0.32.0 "The Low Gate", and build 6 (Parts E and C 4.2, the yard and FIGHT AGAIN)
-as v0.33.0 "The Yard" (2026-12-04); none of the three is pushed or played. Decision 1 (packs) was built the suggested way,
-as several bodies on one line.** What was built, and where it differs from the plan, is in `04-build-order.md` under
+as v0.33.0 "The Yard" (2026-12-04); those three were pushed with 88d393d and haven't been played. Decision 1 (packs) was built the suggested way,
+as several bodies on one line. Build 7's first half (Red Matron Silk and Red Vael) is built as v0.38.0 "More Red" (2026-12-04, pushed
+not pushed); Red Thole waits for decision 3.** What was built, and where it differs from the plan, is in `04-build-order.md` under
 "As built (v0.28.0)" to "(v0.33.0)". Written after the user asked what the game was missing next to
 Sephiria, Hades, Monster Hunter, The Unliving and the official Solo Leveling game, then answered the list point by point
 and said "develop a complete plan for this".

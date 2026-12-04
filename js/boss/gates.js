@@ -195,7 +195,7 @@ const BOSSES = {
       return new Vael(PIT.cx, PIT.cy - 120);
     },
     rise() { Sfx.play('vaelHorn'); Sfx.play('oathLit', 7); },
-    lab: ['chain1', 'chain2', 'chain3', 'chain4', 'chain5', 'guard', 'draw3', 'draw5', 'sink', 'fan', 'fan3', 'wave', 'waveX', 'slip1', 'slip2', 'slip3', 'late1', 'late2', 'late3', 'volley', 'loose', 'shears', 'shears3', 'measure', 'measure2', 'gallows', 'gallows2', 'gallows3'],
+    lab: ['chain1', 'chain2', 'chain3', 'chain4', 'chain5', 'guard', 'draw3', 'draw5', 'sink', 'fan', 'fan3', 'wave', 'waveX', 'slip1', 'slip2', 'slip3', 'late1', 'late2', 'late3', 'volley', 'loose', 'shears', 'shears3', 'measure', 'measure2', 'gallows', 'gallows2', 'gallows3', 'word', 'word2', 'kneel', 'borrow', 'borrow2', 'circle'],
     labAct(b, a) { b.two = a === 3; Stage.darken([0.06, 0.26, 0.54][a - 1]); },
     labCheck: ['VOW', b => { b.queue = []; b.go('vowGo'); }],
   },
@@ -236,7 +236,7 @@ BOSSES.matron = {
   },
   rise() { Sfx.play('matScream', 0.8); },
   lab: ['stabs', 'spit', 'spit3', 'pull', 'bite', 'lunge', 'drop', 'pluck', 'net', 'barbs', 'brood', 'cage', 'venom', 'cradle', 'rope', 'loom', 'dress'],
-  labAct(b, a) { b.bare = a === 3; b.full = a === 3 ? 0 : 1; if (a > 1) Web.pull(MATRON.weave.torn, 4000); },
+  labAct(b, a) { b.bare = a === 3; b.full = a === 3 ? 0 : 1; if (a > 1) Web.pull(MATRON.weave.torn, 4000); if (a === 3) MatRed.moult(b); },
   labCheck: ['GREAT WEB', b => { if (b.act === 1) { b.queue = []; b.go('weaveGo'); } }],
 };
 BOSSES.thole = {

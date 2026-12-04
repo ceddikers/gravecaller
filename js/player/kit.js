@@ -121,6 +121,7 @@ Object.assign(Player.prototype, {
     if ((this.mp < S.cost && !this.sunReady()) || (id === 'grave' && G.exam)) { Sfx.play('deny'); return; }   // (he takes an exam alone)
     this.mp -= this.gearSkill(S.cost);
     if (twin) this.shadeN--;
+    if (G.run) (G.run.skillN = G.run.skillN || {})[id] = (G.run.skillN[id] || 0) + 1;   // (what he leans on: Red Vael reads it)
     if (this.cd[id] <= 0) this.cd[id] = S.cd;
     this.bondSkill();
     this.gest = null; this.brakeT = 0; this.skidT = 0;

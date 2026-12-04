@@ -57,6 +57,15 @@ const VAEL = {
     // Vigil turned down behind his heels, then up over his head and down in front: one cut along a line through him,
     // behind and in front, and nothing to either side. Gauntlet broken: one-handed, it reaches less far both ways.
     gallows: { look: 'gallows', tell: 0.95, next: 1, lock: 0.32, step: 80, rush: 0.16, turn: 1, dmg: 27, rec: 1.25, shapes: (v, x, y, a) => { const k = v.parts.gauntlet.broken ? 0.75 : 1; return [Shape.lane(x, y, a, 280 * k, 100), Shape.lane(x, y, a + Math.PI, 220 * k, 100)]; } },
+    // New in v0.37.0 (docs/plan/10): four moves about what he is: oaths kept and broken, the planted swords, kneeling.
+    // Broken Word: he starts a cut and stops it halfway (wordA: it hits nothing), then cuts from the other side (wordB).
+    // The floor never lies: the mark is where the true cut will fall from the first moment, while his body says the other.
+    wordA: { look: 'right', tell: 0.62, next: 0.62, lock: 0.2, step: 60, rush: 0.14, turn: 1, dmg: 0, rec: 0.3, feint: true, shapes: () => [], warn: (v, x, y, a) => [Shape.cone(x, y, a + v.wordWay * 0.85, 1.9, 240)] },
+    wordB: { look: 'left', tell: 0.5, next: 0.44, lock: 0.2, step: 70, rush: 0.12, turn: 0, dmg: 26, rec: 1, shapes: (v, x, y, a) => [Shape.cone(x, y, a + v.wordWay * 0.85, 1.9, 240)] },
+    // Kneel: how he rises from it (the blue one). Its arc and its weight grow with every hit he was given on his knees
+    kneelRise: { look: 'rise', tell: 0.85, next: 0.85, lock: 0.3, step: 60, rush: 0.16, turn: 1.2, dmg: 20, rec: 1.2, blue: true, kneel: true, shapes: (v, x, y, a) => [Shape.cone(x, y, a, Math.min(3.6, 0.9 + 0.5 * v.kneelN), 285)] },
+    // Borrowed Blade: one of the hall's swords, thrown. It stands where it lands, and later he calls it home (BORROW)
+    borrow: { look: 'thrust', tell: 0.85, next: 0.85, lock: 0.3, step: 30, rush: 0.12, turn: 1, dmg: 18, rec: 0.7, borrow: true, shapes: (v, x, y, a) => [Shape.lane(x, y, a, clamp(dist({ x, y }, v.target()) + 70, 220, 640), 76)] },
     clash: { look: 'draw', tell: 1, next: 1, lock: 0.3, dash: true, rush: 0.1, dmg: 26, rec: 0.4, blue: true, shapes: (v, x, y, a, f) => [Shape.lane(f.x, f.y, a, dist(f, { x, y }) + 60, 120)] },
   },
   moves: {
@@ -67,12 +76,13 @@ const VAEL = {
     late1: ['late', 'rise'], late2: ['right', 'late', 'reap'], late3: ['right', 'late', 'left', 'fall'],
     shears: ['shearO', 'shearC'], shears3: ['shearO', 'shearC', 'shearO'],
     fan: ['fan', 'gaps'], fan3: ['fan', 'gaps', 'fan'], wave: ['wave'], waveX: ['waveX'],
+    word: ['wordA', 'wordB'], word2: ['right', 'wordA', 'wordB'], borrow: ['borrow'], borrow2: ['borrow', 'borrow'],
     measure: ['measure'], gallows: ['gallows'], measure2: ['right', 'left', 'measure'], gallows2: ['slip', 'gallows'], gallows3: ['right', 'slip', 'gallows'],
   },
   acts: [
-    { name: 'The Oathless', gate: 0.7, slow: 9, sets: [['chain1'], ['chain2', 'slip1'], ['measure'], ['guard', 'chain1'], ['gallows'], ['slip2', 'measure'], ['late1', 'wave'], ['chain3', 'gallows2'], ['fan', 'slip1', 'measure'], ['sink', 'gallows2'], ['late2', 'measure'], ['slip1', 'guard'], ['draw3', 'measure2'], ['chain2', 'wave', 'gallows2'], ['late1', 'slip2'], ['gallows3', 'chain1']] },
-    { name: 'The Dead Sun', gate: 0.42, slow: 9, sets: [['chain4'], ['volley', 'gallows2'], ['loose', 'chain2', 'measure'], ['sink', 'slip1'], ['late3', 'gallows2'], ['draw4', 'measure'], ['guard', 'slip2'], ['loose', 'sink', 'gallows3'], ['slip3', 'measure2'], ['waveX', 'late1'], ['fan', 'chain1', 'gallows2'], ['loose', 'draw3'], ['chain3', 'measure'], ['volley', 'chain1'], ['wave', 'sink', 'measure2'], ['late2', 'guard'], ['gallows3', 'chain2']] },
-    { name: 'Nothing Left to Guard', gate: 0, slow: 8, sets: [['chain5'], ['shears', 'gallows2'], ['loose', 'chain3'], ['draw5', 'measure'], ['volley', 'sink'], ['late3', 'slip1'], ['guard', 'late1', 'measure2'], ['loose', 'shears'], ['shears3', 'gallows2'], ['waveX', 'slip1'], ['fan3', 'late2'], ['slip3', 'sink'], ['loose', 'draw3', 'gallows3'], ['chain4'], ['draw3', 'shears'], ['volley', 'chain3', 'measure']] },
+    { name: 'The Oathless', gate: 0.7, slow: 9, sets: [['chain1'], ['chain2', 'slip1'], ['measure'], ['word'], ['guard', 'chain1'], ['gallows'], ['kneel'], ['borrow'], ['slip2', 'measure'], ['late1', 'wave'], ['chain3', 'gallows2'], ['fan', 'slip1', 'measure'], ['sink', 'gallows2'], ['late2', 'measure'], ['slip1', 'guard'], ['draw3', 'measure2'], ['chain2', 'wave', 'gallows2'], ['late1', 'slip2'], ['gallows3', 'chain1']] },
+    { name: 'The Dead Sun', gate: 0.42, slow: 9, sets: [['chain4'], ['circle', 'chain2'], ['borrow2', 'word'], ['volley', 'gallows2'], ['loose', 'chain2', 'measure'], ['sink', 'slip1'], ['kneel', 'gallows2'], ['late3', 'gallows2'], ['draw4', 'measure'], ['guard', 'slip2'], ['loose', 'sink', 'gallows3'], ['slip3', 'measure2'], ['waveX', 'late1'], ['fan', 'chain1', 'gallows2'], ['loose', 'draw3'], ['chain3', 'measure'], ['volley', 'chain1'], ['wave', 'sink', 'measure2'], ['late2', 'guard'], ['gallows3', 'chain2']] },
+    { name: 'Nothing Left to Guard', gate: 0, slow: 8, sets: [['chain5'], ['circle', 'word2', 'shears'], ['borrow2', 'kneel'], ['word2', 'gallows2'], ['shears', 'gallows2'], ['loose', 'chain3'], ['draw5', 'measure'], ['volley', 'sink'], ['late3', 'slip1'], ['guard', 'late1', 'measure2'], ['loose', 'shears'], ['shears3', 'gallows2'], ['waveX', 'slip1'], ['fan3', 'late2'], ['slip3', 'sink'], ['loose', 'draw3', 'gallows3'], ['chain4'], ['draw3', 'shears'], ['volley', 'chain3', 'measure']] },
   ],
   gap: [[0.45, 0.8], [0.35, 0.6], [0.3, 0.5]],     // by act
   guard: { up: 0.45, hold: 1.9, more: 0.5, arc: 1.15 },
@@ -83,6 +93,12 @@ const VAEL = {
   // call: how long he takes to send them. first: when the first one takes aim, and every: each one after it
   loose: { most: [0, 3, 4], call: 0.95, first: 0.35, every: 1.35, r: 175 },
   vow: { time: 5.5 },
+  // Kneel: how long he stays down, and how much of each blow he feels while he does
+  kneel: { time: 2.4, down: 0.5, soak: 0.6, most: 5, more: 5 },
+  // Borrowed Blade: how long a thrown sword stands before he calls it, the warning of its flight home, and that blow
+  borrowed: { wait: 2.6, tell: 1.05, lock: 0.4, w: 70, dmg: 20, most: 3 },
+  // Sworn Circle: its size, how long it burns, how wide its edge is and what that does, and how much quicker he is inside
+  circle: { tell: 1.2, r: 340, time: 10, edge: 34, tick: 0.5, dmg: 9, pace: 0.88 },
   clashAt: 0.08,
 };
 
@@ -517,13 +533,14 @@ class Vael {
     this.rig = KITS.vael.rig(x, y, this.ang);
     this.rig.onStep = (ft, sp) => { if (this.hidden) return; Sfx.play('vaelStep'); FX.dust(ft.x, ft.y, 1, null, { speed: 50, size: 7, life: 0.35 }); };
     this.lx = x; this.ly = y;
+    if (isRed()) VaelRed.init(this);   // (the Red Hall: boss/vael-red.js)
   }
 
   get down() { return ['down', 'dying', 'corpse'].includes(this.state); }
   get head() { const J = this.rig.J; return J ? { x: J.head.x, y: J.head.y } : { x: this.x, y: this.y }; }
-  get dmgMult() { return VAEL.might * (1 + this.enrage * 0.1); }
+  get dmgMult() { return VAEL.might * VaelRed.might(this) * (1 + this.enrage * 0.1); }
   get staged() { return ['intro', 'turn', 'turn3', 'vowGo', 'vow', 'clashGo', 'dying', 'corpse'].includes(this.state); }
-  light() { return { col: [255, 196, 110], a: (this.hidden ? 0.05 : 0.5 + this.pips * 0.1 + this.hot * 0.15) * (1 - this.dark), r: 300 }; }
+  light() { return { col: this.red ? VaelRed.light() : [255, 196, 110], a: (this.hidden ? 0.05 : 0.5 + this.pips * 0.1 + this.hot * 0.15) * (1 - this.dark), r: 300 }; }
   spoke(x, y, a, w, from = 70) { const sx = x + Math.cos(a) * from, sy = y + Math.sin(a) * from; return { ...Shape.lane(sx, sy, a, pitRay(sx, sy, a, 0), w), wall: true }; }
   // His blows, grown by his reach. A lane that runs to the wall, or along the way he dashes, only gets wider.
   // The last stand's draws are as they were.
@@ -536,7 +553,8 @@ class Vael {
   tell(T, S) {
     const W = VAEL.swings;
     if (S === W.slip || S === W.late || S === W.erupt || S === W.clash) return T;
-    return Math.max(Math.min(T, T >= 1.2 ? 1.2 : 0.45), T * VAEL.pace[this.act - 1]);
+    const C = this.circle, q = this.target(), inside = C && q && Math.hypot(q.x - C.x, q.y - C.y) < C.r ? VAEL.circle.pace : 1;
+    return Math.max(Math.min(T, T >= 1.2 ? 1.2 : 0.45), T * VAEL.pace[this.act - 1] * inside);
   }
   // from one side of him, across in front
   slant(x, y, a, s) { return { x: x - Math.sin(a) * s * 125, y: y + Math.cos(a) * s * 125, a: a - s * 0.42 }; }
@@ -553,6 +571,9 @@ class Vael {
     if (this.log.length > 10) this.log.shift();
     // without his halo he can light only three swords
     if (this.parts.halo.broken && (m === 'chain4' || m === 'chain5')) m = 'chain3';
+    if (m === 'kneel') { this.kneelN = 0; this.go('kneel'); Sfx.play('armour'); return; }
+    if (m === 'circle') { if (this.circle) { this.startPlan(this.closing(VAEL.moves.chain1)); return; } this.go('circleGo'); this.ringAt = null; Sfx.play('vaelSheathe'); return; }
+    if (m.startsWith('borrow') && G.projectiles.filter(q => q.borrowed && !q.dead).length >= VAEL.borrowed.most) m = 'word';
     if (m === 'loose') {
       this.go('loose'); this.shots = Math.min(VAEL.loose.most[this.act - 1], 7 - this.fallN); this.pips = 0; this.was = null; Sfx.play('vaelCall');
       return;
@@ -566,6 +587,7 @@ class Vael {
     return S.pip && dist(this, this.target()) > VAEL.far ? ['slip', ...list] : list;
   }
   startPlan(list) {
+    this.wordWay = Math.random() < 0.5 ? -1 : 1;
     this.plan = list; this.pips = 0; this.was = null; this.wasT = 9;
     this.sheath = VAEL.swings[list[0]].look === 'draw';
     if (this.sheath) Sfx.play('vaelSheathe');
@@ -613,8 +635,10 @@ class Vael {
     const S = this.S, { x, y } = this.to, a = this.aim;
     this.x = x; this.y = y; this.z = 0;
     this.was = S; this.wasT = 0;
+    if (S.slip && this.red) VaelRed.slipped(this);   // (Red: he answers what he stepped out of)
     if (S.under) this.surface();
-    if (S.shapes.length) this.hitAll(this.shapes, S.dmg * this.dmgMult, { ang: a, counterable: !!S.blue });
+    if (S.shapes.length) this.hitAll(this.shapes, (S.dmg + (S.kneel ? VAEL.kneel.more * Math.min(this.kneelN, VAEL.kneel.most) : 0)) * this.dmgMult, { ang: a, counterable: !!S.blue });
+    if (S.borrow) this.plantBorrowed(this.shapes[0]);
     this.landFx(S, x, y, a);
     if (S.pip) { this.pips++; this.flare = 1; Sfx.play('oathLit', this.pips); } else if (!S.swords && !S.slip) this.pips = 0;
     if (this.clash) { this.nextBeat(); return; }
@@ -623,11 +647,46 @@ class Vael {
     // (straight on into the next move of the set, when there is one: every blow of this one has landed)
     else { this.pips = 0; this.sheath = false; this.recoverT = this.queue.length && !this.clash ? Math.min(S.rec, VAEL.link[this.act - 1]) : S.rec; this.go('recover'); }
   }
+  // Borrowed Blade: the thrown sword stands at the end of its lane. After a while it is called home: its way back to him
+  // is marked (it follows him until the last moment), and it flies through whatever is between.
+  plantBorrowed(L) {
+    const B = VAEL.borrowed, v = this, x = L.x + Math.cos(L.ang) * (L.len - 30), y = L.y + Math.sin(L.ang) * (L.len - 30);
+    const sw = new OathSword(x, y, { life: B.wait + B.tell + 0.3 });
+    FX.slash({ x: L.x, y: L.y, ang: L.ang, z: 70, thrust: true, w: 18, len: L.len, sweep: 0.06, life: 0.26, cols: DUSK_STAB });
+    FX.crack(x, y, 46); FX.dust(x, y, 8, null, { speed: 200, size: 9 }); Sfx.play('swordsRise');
+    const way = q => { const a = angTo(q, q.to), d = Math.max(60, dist(q, q.to) + 40); return Shape.lane(q.x, q.y, a, d, B.w); };
+    G.projectiles.push(new Stray(this, x, y, {
+      borrowed: true, wait: B.wait + B.tell, stay: 0.1, team: 'foe', to: { x: this.x, y: this.y },
+      alive() { sw.update(STEP); if (this.t < this.wait - B.lock) this.to = { x: v.x, y: v.y }; return true; },
+      mark: (g, q) => { if (q.t >= B.wait) Shape.draw(g, way(q), clamp((q.t - B.wait) / B.tell, 0, 1)); },
+      paint: g => sw.draw(g),
+      land: q => {
+        const L2 = way(q);
+        for (const t of hostilesOf('foe')) if (!t.dead && Shape.hits(L2, t)) t.takeHit(B.dmg * v.dmgMult, { x: q.x, y: q.y, r: 1, isBoss: true, onPerfectDodged: o => v.onPerfectDodged(o) }, { ang: L2.ang });
+        FX.slash({ x: q.x, y: q.y, ang: L2.ang, z: 70, thrust: true, w: 20, len: L2.len, sweep: 0.07, life: 0.28, cols: DUSK_STAB });
+        FX.bitBurst(q.x, q.y, 10, 10, { speed: 200, up: 260, cols: DUSK_BITS }); Sfx.play('vaelDash'); Sfx.play('oathLit', 2);
+        v.flare = 1;
+      },
+    }));
+  }
+  // Sworn Circle: the ring's edge burns whoever stands on it, and it ends when its time is up or he is brought down
+  circleStep(dt) {
+    const C = this.circle, K = VAEL.circle;
+    C.t += dt;
+    if (C.t >= K.time || this.down || this.dead || this.hp <= 0) { this.circle = null; Sfx.play('oathLit', 1); return; }
+    if (Math.random() < dt * 46) { const a = rand(TAU); FX.flame(C.x + Math.cos(a) * C.r, C.y + Math.sin(a) * C.r, { h: rand(22, 48), w: 8, life: rand(0.35, 0.6), kind: 'dusk' }); }
+    C.tick -= dt;
+    if (C.tick > 0) return;
+    C.tick = K.tick;
+    for (const t of hostilesOf('foe')) { const d = Math.hypot(t.x - C.x, t.y - C.y); if (!t.dead && Math.abs(d - C.r) < K.edge + t.r) t.takeHit(K.dmg * this.dmgMult * (t === G.player ? 1 : 0.5), { x: C.x + (t.x - C.x) / (d || 1) * C.r, y: C.y + (t.y - C.y) / (d || 1) * C.r, r: 1, isBoss: true }, { ang: angTo(C, t) }); }
+  }
   hitAll(shapes, dmg, opts) {
     for (const t of hostilesOf('foe')) if (!t.dead && shapes.some(s => Shape.hits(s, t))) t.takeHit(dmg, this, opts);
   }
 
   landFx(S, x, y, a) {
+    // (Broken Word: the cut he stops. Nothing but the scrape of his heel and the sword checked in the air)
+    if (S.feint) { FX.dust(x, y, 6, a, { speed: 160, size: 9 }); Sfx.play('armour'); return; }
     const c = Math.cos(a), n = Math.sin(a), bits = (d, k) => FX.bitBurst(x + c * d, y + n * d, 60, k, { ang: a, spread: 1, speed: 420, up: 220, cols: DUSK_BITS });
     if (S.slip) {
       for (let i = 0; i < 8; i++) FX.flame(lerp(this.from.x, x, i / 8) + rand(-16, 16), lerp(this.from.y, y, i / 8) + rand(-10, 10), { h: rand(20, 46), w: 8, life: rand(0.3, 0.55), kind: 'dusk' });
@@ -689,6 +748,7 @@ class Vael {
     const A = VAEL.acts[this.act - 1], k = this.hp / this.maxHp;
     if (this.act === 1 && k <= A.gate) { this.go('turn'); return; }
     if (this.act === 2 && k <= A.gate) { this.go('vowGo'); return; }
+    if (VaelRed.seam(this)) return;   // (Red: the hunter's own skill, his way)
     this.nextSet();
   }
   // Greed: someone still hitting him as the last move of a set ends can get one more, straight away (greedy() in
@@ -712,6 +772,8 @@ class Vael {
     this.t += dt; this.wasT += dt;
     if (!this.down) this.stagger = Math.max(0, this.stagger - 2.5 * dt);
     let face = null, rate = 6;
+    if (this.circle) this.circleStep(dt);
+    if (this.red) VaelRed.step(this, dt);
 
     switch (this.state) {
       case 'intro': this.updateIntro(dt); break;
@@ -755,6 +817,7 @@ class Vael {
           if (S.leap) this.z = Math.sin(Math.PI * Math.pow(k, 0.85)) * S.leap;
         }
         if (S.spin && this.t >= T - 0.16 && this.once('spin')) this.spinT = 0.36;
+        if (S.slip && this.red) VaelRed.slipping(this);
         if (S.blue && Math.random() < dt * 30) FX.bit(this.x + rand(-30, 30), this.y + rand(-20, 20), { z: rand(20, 130), vz: 120, cols: ['#ffffff', '#6ab8ff', '#1c4fa0'] });
         if (this.t >= T) this.land();
         break;
@@ -763,6 +826,28 @@ class Vael {
       case 'recover':
         if (this.t > this.recoverT) { this.greed(); this.endMove(); }
         break;
+
+      case 'kneel': {
+        // down on one knee with the point in the floor, as he was found. He counts what he is given
+        const K = VAEL.kneel;
+        face = angTo(this, this.target()); rate = 1.6;
+        if (this.t >= K.time) { this.aim = angTo(this, this.target()); this.startPlan(['kneelRise']); }
+        break;
+      }
+      case 'circleGo': {
+        // the point of Vigil drawn round on the floor: the ring is marked, then it lights
+        const K = VAEL.circle, q = this.target();
+        if (!this.ringAt || this.t < K.tell - 0.5) this.ringAt = { x: (this.x + q.x) / 2, y: (this.y + q.y) / 2, r: 10 };
+        pitClamp(this.ringAt, K.r - 40);
+        face = angTo(this, q) + Math.sin(this.t * 5.2) * 1.2; rate = 9;
+        if (this.t >= K.tell) {
+          this.circle = { x: this.ringAt.x, y: this.ringAt.y, r: K.r, t: 0, tick: K.tick };
+          for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; FX.flame(this.circle.x + Math.cos(a) * K.r, this.circle.y + Math.sin(a) * K.r, { h: rand(40, 70), w: 10, life: rand(0.4, 0.7), kind: 'dusk' }); }
+          FX.ring(this.circle.x, this.circle.y, 40, K.r, '#ffd68a', 0.5, 10); Sfx.play('swordsRise'); Sfx.play('oathLit', 4); Cam.shake(10, 0.3);
+          this.recoverT = 0.35; this.go('recover');
+        }
+        break;
+      }
 
       case 'guard': {
         // the flat of the blade, held out. He turns to whoever he is fighting, but slowly.
@@ -911,6 +996,7 @@ class Vael {
       return 'hit';
     }
     if (this.clash) return null;
+    if (this.state === 'kneel' && mine && !opts.echo) { this.kneelN = (this.kneelN || 0) + 1; dmg *= VAEL.kneel.soak; this.flare = 1; Sfx.play('oathLit', Math.min(5, this.kneelN)); FX.text(this.x, this.y, String(this.kneelN), '#ffd68a', 16, 150); }
 
     // The guard: from in front it stops everything, and he answers the hunter. A blow from behind breaks it.
     if (this.state === 'guard') {
@@ -1040,6 +1126,7 @@ class Vael {
     if (Math.random() < dt * 30) { const q = rand(TAU), d = rand(60, 110); FX.flame(this.x + Math.cos(q) * d, this.y + Math.sin(q) * d, { h: rand(24, 60), w: 9, life: 0.5, kind: 'dusk', rise: 60 }); }
     if (C.v <= 0) {
       this.check = null; this.pips = 0;
+      if (this.red) G.run.vowBroken = true;
       G.run.staggers++; G.player.gainAuth(AUTH.stagger);
       Sfx.play('stagger'); feel(5, this);
       this.dropSwords();
@@ -1079,6 +1166,7 @@ class Vael {
         q.done = true;
         this.hitAll(q.shapes, 24 * this.dmgMult, {});
         for (const s of q.shapes) for (let d = 40; d < s.len; d += 70) G.room.things.push(new OathSword(s.x + Math.cos(s.ang) * d + rand(-40, 40), s.y + Math.sin(s.ang) * d + rand(-40, 40), { life: 0.8 }));
+        if (this.red) VaelRed.keep(this, q);   // (Red: some of them stay)
         Sfx.play('swordsRise'); Cam.shake(12, 0.3);
       }
     }
@@ -1352,6 +1440,8 @@ class Vael {
             : vaelReel(R, this.two, clamp((t - held) / Math.max(0.2, this.recoverT - held), 0, 1));
         break;
       }
+      case 'kneel': { const k = ease(0, VAEL.kneel.down); p = { ...V_KNEEL, lean: lerp(0.1, 0.36, k), head: lerp(0, -0.5, k), crouch: lerp(2, V_KNEEL.crouch ?? 14, k), k: 1.6 }; break; }
+      case 'circleGo': { const sw = Math.sin(t * 5.2); p = { crouch: 5, lean: 0.3, twist: sw * 0.3, turn: sw * 0.2, head: -0.2, hR: hnd(18, 10 + sw * 8, -14), hL: hnd(14, -8, -6), wy: sw * 0.9, wp: -1.2, k: 2.4 }; break; }
       case 'guard': {
         const up = ease(0, VAEL.guard.up), q = this.hurtG;
         hot = Math.max(up, q);
@@ -1448,6 +1538,9 @@ class Vael {
       const r = 74 * (this.hidden ? 1 : smooth(Math.min(1, this.depth * 2.2)));
       drawPool(ctx, { x: this.x, y: this.y, seed: 2 }, r, '#e8b860', '#0a0710', '#020104', '#8a6a3a');
     }
+    // Sworn Circle: its ring while he draws it, and its burning edge once it is lit
+    if (s === 'circleGo' && this.ringAt) Shape.draw(ctx, Shape.band(this.ringAt.x, this.ringAt.y, 0, TAU, VAEL.circle.r - VAEL.circle.edge, VAEL.circle.r + VAEL.circle.edge), clamp(this.t / VAEL.circle.tell, 0, 1));
+    if (this.circle) Shape.draw(ctx, Shape.band(this.circle.x, this.circle.y, 0, TAU, this.circle.r - VAEL.circle.edge, this.circle.r + VAEL.circle.edge), 1);
     if (s === 'swing') {
       const S = this.S, k = clamp(this.t / this.T, 0, 1), next = VAEL.swings[this.plan[this.si + 1]];
       for (const q of this.warn) Shape.draw(ctx, q, k, S.blue ? '90,170,255' : undefined);
@@ -1474,6 +1567,7 @@ class Vael {
     let tint = null;
     if (this.flash > 0) tint = { color: this.flash > 0.5 ? '#ffffff' : '#ffe2c0', a: this.flash > 0.5 ? 1 : Math.min(0.2, this.flash * 4) };
     else if (blue) tint = { color: '#4aa8ff', a: 0.3 + Math.abs(Math.sin(this.t * 22)) * 0.4 };   // the counter flash
+    else tint = VaelRed.tint(this);   // (Red: a red cast over him)
     const opts = {
       rig: this.rig, ...this.lit, light: this.lit && this.lit.light && { ...this.lit.light, shade: this.lit.light.shade * 0.45 }, m: { lit: this.pips, halo: this.halo, fall: this.fallN, two: this.two, hot: Math.round(this.hot * 5) / 5, runes: this.runes, crack: this.parts.visor.broken, bare: this.parts.gauntlet.broken, dark: this.dark, sheath: this.sheath, plant: this.plant },
       alpha: s === 'corpse' && this.corpseFade !== undefined ? this.corpseFade : 1, tint,

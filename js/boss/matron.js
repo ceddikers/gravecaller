@@ -162,13 +162,14 @@ class Matron {
     this.rig = KITS.matron.rig(x, y, this.ang);
     this.rig.onStep = (ft, sp) => { if (this.hidden || this.z > 10) return; if (Math.random() < 0.6) Sfx.play('matStep'); if (Math.random() < 0.4) FX.dust(ft.x, ft.y, 1, null, { speed: 50, size: 5, life: 0.3 }); };
     this.lx = x; this.ly = y;
+    if (isRed()) MatRed.init(this);   // (the Red Hollow: boss/matron-red.js)
   }
 
   get down() { return ['down', 'splay', 'dying', 'corpse'].includes(this.state); }
   get head() { const J = this.rig.J; return J ? { x: J.O.x + J.bF.x * 46, y: J.O.y + J.bF.y * 46 } : { x: this.x, y: this.y }; }
-  get dmgMult() { return MATRON.might * (1 + this.enrage * 0.1); }
+  get dmgMult() { return MATRON.might * MatRed.might(this) * (1 + this.enrage * 0.1); }
   get staged() { return ['intro', 'weaveGo', 'weave', 'turn3', 'dying', 'corpse'].includes(this.state); }
-  light() { return { col: [255, 110, 160], a: (this.hidden ? 0 : 0.28 + this.heat * 0.07) * (1 - this.dark), r: 300 }; }
+  light() { return { col: this.red ? MatRed.light() : [255, 110, 160], a: (this.hidden ? 0 : 0.28 + this.heat * 0.07) * (1 - this.dark), r: 300 }; }
 
   // ------------------------------------------------------------ choreography
 
@@ -301,7 +302,7 @@ class Matron {
     if (greedy(this, this.act === 3 ? ['bite', 'stabs', 'cage'] : ['stabs', 'cage'], turning, '#c8f0a0')) Sfx.play('matHiss');
   }
   endMove() {
-    this.z = 0; this.hidden = false; this.shapes = []; this.next = null; this.thread = null; this.planted = {}; this.husk = false; this.ropeAt = null;
+    this.z = 0; this.hidden = false; this.shapes = []; this.next = null; this.thread = null; this.planted = {}; this.husk = false; this.ropeAt = null; this.egged = false;
     if (this.toAct) { this.act = this.toAct; this.toAct = 0; this.setIdx = 0; this.enrage = Math.floor(this.enrage / 2); this.queue = []; }
     this.gapT = this.queue.length ? MATRON.then : rand(...MATRON.gap[this.act - 1]);
     this.go('idle');
@@ -382,7 +383,9 @@ class Matron {
         if (!this.locked) { this.lookAgain(); this.aimNow(); if (this.t >= this.T - S.lock) { this.locked = true; Sfx.play('matGlint'); this.glint(); } }
         face = this.aim; rate = 9;
         if (this.t < this.T) break;
-        const s = this.shapes[0], got = this.hitAll(this.shapes, S.dmg);
+        const s = this.shapes[0];
+        let got = this.hitAll(this.shapes, S.dmg);
+        if (got !== P && this.red && MatRed.taut(this, S.dmg)) got = P;   // (Red: along her own silk)
         Sfx.play('matThread'); this.silkShot(s.ang, got === P ? dist(this, P) : s.len);
         if (got === P && !P.dead) { this.shapes = []; this.thread = { hp: S.hp, k: 0 }; this.go('reel'); } else { Web.patch(s.x + Math.cos(s.ang) * (s.len - 70), s.y + Math.sin(s.ang) * (s.len - 70), 100); this.rest(S.rec * 0.8); }
         break;
@@ -459,6 +462,7 @@ class Matron {
         this.hidden = true; this.locked = false;
         this.T = M0.drop.track + M0.drop.lock;
         this.go('above');
+        if (this.red) MatRed.eggs(this);
         break;
       }
       case 'above': {
@@ -960,6 +964,7 @@ class Matron {
       const J = this.rig.J;
       Sfx.play('matTear'); Sfx.play('matScream', 0.7); Cam.shake(22, 0.9); feel(4, this);
       FX.ring(this.x, this.y, 40, 700, MAT_COLS.edge, 0.9, 14);
+      if (this.red) MatRed.moult(this);   // (Red: the skin stays)
       for (const p of J ? [J.O, J.abd] : [this]) FX.bitBurst(p.x, p.y, (p.u || 60) + 40, 46, { speed: 520, up: 420, life: 1.2, cols: ['#ffffff', '#e6dcf0', '#9a8ab0'] });
     }
     if (t > 2.8) { Stage.letterbox(false); this.toAct = 3; this.endMove(); this.gapT = 0.3; }
@@ -1274,6 +1279,7 @@ class Matron {
     if (s === 'above') this.drawGloom(ctx, this.x, this.y, lerp(50, 112, clamp(this.t / this.T, 0, 1)));
     if (s === 'dart') Shape.draw(ctx, this.run, 1, '90,170,255');
     if (s === 'pluck') Web.drawMark(ctx);
+    if (this.red) MatRed.drawGround(ctx, this);
     if (s === 'weave' && this.check) { const r = MATRON.weave.to; markDashes(PixLayer.begin(ctx), shapePts(Shape.circle(PIT.cx, PIT.cy, r)), packRGB(255, 90, 80, 150), 5); PixLayer.end(); }
   }
   // Her shadow, with every leg in it.
@@ -1302,6 +1308,7 @@ class Matron {
     if (this.flash > 0) tint = { color: this.flash > 0.5 ? '#ffffff' : '#ffd4e4', a: this.flash > 0.5 ? 1 : Math.min(0.2, this.flash * 4) };
     else if (this.husk) tint = { color: '#d8cce0', a: 0.42 };   // (Empty Dress: the skin she left, pale and dark-eyed)
     else if (blue) tint = { color: '#2a7ce8', a: 0.14 + Math.abs(Math.sin(this.t * 22)) * 0.34 };
+    else tint = MatRed.tint(this);   // (Red: a red cast over her)
     pixMon(ctx, J, G.settings.style, KITS.matron, {
       rig: this.rig, ...this.lit, light: this.lit && this.lit.light && { ...this.lit.light, shade: this.lit.light.shade * 0.5 },
       m: { lit: Math.round(this.heat), bare: this.bare, full: this.full, legR: this.parts.legR.broken, legL: this.parts.legL.broken, spin: this.parts.spin.broken, dark: this.dark > 0.6 },

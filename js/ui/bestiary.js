@@ -331,6 +331,10 @@ const WATCH_NAMES = {
     dong3: 'Three Dull Hours', midnight: 'Midnight', qhours: 'Quarter Hours', slack: 'Slack Water', choir: 'The Drowned Choir', line: 'Chain Line' },
   matron: { stabs: 'Needlework', spit: 'Guy Line', spit3: 'Three Guy Lines', pull: 'Reel In', bite: "Mother's Kiss", lunge: 'The Dart', drop: 'Out of Sight', pluck: 'Pluck', net: 'Cast Net', barbs: 'Barbs', brood: 'The Brood', cage: 'Needle Cage', venom: 'Venom Rain',
     cradle: 'Cradle', rope: 'Tightrope', loom: 'The Loom', dress: 'Empty Dress' },
+  vael: { chain1: 'Oath of One', chain2: 'Oath of Two', chain3: 'Oath of Three', chain4: 'Oath of Four', chain5: 'Oath of Five', guard: 'The Flat of Vigil', draw3: 'Drawn Through ×3', draw5: 'Drawn Through ×5', sink: 'Under the Flagstones',
+    fan: 'Witnesses', fan3: 'Witnesses ×3', wave: 'Dusk Wave', waveX: 'Crossed Waves', slip1: 'Step Aside', slip2: 'Step Aside, Twice Cut', slip3: 'Step Aside, Thrice', late1: 'The Held Breath', late2: 'Held Breath, Reap', late3: 'Held Breath, Fall',
+    volley: 'Halo Volley', loose: 'Halo Loosed', shears: 'Shears', shears3: 'Shears ×3', measure: "Arm's Length", measure2: "Two Cuts, Arm's Length", gallows: 'Gallows', gallows2: 'Step Aside, Gallows', gallows3: 'Cut, Step, Gallows',
+    word: 'Broken Word', word2: 'Cut, Broken Word', kneel: 'Kneel', borrow: 'Borrowed Blade', borrow2: 'Two Borrowed Blades', circle: 'Sworn Circle' },
 };
 // what a move is called: the boss's own name for it where it has one, or its id made readable
 function watchName(type, id) {

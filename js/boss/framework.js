@@ -53,7 +53,7 @@ const RANGES = {
   },
   matron: { stabs: 'close', bite: 'close', cage: 'close', lunge: 'mid', venom: 'mid', spit: 'far', pull: 'far', drop: 'far', net: 'far', pluck: 'any:12', brood: 'far:25', cradle: 'any:22', rope: 'mid:14', loom: 'far:16', dress: 'any:16' },
   vael: {
-    chain: 'close', slip: 'close', late: 'close', gallows: 'close', shears: 'close', guard: 'close:12', measure: 'mid',
+    chain: 'close', slip: 'close', late: 'close', gallows: 'close', shears: 'close', guard: 'close:12', word: 'close:10', kneel: 'any:26', borrow: 'far:14', circle: 'any:30', measure: 'mid',
     draw: 'far', fan: 'far', wave: 'far', waveX: 'far', sink: 'far', volley: 'far:14', loose: 'far:12',
   },
   thole: {

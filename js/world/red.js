@@ -8,7 +8,7 @@
 // mark: how much more health a hall's marked enemy has than its kind (at least least)
 const RED = { foeHp: 1.6, foeDmg: 1.3, bossHp: 1.35, bossDmg: 1.2, pay: 1.5, mark: 3.2, least: 420, col: '#ff3a4a' };
 // The bosses that have one so far
-const RED_BOSSES = ['ashfang', 'bell'];
+const RED_BOSSES = ['ashfang', 'bell', 'matron', 'vael'];
 // What rank each gate is: E 0, D 1, C 2. Its Red Gate opens a rank above.
 const gateRank = id => (GATES[id].rank[0] === 'E' ? 0 : GATES[id].rank[0] === 'D' ? 1 : 2);
 const redOpen = (s, id) => !!GATES[id] && RED_BOSSES.includes(GATES[id].boss) && gateOpen(s, id) && BOSSES[GATES[id].boss].record(s).clears > 0 && s.rank >= gateRank(id) + 1;
@@ -25,10 +25,14 @@ function redWon(s, type, time) {
 const RED_FEATS = [
   { id: 'rAsh', boss: 'ashfang', name: 'Only One Alpha', title: 'Alphabane', desc: 'In the Red Kennel, kill the second alpha, then Ashfang' },
   { id: 'rBell', boss: 'bell', name: 'Unrung', title: 'The Unrung', desc: 'Beat the Red Bell Warden with none of his choir left standing' },
+  { id: 'rMat', boss: 'matron', name: 'Nothing Left Standing', title: 'The Unspun', desc: 'In the Red Hollow, cut down what Matron Silk leaves behind, then her' },
+  { id: 'rVael', boss: 'vael', name: 'Unsworn', title: 'The Unsworn', desc: 'Break Red Vael\'s vow before it falls, and beat him' },
 ];
 const RED_EARNED = {
   ashfang: run => !!run.twinKilled,
   bell: run => !!run.choirRose && !run.choirLeft,   // (set as he falls: boss/bell-red.js)
+  matron: run => !!run.skinCut,                     // (boss/matron-red.js)
+  vael: run => !!run.vowBroken,                     // (boss/vael.js, as the vow breaks)
 };
 
 const RedGate = {

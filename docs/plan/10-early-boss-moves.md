@@ -3,8 +3,8 @@
 The user (2026-12-04): "Let's develop new moves and move names for the earlier bosses entirely. More creative, taking some
 inspiration from the other fights. dont copy moves but make them thematically fit."
 
-**Status: Ashfang's four (v0.34.0), the Bell Warden's four (v0.35.0) and Matron Silk's four (v0.36.0) are built
-(2026-12-04; see 04-build-order.md). Vael is still a proposal.** Each new move needs its own animation, warning, hit shape, range tag and
+**Status: all four bosses' moves are built (Ashfang v0.34.0, the Bell Warden v0.35.0, Matron Silk v0.36.0, Vael v0.37.0;
+2026-12-04; see 04-build-order.md). All four are pushed.** Each new move needs its own animation, warning, hit shape, range tag and
 greed rule, so they should be picked (or changed) before they are built. Every one is new to its boss and is not a copy
 of a later boss's move; what is borrowed is the *kind* of idea the later fights use (the arena changing, a hazard that
 follows, a grab, a move that reads your shadows, a move that punishes greed).

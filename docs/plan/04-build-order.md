@@ -496,6 +496,53 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
+- **As built (v0.38.0, "More Red"): Red Matron Silk and Red Vael.** Build 7 of `09-home-runs-red-gates.md` (Part B, the
+  second Red build), after the user said "keep building off the plan now" (2026-12-04). **Pushed with v0.37.0 and v0.38.0 together (2026-12-04); not played.** What
+  the two gain is only in `SPOILERS-red-gates.md` (not in git); Red Thole waits for the user (decision 3 of plan 09).
+  - *Opening.* The Red Silk Hollow and the Red Hall of Broken Oaths open at C-rank once their boss is beaten, on the same
+    gate-card tab as the first two. Fight Again offers RED for them once a Red clear exists.
+  - *The bosses.* 35% more health, 20% more damage, a red cast and red light before either moves, and their additions,
+    which build on the fights as they are now (the spoilers file's first ideas were checked against v0.36.0 and v0.37.0 and
+    changed where they no longer fitted). Code: `js/boss/matron-red.js`, `js/boss/vael-red.js`, called only when `this.red`
+    is set. One small shared hook: `player/kit.js` counts which skills he uses in a run.
+  - *Feats.* Each has its own feat and title (in `RED_FEATS`, `js/world/red.js`).
+  - *Checks.* `tools/red2-test.html`: 32 checks (both Red fights' numbers and additions, their feats, the normal fights
+    unchanged, the gates opening at C-rank, 25 s of each last act with no errors). The normal move tests for both still
+    pass. Pictures `tools/polish/shots/red-*.png`. Not run: bots on Red (target: the strong bot wins about half), and a clear
+    by hand.
+  - *Playtest checklist.*
+    1. Open the Red Silk Hollow. Say what you noticed first about her.
+    2. Open the Red Hall. Say what you noticed first about him.
+    3. Which of the new things felt fair, and which felt cheap?
+    4. Try for each feat (the results screen names them once earned).
+    5. Say what you'll remember from each fight.
+
+- **As built (v0.37.0, "Broken Word"): four new moves for Vael, and names for all of his.** The last early-boss build of
+  `10-early-boss-moves.md`, after the user said "build vael" (2026-12-04). **Pushed with v0.37.0 and v0.38.0 together (2026-12-04); not played.**
+  - *Broken Word.* He starts a cut and stops it halfway (it hits nothing), then cuts from the other side. The floor never
+    lies: the mark shows where the true cut will fall from the first moment, while his body says the other side. Act III
+    puts a real cut in front of it.
+  - *Kneel.* He goes down on one knee with the point in the floor for 2.4 s. Every blow the hunter lands is counted (a
+    number over him, a sword lit) and he feels 60% of it. Then he rises with a blue cut: 52 degrees wide if he was left
+    alone, 29 degrees wider and 5 damage heavier for each blow, up to five. It can be countered, so greed has an answer.
+  - *Borrowed Blade.* He throws one of the hall's swords along a lane; it stands where it lands. After 2.6 s it is called
+    home: the way back to him is marked for about a second (it follows him until the last 0.4 s) and it flies through
+    whatever is between. Up to three can be out; a fourth becomes a Broken Word.
+  - *Sworn Circle.* He draws the point of Vigil round on the floor: a ring 340 across the middle of the two of them. For
+    10 s its edge burns whoever stands on it (every half second), and while the hunter is inside it his warnings are 12%
+    shorter. It ends early if he is knocked down. Not built from the proposal: ending it when either lands three hits.
+  - *How they were made.* Broken Word, the rise and the throw are new swings in his own swing engine and use poses he has
+    (the right and left cuts, the rise, the thrust); Kneel and the circle are new states with their own poses (his kneel
+    from the intro, and the sword dragged round). Range tags and rests for each; all his moves are named in WATCH.
+  - *Checks.* `tools/vael-moves-test.html`: 18 checks (which side Broken Word falls, the count and the widening rise,
+    the throw and the flight home, the cap of three, the ring's edge, inside and pace, and a minute of each act).
+  - *Playtest checklist.*
+    1. Broken Word: do you read the floor or his body? Is it fair once you know?
+    2. Kneel: is it tempting to hit him, and can you counter the rise?
+    3. Borrowed Blade: do you notice the sword standing there, and its way home?
+    4. Sworn Circle: does the burning ring change how you fight, or is it just in the way? Is its edge too loud?
+    5. He was "pretty easy" before. How is he now?
+
 - **As built (v0.36.0, "The Loom"): four new moves for Matron Silk, and names for all of hers.** The third early-boss
   build of `10-early-boss-moves.md`, after the user said "build then push" (2026-12-04). Pushed with v0.33.1 to v0.35.0.
   **Not played.**
