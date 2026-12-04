@@ -44,13 +44,14 @@ const RANGE = { near: 270, mid: 540, match: 3, next: 1, off: 0.35, any: 1.2, coo
 // What each move suits: 'close', 'mid', 'far' or 'any', and (after a colon) how long it rests if not RANGE.cool.
 // A move's number is left off (snap3 is snap), so each kind of move rests together.
 const RANGES = {
-  ashfang: { snap: 'close', kick: 'close', blaze: 'close', shake: 'close', pounce: 'mid', lunge: 'mid', stalk: 'mid', charge: 'far', rebound: 'far', call: 'far:30', fling: 'far:14' },
+  ashfang: { snap: 'close', kick: 'close', blaze: 'close', shake: 'close', pounce: 'mid', lunge: 'mid', stalk: 'mid', charge: 'far', rebound: 'far', call: 'far:30', fling: 'far:14', chain: 'mid:10', jaw: 'mid:14', bars: 'far:22', pack: 'any:24' },
   bell: {
     toll: 'close', short: 'close', punch: 'close', peal: 'close:14', mace: 'close', sweep: 'close', dong: 'close', out: 'close:12',
     long: 'mid', ls: 'mid', sl: 'mid', lsl: 'mid', rush: 'mid', rushS: 'mid', bash: 'mid', in: 'mid:12', roll: 'mid:14',
+    qhours: 'close:18', slack: 'far:18', choir: 'any:22', line: 'mid:16',
     cast: 'far', castS: 'far', skim: 'far', answer: 'far', hurl: 'far:14',
   },
-  matron: { stabs: 'close', bite: 'close', cage: 'close', lunge: 'mid', venom: 'mid', spit: 'far', pull: 'far', drop: 'far', net: 'far', pluck: 'any:12', brood: 'far:25' },
+  matron: { stabs: 'close', bite: 'close', cage: 'close', lunge: 'mid', venom: 'mid', spit: 'far', pull: 'far', drop: 'far', net: 'far', pluck: 'any:12', brood: 'far:25', cradle: 'any:22', rope: 'mid:14', loom: 'far:16', dress: 'any:16' },
   vael: {
     chain: 'close', slip: 'close', late: 'close', gallows: 'close', shears: 'close', guard: 'close:12', measure: 'mid',
     draw: 'far', fan: 'far', wave: 'far', waveX: 'far', sink: 'far', volley: 'far:14', loose: 'far:12',

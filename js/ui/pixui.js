@@ -220,14 +220,15 @@ function txt(s, x, y, size, color = '#dfeaff', align = 'left', weight = 600, spa
 }
 
 // Text over as many lines as it needs. Returns how many it took.
+// A sign and its number stay together ("× 0.9", "= 156", "+ 20"), so no line ends on a lone sign.
 function txtWrap(s, x, y, width, size, color, align = 'left', spacing = 0, step = 18) {
-  const lines = [];
-  for (const word of s.split(' ')) {
+  const lines = [], glued = s.replace(/([×=+]) (?=\S)/g, '$1\u0001'), real = l => l.replace(/\u0001/g, ' ');
+  for (const word of glued.split(' ')) {
     const last = lines.length - 1;
-    if (last >= 0 && txtWidth(lines[last] + ' ' + word, size, spacing) <= width) lines[last] += ' ' + word;
+    if (last >= 0 && txtWidth(real(lines[last] + ' ' + word), size, spacing) <= width) lines[last] += ' ' + word;
     else lines.push(word);
   }
-  lines.forEach((l, i) => txt(l, x, y + i * step, size, color, align, 600, spacing));
+  lines.forEach((l, i) => txt(real(l), x, y + i * step, size, color, align, 600, spacing));
   return lines.length;
 }
 

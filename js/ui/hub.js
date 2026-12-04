@@ -8,7 +8,7 @@ const HUB_TABS = [['status', 'STATUS'], ['skills', 'SKILLS'], ['throne', 'THRONE
 // where each shadow walks, from the hunter: how far to his side, and behind him (-) or in front (+)
 const HUB_SPOTS = [[-88, -24], [92, -24], [-62, 50], [64, 52], [-122, 36], [124, 38], [-44, -66], [46, -66], [-118, -80], [120, -80], [0, 84]];
 // what each place opens (world/home.js)
-const PLACE_SAYS = { gates: 'CHOOSE A GATE', shadows: 'YOUR SHADOWS', low: 'SEND SHADOWS TO WORK', forge: 'FORGE', throne: 'THE THRONE', feats: 'MASTERY AND FIGHT AGAIN', slate: 'THE POST, YOUR MOVES, DRILLS' };
+const PLACE_SAYS = { gates: 'CHOOSE A GATE', shadows: 'YOUR SHADOWS', low: 'SEND SHADOWS TO WORK', forge: 'FORGE', throne: 'THE THRONE', feats: 'MASTERY AND FIGHT AGAIN', slate: 'THE POST, YOUR MOVES, DRILLS', chest: 'EVERYTHING YOU HAVE GATHERED' };
 
 const Hub = {
   room: null, acc: 0, alpha: 0, skill: 'rend', shadow: null, seen: null, boss: 'ashfang',
@@ -19,7 +19,7 @@ const Hub = {
   aim: null, eagerT: 0,
 
   enter(tab) {
-    G.state = 'hub'; G.sub = 'view'; G.exam = null; G.yard = null; G.again = null;
+    G.state = 'hub'; G.sub = 'view'; G.exam = null; G.yard = null; G.again = null; G.watch = null;
     Run.clear();   // he is home: the run is over (world/run.js)
     G.hubTab = tab || G.hubTab || 'status';
     const s = G.save;
@@ -45,7 +45,7 @@ const Hub = {
     p.place(HOME.door.x, HOME.door.y, Math.PI / 2);
     this.arrive = 0.42; this.aim = null; this.win = false; this.near = null; this.eagerT = 0;
     this.acc = 0; this.shadow = null; this.tryOn = null;
-    Talky.done = {}; Talk.end(); GatePicker.close(); LowGate.close();
+    Talky.done = {}; Talk.end(); GatePicker.close(); LowGate.close(); Chest.close();
     // shadows sent through the Low Gate come home with him, if he did something in a gate that counts
     this.haul = partiesHome(s);
     this.sync(true);
@@ -54,7 +54,7 @@ const Hub = {
   },
   get on() { return G.state === 'hub' && !!this.room && G.room === this.room; },
   // Call when starting anything else.
-  leave() { if (this.room && G.room === this.room) G.room = null; this.room = null; Home.news = null; Talk.end(); GatePicker.close(); LowGate.close(); Slate.close(); this.win = false; this.haul = []; },
+  leave() { if (this.room && G.room === this.room) G.room = null; this.room = null; Home.news = null; Talk.end(); GatePicker.close(); LowGate.close(); Slate.close(); Chest.close(); this.win = false; this.haul = []; },
 
   zoom() { return BASE_ZOOM * (Talk.on ? 1.22 : 1.1); },
   // The gate's colour: the one picked, red for a Red Gate, grey while it's shut
@@ -68,6 +68,7 @@ const Hub = {
     if (q.act === 'gates') GatePicker.open();
     else if (q.act === 'low') { if (partiesFor(G.save)) LowGate.open(); else this.open('shadows'); }
     else if (q.act === 'slate') Slate.open();
+    else if (q.act === 'chest') Chest.open();
     else this.open(q.act);
   },
   // shade pouring into the Low Gate as a party goes, or out of it as one comes home
@@ -121,6 +122,7 @@ const Hub = {
       else if (GatePicker.on) GatePicker.update();
       else if (LowGate.on) LowGate.update();
       else if (Slate.on) Slate.update();
+      else if (Chest.on) Chest.update();
       else if (Talk.on) Talk.update(rdt);
       else if (this.win) { if (Bind.menu('back') || Bind.pressed('status')) { Bind.eatMenu('back'); Bind.eat('status'); this.win = false; Sfx.play('ui', 0.5); } }
       else {
@@ -132,7 +134,7 @@ const Hub = {
     // a gate, an exam or the title may have taken him out of the house just now
     if (G.state !== 'hub' || !this.on || !this.room) return;
     this.sync(false);
-    const p = G.player, free = !picking && !this.win && !Talk.on && !GatePicker.on && !LowGate.on && !Slate.on && !(this.haul && this.haul.length), room = this.room;
+    const p = G.player, free = !picking && !this.win && !Talk.on && !GatePicker.on && !LowGate.on && !Slate.on && !Chest.on && !(this.haul && this.haul.length), room = this.room;
     p.recalc();
     // he walks with the moving keys, and only them
     let mx = 0, my = 0;
@@ -193,7 +195,9 @@ const Hub = {
     if (GatePicker.on) { GatePicker.draw(); return; }
     if (LowGate.on) { LowGate.draw(); return; }
     if (Slate.on) { Slate.draw(); return; }
+    if (Chest.on) { Chest.draw(); return; }
     if (this.win) { this.drawWindow(); return; }
+    if (Pause.on || Options.on) return;   // (their windows go over the room alone, nothing peeking round them)
     this.drawHud();
     if (Talk.on) Talk.draw();
     if (this.haul && this.haul.length && this.arrive <= 0) this.drawHaul();
@@ -258,7 +262,7 @@ const TECHS = {
   },
   counter: {
     name: 'Counters', label: 'COUNTER', icon: 'counter', line: 'A blue flash on the body means that attack can be countered from the front.',
-    say: () => [['WORKS WITH', 'Rising Fang (one light attack, then a heavy attack) and Vital Thrust. Both show a blue diamond'], ['DAMAGE', `× ${DODGE_BONUS}`], ['KNOCKS DOWN', '2.5 s'], ['AUTHORITY', `+${AUTH.counter}`]],
+    say: () => [['WORKS WITH', `${smashFor(1).name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())} (one light attack, then a heavy attack) and Vital Thrust. Both show a blue diamond`], ['TIMING', 'Start it while the blue shows. It still counts if it lands just after'], ['DAMAGE', `× ${DODGE_BONUS}`], ['KNOCKS DOWN', '2.5 s'], ['AUTHORITY', `+${AUTH.counter}`]],
   },
   position: {
     name: 'Position', label: 'FLANK', icon: 'position', line: 'Where you stand when you hit matters. Most enemies face whoever they are fighting.',
@@ -399,7 +403,7 @@ function drawShadowsPanel(x, y, w, h) {
     txt(k, cx + 16, yy, 11, k === 'BOND' && on ? '#ffd88a' : on ? '#b49cff' : '#6c6690', 'left', 700, 0);
     const n = txtWrap(v, cx + 122, yy, cw - 136, 12, on ? '#ffffff' : '#8480a4', 'left', 0, 17);
     if (tip) tipFor(cx + 10, yy - 14, cw - 20, 22, tip);
-    yy += n * 17 + 6;
+    yy += n * 17 + (rows.length > 6 ? 6 : 10);
   }
 
   const by = y + h - 76, away = s.away.find(q => q.types.includes(sh.type));

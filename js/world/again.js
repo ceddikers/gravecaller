@@ -18,16 +18,19 @@ const Again = {
   canRed(s, type) { return RED_BOSSES.includes(type) && redRecord(s, type).clears > 0; },
   best(s, type, red) { return (s.again || {})[againKey(type, red)] || null; },
 
-  start(type, red = false, act = 1) {
+  // where it ends: back at the Bestiary if it was started there, at Pell's desk if not
+  leave() { const from = G.again && G.again.from; G.again = null; if (from === 'bestiary') { Bestiary.tab = 'bosses'; Bestiary.enter(); } else Hub.enter('feats'); },
+  back() { return G.again && G.again.from === 'bestiary' ? 'BACK TO THE BESTIARY' : 'RETURN HOME'; },
+  start(type, red = false, act = 1, from = null) {
     if (!this.can(G.save, type)) return;
     red = !!red && this.canRed(G.save, type); act = clamp(act, 1, AGAIN_ACTS[type].length);
-    G.gate = gateOfBoss(type); G.trial = null; G.exam = null; G.lab = null; G.yard = null;
-    G.again = { boss: type, red, act, on: false };
+    G.gate = gateOfBoss(type); G.trial = null; G.exam = null; G.lab = null; G.yard = null; G.watch = null;
+    G.again = { boss: type, red, act, on: false, from };
     G.redStart = red;
     startRun(gateNow().rooms.length - 1);
     G.player.potions = 3;
   },
-  retry() { const A = G.again; if (A) this.start(A.boss, A.red, A.act); },
+  retry() { const A = G.again; if (A) this.start(A.boss, A.red, A.act, A.from); },
   label() { const A = G.again; return `${BOSSES[A.boss].name.toUpperCase()}${A.red ? '   RED' : ''}${A.act > 1 ? `   FROM ACT ${ROMAN[A.act]}` : ''}`; },
 
   // Once its entrance is over, a fight from Act II or III jumps there, the way the boss lab does (game.js: drawLab)
@@ -80,7 +83,7 @@ function drawAgainResults(res) {
   txt(`${res.dom.total}   ${GRADES[res.dom.grade].toUpperCase()}`, x + w - 50, ty + 4, 18, GRADE_COL[res.dom.grade], 'right', 800, 2);
   if (res.whole) txt(`BEST DOMINANCE ${now.dom}${res.newDom ? '   NEW BEST' : ''}`, x + w - 50, ty + 28, 11, res.newDom ? '#ffd75a' : 'rgba(180,210,255,0.7)', 'right', 700, 1);
   txt('NOTHING WAS EARNED. IT WAS PRACTICE.', VW / 2, ty + 64, 11, 'rgba(200,220,255,0.65)', 'center', 700, 1);
-  if (btn(x + 50, y + h - 70, 240, 46, 'RETURN HOME')) { Hub.enter('feats'); return; }
+  if (btn(x + 50, y + h - 70, 240, 46, Again.back(), { size: Again.back().length > 12 ? 11 : undefined })) { Again.leave(); return; }
   if (btn(x + w - 290, y + h - 70, 240, 46, 'FIGHT AGAIN')) Again.retry();
 }
 

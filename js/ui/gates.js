@@ -107,7 +107,7 @@ const GatePicker = {
       const bits = [R.best ? `BEST ${fmtTime(R.best)}` : 'BEATEN', feats.length ? `FEATS ${got}/${feats.length}` : null, ].filter(Boolean);
       txt(bits.join('   '), tx, y + 66, 10, '#c8b4ff', 'left', 600, 0);
       // his shadow of it, and its grade, in the corner
-      if (sh) { const gr = GRADES[sh.grade].toUpperCase(); txt(gr, x + w - 12, y + 66, 10, '#b89cff', 'right', 700, 0); diamond(x + w - 18 - txtWidth(gr, 10, 0), y + 62, 3, '#8a5cff'); }
+      if (sh) { const gr = GRADES[sh.grade].toUpperCase(); txt(gr, x + w - 12, y + 66, 10, '#b89cff', 'right', 700, 0); diamond(x + w - 26 - txtWidth(gr, 10, 0), y + 62, 3, '#8a5cff'); }
     }
   },
 };

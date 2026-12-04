@@ -266,3 +266,29 @@ class Snare {
     L.end();
   }
 }
+
+// (Matron Silk's Cradle, boss/matron.js: here because it is a kind of Snare, which is defined above)
+// Cradle: one of his shadows wound in silk and hoisted on a thread. It stays there, out of the fight, until the silk
+// gives or he cuts it down: any attack of his thrown beside it.
+class Cradle extends Snare {
+  constructor(e, t, cut) { super(e, t); this.cut = cut; this.up = 0; }
+  update(dt) {
+    const e = this.e, P = G.player;
+    super.update(dt);
+    if (this.dead) { e.z = 0; return; }
+    this.up = Math.min(1, this.up + dt * 2.4);
+    e.z = 46 * smooth(this.up); e.wait = 0.5; e.kx = e.ky = 0;
+    if (P && !P.dead && P.state === 'attack' && dist(P, e) < this.cut + e.r) {
+      this.dead = true; e.z = 0;
+      FX.bitBurst(e.x, e.y, 40, 24, { speed: 260, up: 260, cols: SILK_BITS }); FX.ring(e.x, e.y, 14, 90, '#ffe4ee', 0.3, 7); FX.text(e.x, e.y, 'FREED', '#c8b4ff', 14, 100);
+      Sfx.play('webCut', 2);
+    }
+  }
+  draw(ctx) {
+    // the thread it hangs by, then the silk round it
+    const e = this.e, x = scrX(e.x, e.y), y = scrY(e.x, e.y, (e.z || 0) + e.r * 2), P = 1 / ART_S;
+    ctx.fillStyle = 'rgba(255,246,252,0.85)'; ctx.fillRect(Math.round(x / P) * P, y - 900, P, 900);
+    ctx.fillStyle = 'rgba(120,104,140,0.7)'; ctx.fillRect((Math.round(x / P) + 1) * P, y - 900, P, 900);
+    super.draw(ctx);
+  }
+}

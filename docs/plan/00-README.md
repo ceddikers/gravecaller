@@ -18,7 +18,7 @@ It is written so that someone with none of the conversation behind it can build 
 | `06-dungeons.md` | Gates as three random floors to explore: anchors to break, and a portal to find on each floor. Approved; **step 1, one kennel floor, built in v0.21.0** |
 | `07-hunter-look-and-jobs.md` | The hunter's new base look and the two jobs, Mourncaller (robes, scythe) and Gloamblade (slim armour, sword). **A plan, not built** |
 | `08-arise.md` | A unique Arise scene for each boss. **Built in v0.25.0** |
-| `09-home-runs-red-gates.md` | The next eight builds (2026-12-03): run rewards (memories, the Undertaker), Red Gates, the Roll, a walkable home with people, the training yard, one shadow of each type with Dispatch, and a full options menu with rebinding. **Build 1 (run rewards) is built as v0.28.0, not pushed; the rest is a plan** |
+| `09-home-runs-red-gates.md` | The next eight builds (2026-12-03): run rewards (memories, the Undertaker), Red Gates, the Roll, a walkable home with people, the training yard, one shadow of each type with Dispatch, and a full options menu with rebinding. **Builds 1–6 are live (v0.28.0 to v0.33.0, last pushed 2026-12-04 as 88d393d); builds 7 and 8 are a plan** |
 | `SPOILERS-red-gates.md` | What each boss adds in its harder version. For the builder; the player may prefer not to read it |
 
 Read in that order. Start building at `04-build-order.md`, milestone 1.

@@ -25,9 +25,18 @@ const BEASTS = [
   { id: 'eel', line: 'Older than the city above it. Any water will do, if it is dark.', waves: [[['eel', 1]], [['eel', 2]], [['eel', 3]]] },
 ];
 const ACT_NAMES = { idle: 'IDLE', walk: 'MOVE', flair: 'TAUNT', spawn: 'ARRIVE', block: 'BLOCK', stagger: 'HIT', stumble: 'BIG HIT', launch: 'LAUNCHED', crumple: 'DEATH', thrown: 'DEATH, THROWN' };
+// The bosses, in the order he meets them (the exams between the gates)
+const BOSS_ORDER = ['ashfang', 'rourke', 'bell', 'matron', 'vael', 'thole', 'eschar', 'chiyo', 'serpent'];
+const examOfBoss = t => Object.keys(EXAMS).find(k => EXAMS[k].boss === t);
+const bossWhere = t => { const g = gateOfBoss(t), e = examOfBoss(t); return g ? GATES[g].name : e ? EXAMS[e].place : ''; };
+
+// Only what he has met and beaten is shown (the user, 2026-12-04): a monster once he has killed one (or raised it, or
+// cleared its gate, for saves from before kills were kept), a boss once he has beaten it.
+const beastKnown = id => metTypes(G.save).some(c => c.id === id);
+const bossKnown = t => !!BOSSES[t] && bossRec(G.save, t).clears > 0;
 
 const Bestiary = {
-  sel: 0, act: 'idle', shadow: false, slow: false, dir: 1, zoom: 0, mon: null, t: 0, acc: 0, alpha: 0, fade: 1,
+  sel: 0, bsel: 0, tab: 'beasts', act: 'idle', shadow: false, slow: false, dir: 1, zoom: 0, mon: null, t: 0, acc: 0, alpha: 0, fade: 1,
 
   enter() {
     G.state = 'bestiary'; this.fade = 1;
@@ -35,14 +44,34 @@ const Bestiary = {
     G.run = { xp: 0, time: 0, hits: 0, potions: 0, perfects: 0, staggers: 0 };
     const W = 1400, H = 1300;
     G.room = { i: 1, W, H, def: { waves: [] }, wave: 0, cleared: true, portal: null, arena: buildArena(W, H) };
-    G.boss = null; G.cine = null; G.lab = null; G.impact = null; G.lvlBanner = 0; G.hold = 0; G.sub = 'view';
+    G.boss = null; G.cine = null; G.lab = null; G.watch = null; G.impact = null; G.lvlBanner = 0; G.hold = 0; G.sub = 'view';
     G.player = new Player();
     Stage.reset(); Sfx.intensity(false);
-    this.play('spawn');
+    this.show();
     Cam.snap(scrX(W / 2, H * 0.56), scrY(W / 2, H * 0.56, 50), BASE_ZOOM * 2);
   },
 
   leave() { G.room = null; G.enemies = []; G.allies = []; G.corpses = []; G.projectiles = []; G.hazards = []; G.souls = []; G.decoys = []; G.pools = []; G.lab = null; FX.clear(); Title.enter(); },
+
+  // the list for the tab, each with whether he may see it
+  list() { return this.tab === 'bosses' ? BOSS_ORDER.filter(t => BOSSES[t]).map(t => ({ id: t, known: bossKnown(t) })) : BEASTS.map(b => ({ id: b.id, known: beastKnown(b.id) })); },
+  // What the stage holds: the monster picked (the first one he knows, if the one picked is hidden), or nothing
+  show() {
+    const L = this.list(), k = this.tab === 'bosses' ? 'bsel' : 'sel';
+    if (!L[this[k]] || !L[this[k]].known) { const i = L.findIndex(q => q.known); this[k] = Math.max(0, i); }
+    if (this.tab === 'beasts' && L[this.sel] && L[this.sel].known) this.play('spawn');
+    else this.clearStage();
+  },
+  clearStage() {
+    Object.assign(G, { enemies: [], allies: [], projectiles: [], hazards: [], souls: [], corpses: [], decoys: [], phantoms: [], pools: [], wheel: null, fKey: null });
+    FX.clear(); this.mon = null; G.player.absent = true; G.lab = { god: true };
+  },
+  setTab(tab) { if (tab === this.tab) return; this.tab = tab; Sfx.play('ui'); this.top = 0; this.seenSel = -1; this.show(); },
+  // the next one he knows, up or down the list
+  step(d) {
+    const L = this.list(), k = this.tab === 'bosses' ? 'bsel' : 'sel';
+    for (let n = 1, j = this[k]; n <= L.length; n++) { j = (j + d + L.length) % L.length; if (L[j].known) { if (j !== this[k]) { Sfx.play('ui'); if (k === 'sel') this.pickBeast(j); else this.bsel = j; } return; } }
+  },
 
   get id() { return BEASTS[this.sel].id; },
 
@@ -97,10 +126,18 @@ const Bestiary = {
 
   update(rdt) {
     this.fade = Math.max(0, this.fade - rdt * 2);
-    const pr = Input.pressed, acts = this.acts();
     if (Bind.menu('back')) { this.leave(); return; }
-    if (Bind.menu('up')) { Sfx.play('ui'); this.pickBeast(this.sel - 1); }
-    if (Bind.menu('down')) { Sfx.play('ui'); this.pickBeast(this.sel + 1); }
+    if (Input.pressed.Tab) { Input.pressed.Tab = false; this.setTab(this.tab === 'bosses' ? 'beasts' : 'bosses'); }
+    if (Bind.menu('up')) this.step(-1);
+    if (Bind.menu('down')) this.step(1);
+    // the bosses' tab, or nothing met yet: no monster on the stage
+    if (this.tab === 'bosses' || !this.mon) {
+      if (this.tab === 'bosses' && Bind.menu('ok')) { const L = this.list(); if (L[this.bsel] && L[this.bsel].known) { Sfx.play('ui'); startWatch(L[this.bsel].id); } }
+      const W = G.room.W, H = G.room.H;
+      Cam.update(rdt, scrX(W / 2, H * 0.56), scrY(W / 2, H * 0.56, 50), BASE_ZOOM * 1.6, null);
+      return;
+    }
+    const acts = this.acts();
     if (Bind.menu('left')) this.turn(1);
     if (Bind.menu('right')) this.turn(-1);
     if (Bind.menu('ok')) { Sfx.play('ui'); startTrial(this.id); return; }
@@ -136,7 +173,6 @@ const Bestiary = {
   turn(d) { this.dir = (this.dir + d + 8) % 8; Sfx.play('ui'); this.play(this.act); },
 
   draw() {
-    const b = BEASTS[this.sel], k = KITS[b.id], m = this.mon;
     const ents = [G.player, ...G.enemies, ...G.allies, ...G.projectiles, ...G.corpses];
     interpOn(ents, this.alpha);
     drawWorld(this.alpha);
@@ -145,21 +181,51 @@ const Bestiary = {
     // darker behind the lists
     uiStart();
     sideFade(0, 400); sideFade(VW, VW - 330);
+    if (this.tab === 'bosses' || !this.mon) box(0, 0, VW, VH, 'rgba(3,4,14,0.45)');
     drawWorldText();
     txt('BESTIARY', 40, 62, 28, '#ffffff', 'left', 800, 8);
     box(42, 76, 230, 2, '#5fa8f8'); box(42, 78, 230, 2, '#1c3c88');
-    const gap = Math.min(52, Math.floor(488 / BEASTS.length / 2) * 2), tall = gap - 6, mid = tall / 2;
-    BEASTS.forEach((q, i) => {
-      const y = 96 + i * gap;
-      if (btn(40, y, 236, tall, '', { active: i === this.sel }) && i !== this.sel) this.pickBeast(i);
-      txt(KITS[q.id].name.toUpperCase(), 54, y + mid - 2, 14, '#ffffff', 'left', 700, 2);
-      txt(KITS[q.id].gate.toUpperCase(), 54, y + mid + 13, 10, i === this.sel ? '#e4f2ff' : '#86a8e0', 'left', 600, 2);
-    });
-    if (btn(40, 590, 236, 48, 'FIGHT', { size: 19, active: true })) { startTrial(b.id); return; }
+    // a tab each: the monsters of the gates, and their bosses
+    const L = this.list(), boss = this.tab === 'bosses', k = boss ? 'bsel' : 'sel', seen = L.filter(q => q.known).length;
+    if (btn(40, 90, 112, 30, 'MONSTERS', { size: 11, gap: 1, active: !boss })) this.setTab('beasts');
+    if (btn(156, 90, 112, 30, 'BOSSES', { size: 11, gap: 1, active: boss })) this.setTab('bosses');
+    txt(`${seen} OF ${L.length} SEEN`, 40, 140, 10, '#86a8e0', 'left', 700, 2);
+    // the list: as many as fit, scrolled to keep the one picked in view (the wheel scrolls it too), with a bar beside it.
+    // What he hasn't met and beaten is a dark row with no name.
+    const y0 = 152, gap = 48, tall = 42, mid = tall / 2, rows = Math.min(L.length, Math.floor((582 - y0) / gap)), most = L.length - rows;
+    if (this.top === undefined) this.top = 0;
+    if (this.seenSel !== this[k]) { this.seenSel = this[k]; if (this[k] < this.top) this.top = this[k]; if (this[k] >= this.top + rows) this.top = this[k] - rows + 1; }
+    if (Input.mouse.wheel && Input.mouse.x < 290) { this.top += Math.sign(Input.mouse.wheel); Input.mouse.wheel = 0; }
+    this.top = clamp(this.top, 0, Math.max(0, most));
+    for (let i = this.top; i < this.top + rows; i++) {
+      const q = L[i], y = y0 + (i - this.top) * gap, on = q.known && i === this[k];
+      if (!q.known) {
+        rowPlate(40, y, 228, tall);
+        txt('?  ?  ?', 54, y + mid - 3, 14, '#4a5680', 'left', 700, 2);
+        txt(boss ? 'NOT YET BEATEN' : 'NOT YET MET', 54, y + mid + 15, 10, '#3e4a70', 'left', 600, 2);
+        continue;
+      }
+      if (btn(40, y, 228, tall, '', { active: on }) && !on) { Sfx.play('ui'); if (boss) this.bsel = i; else this.pickBeast(i); }
+      txt((boss ? BOSSES[q.id].name : KITS[q.id].name).toUpperCase(), 54, y + mid - 3, 14, '#ffffff', 'left', 700, 2);
+      txt((boss ? bossWhere(q.id) : KITS[q.id].gate).toUpperCase(), 54, y + mid + 15, 10, on ? '#e4f2ff' : '#86a8e0', 'left', 600, 2);
+    }
+    if (most > 0) {
+      const H = rows * gap - 6, th = Math.max(24, Math.round(H * rows / L.length)), ty = y0 + Math.round((H - th) * this.top / most);
+      box(272, y0, 4, H, '#0a1030'); box(272, ty, 4, th, '#5fa8f8'); box(272, ty, 2, th, '#a8d4ff');
+    }
     if (btn(40, 650, 236, 34, 'BACK', { size: 12 })) { this.leave(); return; }
+    if (boss) { this.drawBoss(); if (this.fade > 0) box(0, 0, VW, VH, `rgba(0,0,0,${this.fade})`); return; }
+    if (!this.mon) {
+      txt('NOTHING HERE YET', VW / 2 + 10, VH / 2 - 10, 20, '#cfe2ff', 'center', 800, 6);
+      txt('Each monster shows here once you have killed one in a gate.', VW / 2 + 10, VH / 2 + 20, 12, 'rgba(200,220,255,0.75)', 'center', 600, 0);
+      if (this.fade > 0) box(0, 0, VW, VH, `rgba(0,0,0,${this.fade})`);
+      return;
+    }
+    const b = BEASTS[this.sel], k2 = KITS[b.id];
+    if (btn(40, 590, 236, 48, 'FIGHT', { size: 19, active: true })) { startTrial(b.id); return; }
 
     // its name, and how it looks
-    txt(k.name.toUpperCase(), VW / 2 + 10, 52, 30, this.shadow ? '#c8b4ff' : '#ffffff', 'center', 800, 8);
+    txt(k2.name.toUpperCase(), VW / 2 + 10, 52, 30, this.shadow ? '#c8b4ff' : '#ffffff', 'center', 800, 8);
     txt(b.line, VW / 2 + 10, 78, 13, 'rgba(210,225,255,0.8)', 'center', 600, 0.5);
     const cx = VW / 2 + 10;
     if (btn(cx - 150, 640, 120, 36, 'LIVING', { size: 12, active: !this.shadow }) && this.shadow) { this.shadow = false; this.play(this.act); }
@@ -170,8 +236,53 @@ const Bestiary = {
 
     const acts = this.acts(), bx = VW - 226, h = 32;
     acts.forEach((a, i) => { if (btn(bx, 96 + i * (h + 6), 190, h, this.label(a), { size: 11, active: a === this.act })) this.play(a); });
-    txt(`${Bind.label('up')} / ${Bind.label('down')}  MONSTER      ${Bind.label('left')} / ${Bind.label('right')}  TURN      ENTER  FIGHT      ESC  BACK`, cx, 702, 10, 'rgba(180,205,255,0.7)', 'center', 600, 2);
+    txt(`${Bind.label('up')} / ${Bind.label('down')}  MONSTER      ${Bind.label('left')} / ${Bind.label('right')}  TURN      ENTER  FIGHT      TAB  BOSSES      ESC  BACK`, cx, 702, 10, 'rgba(180,205,255,0.7)', 'center', 600, 2);
     if (this.fade > 0) box(0, 0, VW, VH, `rgba(0,0,0,${this.fade})`);
+  },
+
+  // A boss he has beaten: who it is, his record against it, what it leaves, and a way to watch it or fight it again
+  drawBoss() {
+    const s = G.save, L = this.list(), q = L[this.bsel], cx = VW / 2 + 10;
+    if (!q || !q.known) {
+      txt('NOTHING HERE YET', cx, VH / 2 - 10, 20, '#cfe2ff', 'center', 800, 6);
+      txt('Each boss shows here once you have beaten it.', cx, VH / 2 + 20, 12, 'rgba(200,220,255,0.75)', 'center', 600, 0);
+      return;
+    }
+    const t = q.id, B = BOSSES[t], r = bossRec(s, t), col = B.tones[0];
+    txt(B.name.toUpperCase(), cx, 52, 30, '#ffffff', 'center', 800, 8);
+    txt(B.title, cx, 78, 13, B.tones[3] || '#cfe2ff', 'center', 700, 3);
+    if (btn(40, 590, 236, 48, 'WATCH', { size: 19, active: true })) { startWatch(t); return; }
+
+    const x = 300, y = 104, w = 700, h = 500, art = !!SHADOW_DEFS[t] && !!portraitSprite(t);
+    panel(x, y, w, h);
+    if (art) drawPortrait(t, x + 30, y + 30);
+    const tx = x + (art ? 124 : 30);
+    txt(bossWhere(t).toUpperCase(), tx, y + 50, 13, col, 'left', 700, 3);
+    txt(examOfBoss(t) ? EXAMS[examOfBoss(t)].name : `${GATES[gateOfBoss(t)].rank}`, tx, y + 72, 11, '#a4bce4', 'left', 700, 2);
+    // the record, then what it leaves
+    const ag = Again.can(s, t) ? Again.best(s, t, false) : null, sh = s.shadows.find(o => o.type === t);
+    const parts = Object.values(MATS).filter(M => M.part && M.part[0] === t), keep = Object.values(MATS).find(M => M.boss === t);
+    const rows = [
+      ['BEATEN', `${r.clears} ${r.clears === 1 ? 'time' : 'times'}`],
+      ['BEST TIME', r.best === null || r.best === undefined ? '-' : fmtTime(r.best)],
+      ...(ag ? [['FOUGHT AGAIN', `best ${ag.best === null ? '-' : fmtTime(ag.best)}, Dominance ${ag.dom}`]] : []),
+      ['YOUR SHADOW', sh ? `${GRADES[sh.grade][0].toUpperCase() + GRADES[sh.grade].slice(1)}, level ${sh.level}` : SHADOW_DEFS[t] ? 'not raised yet' : 'it cannot be raised'],
+      ...(parts.length ? [['PARTS TO BREAK', parts.map(M => M.says).join(', ')]] : []),
+      ...(parts.length ? [['THEY LEAVE', parts.map(M => M.name).join(', ')]] : []),
+      ...(keep ? [['KEEPSAKE', `${keep.name}, sometimes`]] : []),
+    ];
+    let yy = y + 134;
+    rows.forEach(([a, b]) => {
+      txt(a, x + 30, yy, 11, '#8fb4e8', 'left', 700, 2);
+      yy += txtWrap(b, x + 200, yy, w - 230, 12, '#e4f2ff', 'left', 0, 16) * 16 + 12;
+    });
+    txt('WATCH takes you to its arena: call any move, as often as you like.', x + 30, y + h - 96, 11, 'rgba(200,220,255,0.7)', 'left', 600, 0);
+    txt('It cannot hurt you, and it will not fall.', x + 30, y + h - 78, 11, 'rgba(200,220,255,0.7)', 'left', 600, 0);
+    if (Again.can(s, t)) {
+      txt('FIGHT AGAIN is the real fight. It pays nothing.', x + w - 250, y + h - 33, 11, 'rgba(200,220,255,0.7)', 'right', 600, 0);
+      if (btn(x + w - 230, y + h - 56, 200, 36, 'FIGHT AGAIN', { size: 13 })) { Again.start(t, false, 1, 'bestiary'); return; }
+    }
+    txt(`${Bind.label('up')} / ${Bind.label('down')}  BOSS      ENTER  WATCH      TAB  MONSTERS      ESC  BACK`, cx, 702, 10, 'rgba(180,205,255,0.7)', 'center', 600, 2);
   },
 };
 
@@ -190,4 +301,68 @@ function endTrial() {
   if (!G.trial) return;
   G.save = G.trial.save; G.trial = null;
   Bestiary.enter();
+}
+
+// ---------------------------------------------------------------- watching a boss
+// A boss he has beaten, in its own arena, from the Bestiary's boss tab. It is the boss lab (game.js: drawLab) made for
+// him: each of its moves on call from a list, its acts, slow time. It fights as it would, but he can't be hurt and it
+// can't fall (its health fills every step), and nothing is earned or kept: no XP, flames, salt or records, and a run
+// he left at the title is left alone.
+function startWatch(type) {
+  if (!bossKnown(type)) return;
+  Bestiary.clearStage();
+  G.trial = null; G.again = null; G.yard = null; G.redStart = false;
+  G.lab = { god: true }; G.watch = { type, slow: false };
+  const e = examOfBoss(type);
+  if (e) startExam(e);
+  else { G.gate = gateOfBoss(type); startRun(gateNow().rooms.length - 1); }
+  G.player.potions = 3;
+}
+function endWatch() {
+  G.watch = null; G.lab = null; G.exam = null; G.lockInput = false;
+  Bestiary.tab = 'bosses'; Bestiary.enter();
+}
+// Names for the moves of bosses whose own tables have none (docs/plan/10-early-boss-moves.md)
+const WATCH_NAMES = {
+  ashfang: { snap: 'Kennel Bite', snap3: 'Worry', pounce: 'Cinderfall', pounce3: 'Cinderfall ×3', charge: 'Bar-Breaker', charge2: 'Bar-Breaker ×2', charge5: 'The Long Run', lunge: 'Throat Lunge', call: 'Open the Cage', call2: 'Open Two Cages',
+    stalk: 'Circling Hunger', stalk2: 'Circling Hunger ×2', rebound: 'Off the Bars', shake: 'Shaking Embers', kick: 'Scorn Kick', blaze: 'Hackle Blaze', chain: 'Choke Chain', bars: 'Run the Bars', pack: 'Pack Law', jaw: 'Jaw Lock' },
+  bell: { toll1: 'First Hour', toll3: 'Three Hours', long: 'Long Swing', short: 'Close Swing', ls: 'Long, Then Close', lsl: 'Long, Close, Long', punch: 'Bare Knuckles', rush: 'Shoulder Through', peal: 'The Peal', hurl: 'Into the Rafters', fetch: 'Hauled Down',
+    cast: 'The Long Cast', castS: 'Cast and Close', skim: 'Skipping Bell', answer: 'Drowned Answer', rushS: 'Through and Round', out3: 'Paying Out', in3: 'Drawing In', roll: 'Rolling Bell', mace: 'Clapper in Hand', sweep: 'Clapper Sweep', bash: 'Bell Bash',
+    dong3: 'Three Dull Hours', midnight: 'Midnight', qhours: 'Quarter Hours', slack: 'Slack Water', choir: 'The Drowned Choir', line: 'Chain Line' },
+  matron: { stabs: 'Needlework', spit: 'Guy Line', spit3: 'Three Guy Lines', pull: 'Reel In', bite: "Mother's Kiss", lunge: 'The Dart', drop: 'Out of Sight', pluck: 'Pluck', net: 'Cast Net', barbs: 'Barbs', brood: 'The Brood', cage: 'Needle Cage', venom: 'Venom Rain',
+    cradle: 'Cradle', rope: 'Tightrope', loom: 'The Loom', dress: 'Empty Dress' },
+};
+// what a move is called: the boss's own name for it where it has one, or its id made readable
+function watchName(type, id) {
+  if (WATCH_NAMES[type] && WATCH_NAMES[type][id]) return WATCH_NAMES[type][id].toUpperCase();
+  const T = { chiyo: typeof CH_ACTS !== 'undefined' && CH_ACTS, eschar: typeof ES_ACTS !== 'undefined' && ES_ACTS, rourke: typeof RK_ACTS !== 'undefined' && RK_ACTS, serpent: typeof SP_ACTS !== 'undefined' && SP_ACTS, thole: typeof TH_ACTS !== 'undefined' && TH_ACTS }[type];
+  let n = T && T[id] && T[id].name;
+  n = n ? n.replace(/^\d+\s+/, '').replace(/\s*\(.*\)$/, '') : id.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/(\D)(\d+)$/, '$1 $2');
+  return n.toUpperCase();
+}
+// The panel down the right while watching
+function drawWatch() {
+  const b = G.boss, W = G.watch;
+  if (!b) return;
+  const B = BOSSES[b.type], moves = B.lab, x = VW - 346, y = 124, bw = 158, step = moves.length > 22 ? 24 : 27;
+  const my = y + 34 + Math.ceil(moves.length / 2) * step, acts = (AGAIN_ACTS[b.type] || [1, 1]).length;
+  slab(x - 12, y - 30, 344, my - y + 150);
+  txt(`WATCHING ${B.name.toUpperCase()}`, x, y - 8, 11, B.tones[3] || '#cfeaff', 'left', 700, 2);
+  txt('ITS MOVES, ON CALL', x, y + 14, 10, '#8fb4e8', 'left', 700, 2);
+  const free = ['idle', 'recover'].includes(b.state);
+  if (W.next && !b.queue.includes(W.next)) W.next = null;
+  moves.forEach((m, i) => {
+    let label = watchName(b.type, m);
+    while (txtWidth(label, 10, 0) > bw - 12 && label.includes(' ')) { label = label.slice(0, label.lastIndexOf(' ')); label = label.replace(/ (THE|A|OF|AND|TO|AT|IN)$/, ''); }
+    // (busy, it does it next; the buttons don't grey out and back while it fights, so nothing flickers)
+    if (btn(x + (i % 2) * (bw + 6), y + 26 + Math.floor(i / 2) * step, bw, step - 3, label, { size: 10, gap: 0, active: W.next === m })) {
+      Sfx.play('ui', 0.4);
+      if (free) { b.queue = []; b.startMove(m); W.next = null; } else { b.queue = [m]; W.next = m; }
+    }
+  });
+  txt('ACT', x, my + 18, 10, '#8fb4e8', 'left', 700, 2);
+  for (let a = 1; a <= acts; a++) if (btn(x + 40 + (a - 1) * 64, my + 2, 58, 26, ROMAN[a], { size: 11, active: b.act === a })) { b.act = a; b.setIdx = 0; b.queue = []; B.labAct(b, a); }
+  if (btn(x, my + 38, 134, 28, W.slow ? 'SLOW: ON' : 'SLOW: OFF', { size: 10, active: W.slow })) W.slow = !W.slow;
+  txt('It cannot hurt you,', x, my + 90, 11, 'rgba(200,220,255,0.7)', 'left', 600, 0);
+  txt('and it will not fall.', x, my + 106, 11, 'rgba(200,220,255,0.7)', 'left', 600, 0);
 }

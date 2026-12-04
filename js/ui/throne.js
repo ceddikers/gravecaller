@@ -248,6 +248,8 @@ function drawThronePanel() {
     const [nx, ny] = at[n.id], look = nodeLook(s, n), col = nodeCol(n), half = NODE_R[n.kind] * 2 + 6, on = T.pick === n.id || T.over === n.id;
     stamp(nodePlate(n.kind, look, col, on ? 1 : 0), nx - half, ny - half);
     stamp(glyphArt(nodeGlyph(n), look, col), nx - 8, ny - 8);
+    // its name on a dark plate, so the tree's lines and emblem never run through the letters
+    if (n.name) { const lw = txtWidth(n.name.toUpperCase(), 10, 0); box(Math.round((nx - lw / 2 - 6) / 2) * 2, ny + half + 1, Math.round((lw + 12) / 2) * 2, 16, 'rgba(5,9,28,0.86)'); }
     if (n.name) txt(n.name.toUpperCase(), nx, ny + half + 12, 10, on ? '#ffffff' : { have: toneOf(col, 0.8, 50), can: '#d7e8ff', no: '#8296c4', sealed: '#8290bc' }[look], 'center', 700, 0, 'line');
     if (T.flash && T.flash.id === n.id) {
       const k = (G.time - T.flash.t) / 0.45;

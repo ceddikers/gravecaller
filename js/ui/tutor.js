@@ -1,0 +1,158 @@
+'use strict';
+// The tutorial (the user, 2026-12-04): "tutorials should come as you experience things, not all at once". The Ashen
+// Kennel is the tutorial level and home is the second: each tip waits for the first time he meets what it explains,
+// then stops the game under a see-through black sheet with that part of the screen left lit, and says it in a line or
+// two. One at a time, each once (kept in the save as s.tut), and OPTIONS > GAME > TUTORIAL turns them off or brings
+// them all back.
+//
+// at: the part of the screen to leave lit, [x, y, w, h] in logical pixels (or a function giving one), or nothing.
+// when(c): true once it should show. c is { s: the save, p: the hunter, b: the boss, r: the room, run, t: seconds
+// played in this run, home }.
+
+const SLOT_AT = i => [334 + i * 66 - 4, VH - 82, 68, 62];
+const TUT_FIGHT = {
+  move: { title: 'MOVING', at: null, when: c => c.t > 0.5,
+    say: () => [`${Bind.move()} to walk. He faces the cursor, and that is where he swings.`, 'Out of a fight he breaks into a run on his own.'] },
+  light: { title: 'LIGHT ATTACK', at: () => SLOT_AT(0), when: c => c.near(460),
+    say: () => [`${keyWords('light')} to cut. Hold it to keep cutting.`, 'Every light attack that lands fills a pip.'] },
+  heavy: { title: 'HEAVY ATTACK', at: () => [392, VH - 148, 376, 130], when: c => c.p.pips >= 1 && c.seen('light'),
+    say: () => [`${keyWords('heavy')} for a heavy attack. It spends your pips, and more pips make a different, stronger blow.`, 'The line over the bar names the one you would throw now.'] },
+  dash: { title: 'DASH', at: () => SLOT_AT(2), when: c => c.run.hits > 0 || (c.seen('heavy') && c.near(300) && c.t > 14),
+    say: () => [`${keyWords('dash')} to dash. Red on the floor is about to hurt: leave it.`, 'Dash just as a blow would land for a PERFECT DODGE: time slows, your pips are kept, and your next hits strike harder.'] },
+  skill: { title: 'SKILLS', at: () => [334 + 3 * 66 - 4, VH - 82, 4 * 66 + 2, 62], when: c => c.seen('heavy') && c.near(520) && c.t > 22,
+    say: () => ['Skills cost mana (the blue bar) and then rest a while. Mana comes back as you land hits.', 'You win more of them from bosses, and choose four at home.'] },
+  potion: { title: 'POTIONS', at: () => SLOT_AT(8), when: c => c.p.hp < c.p.maxHp * 0.55 && c.p.potions > 0,
+    say: () => [`${keyWords('potion')} to drink. Three a gate, and they don't come back until you go home.`] },
+  level: { title: 'LEVEL UP', at: [20, VH - 104, 300, 34], when: c => c.s.points > 0,
+    say: () => [`${keyWords('status')} to open your status and spend the points. It stops the fight while it's open.`, 'Strength hits harder, Agility is speed and crits, Vitality is health, Intellect is mana and skills.'] },
+  map: { title: 'THE FLOOR', at: [1020, 200, 244, 204], when: c => !!c.r.floor && c.t > 3 && c.seen('move'),
+    say: () => [`This floor is a maze of rooms. The map draws itself as you walk, and ${Bind.both('map')} makes it big.`, 'Find the portal down. Three floors, then the boss.'] },
+  squad: { title: 'YOUR SHADOWS', at: [20, 70, 262, 130], when: c => G.allies.length > 0 && c.t > 2,
+    say: () => ['The dead you have raised fight beside you. Each one\'s health is here, and a fallen one comes back by itself.', `${Bind.label('command')} sends them all at whatever is under the cursor.`] },
+  soul: { title: 'A FLAME', at: null, when: c => G.souls.length > 0 && c.s.ariseUnlocked,
+    say: () => [`Something you killed left a violet flame. Stand by it and hold ${Bind.label('command')} to raise it as your shadow.`, 'A kind you already have feeds that shadow a share of a level in place of a second one.'] },
+  crown: { title: 'AUTHORITY', at: [932, VH - 96, 132, 84], when: c => hasCrown(c.s) && c.p.auth >= AUTH.seg,
+    say: () => ['Heavy attacks, perfect dodges and counters fill the crown. A full piece pays for one shadow\'s signature.', `Hold ${Bind.label('command')}: time slows, pick a shadow, let go.`] },
+  boss: { title: 'A BOSS', at: [280, 12, 720, 92], when: c => !!c.b && c.b.state !== 'intro' && !c.b.dead && !G.exam,
+    say: () => ['Red is its health. The bar under it is STAGGER: your hits fill it, heavy attacks most of all, and a full bar knocks it down for a while.', 'The diamonds are three parts of it you can break.'] },
+  blue: { title: 'A BLUE FLASH', at: null, when: c => !!c.b && bossBlue(c.b) && dist(c.p, c.b) < 520,
+    say: () => ['It flashed BLUE: this one attack can be COUNTERED.', 'One light attack, then a heavy attack, from in front, started while the blue shows. It knocks the boss flat.', 'The diamond on a key marks a move that can counter.'] },
+  held: { title: 'HELD', at: () => [VW / 2 - 230, VH - 214, 460, 62], when: c => !!c.p.wrap,
+    say: () => ['Something has hold of you. Press any attack, quickly, to break out: each press is one of the diamonds.', 'A shadow that hits whatever holds you frees you at once.'] },
+  parts: { title: 'BREAKING PARTS', at: [560, 76, 160, 34], when: c => c.seen('boss') && !!c.b && !c.b.dead && c.b.state !== 'intro' && c.bossT > 14,
+    say: () => ['Stand on a part\'s side of the boss and put the cursor on it. Gold corners mean your hits are wearing it down.', 'A broken part stops what the boss was doing, and what it leaves can be forged into gear.'] },
+};
+const PLACE_TUT = { gate: 'gate', forge: 'forge', chest: 'chest', seat: 'seat', desk: 'desk', slate: 'slate', low: 'lowgate' };
+const TUT_HOME = {
+  home: { title: 'HOME', at: null, when: c => c.home && Hub.arrive <= 0,
+    say: () => ['The hunters\' gatehouse. Everything you do between gates is in this hall, and the people here have things to say.', `Walk up to something and press ${Bind.label('command')}.`] },
+  system: { title: 'THE SYSTEM', at: [6, VH - 46, 250, 30], when: c => c.home && c.seen('home') && c.homeT > 4,
+    say: () => [`${Bind.label('status')} opens the System window anywhere: status, skills, the Throne, the Forge, your shadows and your records.`, 'A gold diamond beside it means there is something to spend or make.'] },
+  gate: { title: 'THE GATE', near: 'gate', say: () => ['Every gate you have opened is through here, with your best time and the feats still to earn in each.', 'Beating a gate\'s boss opens the next; the rank exams open the rank after.'] },
+  forge: { title: 'THE FORGE', near: 'forge', say: () => ['Dagny makes weapons, armour and charms from what the gates leave. Each shows what it takes and how much of it you have.', 'A weapon changes your fourth heavy attack.'] },
+  chest: { title: 'YOUR CHEST', near: 'chest', say: () => ['Everything you have gathered, where each thing comes from, and what it can be made into.'] },
+  seat: { title: 'THE SEAT', near: 'seat', say: () => ['The Throne: talents, bought with the points that feats and levels earn. Each tree has a tab.', 'You can take them all back at any time.'] },
+  desk: { title: 'THE DESK', near: 'desk', say: () => ['Pell keeps your records: feats for every boss, your shadow\'s grade, and FIGHT AGAIN for any boss you have beaten.'] },
+  slate: { title: 'THE YARD', near: 'slate', say: () => ['Walk into the ring to hit the training post: nothing is earned there and you can\'t die.', 'The slate sets what the post does, shows every move you have, and lists Brannoch\'s drills.'] },
+  lowgate: { title: 'THE LOW GATE', near: 'low', say: () => ['Shadows you don\'t take with you can be sent to work in a gate you have cleared. They bring back salt and materials after your next run.'] },
+  talk: { title: 'TALKING', near: 'talk', say: () => [`${keyWords('command')} to talk. Each of them has something new most times you come home.`] },
+  wStatus: { title: 'STATUS', at: [520, 340, 680, 250], win: 'status', say: () => ['Each level gives points. Rest the mouse on a stat to see exactly what one more point does.', 'They can be reset here at home for nothing.'] },
+  wSkills: { title: 'SKILLS', at: [512, 136, 696, 60], win: 'skills', say: () => ['These four are on your keys. Pick a skill below to read its exact numbers, and PUT IT ON a key.', 'The lower rows explain heavy attacks, counters, flanking, parts and the crown.'] },
+  wThrone: { title: 'THE THRONE', at: [32, 132, 800, 44], win: 'throne', say: () => ['A tab for each tree. A talent opens once the one before it is learned and the tree holds enough points.', 'Click one to read it, then LEARN.'] },
+  wForge: { title: 'THE FORGE', at: [512, 130, 276, 34], win: 'forge', say: () => ['Three kinds, a tab each. A gold diamond marks something you can make now.', 'Picking a weapon or armour shows it on him before you make it.'] },
+  wShadows: { title: 'SHADOWS', at: [512, 136, 696, 34], win: 'shadows', say: () => ['Each shadow costs Command to bring; the diamonds show how much you have. One can LEAD, which costs 1 and gives its bond.', 'A shadow grows with you, and learns more at levels 5, 10 and 15.'] },
+  wFeats: { title: 'MASTERY', at: [520, 200, 680, 266], win: 'feats', say: () => ['Five feats for every boss. Each is worth a talent point, and a cleaner kill raises its shadow\'s grade.'] },
+  gates: { title: 'CHOOSING A GATE', at: null, pick: true, say: () => ['A column for each rank. The level beside a gate is what it expects of you.', 'A red diamond means its Red Gate is open: the same gate, far crueller, with its own reward.'] },
+};
+const TUTS = { ...TUT_FIGHT, ...TUT_HOME };
+
+const Tut = {
+  on: null, t: 0, bossT: 0, homeT: 0,
+  // (off in the automated checks, which drive the game with ?step, unless they ask for it with ?tut)
+  off() { return G.settings.tutor === 'off' || (/[?&]step/.test(location.search) && !/[?&]tut/.test(location.search)); },
+  seen(id) { return !!(G.save.tut && G.save.tut[id]); },
+  // A save from before the tutorial has fought already: only what is new to it is explained.
+  ready(s) { if (!s.tut) s.tut = s.clears > 0 || s.level > 3 ? Object.fromEntries(Object.keys(TUT_FIGHT).map(k => [k, 1])) : {}; },
+  reset() { G.save.tut = {}; writeSave(); },
+  show(id) { this.on = id; this.t = 0; G.save.tut[id] = 1; writeSave(); Sfx.play('ui', 0.6); },
+
+  // Called every frame before anything else is updated. True while a tip is up: nothing under it moves.
+  step(rdt) {
+    if (this.on) {
+      this.t += rdt;
+      const m = Input.mouse;
+      if (this.t > 0.45 && (Bind.pressed('command') || Bind.menu('ok', true) || Bind.menu('back') || m.lp)) { this.on = null; Sfx.play('ui', 0.4); }
+      // (the press that closed it does nothing else)
+      Bind.eat('command'); Bind.eatMenu('back'); for (const a of FIGHT_ACTS) Bind.eat(a);
+      m.lp = m.rp = false; Input.pressed.Enter = false; Input.pressed.Space = false;
+      return true;
+    }
+    if (G.settings.tutor === 'again') { G.settings.tutor = 'on'; writeSettings(); if (G.save) this.reset(); }
+    if (this.off() || !G.save || !G.player) return false;
+    const id = this.due();
+    if (id) { this.show(id); return true; }
+    return false;
+  },
+  // The first tip whose moment has come
+  due() {
+    const s = G.save;
+    this.ready(s);
+    if (G.state === 'run') {
+      if (G.sub !== 'play' || G.trial || G.yard || G.again || G.watch || G.lab || G.lockInput || G.trans || !G.run || !G.room) return null;
+      const p = G.player, b = G.boss;
+      if (p.dead) return null;
+      this.bossT = b && b.state !== 'intro' ? this.bossT + 1 / 60 : 0;
+      if (this.runRef !== G.run) { this.runRef = G.run; this.runT = 0; }
+      this.runT += 1 / 60;   // (his own time in this run: the run's clock only counts fights)
+      const c = { s, p, b, r: G.room, run: G.run, t: this.runT, seen: k => this.seen(k), bossT: this.bossT, near: d => G.enemies.some(e => !e.dead && !e.hidden && dist(e, p) < d) };
+      for (const k in TUT_FIGHT) if (!s.tut[k] && TUT_FIGHT[k].when(c)) return k;
+      return null;
+    }
+    if (G.state !== 'hub' || !Hub.on) return null;
+    if (GatePicker.on) return s.tut.gates ? null : 'gates';
+    if (Hub.win) { const k = Object.keys(TUT_HOME).find(q => TUT_HOME[q].win === G.hubTab); return k && !s.tut[k] ? k : null; }
+    if (Talk.on || LowGate.on || Slate.on || Chest.on || JobPick.wanted(s) || (Hub.haul && Hub.haul.length) || Hub.arrive > 0) return null;
+    this.homeT += 1 / 60;
+    const c = { s, home: true, homeT: this.homeT, seen: k => this.seen(k) };
+    for (const k of ['home', 'system']) if (!s.tut[k] && TUT_HOME[k].when(c)) return k;
+    // what he has just walked up to, the first time
+    const q = Hub.near, k = q && (q.kind === 'talk' ? 'talk' : PLACE_TUT[q.id]);
+    return k && s.tut.home && !s.tut[k] ? k : null;
+  },
+  // where its lit part is on the screen (a place at home: the words over it)
+  rect(T) {
+    if (T.near && Hub.near) {
+      const q = Hub.near, x = q.kind === 'talk' ? q.P.x : q.x, y = q.kind === 'talk' ? q.P.y : q.y, z = q.kind === 'talk' ? 104 : q.id === 'gate' ? 150 : q.id === 'seat' ? 140 : 90;
+      const sx = VW / 2 + (scrX(x, y) - Cam.x) * Cam.zoom, sy = VH / 2 + (scrY(x, y, z) - Cam.y) * Cam.zoom;
+      return [sx - 190, sy - 26, 380, 56];
+    }
+    return typeof T.at === 'function' ? T.at() : T.at;
+  },
+
+  draw() {
+    if (!this.on) return;
+    const T = TUTS[this.on], R = this.rect(T), k = clamp(this.t / 0.18, 0, 1), dark = `rgba(0,0,0,${0.68 * k})`;
+    // the black sheet, with a window left in it
+    if (R) {
+      const [x, y, w, h] = R.map(Math.round);
+      box(0, 0, VW, y, dark); box(0, y + h, VW, VH - y - h, dark); box(0, y, x, h, dark); box(x + w, y, VW - x - w, h, dark);
+      box(x - 2, y - 2, w + 4, 2, '#ffd75a'); box(x - 2, y + h, w + 4, 2, '#ffd75a'); box(x - 2, y, 2, h, '#ffd75a'); box(x + w, y, 2, h, '#ffd75a');
+    } else box(0, 0, VW, VH, dark);
+    // the words: beside the window, on whichever side has the room
+    const lines = T.say(), PW = 520, wrap = l => { const out = []; for (const word of l.split(' ')) { const i = out.length - 1; if (i >= 0 && txtWidth(out[i] + ' ' + word, 12, 0) <= PW - 56) out[i] += ' ' + word; else out.push(word); } return out; };
+    const rows = lines.map(wrap), n = rows.reduce((a, r) => a + r.length, 0), PH = 78 + n * 17 + (rows.length - 1) * 8 + 30;
+    let px = (VW - PW) / 2, py = (VH - PH) / 2 - 40;
+    if (R) {
+      const [x, y, w, h] = R;
+      px = clamp(x + w / 2 - PW / 2, 20, VW - PW - 20);
+      py = y + h + 16 + PH < VH - 10 ? y + h + 16 : y - 16 - PH > 10 ? y - 16 - PH : clamp(y, 10, VH - PH - 10);
+      if (py === clamp(y, 10, VH - PH - 10) && !(y + h + 16 + PH < VH - 10) && !(y - 16 - PH > 10)) px = x + w + 16 + PW < VW ? x + w + 16 : Math.max(20, x - 16 - PW);
+    }
+    ctx.globalAlpha = k;
+    panel(px, py, PW, PH, T.title);
+    let yy = py + 84;
+    for (const r of rows) { for (const l of r) { txt(l, px + 28, yy, 12, '#e4f2ff', 'left', 600, 0); yy += 17; } yy += 8; }
+    txt(`[${Bind.label('command')}]  OR CLICK:  GO ON`, px + PW - 26, py + PH - 16, 10, this.t > 0.45 ? '#ffd75a' : '#66749c', 'right', 700, 2);
+    ctx.globalAlpha = 1;
+  },
+};

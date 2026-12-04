@@ -172,7 +172,7 @@ const BOSSES = {
       return new Ashfang(below.x - 20, below.y - 30);
     },
     rise(b) { Sfx.play('roar'); Sfx.play('howl'); },
-    get lab() { return ['snap', 'snap3', 'pounce', 'pounce3', 'charge', 'charge2', 'charge5', 'lunge', 'call', 'call2', 'stalk', 'stalk2', 'rebound', 'shake', 'kick', 'blaze', ...(isRed() ? ['fling'] : [])]; },
+    get lab() { return ['snap', 'snap3', 'pounce', 'pounce3', 'charge', 'charge2', 'charge5', 'lunge', 'call', 'call2', 'stalk', 'stalk2', 'rebound', 'shake', 'kick', 'blaze', 'chain', 'bars', 'pack', 'jaw', ...(isRed() ? ['fling'] : [])]; },
     labAct(b, a) {
       if (a === 3) { G.room.torches.forEach(t => { t.out = true; }); Stage.darken(0.82); }
       // (Red: what the turn of Act II would have brought)
@@ -217,7 +217,7 @@ BOSSES.bell = {
     return b;
   },
   rise() {},                       // his shadow's bell makes no sound
-  lab: ['toll1', 'toll3', 'long', 'short', 'ls', 'lsl', 'punch', 'rush', 'peal', 'hurl', 'fetch', 'cast', 'castS', 'skim', 'answer', 'rushS', 'out3', 'in3', 'roll', 'mace', 'sweep', 'bash', 'dong3', 'midnight'],
+  lab: ['toll1', 'toll3', 'long', 'short', 'ls', 'lsl', 'punch', 'rush', 'peal', 'hurl', 'fetch', 'cast', 'castS', 'skim', 'answer', 'rushS', 'out3', 'in3', 'roll', 'mace', 'sweep', 'bash', 'dong3', 'midnight', 'qhours', 'slack', 'choir', 'line'],
   labAct(b, a) { b.act = Math.min(2, a); },
   labCheck: ['REQUIEM', b => { if (b.act === 1) { b.queue = []; b.go('requiemGo'); } }],
 };
@@ -235,7 +235,7 @@ BOSSES.matron = {
     return new Matron(PIT.cx, PIT.cy - 130);
   },
   rise() { Sfx.play('matScream', 0.8); },
-  lab: ['stabs', 'spit', 'spit3', 'pull', 'bite', 'lunge', 'drop', 'pluck', 'net', 'barbs', 'brood', 'cage', 'venom'],
+  lab: ['stabs', 'spit', 'spit3', 'pull', 'bite', 'lunge', 'drop', 'pluck', 'net', 'barbs', 'brood', 'cage', 'venom', 'cradle', 'rope', 'loom', 'dress'],
   labAct(b, a) { b.bare = a === 3; b.full = a === 3 ? 0 : 1; if (a > 1) Web.pull(MATRON.weave.torn, 4000); },
   labCheck: ['GREAT WEB', b => { if (b.act === 1) { b.queue = []; b.go('weaveGo'); } }],
 };

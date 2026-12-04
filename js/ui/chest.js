@@ -1,0 +1,78 @@
+'use strict';
+// His chest, at home against the back wall (world/home.js): everything he has gathered, in one place. The Forge shows
+// only what each item takes (X / Y); the whole hoard is here (the user's ask, after v0.33.0). Hover or pick one to see
+// where it comes from and what it goes into.
+
+const CHEST_GROUPS = [
+  ['FROM THE GATES', id => id === 'salt' || !!MATS[id].gate],
+  ['KEEPSAKES', id => !!MATS[id].boss],
+  ['BROKEN PARTS', id => !!MATS[id].part],
+];
+
+const Chest = {
+  on: false, sel: 'salt',
+  open() { this.on = true; this.sel = this.sel || 'salt'; Sfx.play('ui'); },
+  close() { this.on = false; },
+
+  // every material, in the order drawn
+  order() { return CHEST_GROUPS.flatMap(([, f]) => Object.keys(MATS).filter(f)); },
+  // what it goes into: each item that takes some, and how many
+  uses(id) { return Object.keys(ITEMS).filter(k => ITEMS[k].cost && ITEMS[k].cost[id]).map(k => [k, ITEMS[k].cost[id]]); },
+
+  update() {
+    if (Bind.menu('back') || Bind.pressed('command')) { Bind.eatMenu('back'); Bind.eat('command'); this.close(); Sfx.play('ui', 0.5); return; }
+    const L = this.order(), i = Math.max(0, L.indexOf(this.sel)), per = CHEST.per;
+    let j = i;
+    if (Bind.menu('right', true)) j = Math.min(L.length - 1, i + 1);
+    if (Bind.menu('left', true)) j = Math.max(0, i - 1);
+    if (Bind.menu('down', true)) j = Math.min(L.length - 1, i + per);
+    if (Bind.menu('up', true)) j = Math.max(0, i - per);
+    if (j !== i) { this.sel = L[j]; Sfx.play('ui', 0.3); }
+  },
+
+  draw() {
+    const s = G.save, m = Input.mouse, { x, y, w, h, cell, per } = CHEST;
+    box(0, 0, VW, VH, 'rgba(2,3,12,0.6)');
+    panel(x, y, w, h, 'YOUR CHEST');
+    // the grid, a heading for each kind
+    let yy = y + 74;
+    for (const [title, f] of CHEST_GROUPS) {
+      const ids = Object.keys(MATS).filter(f), have = ids.reduce((k, id) => k + (matCount(s, id) > 0), 0);
+      txt(title, x + 34, yy + 10, 11, '#8fb4e8', 'left', 700, 3);
+      txt(`${have} / ${ids.length}`, x + 34 + per * cell - 6, yy + 10, 10, '#66749c', 'right', 700, 1);
+      yy += 20;
+      ids.forEach((id, k) => {
+        const cx = x + 34 + (k % per) * cell, cy = yy + Math.floor(k / per) * CHEST.tall, n = matCount(s, id), on = this.sel === id;
+        rowPlate(cx, cy, cell - 6, CHEST.tall - 6, on ? 'gold' : n ? 'blue' : undefined);
+        stamp(iconArt(MATS[id].icon, !n), cx + (cell - 6 - 36) / 2, cy + 2);
+        txt(String(n), cx + (cell - 6) / 2, cy + CHEST.tall - 12, 10, n ? '#ffffff' : '#56648c', 'center', 800, 0);
+        if (m.x >= cx && m.x < cx + cell - 6 && m.y >= cy && m.y < cy + CHEST.tall - 6) { if (this.sel !== id) this.sel = id; }
+      });
+      yy += Math.ceil(ids.length / per) * CHEST.tall + 12;
+    }
+
+    // the one picked
+    const id = this.sel, M = MATS[id], n = matCount(s, id), dx = x + 34 + per * cell + 14, dw = x + w - 30 - dx;
+    rowPlate(dx, y + 74, dw, h - 150, n ? 'blue' : undefined);
+    stamp(iconArt(M.icon, !n), dx + 14, y + 86);
+    txt(M.name.toUpperCase(), dx + 60, y + 106, 14, '#ffffff', 'left', 700, 2);
+    txt(`YOU HAVE ${n}`, dx + 60, y + 122, 10, n ? '#8ff0c0' : '#8a98bc', 'left', 800, 1);
+    let ty = y + 150;
+    ty += txtWrap(matHow(id), dx + 16, ty, dw - 32, 12, '#d7e8ff', 'left', 0, 16) * 16 + 14;
+    const U = this.uses(id), room = Math.floor((y + h - 76 - ty - 10) / 36);
+    txt(U.length > room ? `GOES INTO ${U.length} ITEMS AT THE FORGE` : U.length ? 'GOES INTO' : 'NOTHING IS MADE FROM IT YET', dx + 16, ty, 10, '#8fb4e8', 'left', 700, 2);
+    ty += 10;
+    if (U.length <= room) U.forEach(([k, need]) => {
+      const it = ITEMS[k], made = ownsItem(s, k);
+      stamp(iconArt(it.icon, made), dx + 12, ty - 2);
+      txt(it.name, dx + 54, ty + 16, 11, made ? '#8a98bc' : '#ffffff', 'left', 700, 0);
+      txt(made ? 'MADE' : `${Math.min(n, need)} / ${need}`, dx + dw - 16, ty + 16, 11, made ? '#8a98bc' : n >= need ? '#8ff0c0' : '#ff9a8a', 'right', 800, 0);
+      ty += 36;
+    });
+
+    txt(`[${Bind.label('command')}] / ESC  CLOSE`, x + 34, y + h - 30, 10, '#8fb4e8', 'left', 700, 2);
+    if (btn(x + w - 170, y + h - 56, 140, 34, 'CLOSE', { size: 12 })) { this.close(); Sfx.play('ui', 0.5); }
+  },
+};
+// where it sits on the screen: a cell for each material, eleven to a row
+const CHEST = { x: 130, y: 70, w: 1020, h: 580, cell: 52, tall: 62, per: 11 };

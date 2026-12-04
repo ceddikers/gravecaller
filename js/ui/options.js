@@ -71,6 +71,7 @@ const Options = {
       pickRow('CUTSCENES', 'scenes', [['short', 'SPED UP ON REPEAT'], ['full', 'ALWAYS FULL']], 'Once you have watched a boss arrive or change, a quicker version can play next time, or the whole scene every time.', 'short'),
       pickRow('TEXT SPEED', 'textSpeed', [['slow', 'SLOW'], ['normal', 'NORMAL'], ['fast', 'FAST'], ['now', 'AT ONCE']], 'How fast what people at home say is written out: 26, 46 or 80 letters a second, or the whole line at once.', 'normal'),
       pickRow('CONTROLS WINDOW', 'keysWindow', [['open', 'OPEN'], ['folded', 'FOLDED'], ['hidden', 'HIDDEN']], `The list of keys in the corner of a gate's first room. ${Bind.label('keys')} or a click folds it.`, 'open'),
+      pickRow('TUTORIAL', 'tutor', [['on', 'ON'], ['off', 'OFF'], ['again', 'SHOW ALL AGAIN']], 'A short tip the first time you meet something, in a gate or at home. SHOW ALL AGAIN brings back the ones you have seen.', 'on'),
       pickRow('KEY TIPS', 'tips', ON_OFF, 'What a key on the action bar does, when the mouse rests on it.', true),
       pickRow('HOLD TO KEEP ATTACKING', 'holdChain', ON_OFF, `Hold ${Bind.label('light')} to keep swinging light attacks. Off: one press, one swing.`, true),
       pickRow('HOLDS', 'holds', [['hold', 'HOLD'], ['toggle', 'PRESS TO START AND STOP']], `For raising a soul, re-forming a shadow, taking something and Arise: hold ${Bind.label('command')}, or press it once to start and again to stop.`, 'hold'),
@@ -306,6 +307,7 @@ const Pause = {
   items() {
     const E = G.exam && EXAMS[G.exam.id];
     if (G.yard) return [['resume', 'RESUME'], ['slate', 'THE SLATE'], ['options', 'OPTIONS'], ['status', 'STATUS'], ['leave', 'LEAVE THE RING']];
+    if (G.watch) return [['resume', 'RESUME'], ['options', 'OPTIONS'], ['leave', 'BACK TO THE BESTIARY']];
     const out = G.state === 'hub' ? ['menu', 'MAIN MENU'] : G.again ? ['leave', 'LEAVE THE FIGHT'] : G.trial ? ['leave', 'LEAVE TRIAL'] : E ? ['leave', E.leave || (E.boss ? 'LEAVE THE FIELD' : 'LEAVE THE EXAM')] : ['leave', isRed() ? 'LEAVE THE RED GATE' : 'LEAVE THE GATE'];
     return [['resume', 'RESUME'], ['options', 'OPTIONS'], ['status', 'STATUS'], out];
   },
@@ -319,7 +321,8 @@ const Pause = {
     else if (id === 'slate') { this.close(); Slate.open(); }
     else if (id === 'leave') {
       if (G.yard) { this.close(); Yard.leave(); return; }
-      if (G.again) { this.close(); Hub.enter('feats'); return; }
+      if (G.watch) { this.close(); endWatch(); return; }
+      if (G.again) { this.close(); Again.leave(); return; }
       if (G.trial) { this.close(); endTrial(); return; }
       if (G.exam) { this.close(); endExam(); return; }
       const red = isRed(), kept = Run.on() && (G.run.mems.length || G.run.deals.length);

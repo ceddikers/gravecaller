@@ -21,8 +21,8 @@ function drawHud() {
   const p = G.player, s = G.save, b = G.boss, r = G.room;
 
   // room label and shadow squad
-  txt(G.yard ? 'THE YARD' : G.again ? 'FIGHT AGAIN' : G.trial ? 'TRIAL' : G.exam ? EXAMS[G.exam.id].place : gateNow().name.toUpperCase(), 28, 36, 15, '#e4f2ff', 'left', 700, 4, 'line');
-  txt(G.yard ? 'NOTHING IS EARNED HERE' : G.again ? Again.label() : G.trial ?`${KITS[G.trial.id].name.toUpperCase()}   WAVE ${Math.max(1, r.wave + 1)} / ${r.def.waves.length}` : G.exam ? EXAMS[G.exam.id].name : `${gateNow().rank}   ${r.floor ? (isRed() ? 'RED GATE' : 'FLOOR ' + (r.n + 1) + ' / 3') : r.def.boss ? 'BOSS' : 'ROOM ' + (r.i + 1) + ' / ' + (gateNow().rooms.length - 1) + (r.def.goal && !r.doors ? '   ' + GOALS[r.def.goal].name : '')}`, 28, 58, 12, '#a4bce4', 'left', 600, 2, 'line');
+  txt(G.watch ? 'THE BESTIARY' : G.yard ? 'THE YARD' : G.again ? 'FIGHT AGAIN' : G.trial ? 'TRIAL' : G.exam ? EXAMS[G.exam.id].place : gateNow().name.toUpperCase(), 28, 36, 15, '#e4f2ff', 'left', 700, 4, 'line');
+  txt(G.watch ? 'NOTHING IS EARNED HERE' : G.yard ? 'NOTHING IS EARNED HERE' : G.again ? Again.label() : G.trial ?`${KITS[G.trial.id].name.toUpperCase()}   WAVE ${Math.max(1, r.wave + 1)} / ${r.def.waves.length}` : G.exam ? EXAMS[G.exam.id].name : `${gateNow().rank}   ${r.floor ? (isRed() ? 'RED GATE' : 'FLOOR ' + (r.n + 1) + ' / 3') : r.def.boss ? 'BOSS' : 'ROOM ' + (r.i + 1) + ' / ' + (gateNow().rooms.length - 1) + (r.def.goal && !r.doors ? '   ' + GOALS[r.def.goal].name : '')}`, 28, 58, 12, '#a4bce4', 'left', 600, 2, 'line');
   // each deployed shadow, and how long until a fallen one is back
   // (the lead first, with its bond under it)
   const leads = leadOf(s.shadows), bondAt = bondNow();
@@ -36,7 +36,7 @@ function drawHud() {
     if (!fallen && bondAt === a) {
       const k = bondReady(a), on = k >= 1;
       diamond(34, y + 20, 4, on ? '#c8b4ff' : '#6a5aa8', '#04050f', k, '#1c1448');
-      txt(BONDS[a.type].name.toUpperCase(), 46, y + 24, 10, on ? '#c8b4ff' : '#8480a4', 'left', 700, 1, 'line');
+      txt(BONDS[a.type].name.toUpperCase(), 50, y + 24, 10, on ? '#c8b4ff' : '#8480a4', 'left', 700, 1, 'line');
     }
   });
 
@@ -97,6 +97,8 @@ function drawHud() {
     // a glint on each lit one
     if (lit) for (const [gx, gy] of [[0, -16], [0, 14], [-16, 0], [14, 0]]) box(x + gx, cy + gy, 2, 2, p.pips >= 3 ? '#fff0b0' : '#a8dcff');
   }
+  // held by something (silk, a chain, jaws): how to get out, and how many presses are left
+  if (p.wrap && !p.dead) { txt('PRESS ANY ATTACK TO BREAK OUT', VW / 2, VH - 190, 14, '#ffd75a', 'center', 800, 3, 'line'); for (let i = 0; i < p.wrap.max; i++) diamond(VW / 2 - (p.wrap.max - 1) * 11 + i * 22, VH - 166, 5, '#ffd75a', '#04050f', i < p.wrap.n ? 1 : 0, '#1a2444'); }
   // (not while a boss's name is up: a long title runs across it)
   if (!(b && b.state === 'intro')) {
     if (next.counter) diamond(cx + txtWidth('HEAVY ATTACK: ' + next.name, 12, 3) / 2 + 14, cy - 24, 2, '#6ab8ff');
@@ -131,18 +133,20 @@ function drawHud() {
     const more = throneOpen(s) && talentsLeft(s) > 0;
     panel(VW / 2 - 210, 196, 420, more ? 86 : 64);
     txt('LEVEL UP', VW / 2, 224, 20, '#7fe0ff', 'center', 800, 8);
-    if (more) txt(`${talentsLeft(s)} TALENT ${talentsLeft(s) === 1 ? 'POINT' : 'POINTS'} TO SPEND IN THE HUB`, VW / 2, 268, 12, '#ffe08a', 'center', 600, 2);
+    if (more) txt(`${talentsLeft(s)} TALENT ${talentsLeft(s) === 1 ? 'POINT' : 'POINTS'} TO SPEND AT HOME`, VW / 2, 268, 12, '#ffe08a', 'center', 600, 2);
     txt(`LEVEL ${s.level}   -   PRESS [${Bind.label('status')}] TO SPEND ${s.points} POINTS`, VW / 2, 246, 12, '#cfeaff', 'center', 600, 2);
     ctx.globalAlpha = 1;
   }
 
   // controls reminder in the first room. H, or a click on it, folds it away (and that is remembered)
+  // (none of the windows down the right while the status window is up: its own panels go there)
   G.keysBox = null;
-  if (r.i === 0 && !G.exam) drawKeys(s);
-  if (G.yard) Yard.hud();   // (under the controls window: world/yard.js)
+  const side = G.sub !== 'status';
+  if (r.i === 0 && !G.exam && !G.watch && side) drawKeys(s);
+  if (G.yard && side) Yard.hud();   // (under the controls window: world/yard.js)
   const under = 88 + squad.length * 26 + (bondAt && squad.length ? 16 : 0);
-  if (r.floor) Floor.hud(under);
-  RunUI.hud(under);   // (what he carries this run, on floors and at the boss)
+  if (r.floor && side) Floor.hud(under);
+  if (side) RunUI.hud(under);   // (what he carries this run, on floors and at the boss)
 }
 
 // The controls window. Attacks aren't listed: the action bar shows them, and says what each does when the
@@ -239,9 +243,9 @@ function drawResults() {
     const two = L.length > 3;
     L.forEach((l, i) => txt(l, VW / 2 + (two ? (i % 2 ? 150 : -150) : 0), fy + (two ? Math.floor(i / 2) : i) * 22, two ? 11 : 13, '#ffd75a', 'center', 700, two ? 1 : 2));
   } else {
-    txt(`FEATS ${mine.filter(f => s.feats[f.id]).length} / ${mine.length}  -  SEE THE HUB FOR WHAT IS LEFT`, VW / 2, fy, 12, 'rgba(200,220,255,0.6)', 'center', 600, 2);
+    txt(`FEATS ${mine.filter(f => s.feats[f.id]).length} / ${mine.length}  -  THE DESK AT HOME SHOWS WHAT IS LEFT`, VW / 2, fy, 12, 'rgba(200,220,255,0.6)', 'center', 600, 2);
   }
-  if (btn(x + 60, y + h - 70, 250, 46, 'RETURN TO HUB')) Hub.enter(res.woke ? 'throne' : s.points > 0 ? 'status' : talentsLeft(s) > 0 ? 'throne' : anyForge(s) ? 'forge' : 'shadows');
+  if (btn(x + 60, y + h - 70, 250, 46, 'RETURN HOME')) Hub.enter(res.woke ? 'throne' : s.points > 0 ? 'status' : talentsLeft(s) > 0 ? 'throne' : anyForge(s) ? 'forge' : 'shadows');
   drawSpoils(res.spoils, x + w + 16, y, 270);
   if (btn(x + w - 310, y + h - 70, 250, 46, res.red ? 'RED GATE AGAIN' : 'RUN AGAIN')) { if (res.red) RedGate.start(); else startRun(); }
 }
@@ -251,20 +255,20 @@ function drawDead() {
   txt('YOU DIED', VW / 2, 300, 72, '#ff5a4a', 'center', 800, 20);
   if (G.exam) {
     txt(EXAMS[G.exam.id].boss ? 'YOU CAN TRY AGAIN WHENEVER YOU LIKE' : 'YOU CAN TAKE THE EXAM AGAIN WHENEVER YOU LIKE', VW / 2, 340, 14, 'rgba(255,200,190,0.8)', 'center', 600, 3);
-    if (btn(VW / 2 - 270, 400, 250, 46, 'RETURN TO HUB')) endExam();
+    if (btn(VW / 2 - 270, 400, 250, 46, 'RETURN HOME')) endExam();
     else if (btn(VW / 2 + 20, 400, 250, 46, 'TRY AGAIN')) startExam(G.exam.id);
     return;
   }
   if (G.again) {
     txt('NOTHING IS LOST. IT WAS ONLY PRACTICE', VW / 2, 340, 14, 'rgba(255,200,190,0.8)', 'center', 600, 3);
-    if (btn(VW / 2 - 270, 400, 250, 46, 'RETURN HOME')) Hub.enter('feats');
+    if (btn(VW / 2 - 270, 400, 250, 46, Again.back(), { size: Again.back().length > 12 ? 11 : undefined })) Again.leave();
     else if (btn(VW / 2 + 20, 400, 250, 46, 'TRY AGAIN')) Again.retry();
     return;
   }
   if (G.room.floor) {
     // on a dungeon floor he gets up at his fire, on the same floor
     txt(hasDeal('pall') && !G.room.pallUsed ? 'THE PALL: YOU RISE WHERE YOU FELL. WHAT YOU BROKE STAYS BROKEN' : G.room.fire ? 'YOU RISE AT THE FIRE. WHAT YOU BROKE STAYS BROKEN' : 'YOU RISE WHERE YOU CAME IN. WHAT YOU BROKE STAYS BROKEN', VW / 2, 340, 14, 'rgba(255,200,190,0.8)', 'center', 600, 4);
-    if (btn(VW / 2 - 270, 400, 250, 46, 'RETURN TO HUB')) Hub.enter('status');
+    if (btn(VW / 2 - 270, 400, 250, 46, 'RETURN HOME')) Hub.enter('status');
     if (btn(VW / 2 + 20, 400, 250, 46, 'RISE')) Floor.rise();
     return;
   }
@@ -277,7 +281,7 @@ function drawDead() {
     else if (btn(VW / 2 + 20, 400, 250, 46, 'TRY AGAIN')) startTrial(G.trial.id);
     return;
   }
-  if (btn(VW / 2 - 270, 400, 250, 46, 'RETURN TO HUB')) Hub.enter('status');
+  if (btn(VW / 2 - 270, 400, 250, 46, 'RETURN HOME')) Hub.enter('status');
   // (at the boss, he keeps what the run gave him: memories, boons and grave lights)
   if (btn(VW / 2 + 20, 400, 250, 46, 'TRY AGAIN')) startRun(boss ? G.room.i : 0, boss && Run.on() ? Run.kept() : null);
 }
@@ -312,6 +316,12 @@ function drawStatusPanel(x, y, w, h) {
       if (armed) { resetStats(s); p.recalc(); G.player.recalc(); drawStatusPanel.armed = 0; writeSave(); Sfx.play('unlearn'); }
       else drawStatusPanel.armed = G.time + 3;
     }
+  }
+  // the titles he has earned, at home (the window is shorter in a gate)
+  if (G.state === 'hub') {
+    const T = s.titles || [];
+    txt('TITLES', x + 50, y + 530, 11, 'rgba(180,210,255,0.7)', 'left', 600, 2);
+    txt(T.length ? T.join('  ·  ') : 'None yet. Red Gates and the yard give them.', x + 130, y + 530, 12, T.length ? '#ffd88a' : 'rgba(180,210,255,0.5)', 'left', 600, 0);
   }
   STAT_INFO.forEach((st, i) => {
     const yy = y + 280 + i * 58;
@@ -416,7 +426,7 @@ function drawControlsPanel(x, y, w, h) {
     [Bind.label('light'), `Light attack. ${G.settings.holdChain !== false ? 'Hold' : 'Press again'} to chain up to ${chainMax() === 5 ? 'five' : 'four'}, and each one fills a pip`],
     [Bind.label('heavy'), 'Heavy attack. It uses your pips: more pips make it stronger'],
     [Bind.label('dash'), 'Dash. Dodging at the last moment slows time and keeps your chain'],
-    [Bind.skills(), 'Your skills. Choose them in the hub, under Skills'],
+    [Bind.skills(), 'Your skills. Choose them at home, under Skills'],
     [`${C()}  TAP`, 'Order every shadow to strike the enemy nearest the cursor'],
     [`${C()}  HOLD`, 'Slow time and pick a shadow. Let go to fire its signature'],
     [`${C()}  NEARBY`, `${Bind.holdWord() === 'HOLD' ? 'Hold' : 'Press'} near a soul to raise it, or near a fallen shadow to re-form it`],

@@ -396,7 +396,7 @@ function drawExamPassed() {
   if (G.exam.note) txt(G.exam.note, VW / 2, y + 270, 12, '#cfeaff', 'center', 700, 1);
   if (!G.exam.up) {
     txt(RANKS[s.rank], VW / 2, y + 160, 72, '#8ff0ff', 'center', 800);
-    if (btn(VW / 2 - 125, y + h - 72, 250, 46, 'RETURN TO HUB')) endExam();
+    if (btn(VW / 2 - 125, y + h - 72, 250, 46, 'RETURN HOME')) endExam();
     return;
   }
   txt(RANKS[E.rank - 1], VW / 2 - 110, y + 150, 72, '#5c6c94', 'center', 800);
@@ -405,7 +405,7 @@ function drawExamPassed() {
   txt(`COMMAND ${s.command - 1}  TO  ${s.command}`, VW / 2, y + 194, 15, '#e4d8ff', 'center', 700, 2);
   const names = (G.exam.opened || []).map(id => GATES[id].name.toUpperCase());
   if (names.length) txt(`${names.length > 1 ? 'GATES' : 'GATE'} OPEN:  ${names.join('  AND  ')}`, VW / 2, y + 222, 13, '#ffd75a', 'center', 600, 1);
-  if (btn(VW / 2 - 125, y + h - 72, 250, 46, 'RETURN TO HUB')) {
+  if (btn(VW / 2 - 125, y + h - 72, 250, 46, 'RETURN HOME')) {
     const first = (G.exam.opened || [])[0];
     if (first) G.gate = first;
     endExam();

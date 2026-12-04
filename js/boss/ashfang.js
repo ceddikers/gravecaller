@@ -38,6 +38,21 @@ const ASH = {
     rebound: { kind: 'area', tell: 1.6, cling: 1, air: 0.6, lock: 0.55, run: 780, high: 58, dmg: 25, r: 125, skid: 270, slide: 0.42, warn: 'runs up a cage door and hangs off its bars, looking back over his shoulder', impact: 'a leap to your spot, and a long skid on past it', after: 'slides to a stop: an opening of 0.8 s' },
     // rings: when each lot of embers leaves him, how far out they fall, and how many
     shake: { kind: 'area', tell: 1.25, start: 0.45, rings: [[0.5, 180, 6], [1.15, 335, 9], [1.8, 180, 6]], dmg: 14, r: 64, warn: 'plants his feet and shakes his mane like a wet dog', impact: 'rings of embers come down round him, and burn', after: 'dizzy for 0.9 s' },
+    // New in v0.34.0 (docs/plan/10): four moves about what he is: the chain he broke, the bars, his pack, his jaws.
+    // Choke Chain: the length of kennel chain still on his collar, taken in his jaws and whipped round low. It hits a
+    // band at the chain's length (r0 to r); in under him is safe. lame: with the hind leg broken he can't brace, and
+    // it reaches less far
+    chain: { kind: 'area', tell: 1, aim: 0.3, sweep: 0.36, thick: 30, dmg: 26, span: 4.4, r0: 150, r: 390, lame: 300, rest: 0.95, warn: 'takes the chain on his collar in his jaws and hauls his head round to one side', impact: 'whips it round low: a wide band at the chain\'s length, and nothing close in under him', after: 'the chain drags: an opening of 0.95 s' },
+    // Run the Bars: he runs the wall dragging his claws along the cage doors, and the outer ring of the pit burns.
+    // w: how deep the ring is. lap: how long a lap takes. burn: how long it burns. A door that has come down on him
+    // throws no sparks, so the floor in front of it stays clear
+    bars: { kind: 'area', tell: 1.25, run: 820, lap: 2.6, w: 160, dmg: 20, burn: 6, gap: 0.24, rest: 1, warn: 'bolts for the wall, and the whole outer ring of the pit is marked', impact: 'runs a lap with his claws along the bars; sparks pour off them and the ring burns for 6 s', after: 'skids to a stop: an opening of 1 s' },
+    // Pack Law: one bark, and every Fangling out goes at once down a lane of its own; then he comes last (the blue
+    // lunge). most: how many wolves answer. lock: how long before they go their lanes stop turning
+    pack: { kind: 'signature', tell: 1.35, lock: 0.5, dash: 0.24, len: 520, w: 70, dmg: 12, most: 5, warn: 'one short bark; every Fangling stops dead and a lane runs from each of them to you', impact: 'they all go at once, and he comes last, flashing blue', after: 'his lunge, which can be countered' },
+    // Jaw Lock: a pounce that pins. He lands on them and holds; any attack pressed n times breaks it, and so does a
+    // shadow hitting him. tick: how often it hurts, and how much of their health. Fang broken: he can't hold on
+    jaw: { kind: 'area', tell: 1.15, lock: 0.35, air: 0.45, r: 118, dmg: 16, hold: 2.6, n: 4, tick: [0.5, 0.03], rest: 1.2, freed: 1.6, warn: 'belly to the floor, jaws wide, eyes fixed on you', impact: 'lands on your spot and holds you down; press any attack to break out', after: 'thrown off: an opening of 1.6 s' },
     call: { kind: 'signature', tell: 2.1, warn: 'howls at a cage; its door rattles', impact: 'fanglings pour out of that door', after: 'the cage stands open until collapsed' },
     feed: { kind: 'check', tell: 1.6, dur: 6, warn: 'drags the carcass to the centre', impact: 'eats; his health climbs', after: 'broken: flung down for 3 s, the carcass gone' },
   },
@@ -46,10 +61,21 @@ const ASH = {
   acts: [
     // (v0.20.x: gaps were [0.7, 1], [0.5, 0.8] and [0.4, 0.7]; kick and blaze added, and most sets after the first
     // pass are a move longer)
-    { name: 'The Alpha', gate: 0.6, slow: 8, gap: [0.5, 0.75], sets: [['snap'], ['pounce'], ['call'], ['kick'], ['stalk'], ['charge'], ['snap', 'lunge'], ['blaze'], ['rebound', 'snap'], ['pounce', 'snap', 'kick'], ['stalk', 'lunge'], ['charge', 'snap'], ['blaze', 'pounce'], ['rebound', 'kick', 'pounce'], ['snap', 'kick'], ['snap', 'stalk']] },
-    { name: 'The Kennel Opens', gate: 0.25, slow: 7, gap: [0.35, 0.6], sets: [['pounce3'], ['shake'], ['call2'], ['blaze', 'shake'], ['snap3', 'kick'], ['stalk2'], ['charge2'], ['rebound', 'lunge'], ['kick', 'blaze', 'pounce'], ['snap3', 'lunge'], ['shake', 'stalk'], ['charge', 'rebound'], ['lunge', 'charge', 'snap'], ['pounce3', 'kick'], ['blaze', 'snap3']] },
-    { name: 'Last of the Pack', gate: 0, slow: 5, gap: [0.3, 0.5], sets: [['snap3', 'lunge'], ['rebound', 'stalk'], ['charge5'], ['shake', 'snap3'], ['blaze', 'shake'], ['pounce3', 'lunge'], ['stalk2', 'snap3'], ['kick', 'lunge', 'rebound'], ['lunge', 'rebound', 'pounce'], ['charge2', 'stalk'], ['snap3', 'kick', 'blaze'], ['shake', 'lunge', 'pounce']] },
+    { name: 'The Alpha', gate: 0.6, slow: 8, gap: [0.5, 0.75], sets: [['snap'], ['pounce'], ['call'], ['kick'], ['chain'], ['stalk'], ['charge'], ['snap', 'lunge'], ['blaze'], ['jaw'], ['bars'], ['rebound', 'snap'], ['pounce', 'snap', 'kick'], ['stalk', 'lunge'], ['charge', 'snap'], ['blaze', 'pounce'], ['rebound', 'kick', 'pounce'], ['snap', 'kick'], ['snap', 'stalk']] },
+    { name: 'The Kennel Opens', gate: 0.25, slow: 7, gap: [0.35, 0.6], sets: [['pounce3'], ['shake'], ['pack'], ['chain', 'kick'], ['call2'], ['blaze', 'shake'], ['snap3', 'kick'], ['stalk2'], ['jaw', 'snap3'], ['bars', 'pounce'], ['charge2'], ['rebound', 'lunge'], ['kick', 'blaze', 'pounce'], ['snap3', 'lunge'], ['shake', 'stalk'], ['charge', 'rebound'], ['lunge', 'charge', 'snap'], ['pounce3', 'kick'], ['blaze', 'snap3']] },
+    { name: 'Last of the Pack', gate: 0, slow: 5, gap: [0.3, 0.5], sets: [['snap3', 'lunge'], ['rebound', 'stalk'], ['charge5'], ['bars', 'stalk'], ['pack'], ['chain', 'lunge'], ['jaw', 'kick'], ['shake', 'snap3'], ['blaze', 'shake'], ['pounce3', 'lunge'], ['stalk2', 'snap3'], ['kick', 'lunge', 'rebound'], ['lunge', 'rebound', 'pounce'], ['charge2', 'stalk'], ['snap3', 'kick', 'blaze'], ['shake', 'lunge', 'pounce']] },
   ],
+};
+
+// The chain on his collar. gap: a link's length along the chain, in art pixels. half, ro, ri: a flat link's shape (half
+// its straight part, its outer and inner radius). edge: how thick a link seen edge-on is. lag: how much later the far
+// end comes round than his throw ends, in seconds.
+const CHAIN = {
+  gap: 9, half: 4, ro: 3.6, ri: 1.5, edge: 1.7, lag: 0.14,
+  // its physics. fall: gravity. air, rub: what the air and the floor take from its speed. hand: how much of it (from his
+  // jaws) he has hold of. stiff: how many times a step the links are pulled true. keep: the speed it keeps when he checks it
+  fall: 1900, air: 0.5, rub: 1500, hand: 0.7, stiff: 16, keep: 520,
+  cols: { line: packRGB(20, 10, 8), hi: packRGB(196, 190, 184), mid: packRGB(128, 116, 110), low: packRGB(70, 56, 54), rust: [packRGB(222, 142, 74), packRGB(168, 86, 40), packRGB(98, 44, 22)] },
 };
 
 // the colours of his slashes (dark to light) and of the sparks he throws
@@ -197,7 +223,20 @@ class Ashfang {
     if (m === 'blaze' && this.parts.mane.broken) m = 'kick';        // nothing left to burn
     if (m === 'fling' && AshRed.startFling(this)) return;           // (Red: what is left of the carcass)
     if (m === 'fling') m = 'charge';
-    if (m === 'kick') {
+    if (m === 'pack' && !this.packWolves().length) m = 'lunge';       // nobody to bark at
+    if (m === 'chain') {
+      this.chainAng = angTo(this, this.target()); this.chainSide = (G.lab && G.lab.side) || (Math.random() < 0.5 ? -1 : 1); this.chainMake(); this.hitSet = new Set(); this.chainRel = 0;
+      this.go('chain'); Sfx.play('chainOut'); Sfx.play('growl', ASH.size);
+    } else if (m === 'bars') {
+      this.barsA = Math.atan2(this.y - PIT.cy, this.x - PIT.cx); this.barsWay = Math.random() < 0.5 ? -1 : 1; this.barsGone = 0; this.barsLit = 0;
+      this.perch = pitPoint(this.barsA, this.r + 8); this.hitSet = new Set();
+      this.go('barsTo'); Sfx.play('ashRun');
+    } else if (m === 'pack') {
+      this.packL = this.packWolves().map(w => ({ w, x: w.x, y: w.y, ang: angTo(w, this.target()) }));
+      this.go('pack'); Sfx.play('snarl'); Sfx.play('roar');
+    } else if (m === 'jaw') {
+      this.to = null; this.go('jaw'); Sfx.play('growl', ASH.size * 0.7);
+    } else if (m === 'kick') {
       // he puts his back to them, turning over whichever shoulder is nearer
       this.kickAng = angTo(this, this.target());
       this.go('kick'); Sfx.play('grind', ASH.size * 0.8);
@@ -237,6 +276,9 @@ class Ashfang {
     }
   }
 
+  // the Fanglings that would answer a bark
+  packWolves() { return G.enemies.filter(e => !e.dead && !e.hidden && e.type === 'fangling' && e.state !== 'spawn').slice(0, ASH.moves.pack.most); }
+
   // (the boss lab's and the test pages' name for it)
   begin(m) { this.startMove(m); }
 
@@ -275,6 +317,8 @@ class Ashfang {
     const p = this.target(), M = ASH.moves;
     let face = null;
     this.rig.paw = null;
+    if (this.links) { if (['chain', 'recover'].includes(this.state)) this.chainStep(dt); else this.links = null; }
+    if (this.held && this.state !== 'jawHold') { if (G.player.wrap === this.held) this.held.q.dead = true; this.held = null; }   // (knocked out of a Jaw Lock: he lets go)
 
     // Ember Wake: in Act II on, while the mane stands, embers stream from his back
     if (this.act >= 2 && !this.parts.mane.broken && !this.down && Math.random() < dt * 24) {
@@ -520,6 +564,106 @@ class Ashfang {
         break;
       }
 
+      case 'chain': {
+        // hauls his head round with the chain in his teeth; the aim locks; then one low whip all the way round
+        const C = M.chain, left = C.tell - this.t;
+        this.lookAgain();
+        if (left > C.aim) this.chainAng = angTo(this, p);
+        face = this.chainAng;
+        if (left <= 0 && this.once('whip')) this.whip();
+        if (left <= 0) this.chainHits();
+        if (this.t >= C.tell + C.sweep + 0.45) { this.go('recover'); this.recoverT = this.rec(C.rest); }
+        break;
+      }
+
+      case 'barsTo': {
+        // to the wall, and there until the ring has had its whole warning
+        const q = this.perch, d = dist(this, q), B = M.bars;
+        face = d > 10 ? angTo(this, q) : this.barsA + this.barsWay * Math.PI / 2;
+        const go = Math.min(d, B.run * Math.min(1, 0.4 + this.t * 3) * dt);
+        this.x += Math.cos(angTo(this, q)) * go; this.y += Math.sin(angTo(this, q)) * go;
+        if (d < 12 && this.t >= B.tell) { this.go('barsRun'); Sfx.play('ashRun'); Sfx.play('claws', ASH.size); Cam.shake(6, 0.2); }
+        break;
+      }
+      case 'barsRun': {
+        // one lap of the wall, claws on the bars: the ring catches behind him as he goes
+        const B = M.bars, w = TAU / B.lap * dt;
+        this.barsA += w * this.barsWay; this.barsGone += w;
+        const q = pitPoint(this.barsA, this.r + 8);
+        this.x = q.x; this.y = q.y; face = this.barsA + this.barsWay * Math.PI / 2;
+        this.runInto(B.dmg, face, null);
+        while (this.barsLit < this.barsGone - 0.1) {
+          const a = this.barsA - this.barsWay * (this.barsGone - this.barsLit), wall = pitPoint(a, 14);
+          this.barsLit += 0.16;
+          FX.bitBurst(wall.x, wall.y, 70, 5, { ang: a + Math.PI, spread: 0.9, speed: 320, up: 260, life: 0.7, cols: EMBER_BITS });
+          // (a door that came down on him earlier is rubble: nothing there to strike sparks from)
+          if (G.room.cages.some(c => !['shut', 'rattle', 'open', 'bent'].includes(c.state) && Math.abs(angDiff(c.ang, a)) < B.gap)) continue;
+          const f = pitPoint(a, B.w * 0.5);
+          G.hazards.push({ x: f.x, y: f.y, r: B.w * 0.5, life: B.burn, tick: 0.5 });
+        }
+        if (Math.floor(this.t / 0.2) !== Math.floor((this.t - dt) / 0.2)) Sfx.play('claws', ASH.size * 0.6);
+        if (this.barsGone >= TAU) { FX.dust(this.x, this.y, 14, face, { speed: 300, size: 12 }); this.go('recover'); this.recoverT = this.rec(B.rest); }
+        break;
+      }
+
+      case 'pack': {
+        // one bark: each wolf holds where it is while its lane shows, then they all go; he comes last
+        const K = M.pack, left = K.tell - this.t;
+        face = angTo(this, p);
+        for (const L of this.packL) {
+          const w = L.w;
+          if (w.dead) continue;
+          if (left > K.lock) L.ang = angTo(L, p);
+          const len = Math.min(K.len, pitRay(L.x, L.y, L.ang, w.r + 6)), k = clamp((this.t - K.tell) / K.dash, 0, 1);
+          w.x = L.x + Math.cos(L.ang) * len * k; w.y = L.y + Math.sin(L.ang) * len * k; w.ang = L.ang; w.kx = w.ky = 0;
+          if (left <= 0 && !L.went) {
+            L.went = true;
+            const lane = Shape.lane(L.x, L.y, L.ang, len + w.r, K.w);
+            for (const t of hostilesOf('foe')) if (!t.dead && Shape.hits(lane, t)) t.takeHit(K.dmg * this.dmgMult, w, { ang: L.ang });
+            FX.slash({ x: L.x, y: L.y, ang: L.ang, z: 30, thrust: true, w: 22, len, sweep: K.dash, life: 0.22, cols: EMBER });
+            FX.dust(L.x, L.y, 6, L.ang + Math.PI, { speed: 220, size: 9 });
+          }
+        }
+        if (left <= 0 && this.once('go')) { Sfx.play('pounce', 1); Sfx.play('howl'); Cam.shake(6, 0.2); }
+        if (this.t >= K.tell + K.dash + 0.1) { this.packL = null; this.go('lunge'); Sfx.play('growl', ASH.size); Sfx.play('counterTell'); }
+        break;
+      }
+
+      case 'jaw': {
+        // belly to the floor, eyes on them; the spot stops following a moment before he goes
+        const Jw = M.jaw, left = Jw.tell - this.t;
+        this.lookAgain();
+        if (left > Jw.lock || !this.to) this.to = { x: p.x, y: p.y };
+        face = angTo(this, this.to);
+        if (left <= 0) { this.from = { x: this.x, y: this.y }; this.go('jawLeap'); Sfx.play('pounce', ASH.size); FX.dust(this.x, this.y, 10, face + Math.PI, { speed: 240, size: 11 }); }
+        break;
+      }
+      case 'jawLeap': {
+        const Jw = M.jaw, k = clamp(this.t / Jw.air, 0, 1);
+        this.x = lerp(this.from.x, this.to.x, k); this.y = lerp(this.from.y, this.to.y, k); this.z = Math.sin(Math.PI * k) * 80;
+        face = angTo(this.from, this.to);
+        if (k >= 1) { this.z = 0; this.jawLand(face); }
+        break;
+      }
+      case 'jawHold': {
+        // on top of them, worrying at them, until they break out, a shadow knocks him off, or his grip tires
+        const Jw = M.jaw, P = G.player;
+        face = this.ang;
+        if (P.wrap !== this.held || P.dead) {
+          const broke = this.t < Jw.hold - 0.15 && !P.dead;
+          this.held = null;
+          if (broke) { this.addStagger(25); FX.ring(this.x, this.y, 20, 130, '#ffd08a', 0.3, 6); Sfx.play('thud', ASH.size); this.y -= 40; pitClamp(this); }
+          this.go('recover'); this.recoverT = broke ? Jw.freed : this.rec(Jw.rest);
+          break;
+        }
+        this.x = this.pin.x; this.y = this.pin.y - 52;
+        if (Math.floor(this.t / Jw.tick[0]) !== Math.floor((this.t - dt) / Jw.tick[0])) {
+          P.hp = Math.max(1, P.hp - (G.lab && G.lab.god ? 0 : P.maxHp * Jw.tick[1] * AshRed.might(this)));
+          FX.bite(P.x, P.y, 40, 40, '#ffb070'); FX.bitBurst(P.x, P.y, 40, 6, { speed: 200, up: 200, cols: EMBER_BITS }); Sfx.play('bite'); Cam.shake(4, 0.12);
+        }
+        break;
+      }
+
       case 'kick': {
         // swings his back round to them, looking over his shoulder; the aim locks, and both hind legs lash out
         const K = M.kick, left = K.tell - this.t;
@@ -649,7 +793,7 @@ class Ashfang {
   }
 
   endMove() {
-    this.z = 0; this.dizzy = this.kicked = this.spent = false;
+    this.z = 0; this.dizzy = this.kicked = this.spent = false; this.links = null;
     if (this.queue.length) { this.gapT = 0.12; } else { this.gapT = rand(...this.acts[this.act - 1].gap); }
     this.go('idle');
   }
@@ -710,6 +854,50 @@ class Ashfang {
     this.strikeAll([s], K.dmg, a);
     // straw caught alight comes down at the far end of it (from Act II, while the mane burns)
     if (this.act >= 2 && !this.parts.mane.broken) for (const d of [-0.3, 0.3]) { const q = { x: this.x + Math.cos(a + d) * s.r * 0.75, y: this.y + Math.sin(a + d) * s.r * 0.75 }; if (Math.hypot(q.x - PIT.cx, q.y - PIT.cy) < PIT.R - 40) G.hazards.push({ x: q.x, y: q.y, r: 40, life: 4, tick: 0.5 }); }
+  }
+
+  // The chain goes round: everything at its length, on the side he showed.
+  whip() {
+    const C = ASH.moves.chain, s = this.chainShape(), a = this.chainAng, way = this.chainSide, mid = (s.r0 + s.r) / 2;
+    // (no blade's arc: the chain itself is what is seen, with dust and sparks where it scrapes the floor)
+    for (let i = 0; i < 7; i++) { const q = a - way * s.span / 2 + way * s.span * i / 6, x = this.x + Math.cos(q) * mid, y = this.y + Math.sin(q) * mid; FX.dust(x, y, 3, q + way * 1.57, { speed: 200, size: 10, life: 0.5 }); }
+    for (let i = 0; i < 9; i++) { const q = a - way * s.span / 2 + way * s.span * i / 8, x = this.x + Math.cos(q) * s.r * 0.95, y = this.y + Math.sin(q) * s.r * 0.95; if (Math.hypot(x - PIT.cx, y - PIT.cy) < PIT.R) FX.bitBurst(x, y, 6, 5, { ang: q + way * 1.57, spread: 0.6, speed: 300, up: 180, life: 0.5, cols: EMBER_BITS }); }
+    Sfx.play('chainIn'); Sfx.play('swingHeavy'); Cam.shake(10, 0.25);
+  }
+  // The chain is what hits: whoever a link reaches as it comes round, once each, inside the band that was shown.
+  chainHits() {
+    const C = ASH.moves.chain, s = this.chainShape(), way = this.chainSide || 1, a0 = this.chainAng - way * C.span / 2;
+    // how far round the outer part of the chain has come since the throw began (it only ever grows)
+    const o = this.links[Math.round((this.links.length - 1) * 0.7)], rel = ((Math.atan2(o.y - this.y, o.x - this.x) - a0) * way % TAU + TAU) % TAU;
+    if (rel < C.span + 0.6 && rel > (this.chainRel || 0) && rel - (this.chainRel || 0) < 2) this.chainRel = rel;
+    for (const t of hostilesOf('foe')) {
+      if (t.dead || this.hitSet.has(t) || !Shape.hits(s, t)) continue;
+      // (hit as the chain comes past: once the outer part of it has swept by the way they stand from him)
+      if (((angTo(this, t) - a0) * way % TAU + TAU) % TAU > this.chainRel) continue;
+      if (t.takeHit(C.dmg * this.dmgMult, this, { ang: angTo(this, t) })) this.hitSet.add(t);
+    }
+  }
+  chainShape() { const C = ASH.moves.chain; return Shape.band(this.x, this.y, this.chainAng, C.span, C.r0, this.parts.leg.broken ? C.lame : C.r); }
+  jawShape() { return ashBig(Shape.circle(this.to.x, this.to.y, ASH.moves.jaw.r)); }
+
+  // He comes down on the spot. Whoever is there is hit; the hunter, if his fangs are whole, is held.
+  jawLand(ang) {
+    const Jw = ASH.moves.jaw, s = this.jawShape(), P = G.player;
+    this.landAt = this.rig.time; this.rig.squash(0.82);
+    FX.dust(s.x, s.y, 16, null, { speed: 300, size: 12, up: 110 }); FX.crack(s.x, s.y, 70);
+    Sfx.play('slam'); Cam.shake(13, 0.3);
+    let got = false;
+    for (const t of hostilesOf('foe')) {
+      if (t.dead || !Shape.hits(s, t)) continue;
+      const r = t.takeHit(Jw.dmg * this.dmgMult, this, { ang, tier: 1 });
+      if (t === P && r === 'hit' && this.fang && !P.wrap && !P.dead) got = true;
+    }
+    if (got) {
+      P.snagged(Jw.n, Jw.hold);
+      if (P.wrap) { this.held = P.wrap; this.held.q.draw = () => {}; this.pin = { x: P.x, y: P.y }; this.ang = Math.PI / 2; this.go('jawHold');   // (jaws, not silk; and he stands over them from behind, so they are seen)
+        Sfx.play('bite'); Sfx.play('snarl'); return; }
+    }
+    this.go('recover'); this.recoverT = this.rec(0.85);
   }
 
   // The mane bursts into flame all round him.
@@ -933,6 +1121,8 @@ class Ashfang {
   takeHit(dmg, src, opts = {}) {
     if (['dying', 'corpse', 'intro', 'turn2', 'turn3'].includes(this.state) || this.z > 70) return null;
     const P = G.player;
+    // (Jaw Lock: a shadow that hits him knocks him off whoever he is holding)
+    if (this.state === 'jawHold' && this.held && src && src !== P && src.team === 'ally' && P.wrap === this.held) this.held.q.dead = true;
 
     // Counter: a hit that can counter, on his front during the blue flash, cancels the lunge and drops him.
     if ((this.state === 'lunge' || lateCounter(this, opts)) && src === P && opts.counter && Math.abs(angDiff(this.ang, angTo(this, P))) < 1.2) {
@@ -1200,6 +1390,7 @@ class Ashfang {
             : qpose({ crouch: 9, pitch: -0.34, roll: -sd * 0.22, headPitch: -0.4, headYaw: -sd * 0.3, neck: 0.4, arch: 2, jaw: 0.6, ears: 1, bristle: 0.5, tail: 0.3, k: 4 });
         break;
       }
+      case 'barsTo': case 'barsRun':
       case 'wallRun': p = qpose({ crouch: 2.5, pitch: 0.02, headPitch: 0.1, neck: 0.9, ears: 1, jaw: 0.5 + Math.sin(now * 20) * 0.15, bristle: 0.3, tail: 0.7, k: 2 }); break;
       case 'cling': {
         // all four feet on the bars, hanging from his claws, and his head right round over his shoulder
@@ -1229,6 +1420,28 @@ class Ashfang {
       case 'rush':
         p = qpose({ crouch: 3, pitch: -0.03, headPitch: -0.2, neck: 1, ears: 1, jaw: 0.85 + Math.sin(now * 22) * 0.15, bristle: 0.2, tail: 0.75, k: 2 });
         break;
+      case 'chain': {
+        // head hauled round and low to one side with the chain in his teeth, shaking with the weight of it; then the
+        // whole neck goes the other way in one throw, and he is dragged a little after it
+        const C = M.chain, q = t - C.tell, sd = this.chainSide || 1, w = span(0, 0.45), sw = smooth(clamp(q / C.sweep, 0, 1)), tr = q < -0.15 ? Math.sin(now * 44) * 0.02 * w : 0;
+        p = q < 0 ? qpose({ crouch: 4 * w, pitch: -0.12 * w + tr, roll: -sd * 0.08 * w, headYaw: -sd * 1.15 * w, headPitch: -0.35 * w, neck: -0.5 * w, arch: 2 * w, bristle: 0.5 + 0.5 * w, jaw: 0.35, ears: 1, tail: 0.4, k: 2.2 })
+          : qpose({ crouch: 2, pitch: 0.06, roll: sd * 0.12 * sw, headYaw: sd * (-1.15 + 2.4 * sw), headPitch: -0.15, neck: 0.3, arch: -1.5, bristle: 1, jaw: 0.4, ears: 1, tail: 0.9, k: 6 });
+        break;
+      }
+      case 'pack': p = roar(0.3, 0.75); break;
+      case 'jaw': {
+        // lower than a pounce and longer: belly on the floor, jaws open, a tremor that stops as the spot locks
+        const Jw = M.jaw, w = span(0, 0.4), still = t > Jw.tell - Jw.lock, tr = still ? 0 : Math.sin(now * 48) * 0.02 * w;
+        p = qpose({ crouch: 9 * w, pitch: -0.28 * w + tr, headPitch: 0.3 * w, neck: 0.5 * w, arch: 3.5 * w, bristle: 0.7 + 0.5 * w, jaw: 0.5 + 0.5 * w, ears: 1, tail: still ? 0 : 0.15, k: 2.2 });
+        break;
+      }
+      case 'jawLeap': p = leapPose(clamp(t / M.jaw.air, 0, 1)); break;
+      case 'jawHold': {
+        // over them, forefeet planted, head down and worrying from side to side
+        const wr = Math.sin(now * 17);
+        p = qpose({ crouch: 5, pitch: -0.32, roll: wr * 0.05, headYaw: wr * 0.4, headPitch: -0.75, neck: -0.6, arch: 2.5, bristle: 1.3, jaw: 0.3, ears: 1, tail: 0.9, k: 4 });
+        break;
+      }
       case 'kick': {
         // the gather: chest to the floor, haunches bunched under him, looking back over his shoulder with his
         // tail up, held with a tremor that stops dead for the last moment. Then both hind legs lash out (one, if
@@ -1377,9 +1590,89 @@ class Ashfang {
     if (s === 'rush' && this.lane) Shape.draw(ctx, this.lane, 1);
     if (s === 'lunging' && this.lane) Shape.draw(ctx, this.lane, 1, '90,170,255');
     if (s === 'kick' && this.t < M.kick.tell) Shape.draw(ctx, this.kickShape(), k(M.kick.tell));
+    if (s === 'chain' && this.t < M.chain.tell) Shape.draw(ctx, this.chainShape(), k(M.chain.tell));
+    if (s === 'barsTo' || (s === 'barsRun' && this.barsGone < TAU - 0.6)) Shape.draw(ctx, Shape.band(PIT.cx, PIT.cy, 0, TAU, PIT.R - M.bars.w, PIT.R), s === 'barsTo' ? k(M.bars.tell) : 1);
+    if (s === 'pack' && this.packL && this.t < M.pack.tell + M.pack.dash) for (const L of this.packL) if (!L.w.dead) Shape.draw(ctx, Shape.lane(L.x, L.y, L.ang, Math.min(M.pack.len, pitRay(L.x, L.y, L.ang, L.w.r + 6)) + L.w.r, M.pack.w), k(M.pack.tell));
+    if (s === 'jaw' && this.to) Shape.draw(ctx, this.jawShape(), k(M.jaw.tell));
+    if (s === 'jawLeap' && this.to) Shape.draw(ctx, this.jawShape(), 1);
     if (s === 'blaze' && this.t < M.blaze.tell) Shape.draw(ctx, this.blazeShape(), k(M.blaze.tell));
     if (this.red) AshRed.drawGround(ctx, this);
     if (s === 'call') for (const c of this.calling) if (c.state === 'rattle') Shape.draw(ctx, Shape.circle(c.x, c.y, 90), clamp((this.t - 0.35) / 2, 0, 1), '255,140,60');
+  }
+
+  // ---- the chain (Choke Chain). It is a real length of chain: a row of joints a link apart that can fold but not
+  // stretch, held at his jaws. Hauling it out, each joint is drawn toward its place along the floor at his side; in
+  // the whip each joint follows the one before it a moment later, so a bend runs down it to the end; afterwards it
+  // keeps what speed it had, drags on the floor, and is pulled along by his head.
+  chainMake() {
+    const C = ASH.moves.chain, L = this.parts.leg.broken ? C.lame : C.r, seg = CHAIN.gap / ART_S, n = Math.ceil(L / seg), h = this.head, hz = (this.rig.J && this.rig.J.head.u) || 30;
+    // it starts in a heap under his jaw and pays out from there
+    this.links = Array.from({ length: n + 1 }, (_, i) => { const x = h.x + Math.cos(i * 2.4) * Math.min(i, 6) * 2, y = h.y + Math.sin(i * 2.4) * Math.min(i, 6) * 2, z = Math.max(0, hz - i * 6); return { x, y, z, px: x, py: y, pz: z }; });
+    this.linkSeg = seg; this.linkL = L; this.linkN = n + 1;
+  }
+  // The chain's own physics. Every joint has weight: it keeps the speed it has, falls, and drags on the floor. The links
+  // are rigid, so each joint stays exactly a link from the next; that is the only thing that moves the far end. He works
+  // it from his end alone: the first third is in the grip of his jaws and neck (hand, below), and what he does there
+  // runs down the rest as it would down any chain.
+  chainStep(dt) {
+    const N = this.links, C = ASH.moves.chain, K = CHAIN, way = this.chainSide || 1, n = N.length - 1, on = this.state === 'chain', q = on ? this.t - C.tell : 9;
+    const h = this.head, hz = (this.rig.J && this.rig.J.head.u) || 30, a0 = this.chainAng - way * C.span / 2, swing = on && q >= 0 && q < C.sweep + K.lag;
+    for (let i = 1; i <= n; i++) {
+      const o = N[i], floor = o.z <= 0.5;
+      let vx = o.x - o.px, vy = o.y - o.py, vz = o.z - o.pz;
+      // air takes a little; the floor takes a lot, at a steady rate, as iron dragged over stone does
+      const sp = Math.hypot(vx, vy) / dt, slow = floor ? Math.max(0, sp - K.rub * dt) / (sp || 1) : Math.exp(-K.air * dt);
+      vx *= slow; vy *= slow;
+      o.px = o.x; o.py = o.y; o.pz = o.z;
+      o.x += vx; o.y += vy; o.z += vz - K.fall * dt * dt;
+      // his end of it: hauled out along the floor at his side before the throw, then carried round with his neck
+      const u = i / n, grip = Math.max(0, 1 - u / K.hand) ** 0.6;
+      if (on && grip > 0) {
+        const out = smooth(clamp(this.t / (C.tell - C.aim), 0, 1)), k = q < 0 ? 0 : smooth(clamp(q / C.sweep, 0, 1));
+        const a = a0 + way * C.span * k - (q >= 0 ? way * u * 0.5 * Math.sin(Math.PI * clamp(q / C.sweep, 0, 1)) : 0), r = u * this.linkL, f = 1 - Math.exp(-(q < 0 ? 10 : 34) * grip * dt);
+        o.x += (this.x + Math.cos(a) * r - o.x) * f; o.y += (this.y + Math.sin(a) * r - o.y) * f;
+      } else if (on && q < 0) {
+        // (the rest he drags out straight behind that: a steady pull along the floor, not a placing)
+        const out = smooth(clamp(this.t / (C.tell - C.aim), 0, 1)), r = u * this.linkL * out, f = 1 - Math.exp(-5 * dt);
+        o.x += (this.x + Math.cos(a0) * r - o.x) * f; o.y += (this.y + Math.sin(a0) * r - o.y) * f;
+      }
+      if (o.z < 0) { o.z = 0; o.pz = 0; }
+    }
+    // rigid links: each joint exactly a link from the one before, worked from his jaws outward and back
+    for (let it = 0; it < K.stiff; it++) {
+      N[0].x = h.x; N[0].y = h.y; N[0].z = hz;
+      for (let i = 1; i <= n; i++) {
+        const A = N[i - 1], B = N[i], dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z, d = Math.hypot(dx, dy, dz) || 1, e = (d - this.linkSeg) / d, wa = i === 1 ? 0 : 0.5, wb = 1 - wa;
+        A.x += dx * e * wa; A.y += dy * e * wa; A.z += dz * e * wa; B.x -= dx * e * wb; B.y -= dy * e * wb; B.z -= dz * e * wb;
+        if (B.z < 0) B.z = 0;
+      }
+    }
+    for (let i = 1; i <= n; i++) { const o = N[i]; pitClamp(o, 4); }
+    // as his throw ends he checks it, so it does not go on round the pit: no joint keeps more than a walking speed
+    if (on && !swing && q >= 0 && !this.did.checked) { this.did.checked = true; for (const o of N) { const vx = o.x - o.px, vy = o.y - o.py, sp = Math.hypot(vx, vy) / dt; if (sp > K.keep) { o.px = o.x - vx * K.keep / sp; o.py = o.y - vy * K.keep / sp; } } }
+    // gathered back in as he comes out of it
+    if (this.state === 'recover') this.linkN = Math.max(2, Math.min(this.linkN, Math.ceil((n + 1) * clamp((this.recoverT - this.t) / 0.45, 0, 1))));
+  }
+  // Each link is drawn as a link: a long ring seen flat with the floor showing through it, then one seen edge-on
+  // threaded through it, turned the way the chain runs there. Rusted iron, lit from above.
+  drawChain(ctx, J) {
+    const N = this.links, L = PixLayer.begin(ctx), hz = J.head.u || 30, S = this.linkSeg;
+    const P = i => { const o = N[i]; return [scrX(o.x, o.y) * ART_S, scrY(o.x, o.y, o.z) * ART_S]; };
+    const C = CHAIN.cols;
+    for (let i = this.linkN - 1; i >= 1; i--) {
+      const [x0, y0] = P(i - 1), [x1, y1] = P(i), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, len = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / len, uy = (y1 - y0) / len;
+      const flat = i % 2 === 0, half = CHAIN.half, ro = flat ? CHAIN.ro : CHAIN.edge, ri = flat ? CHAIN.ri : -1, B = Math.ceil(half + ro + 2);
+      for (let j = -B; j <= B; j++) for (let k = -B; k <= B; k++) {
+        const al = k * ux + j * uy, ac = -k * uy + j * ux, d = Math.hypot(Math.max(0, Math.abs(al) - half), ac);
+        if (d > ro + 1 || d < ri - 1) continue;
+        // (a dark line outside and inside the iron; the iron itself light on its upper side, dark under, pitted with rust)
+        let c;
+        if (d > ro || d < ri) c = C.line;
+        else { const t = (j - 0.4 * Math.abs(k)) / (ro + half * 0.2), pit = hash2(i * 7 + k, j + i, 3); c = t < -0.45 ? (pit > 0.8 ? C.rust[0] : C.hi) : t < 0.05 ? (pit > 0.62 ? C.rust[1] : C.mid) : pit > 0.5 ? C.rust[2] : C.low; }
+        L.dot(Math.round(cx) + k, Math.round(cy) + j, c);
+      }
+    }
+    L.end();
   }
 
   draw(ctx, alpha = 1) {
@@ -1398,11 +1691,12 @@ class Ashfang {
       rig: this.rig, ...this.lit, size: ASH.size, bulk: 1.3, spikes: true, fang: this.fang, mane: !this.parts.mane.broken,
       alpha: s === 'corpse' && this.corpseFade !== undefined ? this.corpseFade : 1, tint,
       eyeBright: this.down ? 0.4 : this.act >= 3 ? 1.8 : 1.2,
-      cue: s + (s === 'snap' ? Math.floor((this.t - this.bites[0].at + 0.09) / 0.1) : ['leap', 'lunging', 'cut', 'bound', 'skid', 'shake', 'wheel'].includes(s) ? Math.floor(this.t / 0.06)
+      cue: s + (s === 'snap' ? Math.floor((this.t - this.bites[0].at + 0.09) / 0.1) : ['leap', 'lunging', 'cut', 'bound', 'skid', 'shake', 'wheel', 'chain', 'jaw', 'jawLeap', 'jawHold', 'pack', 'barsRun'].includes(s) ? Math.floor(this.t / 0.06)
         : s === 'kick' ? Math.floor((this.t - ASH.moves.kick.tell + 0.045) / 0.1) : s === 'blaze' ? Math.floor((this.t - ASH.moves.blaze.tell + 0.045) / 0.1) : ''),
-      fast: ['snap', 'leap', 'lunging', 'rush', 'stalk', 'cut', 'wheel', 'bound', 'skid', 'shake', 'kick'].includes(s) || (s === 'blaze' && this.t > ASH.moves.blaze.tell - 0.1) || ((s === 'down' || s === 'stun') && this.t < 0.4),
+      fast: ['snap', 'leap', 'lunging', 'rush', 'stalk', 'cut', 'wheel', 'bound', 'skid', 'shake', 'kick', 'barsRun', 'jawLeap', 'jawHold'].includes(s) || (s === 'blaze' && this.t > ASH.moves.blaze.tell - 0.1) || ((s === 'down' || s === 'stun') && this.t < 0.4),
       jolt: G.hitstop > 0 && this.flash > 0 ? 1.5 : 0,
     });
+    if (this.links) this.drawChain(ctx, J);
     // the Feeding's bar floats over him with its draining timer
     if (this.check) drawCheckBar(ctx, this.check, J.head, 60);
   }

@@ -72,6 +72,7 @@ const HOME = {
     { id: 'seat', x: hx(1080), y: 78, reach: 140, name: 'THE SEAT', act: 'throne' },
     { id: 'desk', x: hx(930), y: hy(470) + 50, reach: 100, name: 'THE DESK', act: 'feats' },
     { id: 'slate', x: hx(492), y: hy(446) + 34, reach: 95, name: 'THE SLATE', act: 'slate' },
+    { id: 'chest', x: hx(884), y: hy(HOME_FOOT + 8) + 40, reach: 95, name: 'YOUR CHEST', act: 'chest' },
   ],
   // who stands where, and the way they face when nobody is near (2 is toward the viewer, 3 down and to the left)
   people: [
@@ -438,6 +439,17 @@ const HOME_SPR = {
     prPart(); prPoly([HP(-3, -8), HP(3, -8), HP(3, -13), HP(-3, -13)], brass, 0.5); prDot(HP(0, -10), PK('#1a1010'));
     return sprKeep({}, true, null, '#ffd27a');
   },
+  // his chest: a domed travelling chest, iron-banded, with a violet clasp (everything he has gathered: ui/chest.js)
+  chest() {
+    const wood = HRR('#2e2028', '#523a3c', '#7a5a50', '#a4826a'), iron = ramp('#8a7440', 0.5), clasp = ramp('#8a6cf0', 0.55);
+    prBegin(-22, -30, 22, 4);
+    prPart(); prPoly([HP(-17, 1), HP(17, 1), HP(17, -12), HP(-17, -12)], wood, 0.5);
+    prPart(); prPoly([HP(-17, -12), HP(17, -12), HP(16, -17), HP(12, -21), HP(-12, -21), HP(-16, -17)], wood, 0.9);
+    for (const x of [-11, 11]) { prPart(); prPoly([HP(x - 1.5, 1), HP(x + 1.5, 1), HP(x + 1.5, -20.5), HP(x - 1.5, -20.5)], iron, 0.5); }
+    prPart(); prLine(HP(-17, -12), HP(17, -12), iron.d);
+    prPart(); prPoly([HP(-2.5, -8), HP(2.5, -8), HP(2.5, -15), HP(-2.5, -15)], clasp, 0.6); prDot(HP(0, -11), PK('#efe6ff'));
+    return sprKeep({}, true, null, '#ffb468');
+  },
   // ledgers waiting to be shelved, and a scroll come loose
   ledgers() {
     const paper = ramp('#c8bca0', 0.3, 0.5), covers = ['#6a1c22', '#2c3a64', '#4a3a24', '#3a4a2a'].map(c => ramp(c, 0.4, 0.5));
@@ -566,6 +578,7 @@ const Home = {
     T(hx(114), hy(302) + 6, 60, 300, { stand: true, col: [255, 180, 110], flame: dim });                      // a lamp in the lodge
     T(hx(372), hy(HOME_FOOT - 22), 8, 200, { stand: true, col: [255, 190, 110], flame: dim });                // Quill's lantern
     T(hx(806), 6, 40, 250, { stand: true, col: [140, 90, 255], flame: ['#2a1460', '#4a2ca0', '#efe6ff'] });   // the Low Gate
+    T(hx(884), hy(HOME_FOOT + 8) + 10, 26, 170, { stand: true, col: [255, 214, 150], flame: ['#020306', '#04060c', '#ffffff'] });   // a little light on his chest, so it is found
     T(hx(276), hy(430), 260, 560, { stand: true, col: [190, 200, 240], flame: ['#020306', '#04060c', '#ffffff'] });   // moonlight on the yard (no glow of its own)
     const gateLamp = T(HOME.portal.x, 6, HOME.portal.z, 520, { stand: true, col: [90, 150, 255], flame: ['#020306', '#04060c', '#ffffff'] });          // the gate's own light
     const seat = [[hx(1036), hy(HOME_FOOT + 20)], [hx(1124), hy(HOME_FOOT + 20)]].map(([x, y]) => [x, y, warm ? T(x, y, 42, 330, { base: 0, stand: true, col: [150, 110, 255], flame: HOME_THRONE_FLAME }) : null]);
@@ -579,6 +592,7 @@ const Home = {
     const first = !(s.homes > 1), here = HOME.people.filter(q => !q.sometimes || first || Math.random() < q.sometimes);
     // the hall
     put('table', 820, HOME_FOOT + 166); put('seat', 1080, HOME_FOOT + 6);
+    put('chest', 884, HOME_FOOT + 8);                                                                            // his own, against the back wall
     // the yard: the training post (a thing of its own, with its own skeleton: world/yard.js) and the slate by the ring
     Yard.make(room); put('slate', 492, 446);
     // Dagny's smithy, cut into the back wall (its forge is part of the wall)
@@ -600,7 +614,7 @@ const Home = {
     const box = ([ax, ay, w, d]) => [hx(ax - w), hy(ay - d), hx(ax + w), hy(ay) + 6];
     room.walls = {
       rects: [[192, HOME_FOOT - 20, 16, 8], [274, HOME_FOOT - 30, 22, 8], [80, HOME_FOOT - 36, 16, 8], [62, HOME_FOOT - 8, 12, 5], [400, HOME_FOOT - 33, 36, 8],
-        [104, 318, 32, 6], [1134, 434, 14, 7]].map(box).concat([[hx(940) - 86, hy(470) - 40, hx(940) + 86, hy(470) + 8], [hx(820) - 126, hy(HOME_FOOT + 166) - 44, hx(820) + 126, hy(HOME_FOOT + 166) + 26],
+        [104, 318, 32, 6], [1134, 434, 14, 7], [884, HOME_FOOT + 8, 19, 8]].map(box).concat([[hx(940) - 86, hy(470) - 40, hx(940) + 86, hy(470) + 8], [hx(820) - 126, hy(HOME_FOOT + 166) - 44, hx(820) + 126, hy(HOME_FOOT + 166) + 26],
         [hx(1080) - 104, 0, hx(1080) + 104, hy(HOME_FOOT + 6) + 40]]),
       circles: [[hx(276), hy(470), 18], [hx(492), hy(446), 16], [hx(108), hy(HOME_FOOT - 4), 18], [hx(372), hy(HOME_FOOT - 22), 8], [hx(432), hy(HOME_FOOT - 24), 12], [hx(50), hy(362), 16], [hx(1120), hy(508), 14],
         ...bowls.map(([x, y]) => [x, y, 20]), ...seat.map(([x, y]) => [x, y, 20])],

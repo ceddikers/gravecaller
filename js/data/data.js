@@ -7,8 +7,8 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.33.0';
-const BUILD_NAME = 'The Yard';
+const GAME_VERSION = '0.36.0';
+const BUILD_NAME = 'The Loom';
 
 // Marshal, the fifth, is only won in a Red Gate (world/red.js), and only by a boss's shadow
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander', 'Marshal'];
@@ -181,6 +181,7 @@ function newSave() {
     away: [],              // shadows sent through the Low Gate: [{ gate, types }] (shadows/dispatch.js)
     met: {},               // every kind he has killed, to call into the yard (world/yard.js)
     drills: {}, yard: 0,   // Brannoch's drills done, and how many times he has stepped into the ring
+    tut: {},               // tutorial tips he has seen (ui/tutor.js)
     again: {},             // FIGHT AGAIN's bests: { boss or 'boss.red': { best, dom, n } } (world/again.js)
     version: SAVE_VERSION,
   };
@@ -327,7 +328,7 @@ const SETTING_DEFAULTS = () => ({
   binds: {},                                                         // action -> [slot, slot], only where changed (core/binds.js)
   vol: { master: 100, music: 100, fx: 100, voice: 100, amb: 100, ui: 100 }, muteAway: true,
   shake: 100, flashes: 'full', numbers: 'all', fps: false,
-  keysWindow: 'open', tips: true, holdChain: true, holds: 'hold', sprint: true, warnColours: 'usual',
+  keysWindow: 'open', tutor: 'on', tips: true, holdChain: true, holds: 'hold', sprint: true, warnColours: 'usual',
 });
 function loadSettings() {
   const D = SETTING_DEFAULTS();

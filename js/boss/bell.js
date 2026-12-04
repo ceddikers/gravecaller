@@ -39,6 +39,17 @@ function skimAt(b, x, y, a) {
 }
 // The answering bells: the chapel's own bells, drowned under the floor, ring back to his. The first comes up
 // under whoever he is fighting as his foot comes down; the others follow them. wait: how long each is marked.
+// New in v0.35.0 (docs/plan/10): four moves about what he is: the hours, the drowned bells, the chain, the water.
+// Quarter Hours: four tolls, a quarter turn each time, each ringing a quarter of the floor. r: how far a quarter reaches.
+const QTR = { r: 560 };
+function qtrAt(b, x, y, a, i) { if (!i) b.qtrA = a; return Shape.cone(x, y, (b.qtrA ?? a) + (b.qtrWay || 1) * i * Math.PI / 2, Math.PI / 2, QTR.r); }
+// The Drowned Choir: the bells under the floor ring in rows that march away from him. every: seconds between rows.
+// first, step: where the first row is and how far apart they are. apart: between bells in a row. One bell in three is
+// silent, and the silent one moves along a place with each row.
+const CHOIR = { every: 0.5, first: 180, step: 150, apart: 176, r: 76, rows: 7 };
+// Chain Line: after a cast, the chain lies taut to the bell and he heaves it sideways. span: how far round it sweeps.
+const HEAVE = { span: 1.9 };
+function heaveAt(b, x, y, a) { const R = b.castTo ? dist({ x, y }, b.castTo) + 70 : 430; return Shape.band(x, y, a - HEAVE.span / 2, HEAVE.span, 70, R); }
 const ANSWER = { r: 80, wait: 1.2, every: 0.5, more: 2, dmg: 18 };
 function answerAt(b) {
   const t = b.target(), q = { x: t.x, y: t.y, r: ANSWER.r * BELL_REACH };
@@ -82,6 +93,18 @@ const BELL = {
     maceO: { look: 'maceO', tell: 1, next: 1.05, lock: 0.34, step: 110, rush: 0.18, turn: 0.8, dmg: 28, rec: 1.4, ring: 300, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 150, y + Math.sin(a) * 150, 112)] },
     spin: { look: 'spin', tell: 1, next: 1, lock: 0.3, spin: true, dmg: 24, rec: 1, area: true, shapes: (b, x, y) => [Shape.circle(x, y, 240)] },
     bash: { look: 'bash', tell: 1.15, next: 1.15, lock: 0.34, dash: 300, rush: 0.2, dmg: 26, rec: 1.1, blue: true, shove: 700, shapes: (b, x, y, a, f) => [Shape.lane(f.x, f.y, a, dist(f, { x, y }) + 110, 150)] },
+    // (Quarter Hours: the same toll, standing, turning a quarter each time, each sooner than the last)
+    qtr0: { look: 'toll', tell: 1.1, next: 1.1, lock: 0.3, still: true, turn: 0, dmg: 20, rec: 1, free: true, area: true, fit: true, qtr: 0, shapes: (b, x, y, a) => [qtrAt(b, x, y, a, 0)] },
+    qtr1: { look: 'toll', tell: 0.9, next: 0.9, lock: 0.3, still: true, turn: 0, dmg: 20, rec: 1, free: true, area: true, fit: true, qtr: 1, shapes: (b, x, y, a) => [qtrAt(b, x, y, a, 1)] },
+    qtr2: { look: 'toll', tell: 0.78, next: 0.78, lock: 0.3, still: true, turn: 0, dmg: 20, rec: 1, free: true, area: true, fit: true, qtr: 2, shapes: (b, x, y, a) => [qtrAt(b, x, y, a, 2)] },
+    qtr3: { look: 'toll', tell: 0.66, next: 0.66, lock: 0.3, still: true, turn: 0, dmg: 20, rec: 1.3, free: true, area: true, fit: true, qtr: 3, shapes: (b, x, y, a) => [qtrAt(b, x, y, a, 3)] },
+    // Slack Water: the bell driven mouth-down into the water and held. pull: how fast everything is drawn in to it
+    // while he holds; then it comes up, and the water goes out again in two waves (ring, and a slower one after it)
+    slack: { look: 'peal', tell: 1.8, next: 1.8, lock: 0.4, step: 40, rush: 0.16, turn: 0.8, dmg: 22, rec: 1.3, ring: 460, pull: 175, free: true, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 124, y + Math.sin(a) * 124, 118)] },
+    // The Drowned Choir: his foot comes down as for the Answer, and then the rows march (updateChoir)
+    choir: { look: 'answer', tell: 1.3, next: 1.15, lock: 0.45, still: true, turn: 0.6, dmg: 18, rec: 1.7, hold: true, free: true, choir: true, shapes: b => [answerAt(b)] },
+    // Chain Line: the chain, lying where the cast left it, heaved round sideways
+    heave: { look: 'long', tell: 1.2, next: 1.15, lock: 0.4, turn: 0, dmg: 24, rec: 1.2, arc: 0.5, free: true, area: true, fit: true, shove: 480, shapes: (b, x, y, a) => [heaveAt(b, x, y, a)] },
     dong: { look: 'dong', tell: 1, next: 1.15, lock: 0.3, still: true, dmg: 18, rec: 0.9, ring: 340, shapes: (b, x, y) => [Shape.circle(x, y, 118)] },
     dongF: { look: 'dong', tell: 1, next: 1.1, lock: 0.3, still: true, dmg: 18, rec: 0.9, ring: 500, shapes: (b, x, y) => [Shape.circle(x, y, 118)] },
     dongS: { look: 'dong', tell: 1, next: 1.2, lock: 0.3, still: true, dmg: 18, rec: 0.9, ring: 235, shapes: (b, x, y) => [Shape.circle(x, y, 118)] },
@@ -94,10 +117,11 @@ const BELL = {
     mace: ['maceR', 'maceL', 'maceO'], sweep: ['maceR', 'spin'], bash: ['bash'],
     dong1: ['dong'], dong2: ['dongS', 'dongF'], dong3: ['dong', 'dongF', 'dongS'],
     midnight: ['dongS', 'dong', 'dongF', 'dongS', 'dongF', 'dong'],
+    qhours: ['qtr0', 'qtr1', 'qtr2', 'qtr3'], slack: ['slack'], choir: ['choir'], line: ['cast', 'heave'],
   },
   acts: [
-    { name: 'The Hours', gate: 0.52, slow: 13, sets: [['toll1'], ['short'], ['cast'], ['skim'], ['punch', 'long'], ['peal'], ['answer'], ['out3', 'toll1'], ['rushS'], ['toll2', 'short'], ['ls', 'skim'], ['hurl', 'punch', 'rush', 'punch', 'fetch'], ['castS'], ['answer', 'punch'], ['peal'], ['in3', 'rush'], ['toll3'], ['sl', 'punch'], ['rush', 'cast'], ['skim', 'toll2'], ['peal', 'toll2']] },
-    { name: 'The Clapper', gate: 0, slow: 12, sets: [['mace'], ['bash'], ['roll', 'mace'], ['answer', 'bash'], ['dong2', 'bash'], ['sweep', 'skim'], ['in3'], ['peal'], ['mace', 'dong1'], ['cast', 'bash'], ['hurl', 'sweep', 'rush', 'mace', 'fetch'], ['lsl'], ['dong3', 'answer'], ['roll', 'sweep', 'rush'], ['bash', 'sweep'], ['skim', 'mace'], ['peal'], ['out3', 'dong1'], ['sl', 'dong2']] },
+    { name: 'The Hours', gate: 0.52, slow: 13, sets: [['toll1'], ['short'], ['cast'], ['skim'], ['slack'], ['punch', 'long'], ['peal'], ['qhours'], ['line'], ['answer'], ['out3', 'toll1'], ['rushS'], ['toll2', 'short'], ['ls', 'skim'], ['hurl', 'punch', 'rush', 'punch', 'fetch'], ['castS'], ['answer', 'punch'], ['peal'], ['in3', 'rush'], ['toll3'], ['sl', 'punch'], ['rush', 'cast'], ['skim', 'toll2'], ['peal', 'toll2']] },
+    { name: 'The Clapper', gate: 0, slow: 12, sets: [['mace'], ['bash'], ['choir', 'mace'], ['roll', 'mace'], ['answer', 'bash'], ['dong2', 'bash'], ['sweep', 'skim'], ['in3'], ['qhours', 'bash'], ['slack', 'sweep'], ['line', 'dong1'], ['peal'], ['mace', 'dong1'], ['cast', 'bash'], ['hurl', 'sweep', 'rush', 'mace', 'fetch'], ['lsl'], ['dong3', 'answer'], ['roll', 'sweep', 'rush'], ['bash', 'sweep'], ['skim', 'mace'], ['peal'], ['out3', 'dong1'], ['sl', 'dong2']] },
   ],
   gap: [[0.45, 0.75], [0.35, 0.6]],     // by act
   check: { time: 6.6, tolls: [0.35, 1.95, 3.55, 5.15], flood: 15 },
@@ -342,7 +366,9 @@ class BellWarden {
     this.startPlan(list);
   }
 
-  startPlan(list) { this.plan = list; this.was = null; this.wasT = 9; this.hit(0); }
+  startPlan(list) { this.plan = list; this.was = null; this.wasT = 9; this.qtrWay = Math.random() < 0.5 ? -1 : 1; this.qtrA = undefined; this.hit(0); }
+  // (Quarter Hours: he faces the quarter he is about to ring)
+  facing() { const S = this.S; return S && S.qtr !== undefined && this.qtrA !== undefined ? this.qtrA + this.qtrWay * S.qtr * Math.PI / 2 : this.aim; }
   hit(i) {
     const S = this.S = BELL.strikes[this.plan[i]];
     const T0 = i ? S.next : S.tell;
@@ -380,8 +406,13 @@ class BellWarden {
     if (S.drag) { this.sweep = { t: 0, a: 0, drag: true, hits: new Set() }; Sfx.play('bellHaul'); Cam.shake(9, 0.4); return; }
     if (S.arc) { this.sweep = { t: 0, a: 0, hits: new Set() }; Sfx.play('bellSwing', 1); Cam.shake(9, 0.4); return; }
     if (S.skip) { this.sweep = { t: 0, n: 0, skip: true, hits: new Set() }; Sfx.play('bellHurl'); return; }
+    if (S.qtr !== undefined) this.aim = this.facing();
     this.hitAll(this.shapes, S);
     if (S.echo) this.answers();
+    if (S.choir) this.choir = { ang: this.aim, x: this.x, y: this.y, t: CHOIR.every, row: 0, gap: Math.floor(Math.random() * 3) };
+    // (Quarter Hours: water thrown up across the quarter that rang. Slack Water: a second, slower wave behind the first)
+    if (S.qtr !== undefined) { const c = this.shapes[0]; for (let i = 0; i < 6; i++) { const a = c.ang + (i % 3 - 1) * 0.42, d = 150 + Math.floor(i / 3) * 190; this.answerFx(x + Math.cos(a) * d, y + Math.sin(a) * d, 60); } }
+    if (S.pull) this.ring(this.shapes[0].x, this.shapes[0].y, 290, 16, 100);
     if (S.look === 'cast') this.castTo = { x: this.shapes[0].x, y: this.shapes[0].y };
     this.landFx(S, x, y, this.aim);
     this.after();
@@ -455,6 +486,25 @@ class BellWarden {
     const s = bigger(answerAt(this), BELL.reach)[0];
     G.projectiles.push(this.answerBell(s.x, s.y, s.r));
     if (--E.left <= 0) this.echo = null;
+  }
+  // The Drowned Choir: a row of drowned bells at a time, each row further from where he stamped, with one bell in three
+  // silent and the silent place moving along with each row, so the way through is a slant.
+  updateChoir(dt) {
+    const C = this.choir;
+    if (this.down || this.staged || this.check || this.state === 'jar' || this.hp <= 0) { this.choir = null; return; }
+    C.t += dt;
+    if (C.t < CHOIR.every) return;
+    C.t -= CHOIR.every;
+    const d = CHOIR.first + C.row * CHOIR.step, cx = C.x + Math.cos(C.ang) * d, cy = C.y + Math.sin(C.ang) * d;
+    let any = false;
+    for (let j = -5; j <= 5; j++) {
+      if ((j + 60 + C.row + C.gap) % 3 === 0) continue;
+      const x = cx - Math.sin(C.ang) * j * CHOIR.apart, y = cy + Math.cos(C.ang) * j * CHOIR.apart;
+      if (Math.hypot(x - PIT.cx, y - PIT.cy) > PIT.R - 50) continue;
+      G.projectiles.push(this.answerBell(x, y, CHOIR.r));
+      any = true;
+    }
+    if (++C.row >= CHOIR.rows || !any) this.choir = null;
   }
   // Its mark is all it shows until it rings: light coming up through the water, brighter as it comes.
   answerBell(x, y, r) {
@@ -568,7 +618,7 @@ class BellWarden {
   }
   endMove() {
     this.gapT = this.queue.length ? 0.12 : rand(...BELL.gap[this.act - 1]);
-    this.S = null; this.sweep = null; this.castTo = null; this.kick = false;
+    this.S = null; this.sweep = null; this.castTo = null; this.kick = false; this.qtrA = undefined;
     this.go('idle');
   }
 
@@ -584,6 +634,7 @@ class BellWarden {
     if (this.pend) this.updatePend(dt);
     if (this.roll) this.updateRoll(dt);
     if (this.echo) this.updateEcho(dt);
+    if (this.choir) this.updateChoir(dt);
     let face = null, rate = 3.2;
 
     switch (this.state) {
@@ -616,7 +667,13 @@ class BellWarden {
           this.aimStrike();
           if (this.t >= T - S.lock) { this.locked = true; this.glint(S.blue); }
         }
-        face = this.aim; rate = 8;
+        face = this.facing(); rate = S.qtr ? 14 : 8;
+        // Slack Water: while he holds the bell under, the water runs in to it and takes everyone with it
+        if (S.pull && this.t < T) {
+          const c = { x: this.to.x + Math.cos(this.aim) * 124, y: this.to.y + Math.sin(this.aim) * 124 }, on = clamp((this.t - 0.35) / 0.4, 0, 1);
+          for (const e of [...hostilesOf('foe')]) { const d = dist(e, c); if (e.dead || d < 150 || d > 900) continue; const a = angTo(e, c), v = S.pull * on * dt; e.x += Math.cos(a) * v; e.y += Math.sin(a) * v; }
+          if (Math.floor(this.t / 0.34) !== Math.floor((this.t - dt) / 0.34) && this.t > 0.3) { FX.ring(c.x, c.y, 520, 60, '#7ce8cc', 0.5, 7); if (G.room.water) Water.rip(c.x, c.y, 300, 0.7); Sfx.play('bellDrain'); }
+        }
         const k = clamp((this.t - T + rush) / rush, 0, 1);
         if (k > 0 && (S.step || S.dash)) {
           if (S.dash && this.once('off')) { Sfx.play('bellRush'); FX.dust(this.x, this.y, 14, this.aim + Math.PI, { speed: 400, size: 12, up: 130 }); }

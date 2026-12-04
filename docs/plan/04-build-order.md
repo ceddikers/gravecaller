@@ -496,9 +496,173 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
+- **As built (v0.36.0, "The Loom"): four new moves for Matron Silk, and names for all of hers.** The third early-boss
+  build of `10-early-boss-moves.md`, after the user said "build then push" (2026-12-04). Pushed with v0.33.1 to v0.35.0.
+  **Not played.**
+  - *Cradle.* She gathers silk watching one of his shadows (the nearest not already hanging); the mark follows it until
+    the last 0.4 s. Caught, it is wound up and hoisted on a thread, out of the fight for 9 s or until he cuts it down: any
+    attack of his thrown beside it. With no shadow out she nets him as before; with her spinnerets broken she bites.
+  - *Tightrope.* One taut line through him to the wall (it hits, and stays as silk). Then she runs it: up to four marks
+    along it, a needle into each 0.36 s apart. Then she plucks it and the whole line snaps, wider than it was laid.
+    Stepping off the line avoids all three.
+  - *The Loom.* Four threads laid side by side the way she faces, one of them straight through him. Then she scuttles
+    to the end of the row and darts across all four; where her path crosses a thread it bursts. What is left is a grid
+    of slow silk.
+  - *Empty Dress (Act III).* Her shed skin is left standing where she was, reared as if to stab, pale and dark-eyed, with
+    no mark on the floor in front of it. The real mark is under him: her shadow, following until the last half second.
+    The skin comes apart and she falls on the spot, as from a drop (so silk under it springs her, stone splays her).
+  - *How they were made.* New states in her own move machine, with new poses built from her rig's own controls (gather,
+    run, pluck, the dead-still skin). The Cradle is a kind of Snare (`Cradle`, in `shadows/bond.js`). Sets: Act I has
+    Tightrope, the Loom and Cradle alone; Act II pairs them (Cradle into Needlework, the Loom into the Dart, Tightrope
+    into the Needle Cage); Act III adds Empty Dress. Range tags and rests for each. All her moves are named in WATCH.
+  - *Checks.* `tools/matron-moves-test.html`: 20 checks (each move's hit and safe places, the cut-down, the broken
+    spinnerets, the act gate, and a minute of the real fight in each act).
+  - *Playtest checklist.*
+    1. Cradle: is it clear your shadow is caught and how to free it? Is 9 s too long to lose it?
+    2. Tightrope: do the three beats (line, needles, snap) read, and is the snap fair?
+    3. The Loom: can you find the gap between threads in time, and see the dart coming?
+    4. Empty Dress: do you notice the dark eyes and the mark under you, or does it feel like a cheat?
+    5. With four more moves, is she too long a fight?
+
+- **As built (v0.35.0, "Quarter Hours"): four new moves for the Bell Warden, and names for all of his.** The second
+  early-boss build of `10-early-boss-moves.md`, after the user said "keep going" (2026-12-04). **Pushed with v0.36.0; not
+  played.**
+  - *Quarter Hours.* Four tolls where he stands, turning a quarter each time (either way round), each ringing a quarter
+    of the floor out to 560 and each sooner than the last (1.1, 0.9, 0.78, 0.66 s). The safe place is always the quarter
+    that has just rung. Damage 20 each.
+  - *Slack Water.* He drives the bell down into the water and holds it for 1.8 s; everything within 900 is drawn in at
+    175 a second (rings run inward to show it). Then it comes up: the blow under the bell, and two waves go out, a fast
+    one and a slower one behind it.
+  - *The Drowned Choir.* His foot comes down as for the Drowned Answer, with one bell under the hunter; then rows of
+    drowned bells ring every half second, each row 150 further from him, across the whole nave. One bell in three is
+    silent and the silent place moves along one with each row, so the way through is a slant. In Act II it leads into
+    his clapper cuts.
+  - *Chain Line.* The Long Cast, and then the chain is left lying to the bell and heaved sideways: it sweeps 110 degrees
+    out to where the bell lay, and shoves. His other side is safe. Reel broken: he has no chain to cast (as before).
+  - *How they were made.* All four are new strikes in his own strike engine and use poses he has (the toll, the peal,
+    the stamp, the long swing); the new part is what each does. No new animation was drawn for him, unlike Ashfang's
+    chain. Sets: Act I has Slack Water, Quarter Hours and Chain Line alone; Act II pairs each with a clapper move and
+    adds the Choir. Range tags and a long rest for each. Every one of his moves has a name in the WATCH list.
+  - *Checks.* `tools/bell-moves-test.html`: 13 checks (the quarter turns, the pull, the two waves, the marching rows, the
+    side the chain sweeps, the broken reel, and a minute of the real fight in each act).
+  - *Playtest checklist.*
+    1. Quarter Hours: can you read which way he is turning in time, and is the last toll too quick?
+    2. Slack Water: does being pulled in feel fair, and can you dash both waves?
+    3. The Drowned Choir: can you see the slanting gap and walk it?
+    4. Chain Line: is it clear which side the chain will sweep?
+    5. Do his new moves look too much like his old ones, since they reuse his poses?
+
+- **As built (v0.34.0, "Pack Law"): four new moves for Ashfang, and names for all of his.** The first of the four
+  early-boss builds in `10-early-boss-moves.md`, after the user said "Yes, Ashfang first" (2026-12-04). **Pushed with
+  v0.36.0; not played.**
+  - *Choke Chain.* He takes the kennel chain on his collar in his jaws, hauls his head round, and whips it low: a band
+    from 150 to 390 out over 250 degrees, and nothing close in under him. Hind leg broken: 300. The chain is drawn link
+    by link from his jaws. Tell 1 s, damage 26.
+    **The chain is a real chain (the user, with two pictures: "make it look like an actual chain and have it move like
+    an actual chain ... give it its own physics and actual links together").** It is a row of joints with weight
+    (`chainMake`, `chainStep`, `CHAIN` in `boss/ashfang.js`): each keeps its speed, falls, and drags on the floor at a
+    steady rate; the links are rigid, pulled true 16 times a step, and that alone moves the far end. He works only his
+    end of it (the grip of his jaws and neck eases off down the first two thirds), so the bend runs down the chain and it
+    straightens as it comes round. The throw takes 0.36 s. **The chain itself is the hit:** whoever stands in the marked
+    band is struck as the outer part of the chain sweeps past them, not all at once. It is drawn as heavy rusted links,
+    one flat with the floor showing through it and the next edge-on through that, turned the way the chain runs. The
+    blade-like arc that used to follow it is gone (dust where it scrapes instead). Afterwards he gathers it back in.
+  - *Run the Bars.* He bolts for the wall while the whole outer ring (160 deep) is marked, then runs one lap in 2.6 s with
+    his claws on the bars; the ring catches behind him and burns 6 s. He hits what he runs into. A door that came down on
+    him earlier is rubble and throws no sparks, so the floor in front of it stays clear.
+  - *Pack Law.* One bark. Up to five Fanglings out stop dead, a lane runs from each to the hunter, and they all go at
+    once; then he comes last with his blue lunge (so it ends in a counter). With no wolves out it is only the lunge.
+  - *Jaw Lock.* A pounce that pins: belly down for 1.15 s with the spot following until the last 0.35 s, then he lands
+    on it. The hunter is held for up to 2.6 s and loses 3% of his health every half second. Four presses of any attack
+    break it (he is thrown off: an opening of 1.6 s and 25 stagger), and so does any shadow hitting him. Fang broken: he
+    can't hold on, and it is only the landing. While anything holds the hunter the HUD now says PRESS ANY ATTACK TO BREAK
+    OUT with a diamond for each press left (this covers Matron Silk's silk too), and a tip explains it the first time.
+  - *Where they come.* Act I: Choke Chain, Jaw Lock, Run the Bars on their own. Act II adds Pack Law and pairs (Choke
+    Chain into Scorn Kick, Jaw Lock into Worry, Run the Bars into Cinderfall). Act III chains them harder. Range tags:
+    chain and jaw at mid range, bars from far, pack from anywhere, each with a long rest.
+  - *Names.* Every Ashfang move has a name in the Bestiary's WATCH list (Kennel Bite, Worry, Cinderfall, Bar-Breaker, The
+    Long Run, Throat Lunge, Open the Cage, Circling Hunger, Off the Bars, Shaking Embers, Scorn Kick, Hackle Blaze, and the
+    four new ones).
+  - *Checks.* `tools/ashfang-moves-test.html`: 19 checks (each move's hit and safe places, the broken-part changes, the
+    break-out and the shadow rescue, and a minute of the real fight with the new moves in his sets). Pictures:
+    `tools/polish/shots/i-*.png`. Not done: no new sounds were made (they reuse his own and the chain's), and Red
+    Ashfang's sets don't use the new moves.
+  - *Playtest checklist.*
+    1. Fight Ashfang (or WATCH him from the Bestiary and call each new move). Does Choke Chain read as "get in close"?
+    2. Run the Bars: is 6 s of burning ring too long, and did you find the gap at a door you had dropped on him?
+    3. Pack Law: with wolves out, is there room to get through, and does his lunge after it feel fair to counter?
+    4. Jaw Lock: is four presses right, and can you tell what is happening while he holds you?
+    5. Is he too hard now for a first boss, with the tutorial tips firing in the same fight?
+
+- **As built (v0.33.1, "The Chest"): a polish pass over the menus, home and items.** After the user said "Push and lets
+  continue polishing menus and hubs and items overall! Make sure everything is crisp" (2026-12-04). Not one of plan 09's
+  builds. Every menu was pictured with a well-along save (`tools/polish/shot.html`, `shoot.sh`) and looked at. **Not
+  pushed; not played.**
+  - *The chest (the user's own idea, mid-pass: "maybe we dont need that list at the bottom and just show the items needed
+    in the X / Y amount in the crafting. the bottom menu can just be what the player sees when they check their chest").*
+    The Forge's grid of every material is gone (it ran out of the bottom of the window); the Forge shows only what the
+    picked item takes, X / Y. His own chest stands against the back wall between the Low Gate and the banner
+    (`homeSprite.chest` in `world/home.js`, a domed iron-banded chest with a violet clasp). F opens YOUR CHEST
+    (`js/ui/chest.js`): every material in three groups (from the gates, keepsakes, broken parts) with how many he has of
+    each group, and for the one under the cursor (or picked with the arrow keys) where it comes from and what it goes
+    into, X / Y for each item. F or Escape shuts it. Checks: `tools/polish/chest-test.html`.
+  - *The Forge.* The item rows are taller with the icon inside them (it hung over the row edges); the tabs read WEAPONS,
+    ARMOUR, CHARMS and have room; the item card has the full height.
+  - *The Bestiary.* Its 16 monsters were squeezed into rows too short for two lines, so the names ran over each other.
+    Now the list scrolls to keep the one picked in view (the wheel scrolls it too), and a bar shows where you are.
+  - *Bestiary tabs and locks (the user: "make there be tabs for normal enemies and boss monsters and make sure they're
+    only viewable once you have encountered and beat them").* MONSTERS and BOSSES tabs (Tab switches). A monster shows
+    once he has killed one in a gate (`s.met`, kept since v0.33.0), raised it, or cleared its gate (for older saves); a boss
+    once he has beaten it. The rest are dark rows ("? ? ?", NOT YET MET / NOT YET BEATEN) that can't be picked, and each
+    tab counts how many he has seen. A boss's page: where it is, times beaten, best time, his FIGHT AGAIN best, his shadow
+    of it, the parts to break and what they leave, its keepsake, and FIGHT AGAIN for gate bosses. **WATCH** takes him into
+    its own arena (the boss lab made for him: `startWatch` and `drawWatch` in `ui/bestiary.js`): every move of its own on
+    call from a list (named from its own move names where it has them, readable ids otherwise), its acts, slow time. It
+    fights as usual, but he can't be hurt and it can't fall; nothing is earned (no XP, flames, salt, records), there is no
+    status window, and Pause offers BACK TO THE BESTIARY. Starting WATCH or FIGHT AGAIN no longer wipes a run he left at
+    the title (FIGHT AGAIN did before). Checks: `tools/polish/bestiary-test.html` (locks, watch rules, and all nine bosses
+    watched with a move called on each). Not done: the Kennel's wolves (Fangling, Ridgeback, Howler) still aren't in the
+    Bestiary at all, as before; they aren't built the way its stage needs.
+  - *Smaller fixes.* Talent names on the Throne sit on a dark plate, so the tree's lines don't run through them. The grade
+    diamond on the gate cards no longer covers KNIGHT / ELITE, nor the bond's diamond its name in a run. The Low Gate's
+    description moved clear of the title's ornament. The home's prompts no longer peek round the pause and options
+    windows, and in a gate the controls window, map and run panels hide while the level-up window is up. Wrapped text
+    keeps a sign with its number ("× 0.9", "= 156"). RETURN TO HUB is RETURN HOME everywhere, and other "hub" wording
+    says home. The Counters entry under Skills names the path's own counter move and explains the timing.
+  - *The tutorial (the user: "a tutorial level would be good, like using the Ashfang area ... Then when you go to town,
+    another tutorial. Like a transparent black overlay which explains ui ... tutorials should come as you experience
+    things, not all at once").* `js/ui/tutor.js`. The Ashen Kennel is the tutorial level and home the second. Each tip
+    waits for the first time he meets what it explains, stops the game under a see-through black sheet with that part of
+    the screen left lit and outlined, and says it in a line or two; F or a click goes on. One at a time, each once (kept
+    in the save as `tut`). In a gate: moving, light attack (an enemy near), heavy attack (a pip filled), dash (hit once),
+    skills, potions (hurt), level up, the floor and map, his shadows, a flame, Authority, a boss's bars, the blue flash
+    (as it flashes), breaking parts. At home: the hall, the System, each place as he first walks up to it (gate, forge,
+    chest, seat, desk, slate, Low Gate, talking), each System tab the first time it opens, and the gate picker. A save
+    from before counts the fighting tips as seen. OPTIONS > GAME > TUTORIAL: ON, OFF, SHOW ALL AGAIN. Checks:
+    `tools/polish/tutor-test.html`. Not done: nothing is scripted or staged in the Kennel itself (no special tutorial
+    rooms); the tips ride on the normal first run.
+  - *More polish (the user: "all polish ideas do them").* The Status window lists his titles. The Forge shows what he is
+    wearing in that place under the item he is looking at. The chest is paler wood with brass bands and has a small light
+    of its own. The corner map says UNCHARTED until three places are known (the map tip explains that it draws itself). The Shadows
+    page has more room between its rows. FIGHT AGAIN started from the Bestiary ends back at the Bestiary.
+  - *Early bosses' moves.* A proposal only: `docs/plan/10-early-boss-moves.md` (names for what Ashfang, the Bell Warden,
+    Matron Silk and Vael have, and four new moves each). Nothing of it is built; it waits for the user's pick.
+  - *Checked.* Overflow sweep (now also the chest, each Forge tab and the counter entry): only hover tips and the pause
+    window are left, which are meant to sit on top. Yard test 0 failed. The Path screen's art is fine (it was missing
+    only in a picture taken before the file loaded).
+  - *Playtest checklist.*
+    1. Walk to your chest and open it. Is it easy to find, and does the window tell you what you need?
+    2. Open the Forge on each tab. Is anything missing now the material grid is gone?
+    3. Open the Bestiary on both tabs. Are the right ones locked? WATCH a boss and call a few moves: are the names
+       clear enough, and is anything there you'd rather not see before a second fight?
+    4. Look over the Throne, the gate cards and the pause menu at home. Does anything still look cramped or blurry?
+    5. Start a NEW GAME and play the Kennel, then walk round home. Do the tips come at the right moments, and is any
+       of them too early, too late or too wordy?
+    6. Anything else that doesn't look crisp to you: which screen?
+
 - **As built (v0.33.0, "The Yard"): the yard, the post, the slate, six drills, and FIGHT AGAIN.** Build 6 of
-  `09-home-runs-red-gates.md` (Parts E and C), after the user said "keep going" with builds 4 and 5 unpushed. **Not pushed;
-  not played.**
+  `09-home-runs-red-gates.md` (Parts E and C), after the user said "keep going" with builds 4 and 5 unpushed. **Pushed
+  2026-12-04 (88d393d) with builds 4 and 5; not played.**
   - *The ring (`js/world/yard.js`).* Walking down into the sand in front of Brannoch's lodge draws his weapon and puts the game
     into a fight right there in the house: his deployed shadows come in as fighters, the people go on with their day. Walking
     out (moving outward past the kerb; a blow or a dash can't push him out) puts the weapon away, heals him, resets his
@@ -571,7 +735,7 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
        the flash, and on a Mourncaller. Do counters land now when you expect them to?
 
 - **As built (v0.32.0, "The Low Gate"): one of each, and work for the ones at home.** Build 5 of `09-home-runs-red-gates.md`
-  (Part F), after the user said "continue building the plan" with build 4 unpushed. **Not pushed; not played.**
+  (Part F), after the user said "continue building the plan" with build 4 unpushed. **Pushed 2026-12-04 (88d393d); not played.**
   - *Decision 1 of section 11 (packs) was still open.* Built as the plan suggested: one roster line for each type, and a pack
     type can stand as several bodies (its old `max`, now `field`). Each body costs its Command; a lead's first body costs 1.
     All its bodies share one level, grade and XP. This keeps the user's "stack little guys" squads. Easy to change to one body.
@@ -606,7 +770,7 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
 
 - **As built (v0.31.0, "Coming Home"): the home.** Build 4 of `09-home-runs-red-gates.md` (Part D), from the approved sketch,
   after the user approved the four people (hand-toned, detailed, Brannoch without the smile, idle turning) and said "Yes, build it".
-  **Not pushed; not played.**
+  **Pushed 2026-12-04 (88d393d); not played.**
   - *The room (`js/world/home.js`).* The hub's menu screen is gone: he walks out of the door into the house drawn from the sketch,
     lit by its own lamps, braziers, the hearth, the desk candle and the moon. Walls, props and people block him; nothing hostile can
     be there, and the attack, dash, potion and skill keys do nothing. His deployed shadows walk after him to the old hub spots, and
@@ -959,7 +1123,7 @@ Ideas that are good and not for now. Add to this instead of to the current miles
 home, the training yard, one shadow of each type with Dispatch, and an options menu with rebinding. It is
 `09-home-runs-red-gates.md`: eight builds, v0.28.0 to v0.35.0. Build 1 (run rewards) is live as v0.28.1. Build 2 (Red Gates,
 v0.29.0) and build 3 (options, v0.30.0) are live and wait for the user to play them. Build 4 (the home, v0.31.0), build 5 (shadows and
-Dispatch, v0.32.0) and build 6 (the yard and FIGHT AGAIN, v0.33.0) are built and not pushed. The rest are not started.
+Dispatch, v0.32.0) and build 6 (the yard and FIGHT AGAIN, v0.33.0) were pushed together on 2026-12-04 (88d393d), followed by the v0.33.1 polish pass (not pushed). The rest are not started.
 
 - A hidden eleventh boss.
 - A fourth weapon.

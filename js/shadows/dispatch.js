@@ -86,13 +86,13 @@ const LowGate = {
     const s = G.save, n = partiesFor(s), W = 1040, H = 560, X = (VW - W) / 2, Y = (VH - H) / 2 - 10;
     box(0, 0, VW, VH, 'rgba(4,2,14,0.72)');
     panel(X, Y, W, H, 'THE LOW GATE');
-    txt('Shadows you don\'t take with you go to work in a gate you have cleared, and bring back what they find there.', X + W / 2, Y + 74, 12, '#b8a8e0', 'center', 600, 1);
-    txt('They come home with you after your next gate run in which you break an anchor or kill the boss.', X + W / 2, Y + 94, 12, '#b8a8e0', 'center', 600, 1);
+    txt('Shadows you don\'t take with you go to work in a gate you have cleared, and bring back what they find there.', X + W / 2, Y + 84, 12, '#b8a8e0', 'center', 600, 1);
+    txt('They come home with you after your next gate run in which you break an anchor or kill the boss.', X + W / 2, Y + 102, 12, '#b8a8e0', 'center', 600, 1);
     if (btn(X + W - 130, Y + H - 56, 110, 36, 'CLOSE', { size: 13 })) { this.close(); return; }
     if (!n) { txt('IT OPENS WHEN YOU PASS THE D-RANK EXAM', X + W / 2, Y + H / 2, 16, '#8a9cc0', 'center', 700, 3); return; }
 
     // parties already out
-    let y = Y + 124;
+    let y = Y + 128;
     s.away.forEach((q, i) => {
       const h = haulOf(s, q.gate, q.types);
       rowPlate(X + 30, y, W - 60, 64, 'violet');

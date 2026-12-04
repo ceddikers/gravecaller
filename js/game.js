@@ -47,7 +47,7 @@ function resize() {
 // ------------------------------------------------------------------ frame and step
 
 function simRunning() {
-  return G.state === 'run' && G.sub !== 'status' && G.sub !== 'cine' && G.sub !== 'choose' && G.sub !== 'pause' && G.sub !== 'slate' && !Options.on;
+  return G.state === 'run' && G.sub !== 'status' && G.sub !== 'cine' && G.sub !== 'choose' && G.sub !== 'pause' && G.sub !== 'slate' && !Options.on && !Tut.on;
 }
 
 function frame(rdt) {
@@ -55,7 +55,7 @@ function frame(rdt) {
   frameUpdate(rdt);
   let steps = 0;
   if (simRunning()) {
-    simAcc += rdt;
+    simAcc += G.watch && G.watch.slow ? rdt * 0.3 : rdt;   // (slow time while watching a boss: ui/bestiary.js)
     while (simAcc >= STEP && steps < 8) { simStep(STEP); simAcc -= STEP; steps++; }
     if (steps >= 8) simAcc = 0;
   } else simAcc = 0;
@@ -72,6 +72,7 @@ function frameUpdate(rdt) {
   Fps.tick(rdt);
   if (Options.on) { Options.update(rdt); return; }   // (the options menu stops everything under it: ui/options.js)
   if (Pause.on) { Pause.update(rdt); return; }       // (and so does the pause menu)
+  if (Tut.step(rdt)) return;                         // (and a tutorial tip: ui/tutor.js)
   if (G.state === 'title') { Title.update(rdt); return; }
   if (G.state === 'bestiary') { Bestiary.update(rdt); return; }
   if (G.state === 'hub') { Hub.update(rdt); return; }
@@ -84,7 +85,7 @@ function frameUpdate(rdt) {
   // Escape: the pause menu (ui/options.js). The status key goes straight to the status screen, as it always has.
   const esc = Bind.menu('back'), stat = Bind.pressed('status');
   if (G.sub === 'play' && esc) { Bind.eatMenu('back'); Pause.open(); }
-  else if (G.sub === 'play' && stat) G.sub = 'status';
+  else if (G.sub === 'play' && stat && !G.watch) G.sub = 'status';
   else if (G.sub === 'status' && (stat || esc)) { Bind.eatMenu('back'); if (Pause.from) Pause.open(); else G.sub = 'play'; }
   else if (G.sub === 'choose' && (stat || esc)) RunUI.close();
   else if (G.sub === 'slate') Slate.update();   // (the yard's slate: world/yard.js)
@@ -216,7 +217,7 @@ function updateCamera(rdt, alpha) {
 // at: which room he starts in. keep: what he still carries from this run (TRY AGAIN at the boss, or a run he left
 // and has come back to: world/run.js). from: that saved run, to pick up where it was written
 function startRun(at = 0, keep = null, from = null) {
-  if (!keep && !G.trial) Run.clear();
+  if (!keep && !G.trial && !G.watch && !G.again) Run.clear();   // (watching a boss, or fighting one again, leaves a run he left at the title alone)
   // (a Red run: chosen in the hub, or kept through TRY AGAIN, or the one he left: world/red.js)
   const red = !!(G.redStart || (keep && keep.red) || (from && from.red)) && !G.trial && !G.exam;
   G.redStart = false;
@@ -294,7 +295,7 @@ const SOUL_LIFE = 45;   // how long a flame waits for him, in seconds
 function dropSoul(type, x, y, least = 0, marked = false) {
   const def = SHADOW_DEFS[type];
   if (!G.save.ariseUnlocked || !def || def.boss || G.state === 'bestiary') return;
-  if (G.yard || G.again) return;   // (nothing is earned in the yard, or fighting a boss again: world/yard.js, world/again.js)
+  if (G.yard || G.again || G.watch) return;   // (nothing is earned in the yard, or fighting a boss again: world/yard.js, world/again.js)
   if (!G.trial && Math.random() > Math.max(least, mobDef(type).soul)) return;
   G.souls.push({ x, y, type, life: SOUL_LIFE, hold: 0, marked });
 }
@@ -336,7 +337,7 @@ function raiseSoul(soul) {
 }
 
 function gainXp(n) {
-  if (!n || G.trial || G.yard || G.again || G.state === 'bestiary') return;
+  if (!n || G.trial || G.yard || G.again || G.watch || G.state === 'bestiary') return;
   const s = G.save, was = s.level;
   s.xp += n; G.run.xp += n;
   let up = false;
@@ -358,7 +359,7 @@ function gainXp(n) {
 // A new skill goes straight onto a free key.
 function learned(id, head) {
   const key = equipNew(G.save, id);
-  G.toast = { text: `${head}: ${SKILLS[id].name.toUpperCase()}  ${key ? `[${key}]` : '-  EQUIP IT IN THE HUB'}`, t: 4.5 };
+  G.toast = { text: `${head}: ${SKILLS[id].name.toUpperCase()}  ${key ? `[${key}]` : '-  EQUIP IT AT HOME'}`, t: 4.5 };
 }
 
 function onPlayerDeath() {
@@ -409,6 +410,7 @@ function drawLab() {
 
 function roomLogic(dt) {
   if (G.yard) { Yard.logic(dt); return; }   // (the ring at home: world/yard.js)
+  if (G.watch && G.boss && !G.boss.dead) G.boss.hp = G.boss.maxHp;   // (a boss being watched never falls: ui/bestiary.js)
   if (G.again) Again.step();                // (a boss fought again: world/again.js)
   if (G.room.floor) { Floor.logic(dt); return; }
   const r = G.room, p = G.player;
@@ -445,7 +447,7 @@ function render(alpha) {
   ctx.beginPath(); ctx.rect(0, 0, VW, VH); ctx.clip();
   // (under the pause or options menu nothing takes the mouse: it is somewhere else while they're drawn)
   const under = () => { if (G.state === 'title') Title.draw(); else if (G.state === 'bestiary') Bestiary.draw(); else if (G.state === 'hub') Hub.draw(); else drawRun(alpha); };
-  if (Pause.on || Options.on) mouseAway(under); else under();
+  if (Pause.on || Options.on || Tut.on) mouseAway(under); else under();
   uiStart();   // (most screens have already)
   // at home it sits low, out of the way of what he walks up to, and waits while a window is open
   const home = G.state === 'hub', ty = home ? VH - 132 : 150;
@@ -455,6 +457,7 @@ function render(alpha) {
     txt(G.toast.text, VW / 2, ty + 30, 15, '#cfeaff', 'center', 700, 2);
     ctx.globalAlpha = 1;
   }
+  Tut.draw();
   if (Pause.on) { if (Options.on) mouseAway(() => Pause.draw()); else Pause.draw(); }
   if (Options.on) Options.draw();
   drawVersion();
@@ -515,7 +518,7 @@ function drawWorld(alpha) {
   for (const e of [...all, ...G.enemies, ...G.allies]) if (e.hidden || all.includes(e)) e.lit = { light: Light.at(e.x, e.y), rim: r.art.rim };
 
   // the sharp band of the tilt-shift follows the hunter
-  const eye = G.state === 'bestiary' ? Bestiary.mon : b && b.shot ? b : p, fy = VH / 2 + Cam.zoom * (scrY(eye.x, eye.y, 30) - Cam.y);
+  const eye = G.state === 'bestiary' ? Bestiary.mon || { x: r.W / 2, y: r.H * 0.56 } : b && b.shot ? b : p, fy = VH / 2 + Cam.zoom * (scrY(eye.x, eye.y, 30) - Cam.y);
   Lens.focus = lerp(Lens.focus, clamp(fy, VH * (b && b.shot ? 0.2 : 0.36), VH * 0.68), 0.12);
 
   inScene(() => {
@@ -657,7 +660,7 @@ function drawRun(alpha) {
   if (Stage.lb > 0.01) letterbox(74 * Stage.lb);
   if (G.sub === 'cine') drawCine();
   else if (!['results', 'dead', 'passed'].includes(G.sub)) drawHud();
-  if (G.lab) drawLab();
+  if (G.watch) drawWatch(); else if (G.lab) drawLab();
 
   const b = G.boss;
   if (b && b.state === 'intro') drawBossIntro(b);

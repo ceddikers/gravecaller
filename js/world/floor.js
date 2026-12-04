@@ -692,6 +692,7 @@ const Floor = {
     this.clicked = null;
     const y = kb ? kb.y + kb.h + 10 : 22;
     this.map(VW - 24 - 230, y, 230, 176);
+    if (r.places.filter(q => q.seen).length < 3) txt('UNCHARTED', VW - 24 - 115, y + 164, 10, '#56607e', 'center', 700, 3);
     txt(`[${Bind.label('map')}] MAP`, VW - 24 - 8, y + 176 + 16, 10, '#7fa8d8', 'right', 700, 1, 'line');
   },
 

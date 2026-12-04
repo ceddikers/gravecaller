@@ -17,7 +17,7 @@ const ACTIONS = [
   ['heavy', 'FIGHT', 'Heavy attack', ['Mouse2', null], 'A heavy attack. It uses all your pips: more pips, a stronger blow.'],
   ['dash', 'FIGHT', 'Dash', ['Space', null], 'Dash. Dodge just as a blow lands for a perfect dodge.'],
   ['potion', 'FIGHT', 'Potion', ['Digit1', null], 'Drink a potion.'],
-  ['skill1', 'SKILLS', 'Skill 1', ['KeyQ', null], 'The skill in your first slot (choose them in the hub, under SKILLS).'],
+  ['skill1', 'SKILLS', 'Skill 1', ['KeyQ', null], 'The skill in your first slot (choose them at home, under SKILLS).'],
   ['skill2', 'SKILLS', 'Skill 2', ['KeyE', null], 'The skill in your second slot.'],
   ['skill3', 'SKILLS', 'Skill 3', ['KeyR', null], 'The skill in your third slot.'],
   ['skill4', 'SKILLS', 'Skill 4', ['KeyT', null], 'The skill in your fourth slot.'],
