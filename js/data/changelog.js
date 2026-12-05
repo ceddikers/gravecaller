@@ -1,0 +1,39 @@
+'use strict';
+// What changed in each version, newest first, for the WHAT'S NEW window (ui/news.js). The user (2026-12-05): "a changelog
+// in game style could be cool". Plain words: what it does, never flavour. Nothing about a boss, gate or item the player
+// hasn't met: a line can carry a test, [text, s => shown], and is left out until it's true.
+// Every new version gets an entry here, in the same commit.
+
+const CHANGES = [
+  { v: '0.52.2', name: "What's New", lines: [
+    'This window. It opens by itself the first time a new version starts, and from WHAT\'S NEW on the title screen.',
+  ] },
+  { v: '0.52.1', name: 'Show Me', lines: [
+    'New tutorial tips, each the first time you meet the thing: dash charges, anchors and the portal, being shut in a hall, the fire, fallen hunters and memories, the Undertaker, hazard rooms, champions, buffs and debuffs, enrage, Red Gates and Omens.',
+    'Rest the mouse on the boss\'s stagger bar or a part diamond to see what it is and how far along it is.',
+    'Every champion close by has a bar at the top now, and the mouse on it says what its powers do.',
+  ] },
+  { v: '0.52.0', name: 'Short Fuse', lines: [
+    'Soft enrage. A boss fight that goes long past its target time makes the boss ENRAGED: it moves and hits 15% harder, and more every 30 seconds, up to 45%.',
+    'Go on twice as long and it goes into a FRENZY: 65%, and it barely rests between attacks. The diamond right of its bar fills toward this.',
+    'Buffs and debuffs show as small marks under the boss\'s bar and over your health. Gold edge helps, red edge hurts. Rest the mouse on one to see what it does.',
+  ] },
+  { v: '0.51.0', name: 'Catch Your Breath', lines: [
+    'Dash charges: three dashes in a row, then wait for one to come back. A perfect dodge gives one back at once. The diamonds right of your health show them.',
+    'The light attack chain deals 70% of what it did. Holding the button was the strongest thing to do; heavy attacks and finishers now carry the damage. Part damage from light attacks is the same.',
+    '25 new memories, from dash builds and timed light attacks to statuses with payoffs. Some come with a real cost.',
+    'Memory pairs: hold both halves of a pair and its joined memory can be offered, first in line.',
+  ] },
+  { v: '0.50.0', name: 'Safety Net', lines: [
+    'If the game breaks, it says so: KEEP PLAYING, COPY REPORT (send it over) or RELOAD. Your save is backed up first.',
+    'The game loads faster on the website.',
+  ] },
+  { v: '0.49.0', name: 'Pale Wings', lines: [
+    ["Eschar's left wing can be broken in his second phase. Breaking it gives PALE WINGS, worn from the new BACK row in the status window at home.", s => bossBeaten(s, 'eschar')],
+  ] },
+  { v: '0.48.0', name: 'Many Memories', lines: [
+    '27 new memories, and every anchor you break offers one too, so a full run gives about a dozen.',
+    'Crafting: each boss\'s three parts go one each to its weapon, armour and charm, and one break is enough.',
+    ['Feral Pounce now lands on the enemy and pins it, rakes it three times, and springs off, tearing every bleed open.', s => !!(s.items && s.items.tooth)],
+  ] },
+];

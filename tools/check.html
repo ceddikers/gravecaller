@@ -340,6 +340,10 @@ const FULL_SAVE = `(() => {
     check('a champion has its bar, and the mouse on it says what it does', /WARDED: .*SWIFT: .*PLATED: /.test(r), r);
     r = ev("(() => { G.run.mems = ['frenzy']; frame(1 / 60, true); return JSON.stringify(RunUI.rowAt); })()");
     check('the memory row is found for its tip', /^\[/.test(r), r);
+    check('this version has its WHAT\'S NEW entry', ev('CHANGES[0].v') === ev('GAME_VERSION'), ev('CHANGES[0].v') + ' vs ' + ev('GAME_VERSION'));
+    r = ev(`(() => { Title.enter(); Title.panel = 'news'; News.open(); News.scroll = 1e6; frame(1 / 60, true); News.since = null; frame(1 / 60, true); const n = News.entries().length; Title.panel = null; return n; })()`);
+    a = all(null);
+    check('WHAT\'S NEW opens, scrolls to the end and draws', !a.length && r > 0, short(a) || String(r));
   } catch (e) {
     check('the check itself ran to the end', false, e.message + ' ' + String(e.stack || '').split('\n')[1]);
   }

@@ -1400,6 +1400,16 @@ basically everything ... anything important missing would be bad".
   champions and omen marks too), and the mouse on it says what its trait and powers do.
 - Quick check section 10 (107 checks).
 
+### As built (v0.52.2 "What's New")
+
+The user (2026-12-05): "yeah a changelog in game style could be cool".
+
+- **WHAT'S NEW** (`data/changelog.js`, `ui/news.js`): a System window on the title screen, opened by itself the first time a
+  new version starts on a save that has played (`G.settings.seenVer`), and from a new WHAT'S NEW button. Each version is a
+  heading with its build name; what came since the player last looked is marked NEW; the wheel scrolls it. A line about a
+  boss or item the save hasn't met carries a test and stays hidden. **Every new version adds its entry in the same commit**:
+  the quick check fails when `CHANGES[0].v` isn't `GAME_VERSION`.
+
 ---
 
 

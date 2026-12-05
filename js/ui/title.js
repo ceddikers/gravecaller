@@ -18,6 +18,8 @@ const Title = {
     G.state = 'title';
     Hub.leave();
     this.panel = null; this.confirmNew = 0; this.fade = 1; this.t = 0; this.sel = 0;
+    // a new version: what changed opens by itself (ui/news.js), once
+    if (News.unseen()) { if (this.hasProgress()) { this.panel = 'news'; News.open(); } else News.quiet(); }
   },
 
   hasProgress() {
@@ -29,7 +31,7 @@ const Title = {
     const list = [];
     if (this.hasProgress()) list.push(['continue', 'CONTINUE']);
     list.push(['new', this.confirmNew > G.time ? 'CLICK AGAIN TO ERASE SAVE' : 'NEW GAME']);
-    list.push(['controls', 'CONTROLS'], ['options', 'OPTIONS'], ['bestiary', 'BESTIARY'], ['showcase', 'ANIMATION SHOWCASE']);
+    list.push(['controls', 'CONTROLS'], ['options', 'OPTIONS'], ['news', "WHAT'S NEW"], ['bestiary', 'BESTIARY'], ['showcase', 'ANIMATION SHOWCASE']);
     return list;
   },
 
@@ -41,6 +43,7 @@ const Title = {
         Opening.start();   // his first gate, and how he came back from it (ui/opening.js)
       } else this.confirmNew = G.time + 3;
     } else if (id === 'controls') this.panel = this.panel === id ? null : id;
+    else if (id === 'news') { this.panel = this.panel === id ? null : id; if (this.panel) News.open(); }
     else if (id === 'options') { this.panel = null; Options.open(); }
     else if (id === 'bestiary') Bestiary.enter();
     else if (id === 'showcase') window.location.href = 'showcase.html';
@@ -176,7 +179,7 @@ const Title = {
     const mouseMoved = Input.mouse.x !== this.lastMx || Input.mouse.y !== this.lastMy;
     this.lastMx = Input.mouse.x; this.lastMy = Input.mouse.y;
     items.forEach(([id, label], i) => {
-      const x = 84, y = 290 + i * 58, w = 320, hgt = 46;
+      const tight = items.length > 6, x = 84, y = 290 + i * (tight ? 52 : 58), w = 320, hgt = tight ? 44 : 46;
       const k = easeOut(clamp((this.t - 0.3 - i * 0.07) / 0.4, 0, 1));
       if (k <= 0) return;
       const m = Input.mouse;
@@ -186,10 +189,11 @@ const Title = {
       if (btn(x - (1 - k) * 40, y, w, hgt, label, { size: warn ? 12 : 15, active: this.sel === i || this.panel === id })) this.act(id);
       ctx.globalAlpha = 1;
     });
-    txt(`${Bind.label('up')} / ${Bind.label('down')} OR ARROWS TO CHOOSE   ·   ENTER TO SELECT`, 86, 656, 11, 'rgba(180,205,255,0.7)', 'left', 600, 2);
+    txt(`${Bind.label('up')} / ${Bind.label('down')} OR ARROWS TO CHOOSE   ·   ENTER TO SELECT`, 86, items.length > 6 ? 674 : 656, 11, 'rgba(180,205,255,0.7)', 'left', 600, 2);
 
     if (this.panel === 'controls') drawControlsPanel(520, 70, 710, 580);
     else if (this.panel === 'resume') RunUI.resume(520, 110, 710, 460);
+    else if (this.panel === 'news') News.draw(520, 70, 710, 580);
 
     if (this.fade > 0) box(0, 0, VW, VH, `rgba(0,0,0,${this.fade})`);
   },
