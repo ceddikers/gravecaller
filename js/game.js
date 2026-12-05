@@ -70,6 +70,7 @@ function frame(rdt) {
 function frameUpdate(rdt) {
   if (G.toast) { G.toast.t -= rdt; if (G.toast.t <= 0) G.toast = null; }
   Fps.tick(rdt);
+  Music.update();   // (the score follows wherever he is: core/music.js)
   if (Options.on) { Options.update(rdt); return; }   // (the options menu stops everything under it: ui/options.js)
   if (Pause.on) { Pause.update(rdt); return; }       // (and so does the pause menu)
   if (Tut.step(rdt)) return;                         // (and a tutorial tip: ui/tutor.js)

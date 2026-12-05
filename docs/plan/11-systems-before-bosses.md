@@ -15,6 +15,15 @@ suggests an order. **Nothing here is approved yet except build 1, which came str
   the System speaks for the first time, he holds the command key to get up, and he walks into the gate. Then home.
   Escape skips it. Checks are in `tools/v42-test.html`; pictures come from `tools/opening/shot.html`.
 
+**Build 2 · v0.43.0 "Music"** (built 2026-12-05 after "Follow the plan's order", not pushed): music made in code, like
+every other sound (`js/core/music.js`). A small sequencer with its own instruments (pad, bass, plucked string, bell,
+bowed strings, horn, drums) plays a theme for each place: the title (also the bestiary), the opening, home (and the
+yard), a gate's floors, a boss fight, a Red boss fight (faster, a half step lower, more drums), and a short rising
+piece when a boss falls. Each gate has its own key, so its floors and boss match. Themes fade into each other.
+Nothing plays during a boss's entrance or after a death. Checks and a listening page: `tools/music.html` (open it
+and click a theme; `?check` renders each one offline: 14 ok, no clipping). **Not heard by me**: the user has to
+judge how it sounds. The user will add their own music later: `12-own-music.md` is the plan for that. The sound-effects half of this build waits for the user to name the sounds that bother them.
+
 ## The rest, in a suggested order
 
 Each item is one build. The order puts what makes every run better first, and the biggest unknowns last.

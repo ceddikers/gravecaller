@@ -47,7 +47,7 @@ const Options = {
     const vol = (k, label, help) => ({ kind: 'slider', id: 'vol' + k, label, help, kindOf: k, get: () => G.settings.vol[k], set: v => { G.settings.vol[k] = v; writeSettings(); Sfx.volumes(); }, dflt: () => { G.settings.vol[k] = 100; } });
     return [
       vol('master', 'MASTER', 'Everything together. 100 is as loud as the game has always been.'),
-      { ...vol('music', 'MUSIC', 'There is no music yet. This is ready for it.'), note: 'NO MUSIC YET' },
+      vol('music', 'MUSIC', 'A theme for the title, home, each gate and each boss fight.'),
       vol('fx', 'EFFECTS', 'Blows, steps, spells and everything else the fight makes.'),
       vol('voice', 'VOICES', 'Every throat: roars, snarls, calls, laughs and screams.'),
       vol('amb', 'AMBIENCE', 'The low drone under every gate, and the water rising in a flooded room.'),

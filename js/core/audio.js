@@ -5,7 +5,7 @@
 //  - voices: every throat made with voice() (roars, snarls, calls, laughs), whatever sound it is part of;
 //  - interface: the menu's clicks and the sounds of choosing, learning and levelling;
 //  - ambience: the low drone, and a room's own far-off sounds;
-//  - music: nothing yet, but its volume is ready for it;
+//  - music: the score (core/music.js), which plays through this volume;
 //  - effects: everything else.
 // A sound's parts are routed when it is made, and anything it schedules for later goes where it was made, so a
 // delayed part still has the right kind.
@@ -594,6 +594,8 @@ const Sfx = (() => {
       try { sounds[name](arg); } finally { now = null; }
     },
     volumes,
+    // (core/music.js) the context, the music volume and the noise, once sound has woken
+    deck() { return ac ? { ac, out: bus.music, noise: noiseBuf } : null; },
     away(on) { away = !!on; volumes(); },
     // (for the checks) the volumes as they are, and which volume each part of a sound goes to
     levels() { if (!ac) return null; const o = { master: master.gain.value, out: out.gain.value }; for (const k in bus) o[k] = bus[k].gain.value; return o; },
@@ -602,7 +604,7 @@ const Sfx = (() => {
     // A sound of a kind, played as its slider is let go
     sample(kind) {
       if (!ac) return;
-      if (kind === 'voice') this.play('growl'); else if (kind === 'amb') this.play('tide', 0.6); else if (kind === 'ui') this.play('learn'); else if (kind === 'fx' || kind === 'master') this.play('hit', { tier: 2 });
+      if (kind === 'music') { if (typeof Music !== 'undefined') Music.sample(); } else if (kind === 'voice') this.play('growl'); else if (kind === 'amb') this.play('tide', 0.6); else if (kind === 'ui') this.play('learn'); else if (kind === 'fx' || kind === 'master') this.play('hit', { tier: 2 });
     },
   };
 })();
