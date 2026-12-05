@@ -3,176 +3,206 @@
 (() => {
 const { seq, arp, pads, drums, hit, rise, impact } = Mu;
 
-// CHIYO · "Sheathed Spring" on real instruments (a test of the method for a boss; bosses will get made music).
-// D in-scale (D Eb G A Bb), 136 bpm. Koto, shamisen, shakuhachi and taiko from Fluid R3 GM; a giant drum, bass drum,
-// tenor drum, slit-drum clack, bells and gong, and the strings and horns of VSCO behind them.
-const ODK = { ks: [3, 2, 0, 1] }, TKO = { ks: [3, 2, 0, 1] }, TEN = { ks: [3, 2, 0, 1] };
+// CHIYO, written new on 2026-12-05 from docs/plan/music-research/japanese-bosses.md, after two attempts the user
+// threw out ("so much like a pokemon battle"; the opening worst of all). The research found that both had
+// Pokemon's battle skeleton: a bass rocking on a half step in 3+3+2, a constant fast layer, a drum roll into the
+// loop. So none of that here. Instead (Malenia's form, Tsukuyomi's drama, Sekiro's instruments):
+// - a slow 6/8 sway, never 3+3+2 or 4/4;
+// - one long, singable tune in the D in scale (D E flat G A B flat, C passing), long notes with bends, phrases
+//   falling a half step into D or A; a solo violin is her voice, the shakuhachi its shadow;
+// - harmony from D harmonic minor plus the in scale's E flat (the Neapolitan), one chord a bar or slower, E flat
+//   never rocking against D in the bass; the koto and shamisen keep to the in scale's own notes;
+// - her danger: violas circling quietly inside the scale; low strings and trombones stating her tune slowly;
+// - drums only end phrases or mark a section; every sheathe gets silence;
+// - the opening is a sound of stillness (one temple bowl, then nothing), never a build-up.
+// Phase 2 is the same tune hardened and massed (more voices, low brass, drums, register), barely faster.
+const ODK = { ks: [3, 2, 0, 1] }, TKO = { ks: [3, 2, 0, 1] };
 const SHAKU = { vib: 22, vibRate: 5, breath: 0.45, release: 0.4 };
-const KOTO_A = 'mf D5.2 Eb5.2 G5.4 A5.6 G5.2 | Eb5.4 D5.4 r.2 A4.2 Bb4.4 | G5.2 A5.2 Bb5.4 A5.4 G5.2 Eb5.2 | D5.12 r.4 | D5.2 Eb5.2 G5.4 A5.6 Bb5.2 | D6.6 Bb5.2 A5.8 | G5.2 A5.2 Bb5.2 A5.2 G5.4 Eb5.4 | D5.8 A4.4 Eb5.4';
-// the shamisen keeps to unisons, octaves and fifths of the in-scale (it doesn't sit under Western chords)
-const SHAM_CH = ['D3 A3 D4', 'D3 A3 D4', 'G3 D4 G4', 'D3 A3 D4', 'D3 A3 D4', 'Bb2 Eb3 Bb3', 'Eb3 Bb3 Eb4', 'A2 D3 A3'];
-const ROOTS = ['D', 'D', 'G', 'D', 'D', 'Bb', 'Eb', 'A'];
-// a low low choir on open fifths (Sekiro's chant), never the tune
-const CHOIR_LO = ['D3 A3', 'D3 A3', 'G3 D4', 'D3 A3', 'D3 A3', 'Bb2 F3', 'Eb3 Bb3', 'A2 Eb3'];
-// Ma: after each four-bar phrase the music stops for half a bar but for the koto's held note and the clack of her
-// sheath, and the next phrase is struck in by a layered shamisen stab, a taiko hit and a plucked bass (the draw).
-const STILL = new Set(['gmsham', 'vcspic', 'cbspic', 'odaiko', 'taiko', 'shime', 'bdrum', 'tbnstac', 'vln', 'gmshaku', 'wood', 'gmchoir', 'gmoohs', 'piano']);
-function ma(ev, bars) {
-  const out = ev.filter(e => !(STILL.has(e.inst) && bars.some(b => e.t >= b * 16 + 8 && e.t < b * 16 + 16)));
-  for (const b of bars) {
-    out.push(hit('wood', 2, b, 8, 'f'));
-    if ((b + 1) % 8) out.push(
-      ...seq('f D3+A3+D4.2', 'gmsham', b + 1, { release: 0.3 }), ...seq('mp D3+D4.2', 'gmsham', b + 1, { release: 0.3 }),
-      hit('taiko', 1, b + 1, 0, 'f'), ...seq('f D2.4', 'vcpizz', b + 1, {}), ...seq('f D1+D2.4', 'piano', b + 1, { release: 1.5 }),
-    );
-  }
-  return out;
-}
-function chiyoA(hard) {
-  const ev = [
-    ...seq(KOTO_A, 'gmkoto', 0, { v: hard ? 1.1 : 1 }),
-    ...seq(KOTO_A, 'gmkoto', 0, { oct: -1, v: 0.45 }),
-    ...arp(SHAM_CH, [0, 0, 1, 2, 3, 2, 1, 0], 'gmsham', 0, { every: 2, dyn: hard ? 'mf' : 'mp', acc: [1.25, 0.8, 1, 0.85, 1.15, 0.8, 1, 0.9], release: 0.3 }),
-    ...arp(ROOTS.map(r => r + (r === 'Bb' || r === 'A' || r === 'G' ? '2' : '3')), [0], 'vcspic', 0, { every: 2, dyn: 'mp', acc: [1.3, 0.7, 0.9, 0.7, 1.15, 0.7, 0.9, 0.75] }),
-    ...arp(ROOTS.map(r => r + (r === 'Eb' || r === 'D' ? '2' : '1')), [0], 'cbspic', 0, { every: 4, dyn: 'mf', acc: [1.2, 0.85, 1, 0.85] }),
-    ...drums('X.....x.X.....x.|X.....x.X...x.x.', 'odaiko', 0, 8, ODK),
-    ...drums('....6..4....6.4.', 'taiko', 0, 8, { ...TKO, v: 0.8 }),
-    ...drums(hard ? 'x.4.x.4.x.4.x4x4' : 'x...4...x...4...', 'shime', 0, 8, TEN),
-    ...drums('X...............|................', 'bdrum', 0, 8, { ks: [1, 0] }),
-  ];
-  if (hard) ev.push(
-    hit('crash', 0, 0, 0, 'f'),
-    ...seq('mp D4.2 Eb4.2 G4.4 A4.6 G4.2 | Eb4.4 D4.4 r.2 A3.2 Bb3.4 | G4.2 A4.2 Bb4.4 A4.4 G4.2 Eb4.2 | D4.16 | D4.2 Eb4.2 G4.4 A4.6 Bb4.2 | D5.6 Bb4.2 A4.8 | G4.2 A4.2 Bb4.2 A4.2 G4.4 Eb4.4 | D4.16>', 'gmshaku', 0, SHAKU),
-    ...seq(KOTO_A, 'vln', 0, { oct: -1, v: 0.75, attack: 0.05, vib: 14 }),
-    ...pads(CHOIR_LO, 'gmchoir', 0, { dyn: 'p' }),
-    ...arp(ROOTS.map(r => r + '3'), [0, -1, -1, 0, -1, -1, 0, -1], 'tbnstac', 0, { every: 2, dyn: 'mf' }),
-  );
-  return ma(ev, [3, 7]);
-}
+const OST = [1.3, 0.65, 0.8, 1.2, 0.65, 0.8, 1.15, 0.7, 1.25, 0.65, 0.8, 1.2, 0.65, 0.8, 1.1, 0.75];   // (the garden's raid uses it)
+const T6 = (o = {}) => ({ barLen: 12, ...o });
+const NM = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const nm = m => NM[m % 12] + (Math.floor(m / 12) - 1);
+const upc = (c, n) => c.split(' ').map(x => nm(Mu.midi(x) + 12 * n)).join(' ');
+const line = bars => bars.join(' | ');
+// her tune, sixteen bars of 6/8 (a bar is 12 sixteenths): A is the draw and its answer, B the high line
+const TA = ['A4.10/ Bb4.2', 'A4.4 G4.2 Eb4.4 D4.2', 'D4.12', 'r.6 G4.2 A4.2 C5.2', 'Bb4.4 A4.2 G4.4 A4.2', 'C5.10 Bb4.2', 'A4.12', 'r.12'];
+const TB = ['D5.12/', 'C5.4 Bb4.2 A4.4 Bb4.2', 'A4.6 G4.4 Eb4.2', 'D4.12', 'G4.4 A4.2 Bb4.4 C5.2', 'D5.10 Eb5.2', 'Bb4.4 A4.2 G4.4 A4.2', 'Eb4.4 D4.8'];
+// under it: Dm, B flat over D, Dm (a D pedal); Gm, E flat (the Neapolitan), A7 flat 9, Dm; then B flat, Gm, A7, Dm;
+// Gm, E flat, A7 flat 9, Dm
+const CA = ['D3 F3 A3', 'Bb2 D3 F3', 'D3 F3 A3', 'D3 F3 A3', 'G2 Bb2 D3', 'Eb3 G3 Bb3', 'A2 C#3 G3 Bb3', 'D3 F3 A3'];
+const CB = ['Bb2 D3 F3', 'G2 Bb2 D3', 'A2 C#3 E3 G3', 'D3 F3 A3', 'G2 Bb2 D3', 'Eb3 G3 Bb3', 'A2 C#3 G3 Bb3', 'D3 F3 A3'];
+const BA = ['D2', 'D2', 'D2', 'D2', 'G1', 'Eb2', 'A1', 'D2'], BB = ['Bb1', 'G1', 'A1', 'D2', 'G1', 'Eb2', 'A1', 'D2'];
+// the koto's rolled chords, in scale notes only (never the C sharp or F of the harmony)
+const KA = ['D4 A4 D5', 'D4 Bb4 D5', 'D4 A4 D5', 'D4 A4 D5', 'G3 D4 G4', 'Eb4 G4 Bb4', 'A3 G4 Bb4', 'D4 A4 D5'];
+// the violas circling inside the harmony, an eighth a note
+const CIRCA = ['A3 Bb3 A3 F3 D3 F3', 'F3 G3 F3 D3 F3 Bb3', 'A3 Bb3 A3 F3 D3 F3', 'A3 Bb3 A3 F3 D3 F3', 'Bb3 A3 G3 D3 G3 A3', 'G3 Bb3 G3 Eb3 D3 Eb3', 'A3 Bb3 A3 G3 E3 G3', 'A3 Bb3 A3 F3 D3 F3'];
+const CIRCB = ['F3 G3 F3 D3 F3 Bb3', 'Bb3 A3 G3 D3 G3 A3', 'A3 Bb3 A3 G3 E3 G3', 'A3 Bb3 A3 F3 D3 F3', 'Bb3 A3 G3 D3 G3 A3', 'G3 Bb3 G3 Eb3 D3 Eb3', 'A3 Bb3 A3 G3 E3 G3', 'A3 Bb3 A3 F3 D3 F3'];
+// a koto lilting in eighths through each bar's chord (low, mid, high, mid, high, mid): the 6/8 sway made audible
+const KB = ['D4 Bb4 D5', 'G3 D4 G4', 'A3 G4 A4', 'D4 A4 D5', 'G3 D4 G4', 'Eb4 G4 Bb4', 'A3 G4 Bb4', 'D4 A4 D5'];
+const lilt = (list, dyn, o = {}) => seq(dyn + ' ' + list.map(c => { const [a, b, d] = c.split(' '); return `${a}.2 ${b}.2 ${d}.2 ${b}.2 ${d}.2 ${b}.2`; }).join(' | '), 'gmkoto', 0, T6({ release: 0.8, ...o }));
+// a soft drum on the two beats with a pickup into the next bar, so the sway moves forward
+const LIFT = '4.....3...3.', LIFTF = 'X.....x...x.';
+const circ = (list, inst, dyn, o = {}) => seq(dyn + ' ' + list.map(b => b.split(' ').map(n => n + '.2').join(' ')).join(' | '), inst, 0, T6(o));
+const pedal = (bass, inst, dyn, o = {}) => seq(dyn + ' ' + bass.map(b => b + '.12').join(' '), inst, 0, T6(o));
+// a koto chord rolled from the bottom on a bar's first beat
+const roll = (notes, bar, dyn) => notes.split(' ').flatMap((n, i) => seq(`${dyn} r.${i * 0.5} ${n}.8 r.${4 - i * 0.5}`, 'gmkoto', bar, T6({ release: 2 })));
+// a shamisen strike stacked three times, a hair apart (Asakura's overdubs)
+const sham3 = (bar, step, a, b) => [0, 0.12, 0.25].flatMap((d, i) => seq(`r.${step + d} ${i ? 'f' : 'ff'} ${i === 1 ? b : a}.2' r.${10 - step - d}`, 'gmsham', bar, T6({ release: 0.3 })));
+// phase 2's floor: a long-short figure (a dotted quarter, a quarter and an eighth) on each bar's bass
+const longShort = (bass, inst, dyn, o = {}) => seq(dyn + ' ' + bass.map(b => `${b}.6^ ${b}.4 ${b}.2`).join(' | '), inst, 0, T6(o));
+
 const CHIYO = {
-  title: 'CHIYO', name: 'Sheathed Spring', info: 'D in-scale · 136 bpm · koto, shamisen, shakuhachi, solo violin, men\'s choir, piano, taiko, giant drum, bells, gong, strings, horns, trombones', bpm: 136, barLen: 16, cls: 'chiyo', loop: 1, gain: 0.8,
-  mix: { gmchoir: 0.26, gmoohs: 0.2, piano: 0.4, vcpizz: 0.4, gmkoto: 0.25, gmsham: 0.28, gmshaku: 0.3, gmtaiko: 0.3, vcspic: 0.3, cbspic: 0.45, odaiko: 0.24, taiko: 0.22, shime: 0.2, bdrum: 0.3, wood: 0.2, rin: 0.35, gong: 0.35, crash: 0.22, vln: 0.3, vla: 0.28, vc: 0.42, cb: 0.55, horn: 0.32, tbnstac: 0.3 },
+  title: 'CHIYO', name: 'Still Blade', info: 'D in scale over D harmonic minor · 6/8 · walking · solo violin, shakuhachi, koto, circling violas, low strings, trombones, horns, choir, shamisen strikes, rin, taiko, giant drum', bpm: 100, barLen: 12, cls: 'chiyo', loop: 1, gain: 0.9,
+  mix: { vln: 0.42, gmshaku: 0.34, gmkoto: 0.3, vla: 0.28, vc: 0.36, cb: 0.5, gmoohs: 0.26, gmchoir: 0.3, tbn: 0.34, horn: 0.4, gmtrem: 0.16, gmsham: 0.3, taiko: 0.26, odaiko: 0.3, timp: 0.45, rin: 0.38, gong: 0.36, piano: 0.42 },
   sections: [
+    // stillness: one temple bowl over a low D and a soft "ooh", a bar of nothing, then the shakuhachi alone with the
+    // first two bars of her tune
     { name: 'INTRO', bars: 4, build: () => [
-      ...seq('mp A4.6/ Bb4.2 A4.8_ | G4.4 Eb4.4 D4.8> | r.4 D5.6/ Eb5.2 D5.4 | A4.12> r.4', 'gmshaku', 0, SHAKU),
-      ...seq('pp D2.64<', 'cb', 0, { attack: 2 }), ...seq('pp D3+A3.64<', 'vc', 0, { attack: 2 }),
-      hit('gong', 0, 0, 0, 'p'), hit('rin', 3, 2, 8, 'p'),
-      ...drums('X...............|................|........4.......|............X.X.', 'wood', 0, 4, { ks: [3, 2] }),
-      ...drums('................|................|................|1.2.3.4.5678899X', 'taiko', 0, 4, TKO),
-      ...drums('................|................|................|............x.X.', 'odaiko', 0, 4, ODK),
+      hit('rin', 3, 0, 0, 'mp', T6()),
+      ...seq('ppp D2.48', 'cb', 0, T6({ attack: 1, release: 2 })), ...seq('ppp D3.48', 'vc', 0, T6({ attack: 1.5, release: 2 })),
+      ...seq('ppp D4+A4.18> r.30', 'gmoohs', 0, T6({ attack: 1 })),
+      ...seq('r.12 | r.12 | mp ' + TA[0] + ' | ' + TA[1], 'gmshaku', 0, T6(SHAKU)),
     ] },
-    { name: 'A · KOTO', bars: 8, build: () => chiyoA(false) },
-    { name: 'B · SHAKUHACHI', bars: 8, build: () => [
-      hit('crash', 0, 0, 0, 'mf'), hit('gong', 1, 4, 0, 'mp'),
-      ...seq('mf A5.8/ Bb5.4 A5.4 | G5.6 Eb5.2 D5.8_ | Eb5.4/ G5.4 A5.4 Bb5.4 | A5.16> | f D6.8/ Eb6.4 D6.4 | Bb5.6 A5.2 G5.8 | A5.4 Bb5.4 A5.4 G5.2 Eb5.2 | D5.12> r.4', 'gmshaku', 0, SHAKU),
-      ...pads(['D4 A4', 'Eb4 Bb4', 'G4 D5', 'A4 D5', 'D4 A4', 'Bb3 G4', 'Eb4 G4', 'D4 A4'], 'vln', 0, { dyn: 'mp' }),
-      ...pads(['A3', 'G3', 'Bb3', 'Eb4', 'A3', 'D4', 'Bb3', 'A3'], 'vla', 0, { dyn: 'mp' }),
-      ...pads(['D3', 'Eb3', 'G2', 'A2', 'D3', 'Bb2', 'Eb3', 'D3'], 'vc', 0, { dyn: 'mp' }),
-      ...pads(['D2', 'Eb2', 'G1', 'A1', 'D2', 'Bb1', 'Eb2', 'D2'], 'cb', 0, { dyn: 'mp' }),
-      ...pads(['D3 A3', 'Eb3 Bb3', 'G2 D3', 'A2 Eb3', 'D3 A3', 'Bb2 G3', 'Eb3 G3', 'D3 A3'], 'horn', 0, { dyn: 'p' }),
-      ...pads(['D3 A3', 'Eb3 Bb3', 'G3 D4', 'A2 Eb3', 'D3 A3', 'Bb2 G3', 'Eb3 G3', 'D3 A3'], 'gmchoir', 0, { dyn: 'mp' }),
-      ...arp(['D4 A4 D5 Eb5', 'Eb4 Bb4 Eb5 G5', 'G4 D5 G5 A5', 'A4 Eb5 A5 Bb5', 'D4 A4 D5 Eb5', 'Bb3 G4 Bb4 D5', 'Eb4 A4 Eb5 G5', 'D4 A4 D5 A5'], [0, 1, 2, 3, 2, 1, 2, 1], 'gmkoto', 0, { every: 2, dyn: 'mp' }),
-      ...drums('X.....x.X.....x.|X.....x.X...x.x.', 'odaiko', 0, 8, ODK),
-      ...drums('....x.......x.x.', 'taiko', 0, 8, TKO),
-      ...drums('x.x.x.x.x.x.x.x.', 'shime', 0, 8, { ...TEN, v: 0.8 }),
-      ...drums('................|............X...', 'wood', 0, 8, { ks: [3, 2] }),
+    // the solo violin sings the tune; the koto rolls a chord on each downbeat; the giant drum is the full stop
+    { name: 'A · VOICE', bars: 8, build: () => [
+      ...seq('mf ' + line(TA), 'vln', 0, T6({ vib: 14, release: 0.6, attack: 0.08 })),
+      ...lilt(KA, 'p'),
+      ...drums('............|' + LIFT, 'taiko', 0, 7, T6(TKO)),
+      ...pedal(BA, 'cb', 'p'), ...pedal(BA.map(b => upc(b, 1)), 'vc', 'pp'),
+      ...pads(CA, 'gmoohs', 0, T6({ dyn: 'pp' })),
+      hit('odaiko', 1, 7, 0, 'f', T6()), ...seq('f D1+D2.8> r.4', 'piano', 7, T6()),
     ] },
-    { name: 'A · HARDER', bars: 8, build: () => chiyoA(true) },
-    { name: 'BREAK', bars: 4, build: () => [
-      ...drums('X...............', 'wood', 0, 1, { ks: [3, 2] }), hit('rin', 1, 0, 2, 'mp'),
-      ...seq('pp D2+A2.48 r.16', 'cb', 0, {}),
-      ...seq('r.16 mp A4.10/ G4.6_', 'gmshaku', 0, SHAKU),
-      // a lone piano: the hunter's call, under her
-      ...seq('r.48 p D5.4 A4.4 Bb4.4 A4.4', 'piano', 0, { release: 2 }),
-      ...seq('r.16 pp D4+A4.32>', 'gmoohs', 0, { attack: 1.5 }),
-      ...seq('r.32 mf D6.0.5 A5.0.5 G5.0.5 Eb5.0.5 D5.0.5 A4.0.5 G4.0.5 Eb4.0.5 D4.8 r.4', 'gmkoto', 0, {}),
-      ...drums('................|................|................|1122334455667789', 'taiko', 0, 4, TKO),
-      ...drums('................|................|........4...5...|6...7...8.8.9.9X', 'odaiko', 0, 4, ODK),
-      hit('bdrum', 3, 3, 0, 'mf'),
+    // the violin an octave up for the draw, the shakuhachi answering with the second half; violas circling softly
+    { name: 'B · SHADOW', bars: 8, build: () => [
+      ...seq('mf ' + line([...TA.slice(0, 4), 'r.12', 'r.12', 'r.12', 'r.12']), 'vln', 0, T6({ oct: 1, vib: 14, release: 0.6 })),
+      ...seq('mf ' + line(['r.12', 'r.12', 'r.12', 'r.12', ...TA.slice(4)]), 'gmshaku', 0, T6(SHAKU)),
+      ...circ(CIRCA, 'vla', 'pp', { release: 0.3 }),
+      ...pedal(BA, 'cb', 'p'), ...pads(CA, 'vc', 0, T6({ dyn: 'pp' })), ...pads(CA, 'gmoohs', 0, T6({ dyn: 'pp' })),
+      ...KA.flatMap((k, i) => i % 2 ? [] : roll(k, i, 'p')), ...lilt(KA, 'pp', { oct: 1 }),
+      ...drums(LIFT, 'taiko', 0, 8, T6(TKO)),
+      hit('timp', 2, 3, 0, 'mf', T6()), hit('timp', 3, 7, 0, 'f', T6()),
+    ] },
+    // menace: her tune at half speed in the cellos, trombones and basses, a tremolo tritone high above, the men's
+    // choir low, the taiko on every other bar
+    { name: 'C · MENACE', bars: 8, build: () => [
+      ...seq('mf A3.20/ Bb3.4 A3.8 G3.4 Eb3.8 D3.4 D3.24 r.12 G3.4 A3.4 C4.4', 'vc', 0, T6({ release: 0.4 })),
+      ...seq('mp A3.20 Bb3.4 A3.8 G3.4 Eb3.8 D3.4 D3.24 r.12 G3.4 A3.4 C4.4', 'tbn', 0, T6({ release: 0.4 })),
+      ...seq('mf A2.20 Bb2.4 A2.8 G2.4 Eb2.8 D2.4 D2.24 r.12 G2.4 A2.4 C3.4', 'cb', 0, T6()),
+      ...seq('pp Eb5+A5.96<', 'gmtrem', 0, T6({ attack: 1 })),
+      ...pads(['D3 A3', 'D3 A3', 'Bb2 F3', 'Bb2 F3', 'D3 A3', 'D3 A3', 'D3 A3', 'D3 A3'], 'gmchoir', 0, T6({ dyn: 'p' })),
+      ...drums('............|X.....x.....', 'taiko', 0, 8, T6(TKO)),
+      hit('timp', 3, 7, 0, 'f', T6()),
+    ] },
+    // the high line on violin an octave up, horns below it, the violas circling louder, the choir; the shamisen
+    // strikes only at the end of each two bars; the giant drum and gong close it
+    { name: 'D · HIGH LINE', bars: 8, build: () => [
+      ...seq('f ' + line(TB), 'vln', 0, T6({ oct: 1, vib: 14, release: 0.5 })),
+      ...seq('mf ' + line(TB), 'horn', 0, T6({ oct: -1, release: 0.5 })),
+      ...circ(CIRCB, 'vla', 'mp', { release: 0.3 }),
+      ...pedal(BB, 'cb', 'mf'), ...pads(CB, 'gmchoir', 0, T6({ dyn: 'mp' })), ...pads(CB, 'vc', 0, T6({ dyn: 'p' })),
+      ...[[1, 'G3+D4'], [3, 'D3+D4'], [5, 'Eb3+Bb3'], [7, 'D3+D4']].flatMap(([b, n]) => seq(`r.6 f ${n}.2' r.4`, 'gmsham', b, T6({ release: 0.3 }))),
+      ...lilt(KB, 'mp'), ...drums(LIFTF, 'taiko', 0, 7, T6(TKO)),
+      hit('odaiko', 1, 7, 0, 'f', T6()), hit('gong', 0, 7, 0, 'mf', T6()), ...seq('f D1+D2.8> r.4', 'piano', 7, T6()),
+    ] },
+    // the sheathe: silence but for the pedal, a temple bowl, two koto notes falling into D, a soft "ooh"
+    { name: 'E · SHEATHE', bars: 4, build: () => [
+      hit('rin', 2, 0, 0, 'mp', T6()),
+      ...seq('pp D2.36 r.12', 'cb', 0, T6({ release: 2 })),
+      ...seq('r.12 | p A4.12 | r.6 Eb4.2 D4.4 | r.12', 'gmkoto', 0, T6({ release: 2 })),
+      ...seq('pp D4+A4.24> r.24', 'gmoohs', 0, T6({ attack: 1 })),
     ] },
   ],
 };
-
 SONGS['boss-chiyo'] = CHIYO;
 
-// CHIYO · PHASE 2. The same tunes made dire: half a step up (E-flat), 148 bpm, the shamisen and cellos running in
-// sixteenths, cellos trembling a half step apart, the koto and shakuhachi in octaves, trombone stabs, and the drums
-// doubled. The rise: three bars that build from the clack of her sheath, faster and faster, under the shakuhachi
-// crying the motif higher each bar, into a gong, a crash and the whole orchestra on E-flat.
-const UP = 1, OST = [1.3, 0.65, 0.8, 1.2, 0.65, 0.8, 1.15, 0.7, 1.25, 0.65, 0.8, 1.2, 0.65, 0.8, 1.1, 0.75];
-const KOTO_B = 'mf A5.8/ Bb5.4 A5.4 | G5.6 Eb5.2 D5.8_ | Eb5.4/ G5.4 A5.4 Bb5.4 | A5.16> | f D6.8/ Eb6.4 D6.4 | Bb5.6 A5.2 G5.8 | A5.4 Bb5.4 A5.4 G5.2 Eb5.2 | D5.12> r.4';
-function chiyo2A(brass) {
-  const T = { tr: UP };
-  const ev = [
-    hit('crash', 1, 0, 0, 'f'), hit('crash', 0, 4, 0, 'f'),
-    ...seq(KOTO_A, 'gmkoto', 0, { ...T, v: 1.15 }),
-    ...seq(KOTO_A, 'gmshaku', 0, { ...SHAKU, ...T, oct: -1, v: 0.85 }),
-    ...arp(SHAM_CH, [0, 1, 2, 3, 2, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 1], 'gmsham', 0, { ...T, every: 1, dyn: 'mf', acc: OST, release: 0.25 }),
-    ...arp(ROOTS.map(r => r === 'D' || r === 'Eb' ? `${r}2 ${r}3` : `${r}2 ${r}3`), [0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0], 'vcspic', 0, { ...T, every: 1, dyn: 'mf', acc: OST, hold: 1.5 }),
-    ...arp(ROOTS.map(r => r + (r === 'Eb' || r === 'D' ? '2' : '1')), [0], 'cbspic', 0, { ...T, every: 2, dyn: 'f', acc: [1.3, 0.8, 0.9, 1.2, 0.8, 0.9, 1.1, 0.85] }),
-    ...pads(['D3 Eb3', 'G2 A2', 'D3 Eb3', 'A2 Bb2'], 'vctrem', 0, { ...T, per: 2, dyn: 'mp' }),
-    ...arp(ROOTS.map(r => r + '3'), [0, -1, -1, 0, -1, -1, 0, -1], 'tbnstac', 0, { ...T, every: 2, dyn: 'f' }),
-    ...drums('X.x.X.x.X.x.X.xx', 'odaiko', 0, 8),
-    ...drums('....X..x....X.x.', 'taiko', 0, 8),
-    ...drums('x4x4x4x4x4x4x4x4', 'shime', 0, 8),
-    ...drums('X.......X.......', 'bdrum', 0, 8),
-    ...drums('................|................|................|............X...', 'wood', 0, 8),
-    ...pads(CHOIR_LO.map(c => c + ' ' + c.split(' ')[0].replace(/\d/, d => +d + 1)), 'gmchoir', 0, { ...T, dyn: 'mf' }),
-    ...seq('f D4.8 r.56 D4.8 r.56', 'gmtubes', 0, { ...T, release: 3 }),
-    ...arp(ROOTS.map(r => r + (r === 'Eb' || r === 'D' ? '2' : '1') + ' ' + r + (r === 'Eb' || r === 'D' ? '3' : '2')), [0, -1, -1, -1, -1, -1, 1, -1], 'piano', 0, { ...T, every: 2, dyn: 'f', hold: 3 }),
-  ];
-  // the second time, horns and trombones carry the koto's tune in octaves, and a high voice keens over them
-  if (brass) ev.push(...seq(KOTO_A, 'tbn', 0, { ...T, oct: -2, v: 0.9, release: 0.2 }), ...seq(KOTO_A, 'tpt', 0, { ...T, oct: -1, v: 0.8, release: 0.2 }), ...seq(KOTO_A, 'gmoohs', 0, { ...T, v: 0.6, attack: 0.08 }));
-  return ev;
-}
 const CHIYO2 = {
-  title: 'CHIYO · PHASE 2', name: 'Unsheathed', info: 'E-flat in-scale · 148 bpm · koto and shakuhachi in octaves, shamisen and cellos in sixteenths, full choir, high violins, piano, tubular bells, trombones, horns, trumpets, giant drum, taiko', bpm: 148, barLen: 16, loop: 1, gain: 0.74,
-  mix: { gmchoir: 0.28, gmoohs: 0.2, gmtubes: 0.24, piano: 0.34, gmkoto: 0.27, gmsham: 0.24, gmshaku: 0.3, vcspic: 0.26, cbspic: 0.45, vctrem: 0.32, tbnstac: 0.32, horn: 0.42, tpt: 0.26, odaiko: 0.24, taiko: 0.22, shime: 0.18, bdrum: 0.3, wood: 0.22, crash: 0.22, gong: 0.35, timp: 0.45, timproll: 0.38, tuba: 0.4, tbn: 0.42, cb: 0.45, vc: 0.38, vln: 0.28, vla: 0.26, vlaspic: 0.26, vlnspic: 0.26, snare: 0.2, cym: 0.28 },
-  // the rise: her sheath clacking faster and faster, the shakuhachi crying higher each bar, the orchestra swelling
-  rise: { bars: 3, build: () => [
-    ...rise('Eb2', 3),
-    ...drums('X.......X.......|X...X...X...X...|X.X.X.X.XXXXXXXX', 'wood', 0, 3),
-    ...seq('mf A5.4/ Bb5.4 A5.8_ | f A5.4/ Bb5.4 D6.8 | ff D6.16<', 'gmshaku', 0, { ...SHAKU, tr: UP }),
-    ...seq('r.32 ' + Array(16).fill('D6.0.5 A5.0.5').join(' '), 'gmkoto', 0, { tr: UP, dyn: 'mf' }),
-    ...seq('pp D3+A3.16< p D3+A3+D4.16< f D3+A3+D4+A4.16<', 'gmchoir', 0, { tr: UP, attack: 0.5 }),
+  title: 'CHIYO · PHASE 2', name: 'Unsheathed', info: 'D in scale over D harmonic minor · 6/8 · a little faster · violins and violas in octaves, shakuhachi, low strings, piano and tuba in a long-short figure, horns, trombones, full choir, stacked shamisen, taiko, giant drum, tubular bells', bpm: 114, barLen: 12, loop: 1, gain: 0.76,
+  mix: { vln: 0.4, vla: 0.3, vc: 0.38, cb: 0.48, vlnspic: 0.24, gmtrem: 0.18, gmshaku: 0.34, gmkoto: 0.3, horn: 0.42, tbn: 0.38, tuba: 0.36, gmchoir: 0.32, gmoohs: 0.24, gmsham: 0.3, piano: 0.4, taiko: 0.28, odaiko: 0.32, timp: 0.45, gong: 0.38, crash: 0.2, bdrum: 0.3, gmtubes: 0.28, rin: 0.38 },
+  // the unsheathing: the piano alone and slow with the first bars of her tune, the C sharp in it for the first
+  // time, then a temple bowl and a bar of silence
+  rise: { bars: 4, build: () => [
+    ...seq('p A4.10 Bb4.2 | A4.4 G4.2 E4.4 C#4.2 | D4.12 | r.12', 'piano', 0, T6({ release: 1.5 })),
+    ...seq('pp D2+A2.12 | A1+E2+A2.12 | D2.12 | r.12', 'piano', 0, T6({ release: 1.5 })),
+    hit('rin', 3, 2, 0, 'mf', T6()),
+    ...seq('pp D2.36 r.12', 'cb', 0, T6({ release: 1 })),
   ] },
   sections: [
-    { name: 'IMPACT', bars: 1, build: () => [
-      ...impact('Eb2', 0),
-      ...seq('ff D3+A3+D4+A4.16>', 'gmchoir', 0, { tr: UP, release: 1.5 }), ...seq('f D4+D5.16', 'gmtubes', 0, { tr: UP, release: 3 }),
-      ...seq('f D4.0.5 Eb4.0.5 G4.0.5 A4.0.5 Bb4.0.5 D5.0.5 Eb5.0.5 G5.0.5 A5.0.5 Bb5.0.5 D6.0.5 r.10.5', 'gmkoto', 0, { tr: UP }),
-      ...arp(['D3 A3 D4 Eb4'], [0, 1, 2, 3, 2, 1, 0, 1], 'gmsham', 0, { tr: UP, every: 1, dyn: 'f', acc: OST }).filter(e => e.t >= 8),
+    // one blow: the giant drum, gong and bass drum with the choir, brass, strings and piano on E flat (the
+    // Neapolitan), falling at once to a bare D
+    { name: 'IMPACT', bars: 2, build: () => [
+      hit('odaiko', 1, 0, 0, 'ff', T6()), hit('gong', 0, 0, 0, 'ff', T6()), hit('bdrum', 0, 0, 0, 'ff', T6()),
+      ...seq('ff Eb3+G3+Bb3+Eb4.6 D3+D4.18>', 'gmchoir', 0, T6()),
+      ...seq('ff Eb3+G3+Bb3.6 D3.18>', 'tbn', 0, T6()), ...seq('f Eb3+G3+Bb3.6 D3.18>', 'horn', 0, T6()),
+      ...seq('ff Eb2.6 D2.18>', 'tuba', 0, T6()), ...seq('ff Eb2.6 D2.18>', 'cb', 0, T6()),
+      ...seq('ff Eb4+G4+Bb4.6 D4+D5.18>', 'vln', 0, T6()),
+      ...seq('ff Eb1+Eb2.6 D1+D2.18>', 'piano', 0, T6()),
+      ...sham3(0, 0, 'Eb3+Bb3+Eb4', 'Eb3+Eb4'),
     ] },
-    { name: 'A · DIRE', bars: 8, build: () => chiyo2A(false) },
-    { name: 'B · DIRE', bars: 8, build: () => [
-      hit('crash', 1, 0, 0, 'f'), hit('gong', 0, 4, 0, 'f'),
-      ...seq(KOTO_B, 'gmshaku', 0, { ...SHAKU, tr: UP, v: 1.1 }),
-      ...seq(KOTO_B, 'tpt', 0, { tr: UP, oct: -1, v: 0.75, release: 0.3 }),
-      ...seq(KOTO_B, 'vln', 0, { tr: UP, v: 0.85, attack: 0.05, vib: 16 }),
-      ...pads(['D3 A3 D4', 'Eb3 Bb3 Eb4', 'G3 D4 G4', 'A2 Eb3 A3', 'D3 A3 D4', 'Bb2 G3 Bb3', 'Eb3 G3 Eb4', 'D3 A3 D4'], 'gmchoir', 0, { tr: UP, dyn: 'f' }),
-      ...pads(['D3 A3', 'Eb3 Bb3', 'G2 D3', 'A2 Eb3', 'D3 A3', 'Bb2 G3', 'Eb3 G3', 'D3 A3'], 'horn', 0, { tr: UP, dyn: 'mf' }),
-      ...pads(['D2', 'Eb2', 'G1', 'A1', 'D2', 'Bb1', 'Eb2', 'D2'], 'cb', 0, { tr: UP, dyn: 'f' }),
-      ...pads(['D3 Eb3', 'D3 Eb3', 'G2 A2', 'A2 Bb2', 'D3 Eb3', 'Bb2 A2', 'Eb3 D3', 'D3 Eb3'], 'vctrem', 0, { tr: UP, dyn: 'mp' }),
-      ...arp(['D4 A4 D5 Eb5', 'Eb4 Bb4 Eb5 G5', 'G4 D5 G5 A5', 'A4 Eb5 A5 Bb5', 'D4 A4 D5 Eb5', 'Bb3 G4 Bb4 D5', 'Eb4 A4 Eb5 G5', 'D4 A4 D5 A5'], [0, 1, 2, 3, 2, 1, 2, 1], 'gmkoto', 0, { tr: UP, every: 1, dyn: 'mp' }),
-      ...drums('X.....x.X.....x.|X.....x.X...x.x.', 'odaiko', 0, 8),
-      ...drums('X.......X.......', 'timp', 0, 8),
-      ...drums('x.x.x.x.x.x.x.x.', 'shime', 0, 8),
-      ...drums('....X.......X...', 'taiko', 0, 8),
+    // the floor hardened: low strings, tuba and piano in a long-short figure, the taiko on both beats, horns and
+    // trombones taking her tune low, the choir, stacked shamisen on the phrase ends
+    { name: 'A2 · HARDENED', bars: 8, build: () => [
+      hit('odaiko', 1, 0, 0, 'f', T6()),
+      ...longShort(BA, 'cb', 'f'), ...longShort(BA, 'vc', 'f', { oct: 1, release: 0.2 }), ...longShort(BA, 'tuba', 'mf'),
+      ...BA.flatMap((b, i) => seq(`f ${nm(Mu.midi(b) - 12)}+${b}.6> r.6`, 'piano', i, T6())),
+      ...drums('X.....X...x.', 'taiko', 0, 8, T6(TKO)),
+      ...seq('f ' + line(TA), 'horn', 0, T6({ oct: -1, release: 0.4 })),
+      ...seq('mf ' + line(TA), 'tbn', 0, T6({ oct: -1, release: 0.4 })),
+      ...pads(CA, 'gmchoir', 0, T6({ dyn: 'mp' })),
+      ...sham3(3, 6, 'D3+A3+D4', 'D3+D4'), ...sham3(7, 6, 'D3+A3+D4', 'D3+D4'),
     ] },
-    { name: 'SHATTER', bars: 4, build: () => [
-      ...seq('f D5.2 Eb5.2 G5.4 D5.2 Eb5.2 G5.4 | G5.2 A5.2 Bb5.4 G5.2 A5.2 Bb5.4 | A5.2 Bb5.2 D6.4 A5.2 Bb5.2 D6.4 | ff D6.4 Eb6.4 D6.8<', 'gmkoto', 0, { tr: UP }),
-      ...seq('f D5.2 Eb5.2 G5.4 D5.2 Eb5.2 G5.4 | G5.2 A5.2 Bb5.4 G5.2 A5.2 Bb5.4 | A5.2 Bb5.2 D6.4 A5.2 Bb5.2 D6.4 | ff D6.4 Eb6.4 D6.8', 'vlnspic', 0, { tr: UP, v: 0.9 }),
-      ...seq('mp D2+D3.32< ff D2+D3.32<', 'tuba', 0, { tr: UP }), ...seq('mp D3+A3.32< ff D3+A3.32<', 'tbn', 0, { tr: UP }),
-      hit('timproll', 0, 1, 0, 'mf'),
-      ...seq('mp D3+A3.32< ff D3+A3+D4+A4.32<', 'gmchoir', 0, { tr: UP }),
-      ...drums('X...X...X...X...|X...X...X.X.X.X.|X.X.X.X.X.X.X.X.|XXXXXXXXXXXXXXXX', 'odaiko', 0, 4),
-      ...drums('................|................|................|1122334455667789', 'snare', 0, 4),
+    // her tune in octaves on violins and violas, the circling now loud and high, a high tremolo, the full choir; the
+    // taiko only in the second half
+    { name: 'B2 · MASSED', bars: 8, build: () => [
+      hit('crash', 1, 0, 0, 'mf', T6()), hit('odaiko', 1, 0, 0, 'f', T6()),
+      ...seq('f ' + line(TA), 'vln', 0, T6({ oct: 1, vib: 12, release: 0.4 })),
+      ...seq('f ' + line(TA), 'vla', 0, T6({ vib: 10, release: 0.4 })),
+      ...circ(CIRCA.map(c => upc(c, 1)), 'vlnspic', 'f'),
+      ...pads(CA.map(c => upc(c, 1)), 'gmtrem', 0, T6({ dyn: 'mp' })),
+      ...pads(CA, 'gmchoir', 0, T6({ dyn: 'f' })),
+      ...longShort(BA, 'cb', 'f'), ...longShort(BA, 'tuba', 'mf'),
+      ...drums('4.....3...3.|4.....3...3.|4.....3...3.|4.....3...3.|X.....X...x.', 'taiko', 0, 8, T6(TKO)), ...lilt(KA, 'mf', { oct: 1 }),
+      ...sham3(3, 6, 'D3+A3+D4', 'D3+D4'), ...sham3(7, 6, 'D3+A3+D4', 'D3+D4'),
     ] },
-    { name: 'A · BRASS', bars: 8, build: () => chiyo2A(true) },
+    // a dialogue: two bars of her old voice (violin and shakuhachi, thin and exposed), then two bars of the low
+    // choir, trombones, horns, tuba and the giant drum slamming back; twice
+    { name: 'C2 · DIALOGUE', bars: 8, build: () => [
+      ...seq('f ' + line([TB[0], TB[1], 'r.12', 'r.12', TB[4], TB[5], 'r.12', 'r.12']), 'vln', 0, T6({ oct: 1, vib: 16, release: 0.5 })),
+      ...seq('mf ' + line([TB[0], TB[1], 'r.12', 'r.12', TB[4], TB[5], 'r.12', 'r.12']), 'gmshaku', 0, T6(SHAKU)),
+      ...seq('pp D2.24 r.24 D2.24 r.24', 'cb', 0, T6()),
+      ...seq('ff ' + line(['r.12', 'r.12', TB[2], TB[3], 'r.12', 'r.12', TB[6], TB[7]]), 'tbn', 0, T6({ oct: -1, release: 0.3 })),
+      ...seq('f ' + line(['r.12', 'r.12', TB[2], TB[3], 'r.12', 'r.12', TB[6], TB[7]]), 'horn', 0, T6({ oct: -1, release: 0.3 })),
+      ...pads([null, null, CB[2], CB[3], null, null, CB[6], CB[7]], 'gmchoir', 0, T6({ dyn: 'ff' })),
+      ...seq('ff r.24 ' + BB[2] + '.12 ' + BB[3] + '.12 r.24 ' + BB[6] + '.12 ' + BB[7] + '.12', 'tuba', 0, T6()),
+      ...seq('ff r.24 ' + BB[2] + '.12 ' + BB[3] + '.12 r.24 ' + BB[6] + '.12 ' + BB[7] + '.12', 'cb', 0, T6()),
+      hit('odaiko', 1, 2, 0, 'ff', T6()), hit('odaiko', 1, 6, 0, 'ff', T6()), hit('timp', 3, 3, 6, 'f', T6()), hit('timp', 3, 7, 6, 'f', T6()),
+      ...seq('ff A0+A1.6> r.18 r.24 A0+A1.6> r.18 r.24', 'piano', 0, T6()).map(e => ({ ...e, t: e.t + 24 })),
+    ] },
+    // the climax: the high line in all the strings, horns and choir, a high voice doubling it, tubular bells on the
+    // long notes, the long-short floor, the taiko throughout, stacked shamisen every two bars, the gong at the ends
+    { name: 'D2 · CLIMAX', bars: 8, build: () => [
+      hit('crash', 1, 0, 0, 'f', T6()), hit('odaiko', 1, 0, 0, 'ff', T6()), hit('gong', 0, 0, 0, 'f', T6()), hit('gong', 0, 7, 0, 'f', T6()),
+      ...seq('ff ' + line(TB), 'vln', 0, T6({ oct: 1, vib: 12, release: 0.4 })),
+      ...seq('f ' + line(TB), 'vla', 0, T6({ vib: 10, release: 0.4 })),
+      ...seq('mf ' + line(TB), 'vc', 0, T6({ oct: -1, release: 0.4 })),
+      ...seq('f ' + line(TB), 'horn', 0, T6({ oct: -1, release: 0.4 })),
+      ...seq('mf ' + line(TB), 'gmoohs', 0, T6({ attack: 0.1 })),
+      ...pads(CB, 'gmchoir', 0, T6({ dyn: 'f' })), ...pads(CB.map(c => upc(c, 1)), 'gmchoir', 0, T6({ dyn: 'mf' })),
+      ...pads(CB.map(c => upc(c, 1)), 'gmtrem', 0, T6({ dyn: 'mp' })),
+      ...[[0, 'D5'], [3, 'D4'], [5, 'D5']].map(([b, n]) => seq(`f ${n}.12`, 'gmtubes', b, T6({ release: 3 }))[0]),
+      ...longShort(BB, 'cb', 'ff'), ...longShort(BB, 'tuba', 'f'),
+      ...BB.flatMap((b, i) => seq(`f ${nm(Mu.midi(b) - 12)}+${b}.6> r.6`, 'piano', i, T6())),
+      ...drums('X.....x.x.x.|X.....X...x.', 'taiko', 0, 8, T6(TKO)), ...lilt(KB, 'mf', { oct: 1 }),
+      ...sham3(1, 6, 'G3+D4+G4', 'G3+G4'), ...sham3(3, 6, 'D3+A3+D4', 'D3+D4'), ...sham3(5, 6, 'Eb3+Bb3+Eb4', 'Eb3+Eb4'), ...sham3(7, 6, 'D3+A3+D4', 'D3+D4'),
+    ] },
+    // the sheathe: half a bar of silence, a temple bowl, the koto falling into D
+    { name: 'E2 · SHEATHE', bars: 2, build: () => [
+      hit('rin', 2, 0, 0, 'mf', T6()),
+      ...seq('p D2.24', 'cb', 0, T6({ release: 1 })),
+      ...seq('r.12 | r.6 p Eb4.2 D4.4', 'gmkoto', 0, T6({ release: 2 })),
+    ] },
   ],
 };
 CHIYO.p2 = 'boss-chiyo-2';
-CHIYO.title = 'CHIYO';
 SONGS['boss-chiyo-2'] = CHIYO2;
 
 // THE UNSWEPT GARDEN · "Petal Raid". The garden's floors: a fight theme in A in-scale (A Bb D E F), 154 bpm. The
