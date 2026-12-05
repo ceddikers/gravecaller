@@ -194,7 +194,7 @@ Object.assign(MEMS, {
   braced: { name: 'BRACED', icon: 'yBraced', on: 'full', who: 'SHIELD-SISTER AUD', line: '',
     say: () => `While at full health, hits deal you ${pctOf(1 - MEM.braced.k)} less.` },
   edge: { name: 'KNIFE\'S EDGE', icon: 'yEdge', on: 'low', who: 'ACROBAT NIM', line: '',
-    say: () => `While below ${pctOf(MEM.edge.below)} health, the moment for a perfect dodge is twice as long.` },
+    say: () => `While below ${pctOf(MEM.edge.below)} health, the moment for a perfect dodge is ${MEM.edge.k === 2 ? 'twice' : MEM.edge.k + ' times'} as long.` },
   grudge: { name: 'GRUDGE', icon: 'yGrudge', on: 'boss', who: 'OATH-BREAKER MAEL', line: '',
     say: () => `You deal ${pctOf(MEM.grudge.k - 1)} more damage to bosses, but in a boss fight you take ${pctOf(MEM.grudge.hurt - 1)} more.` },
   shard: { name: 'SPLINTER', icon: 'yShard', on: 'boss', who: 'PROSPECTOR GIL', line: '',

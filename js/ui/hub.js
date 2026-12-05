@@ -124,6 +124,7 @@ const Hub = {
       else if (Slate.on) Slate.update();
       else if (Chest.on) Chest.update();
       else if (Talk.on) Talk.update(rdt);
+      else if (this.win && HunterCard.update()) { /* (the hunter card is open over the window: ui/card.js) */ }
       else if (this.win) { if (Bind.menu('back') || Bind.pressed('status')) { Bind.eatMenu('back'); Bind.eat('status'); this.win = false; Sfx.play('ui', 0.5); } }
       else {
         if (Bind.menu('back')) { Bind.eatMenu('back'); Pause.open(); return; }
@@ -228,6 +229,7 @@ const Hub = {
   // The System window, over the room
   drawWindow() {
     const s = G.save;
+    if (HunterCard.on) { HunterCard.draw(); return; }
     box(0, 0, VW, VH, 'rgba(2,3,12,0.5)');
     sideFade(VW, 400);
     stamp(ditherArt('hubtop', UI_W, 74, '#03030c', (x, y) => 0.85 * (1 - y / 74), 10), 0, 0);
@@ -247,6 +249,7 @@ const Hub = {
     txt('GRAVECALLER', 44, 112, 44, '#ffffff', 'left', 800, 4);
     txt(`${rankOf(s)}-RANK HUNTER   LEVEL ${s.level}`, 46, 138, 13, '#c4d8f8', 'left', 600, 3, 'line');
     if (wornTitle()) txt(wornTitle(), 46, 160, 12, '#ffd88a', 'left', 700, 3, 'line');
+    if (btn(44, wornTitle() ? 176 : 156, 200, 34, 'HUNTER CARD', { size: 11 })) HunterCard.open();   // (ui/card.js)
     const px = 490, py = 70, pw = 740, ph = 590;
     ({ status: drawStatusPanel, skills: drawSkillsPanel, forge: drawForgePanel, shadows: drawShadowsPanel, feats: drawFeatsPanel, controls: drawControlsPanel }[G.hubTab] || drawStatusPanel)(px, py, pw, ph);
   },

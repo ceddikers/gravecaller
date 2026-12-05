@@ -174,6 +174,14 @@ Object.assign(ICONS, {
   ],
 });
 
+// A gilded card's gold frame: two gold lines round it, a diamond at each corner, and a soft gleam that travels the top
+function gildFrame(x, y, w, h, t) {
+  box(x - 6, y - 6, w + 12, h + 12, '#5c3e12'); box(x - 4, y - 4, w + 8, h + 8, '#ffd75a'); box(x - 2, y - 2, w + 4, h + 4, '#8a6630');
+  for (const [cx, cy] of [[x - 4, y - 4], [x + w + 4, y - 4], [x - 4, y + h + 4], [x + w + 4, y + h + 4]]) diamond(cx, cy, 6, '#ffe9a8', '#3a2408');
+  const g = Math.round(((t * 120) % (w + 60)) / 2) * 2 - 30;
+  if (g > 0 && g < w - 20) { ctx.globalAlpha = 0.7; box(x + g, y - 4, 20, 2, '#ffffff'); box(x + w - g - 20, y + h + 2, 20, 2, '#fff4d0'); ctx.globalAlpha = 1; }
+}
+
 const RunUI = {
   c: null,   // the choice that is open: { kind: 'memory' | 'shop', from, ids, both }
 
@@ -217,9 +225,12 @@ const RunUI = {
       txt(c.anchor ? 'ANCHOR BROKEN' : c.hazard ? 'HAZARD ROOM CLEARED' : 'A FALLEN HUNTER', VW / 2, 92, 26, '#ffffff', 'center', 800, 6);
       txt(c.hazard ? `${G.run.red ? 'RED GATE' : c.hazard}: ${n} MEMORIES TO CHOOSE FROM. TAKE ONE. IT LASTS UNTIL YOU COME HOME` : c.both ? 'THE SECOND CANDLE BURNS: YOU TAKE BOTH MEMORIES' : n > 1 ? 'TAKE ONE MEMORY. IT LASTS UNTIL YOU COME HOME' : 'ONE MEMORY. IT LASTS UNTIL YOU COME HOME', VW / 2, 124, 12, '#9fd0ff', 'center', 700, 2);
       ids.forEach((id, i) => {
-        const M = MEMS[id], x = x0 + i * (w + gap);
-        this.card(x, y, w, h, M, M.who);   // (no flavour quote: the user wants plain words, 2026-12-05)
-        if (!c.both && btn(x + w / 2 - 120, y + h - 50, 240, 36, 'TAKE THIS MEMORY', { size: 12 })) this.pickMem([id]);
+        const M = MEMS[id], x = x0 + i * (w + gap), gold = Gild.card(id), mine = gold && run.mems.includes(id);
+        // (a gilded card: a gold frame, and its words with the gilded numbers: world/gild.js)
+        if (gold) { gildFrame(x, y, w, h, c.t); Gild.preview(id, () => this.card(x, y, w, h, M, mine ? 'YOURS, MADE STRONGER' : 'GILDED', `GILDED: ${pctOf(GILD.k - 1)} STRONGER`, '#ffd75a')); }
+        else this.card(x, y, w, h, M, M.who);   // (no flavour quote: the user wants plain words, 2026-12-05)
+        if (gold) tipFor(x, y, w, h - 60, () => [[`${M.name}  (GILDED)`, 'title'], [mine ? 'You hold this memory. Taking this card makes yours stronger instead of giving you a second.' : 'A rare, stronger version of this memory.', 'num'], ['As written: ' + M.say()]]);
+        if (!c.both && btn(x + w / 2 - 120, y + h - 50, 240, 36, mine ? 'MAKE YOURS STRONGER' : 'TAKE THIS MEMORY', { size: 12 })) this.pickMem([id]);
       });
       if (c.both && btn(VW / 2 - 130, y + h + 24, 260, 40, 'TAKE BOTH', { size: 13 })) this.pickMem(ids);
       if (!c.hazard && btn(VW / 2 - 90, y + h + (c.both ? 76 : 30), 180, 32, 'NOT NOW', { size: 11 })) this.close();   // (a hazard room's can't wait: there is nothing to come back to)
@@ -245,11 +256,11 @@ const RunUI = {
     if (btn(VW / 2 - 90, y + h + 30, 180, 32, 'LEAVE', { size: 11 })) this.close();
   },
   pickMem(ids) {
-    const c = this.c;
+    const c = this.c, gold = ids.filter(id => Gild.card(id));
     for (const id of ids) Run.takeMem(id);
     if (c.both) { G.run.deals = G.run.deals.filter(d => d !== 'candle'); G.run.spent = [...(G.run.spent || []), 'candle']; }
     c.from.done();
-    G.toast = { text: `MEMORY: ${ids.map(id => MEMS[id].name).join(' AND ')}`, t: 4 };
+    G.toast = { text: `${gold.length ? 'GILDED MEMORY' : 'MEMORY'}: ${ids.map(id => MEMS[id].name).join(' AND ')}`, t: 4 };
     this.close();
   },
 
@@ -269,7 +280,7 @@ const RunUI = {
     }
     if (G.bigMap) return;   // (the large map covers the rest)
     const marks = [];
-    for (const id of run.mems) marks.push({ D: MEMS[id], k: p.memReady ? p.memReady(id) : 1, head: 'MEMORY' });
+    for (const id of run.mems) marks.push({ D: MEMS[id], k: p.memReady ? p.memReady(id) : 1, head: Gild.has(id) ? 'GILDED MEMORY' : 'MEMORY', gold: Gild.has(id) });
     for (const id of run.deals) marks.push({ D: DEALS[id], k: 1, head: 'BOON' });
     const n = {};
     for (const b of run.boons || []) n[b] = (n[b] || 0) + 1;
@@ -279,6 +290,7 @@ const RunUI = {
     let x = 28, y = y0;
     marks.forEach((m, i) => {
       if (i && i % ROW === 0) { x = 28; y += 42; }
+      if (m.gold) { box(x - 2, y - 2, 40, 40, '#c08a34'); box(x - 1, y - 1, 38, 38, '#ffd75a'); box(x, y, 36, 36, '#2a2010'); }
       stamp(iconArt(m.D.icon, m.k < 1), x, y);
       if (m.k < 1) bar(x + 2, y + 36, 32, 4, m.k, '#9fd0ff');
       tipFor(x, y, 36, 36, () => [[m.D.name, 'title'], [m.head + '  -  until you come home', 'num'], [m.D.say()]]);
@@ -293,7 +305,7 @@ const RunUI = {
   status(x, y, w, h) {
     const run = G.run;
     if (!run || !run.mems || G.trial || G.exam) return;
-    const rows = [...run.mems.map(id => ['MEMORY', MEMS[id]]), ...run.deals.map(id => ['BOON', DEALS[id]])], n = {};
+    const rows = [...run.mems.map(id => [Gild.has(id) ? 'GILDED MEMORY' : 'MEMORY', MEMS[id]]), ...run.deals.map(id => ['BOON', DEALS[id]])], n = {};
     for (const b of run.boons || []) n[b] = (n[b] || 0) + 1;
     if (!rows.length && !Object.keys(n).length && !run.guest && !(run.lights || []).some(Boolean)) return;
     slab(x, y, w, h);
@@ -305,7 +317,7 @@ const RunUI = {
       if (at > y + h - 70) break;
       stamp(iconArt(D.icon), x + 10, at);
       txt(D.name, x + 52, at + 14, 11, '#ffffff', 'left', 800, 1);
-      txt(head, x + 52, at + 30, 9, head === 'MEMORY' ? '#9fd0ff' : '#ffd27a', 'left', 700, 2);
+      txt(head, x + 52, at + 30, 9, head === 'MEMORY' ? '#9fd0ff' : '#ffd27a', 'left', 700, 2);   // (a gilded one's in gold)
       if (small) { tipFor(x + 6, at - 2, w - 12, 40, () => [[D.name, 'title'], [D.say()]]); at += 44; continue; }
       const used = txtWrap(D.say(), x + 12, at + 52, w - 24, 10, '#c4d8f8', 'left', 0, 14);
       at += 52 + (typeof used === 'number' ? used : wrapRows(D.say(), w - 24, 10)) * 14 + 8;

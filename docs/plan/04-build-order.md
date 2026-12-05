@@ -1410,6 +1410,21 @@ The user (2026-12-05): "yeah a changelog in game style could be cool".
   boss or item the save hasn't met carries a test and stays hidden. **Every new version adds its entry in the same commit**:
   the quick check fails when `CHANGES[0].v` isn't `GAME_VERSION`.
 
+### As built (v0.53.0 "Gilded")
+
+The user (2026-12-05): "rarer memories and a hunter rank card could be cool, yeah lets do that".
+
+- **Gilded memories** (`world/gild.js`). Each offer has a 15% chance (25% in a Red Gate) that one card is GILDED: gold
+  frame, numbers half as strong again (`GILD_OF` says how each memory's numbers grow; seven with nothing to raise are never
+  gilded). Half the time, if he holds a gildable memory, the gold card is that one instead, and taking it gilds his own.
+  `Gild.sync()` applies the numbers to `MEM` each frame when the run's `gild` list changes, and `Gild.preview` shows a
+  card's gilded words. Gold frame on the HUD mark, GILDED MEMORY in the status window and the toast.
+- **Hunter card** (`ui/card.js`). HUNTER CARD in the System window at home: a Hunter Association licence with his portrait
+  (the real rig, breathing), rank in a big diamond coloured by rank, level, path, title, bosses slain, gates cleared,
+  shadows and the strongest one, memories found, titles, and his four stats. Counts only, no totals. A licence number is
+  made once per save.
+- Quick check section 11 (114 checks).
+
 ---
 
 

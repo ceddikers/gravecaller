@@ -93,6 +93,7 @@ function frame(rdt, draw = true) {
 
 // Real-time things: menus, pause, the Arise prompt and cinematic, banners.
 function frameUpdate(rdt) {
+  Gild.sync();   // (gilded memories' numbers: world/gild.js)
   if (G.toast) { G.toast.t -= rdt; if (G.toast.t <= 0) G.toast = null; }
   Fps.tick(rdt);
   Music.update();   // (the score follows wherever he is: core/music.js)

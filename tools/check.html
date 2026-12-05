@@ -344,6 +344,29 @@ const FULL_SAVE = `(() => {
     r = ev(`(() => { Title.enter(); Title.panel = 'news'; News.open(); News.scroll = 1e6; frame(1 / 60, true); News.since = null; frame(1 / 60, true); const n = News.entries().length; Title.panel = null; return n; })()`);
     a = all(null);
     check('WHAT\'S NEW opens, scrolls to the end and draws', !a.length && r > 0, short(a) || String(r));
+
+    // ------------------------------------------------------------ 11
+    head('11. Gilded memories and the hunter card (v0.53.0)');
+    ev(FULL_SAVE); ev("G.gate = 'chapel'; startRun(); Tut.on = null;");
+    sim(6, { bot: false, until: '!Loading.on' }); ev('Tut.on = null; G.settings.tut = false;');
+    r = ev(`(() => { const base = MEM.keen.k; G.run.gild = ['keen']; frame(1 / 60, false); const up = MEM.keen.k; G.run.gild = []; frame(1 / 60, false); return [base, up, MEM.keen.k].join(); })()`);
+    check('a gilded memory has numbers half as strong again, and they go back after', r === '0.3,0.45,0.3', r);
+    r = ev(`(() => { const bad = []; for (const id in GILD_OF) { if (!MEM[id] || !MEMS[id]) { bad.push(id + ' missing'); continue; } for (const f in GILD_OF[id]) if (typeof MEM[id][f] !== 'number') bad.push(id + '.' + f);
+      const was = MEMS[id].say(), now = Gild.preview(id, () => MEMS[id].say()); if (!now || was === now) bad.push(id + ' says the same'); } return bad.join(', '); })()`);
+    check('every gildable memory has those numbers and says its gilded ones', !r, r);
+    r = ev(`(() => { GILD.chance = 1; Run.takeMem('frenzy'); let upgrade = false, fresh = false;
+      for (let i = 0; i < 80 && !(upgrade && fresh); i++) { const ids = Run.dealMems('gk' + i, 2), g = ids.find(id => Gild.card(id)); if (g === 'frenzy') upgrade = true; else if (g) fresh = true; G.run.gildCards = []; }
+      G.run.gildCards = ['frenzy']; Run.takeMem('frenzy'); GILD.chance = 0.15;
+      return [upgrade, fresh, G.run.mems.filter(id => id === 'frenzy').length, Gild.has('frenzy')].join(); })()`);
+    check('gilded cards come both new and as an upgrade, and an upgrade gilds the one he holds', r === 'true,true,1,true', r);
+    ev("G.run.gildCards = ['keen']; RunUI.open({ kind: 'memory', from: { done() {} }, ids: ['keen', 'poise'] });");
+    a = all(sim(0.3, { bot: false })); ev('frame(1 / 60, true); RunUI.pickMem(["keen"]); frame(1 / 60, true)');
+    a = a.concat(all(null));
+    check('a gilded offer draws and is taken, and the HUD draws it', !a.length && ev("Gild.has('keen')"), short(a));
+    ev(FULL_SAVE); ev("G.save.job = 'gloam'; Hub.enter('status'); Hub.open('status'); HunterCard.open();");
+    a = all(sim(8, { bot: false, until: '!!G.save.licence' })); ev('frame(1 / 60, true)'); a = a.concat(all(null));
+    check('the hunter card opens and draws', !a.length && ev('HunterCard.on') && /^\d{4}-\d{6}$/.test(ev('G.save.licence')), short(a) || `on ${ev('HunterCard.on')} state ${ev('G.state')} win ${ev('Hub.win')} no ${ev('G.save.licence')}`);
+    ev('HunterCard.close(); Hub.win = false; Title.enter();');
   } catch (e) {
     check('the check itself ran to the end', false, e.message + ' ' + String(e.stack || '').split('\n')[1]);
   }

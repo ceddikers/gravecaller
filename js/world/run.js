@@ -5,7 +5,7 @@
 // Plan: docs/plan/09-home-runs-red-gates.md, part A. Numbers and words: data/memories.js.
 
 // What of G.run outlives a floor, a TRY AGAIN at the boss, and the game being closed
-const RUN_KEEP = ['red', 'redFalls', 'dseed', 'deep', 'mems', 'deals', 'boons', 'lights', 'paid', 'offer', 'shop', 'salt', 'mats', 'guest', 'floorXp'];
+const RUN_KEEP = ['red', 'redFalls', 'dseed', 'deep', 'mems', 'gild', 'gildCards', 'deals', 'boons', 'lights', 'paid', 'offer', 'shop', 'salt', 'mats', 'guest', 'floorXp'];
 const cloneOf = o => JSON.parse(JSON.stringify(o));
 
 const Run = {
@@ -48,25 +48,27 @@ const Run = {
   // never one whose skill isn't on a key, and never two set off by the same thing.
   dealMems(n, many = 2) {
     const run = G.run, s = G.save;
-    if (run.offer[n]) return run.offer[n].filter(id => MEMS[id] && !run.mems.includes(id));
+    if (run.offer[n]) return run.offer[n].filter(id => MEMS[id] && (!run.mems.includes(id) || (Gild.card(id) && !Gild.has(id))));   // (a gilded card of one he holds stays: world/gild.js)
     const known = s.mems || [], ok = id => !run.mems.includes(id) && (!MEMS[id].needs || slotOf(s, MEMS[id].needs) >= 0) && (!MEM_CROWN.includes(id) || hasCrown(s)) && (!MEMS[id].party || Lost.memOpen(s, id)) && (!MEMS[id].pair || MEMS[id].pair.every(q => run.mems.includes(q)));
     // (a pair he has just made open comes first: v0.51.0)
     const pool = Object.keys(MEMS).filter(ok).map(id => [(MEMS[id].pair ? -1 : known.includes(id) ? 1 : 0) + Math.random() * 0.9, id]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
     const out = [];
     for (const id of pool) if (out.length < many && !out.some(o => MEMS[o].on === MEMS[id].on)) out.push(id);
-    run.offer[n] = out;
-    return out;
+    run.offer[n] = Gild.roll(out, many);   // (now and then one is gilded: world/gild.js)
+    return run.offer[n];
   },
   takeMem(id) {
-    const run = G.run, s = G.save, p = G.player;
-    if (run.mems.includes(id)) return;
-    run.mems.push(id);
+    const run = G.run, s = G.save, p = G.player, gilded = Gild.card(id);
+    if (gilded) Gild.take(id);
+    if (run.mems.includes(id) && !gilded) return;
+    if (!run.mems.includes(id)) run.mems.push(id);
     s.mems = s.mems || [];
     if (!s.mems.includes(id)) s.mems.push(id);
     p.recalc();
     Sfx.play('levelup');
     FX.ring(p.x, p.y, 10, 200, '#9fd0ff', 0.7, 9);
-    FX.bitBurst(p.x, p.y, 40, 22, { speed: 240, up: 320, life: 0.9, cols: ['#ffffff', '#9fd0ff', '#3a5c9c'] });
+    FX.bitBurst(p.x, p.y, 40, 22, { speed: 240, up: 320, life: 0.9, cols: gilded ? ['#ffffff', '#ffe08a', '#c08a34'] : ['#ffffff', '#9fd0ff', '#3a5c9c'] });
+    if (gilded) FX.ring(p.x, p.y, 20, 260, '#ffd75a', 0.8, 10);
   },
   // A hazard room cleared: a choice of memories, more of them the harder the room (the user's choice, 2026-12-05).
   // How hard: the floor it is on, and one more in a Red Gate. If none are left to give, the old mark instead.

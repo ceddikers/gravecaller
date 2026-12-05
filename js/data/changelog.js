@@ -5,6 +5,12 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.53.0', name: 'Gilded', lines: [
+    'Gilded memories: now and then one memory on offer is GILDED, in a gold frame, with its numbers half as strong again. More often in a Red Gate.',
+    'If you already hold a memory that can be gilded, the gold card may be yours: taking it makes the one you have stronger.',
+    'Gilded memories wear a gold frame on your HUD and in the status window. Rest the mouse on a gold card to compare it with the plain one.',
+    'Your HUNTER CARD: your licence, with your rank, level, path, title, what you have done and your stats. HUNTER CARD in the System window at home.',
+  ] },
   { v: '0.52.2', name: "What's New", lines: [
     'This window. It opens by itself the first time a new version starts, and from WHAT\'S NEW on the title screen.',
   ] },
