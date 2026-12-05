@@ -496,6 +496,9 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
+- **As built (v0.44.0, "Finds"): build 3 of `11-systems-before-bosses.md`, and a loading screen.** Not pushed. See plan 11
+  for what's in it. `js/world/finds.js` wraps Run.populate, RedGate.marked/step/over, Run.dealMems and
+  FallenHunter.done; `js/ui/loading.js` holds Loading.go/step/draw, used by the gate picker, RUN AGAIN and resume.
 - **As built (v0.43.1): a fix the user found (2026-12-05).** Clicking ENTER GATE in the gate picker did nothing (Enter
   on the keyboard worked). At home the attack keys are eaten every frame so he can't swing indoors, and left click is
   the light attack, so every window but the System window lost its clicks: the gate picker, the Low Gate, the slate,

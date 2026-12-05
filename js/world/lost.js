@@ -5,7 +5,7 @@
 // party's lantern hangs from Pell's registry, and burns brighter for each one found (world/home.js).
 // An old wound is something the gate's boss left behind on a floor (its 'wound' find). Broken, it means one of the
 // boss's parts starts the fight cracked.
-// Only the first gates have a party and a wound so far; a find dealt for a gate without one is a vault or the dead.
+// Every gate has a party now (v0.44.0), and every gate but the exams has a wound.
 
 // hunters: name and the one line that is left of them. mem: the party's memory (data/memories.js). title: all four.
 const LOST = {
@@ -27,6 +27,12 @@ const LOST = {
       { name: 'JESSAMY THORNE', line: 'Four went down the stairs. I am writing this so someone knows it was four.' },
     ],
   },
+  // (v0.44.0: the other five. Their memories are in world/finds.js)
+  silk: { party: 'THE MERROW PARTY', mem: 'spool', title: 'Threadcutter', hunters: [{ name: 'ODA MERROW' }, { name: 'FINCH' }, { name: 'BRAM ASHBY' }, { name: 'NELL CARROW' }] },
+  hall: { party: 'THE GREYWARD PARTY', mem: 'vow', title: 'Greyward', hunters: [{ name: 'SER ALDO GREY' }, { name: 'MAREN TULL' }, { name: 'CASS DOWNING' }, { name: 'YORICK HAYE' }] },
+  stair: { party: 'THE HOLLIS PARTY', mem: 'relief', title: 'Stairwalker', hunters: [{ name: 'HOLLIS BRENT' }, { name: 'AGNES MOOR' }, { name: 'DUNSTAN RYE' }, { name: 'PIP HOLLIS' }] },
+  garden: { party: 'THE KAEDE PARTY', mem: 'petals', title: 'Gardenkeeper', hunters: [{ name: 'KAEDE' }, { name: 'HIRO TANABE' }, { name: 'MIO' }, { name: 'OLD SHUN' }] },
+  grove: { party: 'THE REEDWATER PARTY', mem: 'undertow', title: 'Mirewalker', hunters: [{ name: 'TESS REEDWATER' }, { name: 'GULLY' }, { name: 'ORRIN FAY' }, { name: 'BIG HAL' }] },
 };
 // what the boss left behind, and which of his parts it cracks (crack: how much of the part is gone)
 const WOUNDS = {
@@ -34,6 +40,9 @@ const WOUNDS = {
   chapel: { part: 'reel', name: 'A SNAPPED LINK', say: 'Off his chain, half through. Break it, and his reel starts the fight cracked' },
   silk: { part: 'spin', name: 'A TORN SPINNERET', say: 'Torn out of her long ago. Break it, and her spinnerets start the fight cracked' },
   hall: { part: 'visor', name: 'A SPLIT VISOR', say: 'A piece of his helm, sworn over. Break it, and his visor starts the fight cracked' },
+  stair: { part: 'shoulder', name: 'A CRACKED PAULDRON', say: 'Off his shoulder. Break it, and his shoulder starts the fight cracked' },
+  garden: { part: 'sleeve', name: 'A TORN SLEEVE', say: 'Caught on a branch. Break it loose, and her sleeve starts the fight cracked' },
+  grove: { part: 'tail', name: 'A SHED BARB', say: 'Left in the mud. Break it, and its tail starts the fight cracked' },
 };
 const WOUND = { crack: 0.5, hp: 5 };
 

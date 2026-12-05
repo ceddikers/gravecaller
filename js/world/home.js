@@ -54,6 +54,9 @@ const HOME_RECESS = [
   { id: 'smithy', x0: 22, x1: 318, d: 50, open: 96, inset: 34 },
   { id: 'bunk', x0: 349, x1: 451, d: 38, open: 88, inset: 16, arch: 22 },
 ];
+// Where the lost parties' lanterns hang along the registry's top plate, as a share of its half width: one for each of
+// the seven gates' parties (world/lost.js)
+const LANTERN_AT = [...Array(7)].map((_, i) => -0.84 + i * 0.28);
 const HOME_ROOMS = [
   { id: 'registry', yb: 404, yf: 520, bx0: 904, bx1: 1152, fx0: 858, fx1: 1198, H: 88, floor: 'planks' },
   { id: 'lodge', yb: 302, yf: 384, bx0: 42, bx1: 188, fx0: 6, fx1: 224, H: 78, floor: 'earth' },
@@ -510,7 +513,7 @@ const HOME_SPR = {
     prPart(); prPoly([HP(-half, rail + 2), HP(half, rail + 2), HP(half, rail - 2), HP(-half, rail - 2)], wood, 0.7);
     prPart(); prPoly([HP(-half - 4, -H + 3), HP(half + 4, -H + 3), HP(half + 4, -H - 4), HP(-half - 4, -H - 4)], wood, 0.9);
     for (const x of posts) { prPart(); prPoly([HP(x - 3, 2), HP(x + 3, 2), HP(x + 3, -H), HP(x - 3, -H)], wood, 0.8); }
-    if (reg) [-0.75, -0.25, 0.25, 0.75].forEach((f, i) => {
+    if (reg) LANTERN_AT.forEach((f, i) => {
       // the lost parties' lanterns hang from the top plate, dark until a party is found
       // (lit: how many of that party he has found, 0 to 4: world/lost.js. The more, the warmer)
       const x = half * f, y = -H + 14 + (i % 2) * 3, n = +(String(lit).split(',')[i] || 0);
@@ -604,10 +607,10 @@ const Home = {
     if (here.some(q => q.id === 'quill')) put('pack', 432, HOME_FOOT - 24);
     // the two timber rooms: walls, then what's in them
     for (const Rm of HOME_ROOMS) {
-      const lit = Rm.id === 'registry' ? [0, 1, 2, 3].map(i => Lost.found(s, Object.keys(LOST)[i]).length).join() : '';
+      const lit = Rm.id === 'registry' ? Object.keys(LOST).map(g => Lost.found(s, g).length).join() : '';
       put('roomBack', (Rm.bx0 + Rm.bx1) / 2, Rm.yb, Rm.id, lit);
       // a lost party's lantern gives a little light for each of them found
-      if (lit) lit.split(',').forEach((n, i) => { if (+n) T(hx((Rm.bx0 + Rm.bx1) / 2 + (Rm.bx1 - Rm.bx0) / 2 * [-0.75, -0.25, 0.25, 0.75][i]), hy(Rm.yb) + 2, (Rm.H - 14 - (i % 2) * 3) / ART_S, 70 + 30 * n, { stand: true, col: [255, 190, 110], flame: ['#020306', '#04060c', '#ffffff'] }); });
+      if (lit) lit.split(',').forEach((n, i) => { if (+n) T(hx((Rm.bx0 + Rm.bx1) / 2 + (Rm.bx1 - Rm.bx0) / 2 * LANTERN_AT[i]), hy(Rm.yb) + 2, (Rm.H - 14 - (i % 2) * 3) / ART_S, 70 + 30 * n, { stand: true, col: [255, 190, 110], flame: ['#020306', '#04060c', '#ffffff'] }); });
       put('roomSide', (Rm.bx0 + Rm.fx0) / 2, Rm.yb, Rm.id, -1); put('roomSide', (Rm.bx1 + Rm.fx1) / 2, Rm.yb, Rm.id, 1);
     }
     put('desk', 940, 470); put('strongbox', 1134, 434); put('ledgers', 1120, 508);                           // Pell's registry

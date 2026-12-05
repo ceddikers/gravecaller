@@ -100,10 +100,15 @@ const Floor = {
     r.gate = { x: P.cx, y: P.cy - 60, place: P.i };
     const E = places[m.start];
     r.start = { x: E.cx, y: E.y + E.H - 170 };
+    const finish = () => {
+      Run.populate(r);   // the fallen hunter, the grave light, the find, the Undertaker (world/run.js)
+      this.enter(r.start, true);
+      Run.save(n);
+    };
+    // behind the loading card it is painted a little each frame, and the card keeps moving (ui/loading.js)
+    if (Loading.on) { Loading.work(FloorArt.buildSteps(r), finish, r.places.length + r.ways.length); return; }
     FloorArt.build(r);
-    Run.populate(r);   // the fallen hunter, the grave light, the find, the Undertaker (world/run.js)
-    this.enter(r.start, true);
-    Run.save(n);
+    finish();
   },
 
   // He comes in at (at), with everything not his cleared away.
@@ -301,7 +306,7 @@ const Floor = {
       G.fade = Math.min(1, G.trans.t / 0.35);
       if (G.trans.t >= 0.4) {
         const tr = G.trans; G.trans = null;
-        if (tr.floor) { Sfx.play('stoneOpen'); this.start(G.run.dseed, tr.floor); } else enterRoom(tr.to);
+        if (tr.floor) { Sfx.play('stoneOpen'); Loading.go({ ...Loading.gate(G.gate, isRed()), sub: `${GATES[G.gate].rank}  -  FLOOR ${tr.floor + 1}` }, () => this.start(G.run.dseed, tr.floor)); } else enterRoom(tr.to);
         return;   // (r is the floor he has just left: nothing more of it runs)
       }
     }

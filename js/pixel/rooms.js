@@ -341,7 +341,9 @@ function kennelPillars(W) {
 const kennelSpots = (H, at) => (H > 1800 ? Array.from({ length: at.length + 2 }, (_, i) => H * (at.length > 2 ? i + 0.5 : i + 1) / 5) : at.map(k => H * k));
 const WOOD = ['#1a1110', '#38251a', '#5a3f2a', '#80623f', '#a88656'];
 
-function bakeKennel(room, A) {
+// Built a few rows at a time (it yields every 16 rows), so a floor can be painted behind the loading card while the
+// page stays alive (ui/loading.js). bakeKennel runs it all at once, as it always did.
+function* bakeKennelSteps(room, A) {
   const W = room.W, H = room.H, S = ART_S, seed = room.i * 13 + 5;
   const K = bakeCanvas(-KB.side - 190, -KB.ledgeD * TILT - KB.ledgeH - KB.wallH - 90, W + KB.side + 190, H * TILT + KB.lip + 70);
   const FRS = floorRamps(A.floor), FR = FRS[0], WR = packRamp(A.wall), dark = packRGB(8, 6, 16);
@@ -399,6 +401,7 @@ function bakeKennel(room, A) {
   };
 
   for (let py = 0; py < K.h; py++) {
+    if (py && !(py & 15)) yield;
     const y = py + K.oy;
     for (let px = 0; px < K.w; px++) {
       const x = px + K.ox, inX = x >= 0 && x < aW, gN = colN[px], gS = colS[px];
@@ -596,6 +599,7 @@ function bakeKennel(room, A) {
   props.push(...blockProps(blocks, WR, A, seed));
   return { K, props };
 }
+function bakeKennel(room, A) { const g = bakeKennelSteps(room, A); let r; while (!(r = g.next()).done); return r.value; }
 
 // What hangs in a cave of hers: rags of silk, and what is wrapped in it.
 function hangSilk(K, A, rng, bays, top, mid) {

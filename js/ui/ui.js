@@ -248,7 +248,7 @@ function drawResults() {
   }
   if (btn(x + 60, y + h - 70, 250, 46, 'RETURN HOME')) Hub.enter(res.woke ? 'throne' : s.points > 0 ? 'status' : talentsLeft(s) > 0 ? 'throne' : anyForge(s) ? 'forge' : 'shadows');
   drawSpoils(res.spoils, x + w + 16, y, 270);
-  if (btn(x + w - 310, y + h - 70, 250, 46, res.red ? 'RED GATE AGAIN' : 'RUN AGAIN')) { if (res.red) RedGate.start(); else startRun(); }
+  if (btn(x + w - 310, y + h - 70, 250, 46, res.red ? 'RED GATE AGAIN' : 'RUN AGAIN')) Loading.go(Loading.gate(G.gate, res.red), () => { if (res.red) RedGate.start(); else startRun(); });
 }
 
 function drawDead() {

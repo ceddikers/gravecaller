@@ -38,9 +38,10 @@ const GatePicker = {
   go(c) {
     if (!this.can(c)) { Sfx.play('deny'); return; }
     this.close();
-    if (c.kind === 'exam') { startExam(c.id); return; }
+    if (c.kind === 'exam') { Loading.go(Loading.exam(c.id), () => startExam(c.id)); return; }
     G.gate = c.id;
-    if (this.red(c)) RedGate.start(); else startRun();
+    const red = this.red(c);
+    Loading.go(Loading.gate(c.id, red), () => { if (red) RedGate.start(); else startRun(); });
   },
 
   update() {

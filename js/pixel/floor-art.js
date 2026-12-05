@@ -6,7 +6,11 @@
 const PASS = { wall: 70, step: 12, cornice: 8, lip: 46, side: 70 };   // a passage's walls, in ground units of height (or width)
 
 const FloorArt = {
-  build(r) {
+  // All at once (the checks, and anywhere a floor is made without the loading card)
+  build(r) { const g = this.buildSteps(r); while (!g.next().done); },
+  // A step at a time: it yields inside each room's painting, and yields 'room' as each room or passage is done, which
+  // the loading card counts (ui/loading.js)
+  *buildSteps(r) {
     const look = floorLook(G.gate, r.n || 0);
     r.look = look;
     r.art = look.main;
@@ -33,7 +37,7 @@ const FloorArt = {
       for (const b of local) if (b.k === 'camp') torches.push({ x: b.x, y: b.y, z: 14, base: 0, stand: true, camp: true, r: 700 });
       for (const b of local) if (b.k === 'fire') torches.push({ x: b.x, y: b.y, z: 42, base: 0, stand: true, r: 430 });
       const room = { i: q.i + 1 + (r.n || 0) * 31, W: q.W, H: q.H, def: { ...q.lay, layout: q.layout }, blocks: local, arena: { torches }, gaps };
-      const set = bakeKennel(room, A);
+      const set = yield* bakeKennelSteps(room, A);
       q.seed = room.i * 13 + 5; q.wet = !!A.wet;   // (as bakeKennel seeds its flagstones; and whether it's under water)
       for (const t of torches) if (!t.stand) bracket(set.K, t.x, t.y, t.z);
       if (look.paint) look.paint(set.K, q, r, A);
@@ -44,8 +48,9 @@ const FloorArt = {
       for (const t of torches) r.arena.torches.push({ ...t, x: t.x + q.x, y: t.y + q.y, col: A.light, flame: A.flame });
       for (const pr of set.props) r.props.push({ ...pr, x: pr.x + q.x, y: pr.y + q.y, fire: pr.fire === undefined ? undefined : pr.fire + base });
       for (let i = 0; i < 2; i++) r.shafts.push({ x: q.x + q.W * (0.25 + i * 0.5), y: q.y + q.H * (0.4 + 0.2 * i), w: 60 + i * 40, i: q.i * 2 + i });
+      yield 'room';
     }
-    for (const w of r.ways) w.pic = this.passage(w, look.art(r.places[r.places[w.a].hops >= r.places[w.b].hops ? w.a : w.b]), r.ways.length + w.k * 7 + (r.n || 0) * 101);
+    for (const w of r.ways) { w.pic = this.passage(w, look.art(r.places[r.places[w.a].hops >= r.places[w.b].hops ? w.a : w.b]), r.ways.length + w.k * 7 + (r.n || 0) * 101); yield 'room'; }
     r.set = { K: null, props: [] };
     r.water = r.places.some(q => q.wet) ? Water.make() : null;   // (ripples and splashes where it's flooded: world/water.js)
     r.petals = look.petals ? Petals.make(r, look.petals) : null;

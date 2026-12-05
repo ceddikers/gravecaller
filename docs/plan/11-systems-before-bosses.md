@@ -24,6 +24,30 @@ Nothing plays during a boss's entrance or after a death. Checks and a listening 
 and click a theme; `?check` renders each one offline: 14 ok, no clipping). **Not heard by me**: the user has to
 judge how it sounds. The user will add their own music later: `12-own-music.md` is the plan for that. The sound-effects half of this build waits for the user to name the sounds that bother them.
 
+**Build 3 · v0.44.0 "Finds"** (built 2026-12-05 after "Start build 3", not pushed), in `js/world/finds.js`. None of
+these appear in a Red Gate. Each is decided from the run's seed, so closing the game doesn't change it.
+- **Champion's den.** On about half of floors, one hall holds a single marked champion of the gate's strongest kind
+  and nothing else. Beat it and the next fallen hunter offers three memories instead of two.
+- **The old root.** In about one run in three, an emptied room on floor 1 or 2 holds a root that offers one of two
+  great boons for the run: Deep Root (once a room, a killing blow leaves you at 1 health and you heal to half), Growth
+  Rings (skills are free for 4 seconds after a perfect dodge), Thornwood (enemies that hit you take twice the damage
+  back, capped; a boss can't die to it) and Bitter Sap (potions also refill mana and heal your shadows).
+- **The Leak.** A floor dealt a leak find shows another gate whose boss you've beaten. Open it, clear two waves of
+  that gate's own enemies (its strongest kind last), and it leaves one of that boss's keepsakes. No eels.
+- **The wandering Undertaker.** In about one run in four he also stands in a hall on floor 1 or 3 with two boons, one
+  free, that he isn't selling at his fire.
+- **Lost parties for every gate.** Silk Hollow, the Hall, the Long Stair, the Garden and the Grove each have a party of
+  four, a title, and a memory (Spool, Kept Vow, Relief, Falling Petals, Undertow). The Stair, the Garden and the Grove
+  have old wounds now. Seven lanterns hang at Pell's registry.
+- **A loading screen you can play with** (asked for 2026-12-05). Entering a gate, going down a floor, RUN AGAIN and
+  resuming show a card with the gate's name, rank and floor. The floor is now painted a little each frame behind it
+  (`bakeKennelSteps`, `FloorArt.buildSteps`, 12 ms a frame), so the page stays alive: a bar fills as each room is done,
+  the gate's motes circle its portal and scatter from the mouse, and a click sends a ripple through them. Measured
+  through Chrome's debugging port: 1.5 to 2 seconds a floor after the first (4.7 s the first time), every frame under
+  about 50 ms (80 ms on the first). Before, it was 3 to 4 seconds of a frozen screen.
+Checks: `tools/finds-test.html` (30 ok), `tools/gate-click.html`, `tools/load-time2.html` (run through Chrome's
+debugging port for real times), `tools/loading-shot.html`.
+
 ## The rest, in a suggested order
 
 Each item is one build. The order puts what makes every run better first, and the biggest unknowns last.

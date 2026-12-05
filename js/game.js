@@ -47,7 +47,7 @@ function resize() {
 // ------------------------------------------------------------------ frame and step
 
 function simRunning() {
-  return G.state === 'run' && G.sub !== 'status' && G.sub !== 'cine' && G.sub !== 'choose' && G.sub !== 'pause' && G.sub !== 'slate' && !Options.on && !Tut.on;
+  return !Loading.on && G.state === 'run' && G.sub !== 'status' && G.sub !== 'cine' && G.sub !== 'choose' && G.sub !== 'pause' && G.sub !== 'slate' && !Options.on && !Tut.on;
 }
 
 function frame(rdt) {
@@ -71,6 +71,7 @@ function frameUpdate(rdt) {
   if (G.toast) { G.toast.t -= rdt; if (G.toast.t <= 0) G.toast = null; }
   Fps.tick(rdt);
   Music.update();   // (the score follows wherever he is: core/music.js)
+  if (Loading.step()) return;   // (a gate's loading card, then the gate: ui/loading.js)
   if (Options.on) { Options.update(rdt); return; }   // (the options menu stops everything under it: ui/options.js)
   if (Pause.on) { Pause.update(rdt); return; }       // (and so does the pause menu)
   if (Tut.step(rdt)) return;                         // (and a tutorial tip: ui/tutor.js)
@@ -453,6 +454,7 @@ function render(alpha) {
   ctx.beginPath(); ctx.rect(0, 0, VW, VH); ctx.clip();
   // (under the pause or options menu nothing takes the mouse: it is somewhere else while they're drawn)
   const under = () => { if (G.state === 'title') Title.draw(); else if (G.state === 'opening') Opening.draw(); else if (G.state === 'bestiary') Bestiary.draw(); else if (G.state === 'hub') Hub.draw(); else drawRun(alpha); };
+  if (Loading.on) { Loading.draw(); uiEnd(); ctx.restore(); return; }   // (the loading card alone: ui/loading.js)
   if (Pause.on || Options.on || Tut.on) mouseAway(under); else under();
   uiStart();   // (most screens have already)
   // at home it sits low, out of the way of what he walks up to, and waits while a window is open
