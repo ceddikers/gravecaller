@@ -26,7 +26,8 @@ const HunterCard = {
     const best = [...(s.shadows || [])].sort((a, b) => (b.grade - a.grade) || (b.level - a.level))[0];
     const out = [
       ['LEVEL', String(s.level)],
-      ['PATH', s.job && JOB_INFO[s.job] ? JOB_INFO[s.job].name : 'NOT YET CHOSEN'],
+      // (his path only once he has chosen one: before that, nothing hints that there are paths)
+      ...(s.job && JOB_INFO[s.job] ? [['PATH', JOB_INFO[s.job].name]] : []),
       ['BOSSES SLAIN', String(beaten)],
       ['GATES CLEARED', String(s.clears || 0)],
       ['SHADOWS', `${(s.shadows || []).length} RAISED   ·   ${s.command} COMMAND`],

@@ -1420,7 +1420,7 @@ The user (2026-12-05): "rarer memories and a hunter rank card could be cool, yea
   `Gild.sync()` applies the numbers to `MEM` each frame when the run's `gild` list changes, and `Gild.preview` shows a
   card's gilded words. Gold frame on the HUD mark, GILDED MEMORY in the status window and the toast.
 - **Hunter card** (`ui/card.js`). HUNTER CARD in the System window at home: a Hunter Association licence with his portrait
-  (the real rig, breathing), rank in a big diamond coloured by rank, level, path, title, bosses slain, gates cleared,
+  (the real rig, breathing), rank in a big diamond coloured by rank, level, path (only once chosen, the user: hidden until Eschar is beaten and a path picked), title, bosses slain, gates cleared,
   shadows and the strongest one, memories found, titles, and his four stats. Counts only, no totals. A licence number is
   made once per save.
 - Quick check section 11 (114 checks).

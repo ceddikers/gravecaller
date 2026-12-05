@@ -366,6 +366,8 @@ const FULL_SAVE = `(() => {
     ev(FULL_SAVE); ev("G.save.job = 'gloam'; Hub.enter('status'); Hub.open('status'); HunterCard.open();");
     a = all(sim(8, { bot: false, until: '!!G.save.licence' })); ev('frame(1 / 60, true)'); a = a.concat(all(null));
     check('the hunter card opens and draws', !a.length && ev('HunterCard.on') && /^\d{4}-\d{6}$/.test(ev('G.save.licence')), short(a) || `on ${ev('HunterCard.on')} state ${ev('G.state')} win ${ev('Hub.win')} no ${ev('G.save.licence')}`);
+    r = ev("(() => { const s = G.save, j = s.job; s.job = null; const a = HunterCard.facts(s).some(f => f[0] === 'PATH'); s.job = 'mourn'; const b = HunterCard.facts(s).some(f => f[0] === 'PATH'); s.job = j; return [a, b].join(); })()");
+    check('the card shows no path until one is chosen', r === 'false,true', r);
     ev('HunterCard.close(); Hub.win = false; Title.enter();');
   } catch (e) {
     check('the check itself ran to the end', false, e.message + ' ' + String(e.stack || '').split('\n')[1]);
