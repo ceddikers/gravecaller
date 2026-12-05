@@ -27,8 +27,16 @@ function drawHud() {
   // (the lead first, with its bond under it)
   const leads = leadOf(s.shadows), bondAt = bondNow();
   const squad = [...G.allies.filter(a => !a.temp), ...G.pools].sort((a, b) => (b.sh === leads) - (a.sh === leads));
+  // his Command: how much the shadows out cost, of how much he has (as in the Shadows window)
+  const cmdOn = (s.ariseUnlocked || s.shadows.length > 0) && !G.exam && !G.watch, top = cmdOn ? 108 : 84;
+  if (cmdOn) {
+    const used = squadCost(s.shadows), nums = `${used} / ${s.command}`, nx = 28 + txtWidth('COMMAND', 11, 2) + 10;
+    txt('COMMAND', 28, 88, 11, '#8fb4e8', 'left', 700, 2, 'line');
+    txt(nums, nx, 88, 11, used > s.command ? '#ff7a6a' : '#ffffff', 'left', 800, 0, 'line');
+    for (let i = 0, d = nx + txtWidth(nums, 11) + 14; i < s.command; i++) diamond(d + i * 14, 84, 3, '#8a6cff', '#04050f', i < used ? 1 : 0, '#1c1448');
+  }
   squad.forEach((a, i) => {
-    const fallen = !a.maxHp, sh = a.sh, y = 84 + i * 26 + (bondAt && i ? 16 : 0);
+    const fallen = !a.maxHp, sh = a.sh, y = top + i * 26 + (bondAt && i ? 16 : 0);
     txt(SHADOW_DEFS[a.type].name.toUpperCase(), 28, y + 4, 11, fallen ? '#7c7898' : GRADE_COL[sh ? sh.grade : a.grade], 'left', 700, 2, 'line');
     if (sh) txt(String(sh.level), 168, y + 4, 11, fallen ? '#7c7898' : '#e4d8ff', 'right', 700, 0, 'line');
     bar(176, y - 5, 90, 6, fallen ? a.t / REFORM.time : a.hp / a.maxHp, fallen ? '#5c6490' : '#7a5cff');
@@ -46,9 +54,10 @@ function drawHud() {
   if (s.points > 0) txt(`${s.points} POINTS  [${Bind.label('status')}]`, hx + 70, hy - 12, 12, '#7fe0ff', 'left', 700, 2);
   bar(hx, hy, 280, 16, p.hp / p.maxHp, '#e0463c', p.hpLag / p.maxHp);
   txt(`${Math.ceil(p.hp)} / ${p.maxHp}`, hx + 274, hy + 14, 12, '#ffffff', 'right', 700);
-  bar(hx, hy + 24, 220, 9, p.mp / p.maxMp, '#3f8cff');
+  bar(hx, hy + 24, 220, 13, p.mp / p.maxMp, '#3f8cff');
+  txt(`${Math.floor(p.mp)} / ${p.maxMp}`, hx + 214, hy + 36, 11, '#ffffff', 'right', 700);
   // what he is wearing, lit while it's ready
-  Object.values(s.worn).filter(Boolean).forEach((id, i) => { const k = p.gearReady(id); diamond(hx + 236 + i * 20, hy + 28, 4, k >= 1 ? ITEMS[id].col : '#7886a8', '#04050f', k, '#141a38'); });
+  Object.values(s.worn).filter(Boolean).forEach((id, i) => { const k = p.gearReady(id); diamond(hx + 236 + i * 20, hy + 30, 4, k >= 1 ? ITEMS[id].col : '#7886a8', '#04050f', k, '#141a38'); });
   bar(0, VH - 6, VW, 6, s.xp / xpNeed(s.level), '#5fd0ff');
 
   // action bar: LMB and RMB light up while a Riposte is ready; a blue diamond can counter
@@ -60,7 +69,9 @@ function drawHud() {
     ...SLOT_KEYS.map((k, i) => {
       const id = s.loadout[i], S = SKILLS[id], key = slotKey(i);
       const twin = id === 'shade' && twinStep();
-      return S ? { key, icon: id, cd: twin && p.shadeN > 0 ? 0 : p.cd[id], max: S.cd, count: twin ? p.shadeN : id === 'grave' && p.cd.grave <= 0 && !G.exam ? Math.max(Grave.least, Grave.ready().length) : undefined, dim: p.mp < S.cost, counter: S.counter, tip: () => skillTip(id) } : { key, off: true };
+      // (free while the sun swords are up, or while Rings is running)
+      const cost = S && (p.sunReady() || (hasRoot('rings') && G.simTime < (p.ringsT || 0))) ? 0 : S && S.cost;
+      return S ? { key, icon: id, cd: twin && p.shadeN > 0 ? 0 : p.cd[id], max: S.cd, count: twin ? p.shadeN : id === 'grave' && p.cd.grave <= 0 && !G.exam ? Math.max(Grave.least, Grave.ready().length) : undefined, cost, dim: p.mp < cost, counter: S.counter, tip: () => skillTip(id) } : { key, off: true };
     }),
     { key: Bind.label('command'), icon: 'order', cd: p.cd.f, max: 8, off: !s.ariseUnlocked },
     { key: Bind.label('potion'), icon: 'potion', count: p.potions, dim: p.potions === 0 },
@@ -78,6 +89,8 @@ function drawHud() {
       box(x + 4, y + 50 - rows, sw - 8, 2, '#7cc0ff');
     }
     if (sl.counter && !off) diamond(x + sw - 10, y + 44, 3, '#6ab8ff');
+    // mana cost, bottom left: red while there isn't enough, gold while it's free
+    if (sl.cost !== undefined) txt(String(sl.cost), x + 6, y + 48, 11, sl.cost === 0 ? '#ffd75a' : sl.dim ? '#ff7a6a' : '#7fb8ff', 'left', 800, 0, 'line');
     if (sl.count !== undefined) txt('x' + sl.count, x + sw - 6, y + 48, 11, '#5cff9a', 'right', 800, 0, 'line');
     // Deadly Tempo: a lit tick for each step of it
     if (sl.tempo) for (let k = 0; k < TN.tempo.most; k++) box(x + 6 + k * 10, y - 8, 8, 4, k < sl.tempo ? '#8ff0ff' : '#1a2444');
@@ -144,7 +157,7 @@ function drawHud() {
   const side = G.sub !== 'status';
   if (r.i === 0 && !G.exam && !G.watch && side) drawKeys(s);
   if (G.yard && side) Yard.hud();   // (under the controls window: world/yard.js)
-  const under = 88 + squad.length * 26 + (bondAt && squad.length ? 16 : 0);
+  const under = top + 4 + squad.length * 26 + (bondAt && squad.length ? 16 : 0);
   if (r.floor && side) Floor.hud(under);
   if (side) RunUI.hud(under);   // (what he carries this run, on floors and at the boss)
 }
