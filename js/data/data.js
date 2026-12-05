@@ -7,7 +7,7 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.49.0';
+const GAME_VERSION = '0.47.8';
 const BUILD_NAME = 'Lament';
 
 // Marshal, the fifth, is only won in a Red Gate (world/red.js), and only by a boss's shadow
