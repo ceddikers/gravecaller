@@ -33,6 +33,22 @@ function boot() {
   };
   if (stepMode) setInterval(() => loop(performance.now()), 16);
   else { const raf = now => { loop(now); requestAnimationFrame(raf); }; requestAnimationFrame(raf); }
+  // A hidden tab or a covered window gets no animation frames, which would stop the game whenever he tabs out.
+  // A worker's clock (which the browser doesn't hold back the way it does the page's own) keeps it going
+  // meanwhile, without drawing; if even that is slowed, each tick catches up on up to a second.
+  if (!stepMode) {
+    const behind = () => {
+      const now = performance.now();
+      if (now - last < 200) return;   // (frames are coming: nothing to do)
+      let el = Math.min(1, (now - last) / 1000);
+      last = now;
+      while (el > 0.0005) { const d = Math.min(0.05, el); frame(d, false); el -= d; }
+    };
+    try {
+      const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' })));
+      w.onmessage = behind;
+    } catch (e) { setInterval(behind, 50); }
+  }
 }
 
 function resize() {
@@ -53,7 +69,7 @@ function simRunning() {
   return !Loading.on && G.state === 'run' && G.sub !== 'status' && G.sub !== 'cine' && G.sub !== 'choose' && G.sub !== 'pause' && G.sub !== 'slate' && !Options.on && !Tut.on;
 }
 
-function frame(rdt) {
+function frame(rdt, draw = true) {
   G.time += rdt;
   frameUpdate(rdt);
   let steps = 0;
@@ -65,7 +81,7 @@ function frame(rdt) {
   const alpha = clamp(simAcc / STEP, 0, 1);
   FX.update(G.state === 'bestiary' && Bestiary.slow ? rdt * 0.25 : rdt * wheelTime());
   if (G.state === 'run' && G.sub !== 'cine') updateCamera(rdt, alpha);
-  render(alpha);
+  if (draw) render(alpha);
   if (steps > 0 || !simRunning()) Input.endFrame();
 }
 
