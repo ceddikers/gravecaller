@@ -449,6 +449,104 @@ function gearCollar(P, B, under) {
   }
 }
 
+// What he wears on his back (P.back, from the status window at home). Pale Wings: a pair of pale wings, half
+// folded, out of his upper back, stained where they join him. Seen from behind they cover his back (the call with
+// front true, after his body and cape); from the front or the side they go behind everything else. st: his kept frame,
+// which holds how they are moving (wingMotion).
+const WING_R = (() => { const R = (d, m, l, h, sep) => ({ d: PK(d), m: PK(m), l: PK(l), h: PK(h), sep: PK(sep), rgb: hexRGB(m) }); return {
+  feather: R('#5b5560', '#aca7aa', '#cbc7c4', '#e2ded6', '#37323c'), cover: R('#858088', '#cbc7c4', '#e2ded6', '#f8f4ea', '#5b5560'),
+  far: R('#37323c', '#858088', '#aca7aa', '#cbc7c4', '#252129'), farCover: R('#5b5560', '#aca7aa', '#cbc7c4', '#e2ded6', '#37323c'),
+  stain: R('#2e060f', '#741320', '#98202c', '#c24a4c', '#14030a'),
+}; })();
+const WING_SHAPE = {
+  out: [[0, 0], [1.6, 3.4], [3.6, 6], [6, 7.4], [8.4, 7], [10.2, 4.6], [11.2, 1], [11.4, -3.4], [10.8, -8], [9.6, -12], [8.6, -9.4], [7.6, -11], [6.6, -8], [5.4, -9.4], [4.6, -6], [3.4, -6.8], [2.6, -3.6], [1.4, -3.4], [0.4, -1.2]],
+  cover: [[0, 0], [1.6, 3.4], [3.6, 6], [6, 7.4], [8.4, 7], [10.2, 4.6], [10.6, 2], [9, 1.6], [7.6, 0.4], [6.2, 1], [4.8, -0.4], [3.4, 0.2], [2, -1.2], [0.4, -1.2]],
+  lines: [[[9.8, 3], [10.2, -11]], [[8.4, 2.4], [8.4, -9]], [[7, 1.6], [7.4, -10.4]], [[5.6, 1.2], [5.8, -8.4]], [[4.2, 0.4], [4.4, -6.2]], [[2.8, -0.2], [2.8, -5]]],
+  edge: [[0, 0], [1.6, 3.4], [3.6, 6], [6, 7.4], [8.4, 7]],
+  stain: [[0, 0], [1.2, 2], [2.4, 1.4], [2, -0.6], [0.6, -1.1]],
+};
+// How the worn wings move, so they never sit still: they breathe (a slow rise and fall that runs out along them to the
+// tips), the long feathers stir, they bounce with his stride and pull back tight as he runs, open a little when he
+// fights, and every few seconds, standing still, he stretches them out wide and folds them again. They lean as he
+// leans, and the wind of a dash sweeps them back and bends them, to fling on past when he stops. They turn with him
+// (always each to its own side, never edge on), and each turn throws the tips out behind it, so they swing back after
+// him and settle. Springs, kept on st (his kept frame) from one drawing to the next, so every change eases in and
+// settles; nothing jumps.
+const WING_MOVE = { breath: 1.4, every: 10, stretch: 3, swK: 32, swD: 6.5, tipK: 34, tipD: 4.8, kick: 21, stir: 0.65, dragK: 160, dragD: 11 };   // (slowed at the user's ask)
+function wingMotion(st, f, a) {
+  const now = G.time, W = st.wing || (st.wing = { t: now, a, sw: 0.5, vs: 0, op: 0, vo: 0, tip: 0, vt: 0, dr: 0, vd: 0, mx: 1, my: 0, seed: Math.random() * WING_MOVE.every });
+  const dt = clamp(now - W.t, 0, 0.1), run = f.stance === 'run';
+  if (!(dt > 0)) return W;
+  W.t = now;
+  // the wind of going fast (a dash): it builds at once, and when he stops the wings fling on past and settle
+  const sp = Math.hypot(f.vx || 0, f.vy || 0), wantD = clamp((sp - 420) / 450, 0, 1);
+  if (sp > 200) { W.mx = f.vx / sp; W.my = f.vy / sp; }
+  // a turn: the tips are thrown out the way he turned from (on screen), and they open a little
+  const da = angDiff(W.a, a);
+  if (Math.abs(da) > 0.01) { W.vt -= (Math.cos(a) - Math.cos(W.a)) * WING_MOVE.kick; W.vo += Math.min(1, Math.abs(da)) * 3; W.a = a; }
+  // the stretch: a slow open and fold, only while he stands at ease
+  const p = ((now + W.seed) % WING_MOVE.every) / WING_MOVE.stretch, still = f.stance === 'stand' && !f.hot;
+  const str = still && p < 1 ? Math.sin(p * Math.PI) ** 2 : 0;
+  // (how far back they reach, and apart from that how open they are: opening never turns them, so seen side on
+  // they never swing round to point at the viewer)
+  const want = run ? 0.66 : f.hot ? 0.4 : 0.5, wantO = str + (f.hot ? 0.25 : 0);
+  for (let k = 0, m = Math.ceil(dt / 0.008), h = dt / m; k < m; k++) {
+    W.vs += ((want - W.sw) * WING_MOVE.swK - W.vs * WING_MOVE.swD) * h; W.sw += W.vs * h;
+    W.vo += ((wantO - W.op) * WING_MOVE.swK - W.vo * WING_MOVE.swD) * h; W.op += W.vo * h;
+    W.vd += ((wantD - W.dr) * WING_MOVE.dragK - W.vd * WING_MOVE.dragD) * h; W.dr += W.vd * h;
+    W.vt += (-W.tip * WING_MOVE.tipK - W.vt * WING_MOVE.tipD) * h; W.tip += W.vt * h;
+  }
+  W.tip = clamp(W.tip, -1.5, 1.5);
+  return W;
+}
+
+function gearWings(P, B, Q, f, front, toViewer, away, st) {
+  if (P.back !== 'wing') return;
+  const W = wingMotion(st || gearWings, f, Math.atan2(B.n, B.c)), now = G.time, run = f.stance === 'run' ? 1 : 0;
+  // (from the front and the side: drawn before all of him, the far one first, held out wide and high enough that his
+  // body never hides them. From behind: drawn over his back, so nothing on him covers them)
+  if (front !== away) return;
+  // in the wind of a dash they sweep further back and fold in a little
+  const dr = W.dr, sw = W.sw + Math.max(0, dr) * 0.45, so = Math.sin(sw), co = Math.cos(sw), open = clamp(W.op - Math.max(0, dr) * 0.35, -0.6, 1.3);
+  // they lean with him: tipping his shoulders forward (a dash) or back (a skid) tips them too, about their root
+  const ph0 = Math.atan2(B.lean || 0, 12) * 0.85, pc = Math.cos(ph0), ps = Math.sin(ph0), f0 = -3.4 + 6.4 * ps, u0 = 12 - 6.4 * (1 - pc);
+  // and the wind bends them back along the way he goes, the tips most (on screen); stopping, they swing past
+  const bx = W.mx, by = W.my * TILT, bl = Math.hypot(bx, by) || 1, bendX = -bx / bl * dr * 9, bendY = -by / bl * dr * 9;
+  const breath = Math.sin(now * WING_MOVE.breath), ph = ((f.gait || 0) / 8) * Math.PI * 2;
+  const side = !toViewer && !away, order = [-1, 1].sort((p, q) => B.near(-2, p * 4) - B.near(-2, q * 4));
+  for (const sd of order) {
+    const near = side && B.near(-2, sd * 4) > 0;
+    const dim = side && !near, R = dim ? WING_R.far : WING_R.feather, R2 = dim ? WING_R.farCover : WING_R.cover;
+    // which way the wing reaches: back and out from his shoulder blade, turned with him. Seen on screen, its sideways
+    // part leans toward the wing's own side and is made wider, so a wing that points almost at or away from the
+    // viewer, as on the diagonals, still opens out to its side instead of shrinking to a spike (side on, both reach back).
+    // (only the lean's part across the screen: its part toward the viewer would squeeze them)
+    const X = (B.x(-so, sd * co) + B.x(0, sd) * 0.6) * 2, D = B.g(-so, sd * co), len = Math.hypot(X, D) || 1, cn = Math.hypot(B.c, B.n) || 1, c = B.c / cn, n = B.n / cn;
+    const wf = (c * X + n * D) / len, wr = (c * D - n * X) / len, ws = 1.7 * (1 + Math.max(0, open) * 0.3), sp = sd * 0.9;
+    const at = ([x, y]) => {
+      // the long feathers stir, each a little on its own (more on the run)
+      const fall = clamp((-y - 2) / 8, 0, 1), stir = fall * (run ? 0.55 : 0.35) * (1 + Math.abs(dr) * 0.8);
+      x += stir * Math.sin(now * (run ? 3.4 : 2.3) * WING_MOVE.stir + x * 0.9 + sp);
+      y += stir * 0.8 * Math.sin(now * (run ? 2.9 : 1.8) * WING_MOVE.stir + x * 1.3 + sp);
+      // a rise and fall that runs out to the tips; on the run, a bounce with each stride that the tips follow late
+      const wave = run ? Math.sin(ph * 2 - x * 0.28) * 0.09 : Math.sin(now * WING_MOVE.breath - x * 0.22) * 0.05;
+      // (the root stays on his back and only rides his breath; the rest lifts more the further out it is)
+      const out = clamp(x / 5, 0, 1), lift = breath * 0.3 + ((run ? Math.sin(ph * 2 - 0.6) * 0.8 : breath * 0.4) + open * 3.6 - run * 1.2) * out;
+      // (opening, the tips rise and the long feathers fan out)
+      const xs = x * ws, ys = (y * (y < 0 ? 1 + Math.max(0, open) * 0.4 : 1) + x * wave + open * x * 0.4) * 1.45;
+      // (the tips swing out behind a turn, the root stays put)
+      const dfw = wf * xs, du = ys * 1.1 + lift, bend = Math.max(0, x / 11.4) ** 2 + fall * 0.45;   // (the long feathers stream back too)
+      const q = Q(B.p(f0 + dfw * pc + du * ps, sd * (away ? 1.2 : 4.2) + wr * xs, u0 - dfw * ps + du * pc));
+      return { x: q.x + W.tip * 5 * Math.max(0, x / 11.4) ** 1.5 + bendX * bend, y: q.y + bendY * bend };
+    };
+    prPart(); prPoly(WING_SHAPE.out.map(at), R, 0.35);
+    for (const [a, b] of WING_SHAPE.lines) prLine(at(a), at(b), R.sep, true);
+    prPart(); prPoly(WING_SHAPE.cover.map(at), R2, 0.4);
+    for (let i = 0; i < WING_SHAPE.edge.length - 1; i++) prLine(at(WING_SHAPE.edge[i]), at(WING_SHAPE.edge[i + 1]), R2.h, true);
+    prPart(); prPoly(WING_SHAPE.stain.map(at), WING_R.stain, 0.5);
+  }
+}
+
 // The torn cape of the Empty Helm. tail(sd): the cloth down one side of him, from his belt to the ground.
 function gearCape(P, B, Q, tail, n) {
   const R = P.capeR(n), side = sd => {

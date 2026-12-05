@@ -113,7 +113,7 @@ const RunUI = {
     box(0, 0, VW, VH, 'rgba(2,3,12,0.72)');
     if (c.kind === 'memory') {
       const ids = c.ids, n = ids.length, w = n > 3 ? 286 : n > 2 ? 360 : 380, h = 330, gap = n > 3 ? 18 : n > 2 ? 26 : 40, x0 = VW / 2 - (n * w + (n - 1) * gap) / 2, y = 196, who = MEMS[ids[0]];
-      txt(c.hazard ? 'HAZARD ROOM CLEARED' : 'A FALLEN HUNTER', VW / 2, 92, 26, '#ffffff', 'center', 800, 6);
+      txt(c.anchor ? 'ANCHOR BROKEN' : c.hazard ? 'HAZARD ROOM CLEARED' : 'A FALLEN HUNTER', VW / 2, 92, 26, '#ffffff', 'center', 800, 6);
       txt(c.hazard ? `${G.run.red ? 'RED GATE' : c.hazard}: ${n} MEMORIES TO CHOOSE FROM. TAKE ONE. IT LASTS UNTIL YOU COME HOME` : c.both ? 'THE SECOND CANDLE BURNS: YOU TAKE BOTH MEMORIES' : n > 1 ? 'TAKE ONE MEMORY. IT LASTS UNTIL YOU COME HOME' : 'ONE MEMORY. IT LASTS UNTIL YOU COME HOME', VW / 2, 124, 12, '#9fd0ff', 'center', 700, 2);
       ids.forEach((id, i) => {
         const M = MEMS[id], x = x0 + i * (w + gap);
@@ -128,7 +128,14 @@ const RunUI = {
     // the Undertaker's three
     const ids = run.shop || [], w = 340, h = 330, gap = 28, x0 = VW / 2 - (3 * w + 2 * gap) / 2, y = 196, salt = matCount(s, 'salt'), got = run.deals.filter(d => ids.includes(d)).length;
     txt('THE UNDERTAKER', VW / 2, 92, 26, '#ffffff', 'center', 800, 6);
-    txt(got >= 2 ? 'HE HAS NOTHING MORE FOR YOU' : got || run.paid.free ? `ONE MORE, FOR ${DEAL.price} GRAVE SALT. YOU HAVE ${salt}` : `ONE IS FREE. A SECOND COSTS ${DEAL.price} GRAVE SALT. YOU HAVE ${salt}`, VW / 2, 124, 12, '#ffd27a', 'center', 700, 2);
+    txt(got >= 2 ? 'HE HAS NOTHING MORE FOR YOU' : got || run.paid.free ? `ONE MORE, FOR ${DEAL.price} GRAVE SALT` : `ONE IS FREE. A SECOND COSTS ${DEAL.price} GRAVE SALT`, VW / 2, 124, 12, '#ffd27a', 'center', 700, 2);
+    // what he has to spend, always in sight
+    const sw = 240, sx = VW / 2 - sw / 2, sy = 140;
+    rowPlate(sx, sy, sw, 40, 'blue');
+    stamp(iconArt(MATS.salt.icon), sx + 8, sy + 2);
+    txt('YOUR GRAVE SALT', sx + 52, sy + 25, 11, '#ffffff', 'left', 700, 0);
+    txt(String(salt), sx + sw - 12, sy + 25, 14, '#ffe08a', 'right', 800, 0);
+    tipFor(sx, sy, sw, 40, () => matTip('salt'));
     ids.forEach((id, i) => {
       const D = DEALS[id], x = x0 + i * (w + gap), mine = run.deals.includes(id), cost = Run.priceOf(id);
       this.card(x, y, w, h, D, 'UNTIL YOU COME HOME', mine ? 'TAKEN' : cost === null ? '' : cost ? `${cost} GRAVE SALT` : 'FREE', mine ? '#7fe0a0' : cost && salt < cost ? '#ff8a7a' : '#ffd27a');
@@ -164,17 +171,19 @@ const RunUI = {
     for (const id of run.deals) marks.push({ D: DEALS[id], k: 1, head: 'BOON' });
     const n = {};
     for (const b of run.boons || []) n[b] = (n[b] || 0) + 1;
-    let x = 28;
-    const y = under - 6;
-    for (const m of marks) {
+    // (a long run carries many: ten to a row, and the rows go down)
+    const ROW = 10, y0 = under - 6, rows = Math.max(1, Math.ceil(marks.length / ROW));
+    let x = 28, y = y0;
+    marks.forEach((m, i) => {
+      if (i && i % ROW === 0) { x = 28; y += 42; }
       stamp(iconArt(m.D.icon, m.k < 1), x, y);
       if (m.k < 1) bar(x + 2, y + 36, 32, 4, m.k, '#9fd0ff');
       tipFor(x, y, 36, 36, () => [[m.D.name, 'title'], [m.head + '  -  until you come home', 'num'], [m.D.say()]]);
       x += 40;
-    }
+    });
     if (run.guest && SHADOW_DEFS[run.guest]) { txt('BORROWED: ' + SHADOW_DEFS[run.guest].name.toUpperCase(), x + 4, y + 22, 10, '#ffd27a', 'left', 700, 1, 'line'); }
     // what hazard rooms gave him: marks of might and the rest
-    if (Object.keys(n).length) txt(Object.keys(n).map(b => 'MARK OF ' + BOONS[b].name + (n[b] > 1 ? ' x' + n[b] : '')).join('   '), 28, y + (marks.length || run.guest ? 54 : 8), 10, '#ffd27a', 'left', 700, 1, 'line');
+    if (Object.keys(n).length) txt(Object.keys(n).map(b => 'MARK OF ' + BOONS[b].name + (n[b] > 1 ? ' x' + n[b] : '')).join('   '), 28, y0 + (marks.length || run.guest ? 12 + rows * 42 : 8), 10, '#ffd27a', 'left', 700, 1, 'line');
   },
 
   // Beside the status window: the same things, in words, with their numbers
@@ -230,3 +239,115 @@ function wrapRows(s, width, size) {
   }
   return rows;
 }
+
+// (v0.48.0) the new memories' marks
+Object.assign(ICONS, {
+  yRend: [
+    '................', '..........c.....', '...........c....', '.bbb..w.....c...', '.......w.....c..', '..dd....w...c...', '.........w.c....', '.bbbbbb...wc....',
+    '.........w.c....', '..dd....w...c...', '.......w.....c..', '.bbb..w.....c...', '...........c....', '..........c.....', '................', '................',
+  ],
+  yWind: [
+    '................', '.....ccccc......', '...cc.....cc....', '..c...bbb...c...', '.c...b...b...c..', '.c..b..c..b..c..', '.c..b.c.c.b..c..', '.c..b..cc.b..c..',
+    '.c...b...b...c..', '..c...bbb...c...', '...cc......c....', '.....cccc.c.....', '..........c.....', '.bbbbbbbbbb.....', '................', '................',
+  ],
+  yWhet: [
+    '................', '.............w..', '............wsw.', '...........wsS..', '..........wsS...', '.........wsS....', '....y...wsS.....', '...y.y.wsS......',
+    '....y.wsS.......', '.....wsS........', '....EeeeeeeE....', '...EeeeeeeeeE...', '...EEEEEEEEEE...', '................', '................', '................',
+  ],
+  yRazor: [
+    '................', '..........cc....', '...........cc...', '............cw..', '.............cw.', '..b..........cw.', '...b.........cw.', '.b..b........cw.',
+    '...b.........cw.', '..b..........cw.', '.............cw.', '............cw..', '...........cc...', '..........cc....', '................', '................',
+  ],
+  yQuake: [
+    '................', '.......ww.......', '.......ws.......', '..y....ws....y..', '...y...ws...y...', '.......ws.......', '....y..YY..y....', '.......YY.......',
+    '..EEEEEEEEEEEE..', '.EeeeeE..EeeeeE.', '.Eee.eeEEee.eeE.', '.Ee.ee.ee.ee.eE.', '.EeeeE.ee.EeeeE.', '..EEEEEEEEEEEE..', '................', '................',
+  ],
+  yExec: [
+    '................', '......SSSS......', '....SSsswwS.....', '...Sssssw.S.....', '...Sssssw.EE....', '....SSssw.EE....', '......SSS.EE....', '..........EE....',
+    '..........EE....', '..........EE....', '..........EE....', '..........EE....', '.........EEEE...', '................', '................', '................',
+  ],
+  yStun: [
+    '................', '...y.......y....', '..yyy.....yyy...', '...y.......y....', '.......y........', '......yyy.......', '.......y........', '.....SSSSSS.....',
+    '....SsssssS.....', '....SssswsS.....', '....SSSSSSS.....', '.......EE.......', '.......EE.......', '.......EE.......', '.......EE.......', '................',
+  ],
+  yKeen: [
+    '................', '.............w..', '............wc..', '...........wc...', '..........wc....', '.........wc.....', '........wc......', '.......wc.......',
+    '......wc..r.....', '.....YY..rmr....', '....YY...rmr....', '...Y......r.....', '.......r........', '......rmr.......', '......rmr.......', '.......r........',
+  ],
+  yLucky: [
+    '................', '................', '...wwwwwwwwww...', '...wsssssssssn..', '...ws.k....sSn..', '...ws......sSn..', '...ws...k..sSn..', '...ws......sSn..',
+    '...ws....k.sSn..', '...ws......sSn..', '...wsssssssSSn..', '...wSSSSSSSSSn..', '....nnnnnnnnnn..', '................', '................', '................',
+  ],
+  ySpark: [
+    '................', '.........cw.....', '........cwb.....', '.......cwb......', '......cwb.......', '.....cwwwwwc....', '........cwb.....', '.......cwb......',
+    '......cwb.......', '.....cwb........', '....cwb.........', '....cb..........', '................', '................', '................', '................',
+  ],
+  yHarvest: [
+    '................', '.....ssss.......', '...ss....ss.....', '..s........s....', '..s.........s...', '...s.........S..', '.............S..', '............S...',
+    '...........E....', '..........E.....', '.....g...E......', '....gGg.E.......', '....gGgE........', '.....gE.........', '................', '................',
+  ],
+  yPyre: [
+    '................', '.......o........', '......oo........', '......oyo..o....', '.....oyyo.oo....', '.....oyyyooO....', '....oyywyyyoO...', '...oyywwwyyyo...',
+    '...oyywwwwyyo...', '...Ooyywwyyoo...', '....OooyyyooO...', '.....OOoooOO....', '...EEEEEEEEEE...', '....EE....EE....', '................', '................',
+  ],
+  ySpoils: [
+    '................', '......E..E......', '.......EE.......', '......EEEE......', '.....EeeeeE.....', '....EeeeeeeE....', '...EeebbbbeeE...', '...EebcwwcbeE...',
+    '...EebccccbeE...', '...EeebbbbeeE...', '....EeeeeeeE....', '.....EEEEEE.....', '................', '................', '................', '................',
+  ],
+  yFrenzy: [
+    '................', '..m....m....m...', '..m....m....m...', '...m....m....m..', '...m....m....m..', '...mm...mm...mm.', '....m....m....m.', '....mm...mm...mm',
+    '.....m....m....m', '.....mm...mm....', '......M....M....', '......M....M....', '................', '................', '................', '................',
+  ],
+  ySpite: [
+    '................', '.......r........', '......rrr.......', '.......r........', '..r....r....r...', '...r.......r....', '.......m........', '.r...mmmmm...r..',
+    '....mmMMMmm.....', '.....mmmmm......', '...r.......r....', '..r....r....r...', '.......r........', '......rrr.......', '.......r........', '................',
+  ],
+  yIron: [
+    '................', '....SSSSSSSS....', '...SsssssssSn...', '...SswwsssSSn...', '...SswssssSSn...', '...SsssssSSSn...', '...SsssssSSSn...', '....SssssSSn....',
+    '....SsssSSSn....', '.....SssSSn.....', '......SSSn......', '.......nn.......', '................', '................', '................', '................',
+  ],
+  yPoise: [
+    '................', '.......w........', '.......w........', '......wyw.......', '..wwwwyyywwww...', '....wyyyyyw.....', '.....yyyyy......', '....yyy.yyy.....',
+    '....yy...yy.....', '...y.......y....', '................', '................', '................', '................', '................', '................',
+  ],
+  yFocus: [
+    '................', '................', '................', '.....bbbbbb.....', '...bbccccccbb...', '..bccwwddwwccb..', '.bccwwddddwwccb.', '..bccwwddwwccb..',
+    '...bbccccccbb...', '.....bbbbbb.....', '................', '................', '................', '................', '................', '................',
+  ],
+  ySurge: [
+    '................', '.......v........', '...v...v...v....', '....v..v..v.....', '.....vvvvv......', '....vppppv......', '.vvvvpwwppvvvv..', '....vpwwpv......',
+    '....vppppv......', '.....vvvvv......', '....v..v..v.....', '...v...v...v....', '.......v........', '................', '................', '................',
+  ],
+  yConduit: [
+    '................', '.....GGGG.......', '.....GggG.......', '.....GggG.......', '.GGGGGggGGGGG...', '.GgggggwggggG...', '.GgggggwggggG...', '.GGGGGggGGGGG...',
+    '.....GggG.......', '.....GggG.......', '.....GGGG.......', '................', '................', '................', '................', '................',
+  ],
+  yStand: [
+    '................', '.......w........', '......wsw.......', '......wsS.......', '......wsS.......', '......wsS.......', '......wsS.......', '......wsS.......',
+    '....YYYYYYY.....', '.......E........', '.......E........', '...rr..E..rr....', '..rmmrrEmrmmr...', 'EEEEEEEEEEEEEEE.', '................', '................',
+  ],
+  yPride: [
+    '................', '...wwwwwwwwww...', '...wccccccccw...', '...wcwwwwwwcw...', '...wcwccccwcw...', '...wcwccccwcw...', '....wcwccwcw....', '.....wcwwcw.....',
+    '......wccw......', '.......ww.......', '................', '................', '................', '................', '................', '................',
+  ],
+  yGiant: [
+    '................', '.....ssssss.....', '....ssssssss....', '...ssssssssss...', '...sskkssskks...', '...sskkssskks...', '...ssssskssss...', '....sssssssS....',
+    '.....sSsSsS.....', '.....s.s.s......', '..w.............', '...w............', '....w...........', '.....Y..........', '................', '................',
+  ],
+  yBreaker: [
+    '................', '..ss........ss..', '.sss........sss.', '..sss......sss..', '....ss....ss....', '.....sss.ss.....', '......ss.s......', '.......w........',
+    '......s.ss......', '.....ss.sss.....', '....ss....ss....', '..sss......sss..', '.sss........sss.', '..ss........ss..', '................', '................',
+  ],
+  yRally: [
+    '................', '...Y............', '...Yvvvvvvvv....', '...Yvpppppv.....', '...Yvppwppv.....', '...Yvpppppv.....', '...Yvvvvvvvv....', '...Y............',
+    '...Y............', '...Y............', '...Y............', '..YYY...........', '................', '................', '................', '................',
+  ],
+  yDose: [
+    '................', '...ss......ss...', '...SS......SS...', '..s..s....s..s..', '.sggggs..sggggs.', '.sgwggs..sgwggs.', '.sggggs..sggggs.', '.sggggs..sggggs.',
+    '..ssss....ssss..', '................', '................', '................', '................', '................', '................', '................',
+  ],
+  yRush: [
+    '................', '.........ss.....', '.........SS.....', '........s..s....', '.yyy...sooooos..', '.......soowoos..', '..yyyy.soooooos.', '.......sooooos..',
+    '.yyy....sssss...', '................', '................', '................', '................', '................', '................', '................',
+  ],
+});

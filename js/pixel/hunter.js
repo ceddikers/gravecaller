@@ -238,7 +238,7 @@ function hunterFrame(st, J, P, f, opts) {
   const shoulder = sd => add(loc(0, sd * 4.8, hip + 5.6 - breath), { x: x0 + bx, g: (y0 + by) / TILT, u: 0 });
   // what armour is placed by (see gear-art.js)
   const onChest = (fw, sd, u) => add(loc(fw, sd, hip + u - breath), { x: x0 + bx, g: (y0 + by) / TILT, u: 0 });
-  const AB = { c, n, p: onChest, at: (fw, sd, u) => Q(onChest(fw, sd, u)), near: (fw, sd) => n * fw + c * sd, x: (fw, sd) => c * fw - n * sd, g: (fw, sd) => n * fw + c * sd };
+  const AB = { c, n, lean: pt, p: onChest, at: (fw, sd, u) => Q(onChest(fw, sd, u)), near: (fw, sd) => n * fw + c * sd, x: (fw, sd) => c * fw - n * sd, g: (fw, sd) => n * fw + c * sd };   // (lean: how far his shoulders tip forward)
   const cape = () => { if (P.armour === 'helm') gearCape(P, AB, Q, sd => tail(sd < 0 ? J.tailL : J.tailR, sd, 0.8).map(q => add(q, P0)), n); };
   const collar = under => { if (P.armour) gearCollar(P, AB, under); };
   const mix = (p, q, t) => ({ x: p.x + (q.x - p.x) * t, g: p.g + (q.g - p.g) * t, u: p.u + (q.u - p.u) * t });
@@ -390,6 +390,7 @@ function hunterFrame(st, J, P, f, opts) {
   // the blade never covers the face
   const overFace = (rest > 0 && c < -0.5) || segDist({ x: hx, y: headY + (helm ? 12 : 13) }, Q(gl), Q(add(gl, bd))) < (P.armour || P.blade ? 10 : 6.5) + (P.blade && P.blade.maul ? 1 : 0);
 
+  gearWings(P, AB, Q, f, false, toViewer, away, st);
   if (toViewer) { cape(); scarf(); skirt(); }
   collar(true);
   for (const k of ['L', 'R']) if (!arms[k].near) arms[k].f();
@@ -415,6 +416,8 @@ function hunterFrame(st, J, P, f, opts) {
   if (!padFar) pauldron();
   if (!padFarL) padL();
   if (!scarfUnder && !toViewer && !away) scarf();
+  // (from behind, the wings cover his back, arms and shoulders, and only his head and scarf go over them)
+  gearWings(P, AB, Q, f, true, toViewer, away, st);
   head();
   if (away && P.armour === 'plate') collar(false);   // (a high collar stands behind his head)
   if (away) scarf();
@@ -523,13 +526,13 @@ function pixBiped(g, J, styleKey, opts = {}) {
   const rev = moving && Math.cos(Math.atan2(rig.vy, rig.vx) - mem.dL * DIR_ANG) < -0.2;
   if (!rev || !(mem.revT <= now)) mem.revT = now;
   const back = rev && now - mem.revT > 0.16;
-  const tick = Math.floor(now * (opts.act || J.st ? 30 : moving || (rest > 0 && rest < 1) ? 20 : 10));
+  const tick = Math.floor(now * (opts.act || J.st ? 30 : moving || (rest > 0 && rest < 1) || P.back ? 20 : 10));   // (worn wings move all the time)
   const blink = !opts.act && now % 4.3 < 0.12;
   const tk = opts.tint && opts.tint.a > 0 ? Math.ceil(opts.tint.a * 6) / 6 : 0;
   const key = [mem.dS, mem.dB, dH, swing, mem.dL, opts.cue, stance, gait, back, rest, !!opts.act, tick, blink, tk, styleKey, opts.dead ? 1 : 0, opts.rim].join();
   if (mem.key !== key || opts.fresh) {
     mem.key = key;
-    hunterFrame(mem, J, P, { dS: mem.dS, dB: mem.dB, dH, swing, dL: mem.dL, look, stance, gait, back, rest, tap, hot: !!opts.act, tick: Math.floor(now * 10), blink, dead: opts.dead },
+    hunterFrame(mem, J, P, { dS: mem.dS, dB: mem.dB, dH, swing, dL: mem.dL, look, stance, gait, back, rest, tap, hot: !!opts.act, tick: Math.floor(now * 10), blink, dead: opts.dead, vx: rig ? rig.vx : 0, vy: rig ? rig.vy : 0 },
       { tint: tk ? { color: opts.tint.color, a: tk } : null, rim: opts.rim });
   }
   const x = scrX(J.root.x, J.root.y), y = scrY(J.root.x, J.root.y, J.z || 0);

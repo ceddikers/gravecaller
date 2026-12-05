@@ -387,6 +387,11 @@ class Player {
       this.fvx += Math.cos(this.atkAng) * v; this.fvy += Math.sin(this.atkAng) * v;
     }
     if (a.leap) this.updateLeap(ph, T);
+    // (Feral Pounce: he springs back off what he mauled, in the recovery)
+    if (a.back && ph === 'rec') {
+      const k = (this.t - T.act) / a.back.dur;
+      if (k < 1) { const v = a.back.d / a.back.dur * 2 * (1 - k); this.fvx -= Math.cos(this.atkAng) * v; this.fvy -= Math.sin(this.atkAng) * v; this.z = Math.sin(Math.PI * k) * a.back.h; } else this.z = 0;
+    }
     if (a.hop) {
       const k = clamp((this.t - T.air) / (a.active + a.rec * 0.5), 0, 1);
       this.z = k > 0 ? Math.sin(Math.PI * k) * a.hop : this.settle(dt);
@@ -537,19 +542,19 @@ class Player {
     const light = this.kind === 'light' && !isSkill, fin = a.finisher || (this.kind === 'smash' && !isSkill && !!a.id), air = light && tal('launcher');
     const spot = tal('predator') ? this.spotOf(e) : null;
     let crit = Math.random() < this.crit + (back ? BACK.crit + (tal('keen') ? TN.keen : 0) : 0);
-    if ((a.vital && back) || (spot && this.exposed(e, spot)) || open) crit = true;
+    if ((a.vital && back) || (spot && this.exposed(e, spot)) || open || this.memSure(a)) crit = true;
     if (air && e.state === 'air') dmg *= TN.launcher.dmg;
     if (back) dmg *= BACK.dmg;
     if (this.counterT > 0) { crit = true; dmg *= DODGE_BONUS; }
     if (crit) dmg *= CRIT;
-    dmg *= this.gearDmg(e) * rand(0.93, 1.07);
+    dmg *= this.gearDmg(e) * this.memDmg(e, a, isSkill, fin) * rand(0.93, 1.07);   // (memories: player/memories.js)
     const owed = this.memDebt(fin, a);   // (Blood Debt)
     dmg += owed;
     const ang = angTo(this, e);
     const tier = a.tier || 1;
     const res = e.takeHit(dmg, this, {
       ang, kb: a.kb || 110, crit, tier, launch: !!a.launch, armourToo: a.id === 'RISING' && tal('launcher'), hold: air ? TN.launcher.hold : 0, counter: !!a.counter, ctrAt: this.ctrAt, ctrOf: this.ctrOf, echo: !!a.echo, smash: fin ? a.id : null,
-      stagger: (a.stagger || 1.5) * (side === 'front' ? HEAD.stagger : 1) * (a.vital && back ? 2 : 1) * (isSkill ? 1 : this.gearStagger(e, a)),
+      stagger: (a.stagger || 1.5) * (side === 'front' ? HEAD.stagger : 1) * (a.vital && back ? 2 : 1) * (isSkill ? 1 : this.gearStagger(e, a)) * this.memStagger(fin && !isSkill),
     });
     if (!res) return false;
     if (res === 'block') { FX.text(e.x, e.y, Math.round(dmg * 0.15), 'rgba(160,170,190,0.8)', 12, e.r * 1.8 + 40); return true; }
@@ -562,6 +567,7 @@ class Player {
     if (this.kind === 'light' && !isSkill && !a.echo && !fin) this.bondLight(e);
     if (spot && !a.echo) this.stalk(e, spot);
     this.gearHit(e, dmg, a, fin, isSkill);
+    this.memHit(e, dmg, a, fin, isSkill, crit);
     if (fin && e.dead && tal('reach')) this.reaper(e, ang);
     if (a.vital && back && crit && mutOf('vital') === 'A') { this.cd.vital = 0; Sfx.play('slip'); this.chainFx(e); }
     if (a.vital && !e.dead && mutOf('vital') === 'B') G.projectiles.push(new Pin(e, this));
@@ -604,6 +610,8 @@ class Player {
     const sa = Math.atan2(Math.sin(this.dashAng) * TILT, Math.cos(this.dashAng));
     for (let i = 0; i < 5; i++) FX.cut(this.x + Math.cos(this.dashAng) * rand(10, 70), this.y + Math.sin(this.dashAng) * rand(10, 70), 8 + i * 13, sa, rand(60, 130), 1.5, { life: rand(0.14, 0.24), drift: 30, c: '#2c6cff' });
     FX.bitBurst(this.x, this.y, 20, 10, { ang: this.dashAng + Math.PI, speed: 260, up: 180 });
+    // worn wings shake off a few feathers, thrown back and up from his shoulders
+    if (G.save && G.save.back === 'wing') FX.shed(this.x, this.y, this.dashAng);
   }
 
   updateDash(dt) {
@@ -644,13 +652,14 @@ class Player {
   usePotion() {
     if (this.potions <= 0 || this.hp >= this.maxHp) return;
     this.potions--;
-    this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.4);
+    const heal = this.maxHp * (hasMem('dose') ? MEM.dose.heal : 0.4);   // (Double Dose)
+    this.hp = Math.min(this.maxHp, this.hp + heal);
     if (G.boss) G.run.potions++;
     if (G.boss && G.boss.onPotion) G.boss.onPotion(this);   // (a boss that notices: boss/ashfang-red.js)
     this.memPotion();
     Sfx.play('potion');
     FX.burst(this.x, this.y, 16, '#5cff9a', { speed: 160, up: 260, life: 0.8 });
-    FX.text(this.x, this.y, '+' + Math.round(this.maxHp * 0.4), '#5cff9a', 22, 110);
+    FX.text(this.x, this.y, '+' + Math.round(heal), '#5cff9a', 22, 110);
   }
 
   // ------------------------------------------------------------------ being hit
@@ -761,7 +770,7 @@ class Player {
       p = mixPose(K.G, K.A, easeOut(clamp((t - T.h) / a.air * 2.6, 0, 1))); p.k = 1.8;
     } else if (K.flurry && t >= T.air && t < T.act) {
       // too fast to follow: a different cut every few hundredths of a second
-      p = clonePose(K.flurry[Math.floor((t - T.air) / 0.07) % K.flurry.length]); p.k = 7; p.feet = null;
+      p = clonePose(K.flurry[Math.floor((t - T.air) / (K.flurryT || 0.07)) % K.flurry.length]); p.k = 7; p.feet = null;
     } else if (t < done) {
       const k = (t - go) / strike;
       p = mixPose(K.A || K.G, K.S, smooth(k));

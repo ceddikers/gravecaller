@@ -19,6 +19,7 @@ Object.assign(Player.prototype, {
 
   // Old Grip: a light attack has begun, and this is how many of the chain it is
   memLight() {
+    if (hasMem('razor') && this.pips === MEM.razor.at) G.projectiles.push(new RazorCut(this, this.atkAng));
     if (!hasMem('grip') || this.pips !== MEM.grip.at) return;
     const e = memTarget(this, MEM.grip.reach, this.aim);
     if (e) G.projectiles.push(new MemShot(this, e, 'knife'));
@@ -145,4 +146,221 @@ class BlackFlame {
     L.end();
   }
   draw() {}
+}
+
+// ---------------------------------------------------------------- (v0.48.0) the many more
+// The numbers and words are in data/memories.js. player.js calls memDmg, memStagger, memSure and memHit from strike,
+// enemies/wolf.js calls memKill, and the rest wrap hooks that are already there.
+
+Object.assign(Player.prototype, {
+  // How much more this hit deals, for the memories he holds
+  memDmg(e, a, isSkill, fin) {
+    if (!G.run || !G.run.mems || !G.run.mems.length) return 1;
+    let k = 1;
+    if (fin && !a.echo && this.whet > 0 && hasMem('whet')) { k *= 1 + MEM.whet.per * this.whet; this.whetUsed = true; }
+    if (fin && hasMem('exec') && e.maxHp && e.hp < e.maxHp * MEM.exec.below) k *= MEM.exec.k;
+    if (isSkill && hasMem('surge')) k *= MEM.surge.k;
+    if (hasMem('stand') && this.hp < this.maxHp * MEM.stand.below) k *= MEM.stand.k;
+    if (hasMem('pride') && this.hp >= this.maxHp - 0.5) k *= MEM.pride.k;
+    if (hasMem('giant') && (e.isBoss || e.marked || e.denChamp)) k *= MEM.giant.k;
+    return k;
+  },
+  memStagger(fin) { return fin && hasMem('stun') ? MEM.stun.k : 1; },
+  // Poise: a perfect dodge makes his next hit a sure crit
+  memSure(a) {
+    if (!this.poised || a.echo || !hasMem('poise')) return false;
+    this.poised = false;
+    return true;
+  },
+  // One of his hits has landed (after everything else of his has had it)
+  memHit(e, dmg, a, fin, isSkill, crit) {
+    if (!G.run || !G.run.mems || !G.run.mems.length) return;
+    // Whetstone: lights sharpen the next heavy attack, which spends it all
+    if (hasMem('whet')) {
+      if (this.kind === 'light' && !isSkill && !fin && !a.echo && this.whetAt !== G.simTime) { this.whetAt = G.simTime; this.whet = Math.min(MEM.whet.most, (this.whet || 0) + 1); }
+      if (this.whetUsed) { this.whetUsed = false; this.whet = 0; }
+    }
+    if (crit && !a.echo) {
+      if (hasMem('keen') && !e.dead && !G.projectiles.some(q => q instanceof Bleed && q.e === e && !q.dead)) this.bleedOf(e, dmg * MEM.keen.k);
+      if (hasMem('spark')) this.mp = Math.min(this.maxMp, this.mp + MEM.spark.mp);
+    }
+    // Aftershock: once a swing, round the first thing it hit
+    if (fin && !a.echo && hasMem('quake') && this.quakeAt !== G.simTime) {
+      this.quakeAt = G.simTime;
+      G.projectiles.push(new Aftershock(e.x, e.y, e));
+    }
+  },
+  // (a bleed of the Tooth's kind, worth dmg in all)
+  bleedOf(e, dmg) {
+    if (!e.measure && (!e.die || (!e.def && !e.isBoss))) return;
+    if (!e.dead && e.state !== 'corpse') G.projectiles.push(new Bleed(e, dmg));
+  },
+  // Something of the enemy's has died, by anyone's hand
+  memKill(e) {
+    if (!G.run || !G.run.mems || !G.run.mems.length || this.dead || G.state !== 'run') return;
+    if (hasMem('harvest')) this.mend(this.maxHp * MEM.harvest.heal);
+    if (hasMem('spoils')) this.mp = Math.min(this.maxMp, this.mp + MEM.spoils.mp);
+    if (hasMem('pyre')) G.projectiles.push(new Pyre(e.x, e.y, e.r));
+    if (hasMem('frenzy')) {
+      this.frenzy = (this.frenzy || []).filter(t => t > G.simTime).concat(G.simTime + MEM.frenzy.time).slice(-MEM.frenzy.most);
+      this.recalc();
+    }
+  },
+});
+
+{
+  const P = Player.prototype, tick0 = P.tickMem, ready0 = P.memReady, hurt0 = P.memHurt, potion0 = P.memPotion, guard0 = P.gearGuard, dodge0 = P.gearDodge, skill0 = P.gearSkill, recalc0 = P.recalc;
+  P.tickMem = function (dt) {
+    tick0.call(this, dt);
+    const dash = this.state === 'dash';
+    if (dash && !this.wasDash && hasMem('wind')) this.mp = Math.min(this.maxMp, this.mp + MEM.wind.mp);
+    // Trail of Cuts: everything the dash goes through, once
+    if (dash && hasMem('rend') && G.state === 'run') {
+      if (!this.wasDash || !this.rendHit) this.rendHit = new Set();
+      for (const e of [...G.enemies]) {
+        if (e.dead || e.hidden || e.team !== 'foe' || this.rendHit.has(e) || (e.z || 0) > 40 || ['corpse', 'dying', 'intro', 'spawn'].includes(e.state) || dist(this, e) > e.r + this.r + 12) continue;
+        this.rendHit.add(e);
+        if (this.strike(e, this.atkP * MEM.rend.k, { id: 'REND', echo: true, stagger: MEM.rend.stagger, kb: 40, tier: 1 }, true)) {
+          const sa = Math.atan2(Math.sin(this.ang) * TILT, Math.cos(this.ang));
+          FX.cut(e.x, e.y, e.isBoss ? 60 : 24, sa, 110, 2.2, { c: '#bfe0ff', dark: '#1c2c5c', life: 0.24 });
+          feel(1, e);
+        }
+      }
+    }
+    this.wasDash = dash;
+    // Bloodrush and Adrenaline wear off
+    if ((this.frenzy && this.frenzy.length && this.frenzy[0] <= G.simTime) || (this.rushT && this.rushT <= G.simTime)) {
+      if (this.frenzy) this.frenzy = this.frenzy.filter(t => t > G.simTime);
+      if (this.rushT <= G.simTime) this.rushT = 0;
+      this.recalc();
+    }
+  };
+  P.memReady = function (id) {
+    if (id === 'whet') return (this.whet || 0) / MEM.whet.most;
+    if (id === 'iron') return clamp((G.simTime - (this.ironAt ?? -99)) / MEM.iron.cd, 0, 1);
+    if (id === 'spite') return clamp((G.simTime - (this.spiteAt ?? -99)) / MEM.spite.cd, 0, 1);
+    if (id === 'poise') return this.poised ? 1 : 0;
+    if (id === 'frenzy') return ((this.frenzy || []).filter(t => t > G.simTime).length) / MEM.frenzy.most;
+    if (id === 'rush') return this.rushT > G.simTime ? 1 : 0;
+    return ready0.call(this, id);
+  };
+  // Spite: being hit throws them back
+  P.memHurt = function (dmg) {
+    hurt0.call(this, dmg);
+    if (!hasMem('spite') || dmg <= 0 || G.simTime - (this.spiteAt ?? -99) < MEM.spite.cd) return;
+    this.spiteAt = G.simTime;
+    const S = MEM.spite;
+    FX.ring(this.x, this.y, 20, S.r, '#ff7a5a', 0.35, 8);
+    FX.bitBurst(this.x, this.y, 30, 20, { speed: 360, up: 200, life: 0.6, cols: ['#fff0e0', '#ff7a5a', '#8c2018'] });
+    Sfx.play('slam');
+    let first = null;
+    for (const e of [...G.enemies]) if (!e.dead && e.team === 'foe' && (e.z || 0) <= 70 && dist(this, e) < S.r + e.r && this.strike(e, this.atkP * S.k, { id: 'SPITE', echo: true, stagger: S.stagger, kb: 360, tier: 3 }, true)) first = first || e;
+    if (first) feel(2, first);
+  };
+  // Adrenaline: a potion
+  P.memPotion = function () {
+    potion0.call(this);
+    if (hasMem('rush')) { this.rushT = G.simTime + MEM.rush.time; this.recalc(); FX.ring(this.x, this.y, 10, 130, '#ffd27a', 0.4, 6); }
+  };
+  // Iron Skin: now and then a hit does nothing
+  P.gearGuard = function (dmg, src, opts) {
+    if (hasMem('iron') && dmg > 0 && G.simTime - (this.ironAt ?? -99) >= MEM.iron.cd) {
+      this.ironAt = G.simTime;
+      FX.ring(this.x, this.y, 30, 70, '#d4def0', 0.3, 6);
+      FX.text(this.x, this.y, 'IRON SKIN', '#d4def0', 14, 110);
+      Sfx.play('block');
+      return { dmg: 0, firm: true };
+    }
+    return guard0.call(this, dmg, src, opts);
+  };
+  // Poise and Still Mind: a perfect dodge
+  P.gearDodge = function (src) {
+    dodge0.call(this, src);
+    if (hasMem('poise')) this.poised = true;
+    if (hasMem('focus')) this.mp = Math.min(this.maxMp, this.mp + MEM.focus.mp);
+  };
+  // Conduit: a skill
+  P.gearSkill = function (cost) {
+    const c = skill0.call(this, cost);
+    if (hasMem('conduit')) this.mend(this.maxHp * MEM.conduit.heal);
+    return c;
+  };
+  // Gambler's Eye, Bloodrush and Adrenaline change what he is
+  P.recalc = function () {
+    recalc0.call(this);
+    if (!G.run || !G.run.mems) return;
+    if (hasMem('lucky')) this.crit = Math.min(1, this.crit + MEM.lucky.crit);
+    const n = hasMem('frenzy') ? (this.frenzy || []).filter(t => t > G.simTime).length : 0;
+    if (n) this.aspd *= 1 + MEM.frenzy.per * n;
+    if (hasMem('rush') && this.rushT > G.simTime) this.aspd *= MEM.rush.k;
+  };
+}
+
+// Aftershock: the floor jumps round where a heavy attack landed, a moment after it
+class Aftershock {
+  constructor(x, y, e) { Object.assign(this, { x, y, e, z: 0, t: 0, dead: false, done: false }); }
+  update(dt) {
+    this.t += dt;
+    if (this.t > 0.5) { this.dead = true; return; }
+    if (this.done || this.t < 0.08) return;
+    this.done = true;
+    const P = G.player, Q = MEM.quake;
+    FX.crack(this.x, this.y, Q.r * 0.6);
+    FX.ring(this.x, this.y, 20, Q.r, '#e8c890', 0.3, 6);
+    FX.dust(this.x, this.y, 12, null, { speed: 260, size: 9, up: 60, life: 0.6 });
+    if (P.dead) return;
+    let first = null;
+    for (const e of [...G.enemies]) if (e !== this.e && !e.dead && e.team === 'foe' && (e.z || 0) <= 40 && dist(this, e) < Q.r + e.r && P.strike(e, P.atkP * Q.k, { id: 'QUAKE', echo: true, stagger: Q.stagger, kb: 160, tier: 2 }, true)) first = first || e;
+    if (first) feel(2, first);
+  }
+  draw() {}
+}
+
+// Pyre: what died bursts, a moment later. (A burst that kills makes another: each body only ever bursts once.)
+class Pyre {
+  constructor(x, y, r) { Object.assign(this, { x, y, r, z: 0, t: 0, dead: false, light: [255, 120, 60] }); }
+  update(dt) {
+    this.t += dt;
+    if (this.t < 0.14) return;
+    this.dead = true;
+    const P = G.player, Q = MEM.pyre;
+    FX.ring(this.x, this.y, this.r, Q.r, '#ff9a4a', 0.32, 7);
+    for (let i = 0; i < 6; i++) FX.flame(this.x + rand(-30, 30), this.y + rand(-20, 20), { h: rand(30, 50), w: rand(7, 11), life: rand(0.3, 0.5), rise: 40 });
+    FX.bitBurst(this.x, this.y, 20, 18, { speed: 320, up: 260, life: 0.6, cols: ['#fff2c0', '#ff9a4a', '#a8381c', '#2a0a04'] });
+    Sfx.play('stoneOpen');
+    if (P.dead) return;
+    for (const e of [...G.enemies]) if (!e.dead && e.team === 'foe' && (e.z || 0) <= 40 && dist(this, e) < Q.r + e.r) P.strike(e, P.atkP * Q.k, { id: 'PYRE', echo: true, stagger: Q.stagger, kb: 200, tier: 2 }, true);
+  }
+  draw() {}
+}
+
+// Razor Wind: a pale cut that runs along the floor and goes through everything in its way
+class RazorCut {
+  constructor(p, ang) { const R = MEM.razor; Object.assign(this, { x: p.x + Math.cos(ang) * 40, y: p.y + Math.sin(ang) * 40, ang, z: 0, t: 0, gone: 0, hit: new Set(), dead: false, light: [140, 180, 255] }); Sfx.play('dash'); void R; }
+  update(dt) {
+    const R = MEM.razor, P = G.player, c = Math.cos(this.ang), n = Math.sin(this.ang), step = R.speed * dt;
+    this.t += dt; this.gone += step; this.x += c * step; this.y += n * step;
+    if (this.gone > R.len || this.x < 0 || this.y < 0 || this.x > G.room.W || this.y > G.room.H) { this.dead = true; return; }
+    if (Math.random() < 0.6) FX.bit(this.x - n * rand(-R.w, R.w) * 0.5, this.y + c * rand(-R.w, R.w) * 0.5, { z: rand(4, 24), vx: c * 60, vy: n * 60, vz: rand(30, 90), grav: 120, life: 0.35, cols: ['#f4f8ff', '#9fc0ff', '#3a4c9c'] });
+    let first = null;
+    if (!P.dead) for (const e of [...G.enemies]) {
+      if (e.dead || e.team !== 'foe' || this.hit.has(e) || (e.z || 0) > 70) continue;
+      const dx = e.x - this.x, dy = e.y - this.y, along = dx * c + dy * n, side = -dx * n + dy * c;
+      if (Math.abs(along) > 24 + e.r || Math.abs(side) > R.w / 2 + e.r) continue;
+      this.hit.add(e);
+      if (P.strike(e, P.atkP * R.mult, { id: 'RAZOR', echo: true, stagger: R.stagger, kb: 90, tier: 1 }, true)) first = first || e;
+    }
+    if (first) feel(1, first);
+  }
+  // a thin bright crescent, bowed forward, a little above the floor
+  draw(ctx) {
+    const R = MEM.razor, L = PixLayer.begin(ctx), c = Math.cos(this.ang), n = Math.sin(this.ang), fade = 1 - this.gone / R.len;
+    const edge = packRGB(58, 76, 156, Math.round(255 * Math.min(1, fade * 1.5))), mid = packRGB(159, 192, 255), hot = packRGB(244, 248, 255);
+    for (let s = -R.w / 2; s <= R.w / 2; s += 2) {
+      const q = s / (R.w / 2), bow = (1 - q * q) * 14, x = this.x + c * bow - n * s, y = this.y + n * bow + c * s;
+      const X = Math.round(scrX(x, y) * ART_S), Y = Math.round(scrY(x, y, 18) * ART_S), core = Math.abs(q) < 0.6;
+      L.dot(X, Y - 1, edge); L.dot(X, Y + 1, edge); L.dot(X, Y, core ? hot : mid);
+    }
+    L.end();
+  }
 }

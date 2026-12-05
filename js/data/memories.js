@@ -41,6 +41,98 @@ const MEMS = {
     say: () => `Every ${['', '', 'second', 'third', 'fourth'][MEM.hours.every]} skill you use costs no mana.` },
 };
 
+// (v0.48.0) Many more, so that no two runs feel alike (the user: "way more memories per run to add variety"). Each is
+// set off by one thing (on), and two set off by the same thing are never offered together. What they do: player/memories.js.
+Object.assign(MEM, {
+  rend: { k: 0.6, stagger: 3 },                                    // a dash through an enemy cuts it
+  wind: { mp: 4 },                                                  // mana for each dash
+  whet: { per: 0.05, most: 8 },                                     // each light attack that lands: the next heavy attack, 5% more, 8 times at most
+  razor: { at: 2, len: 320, w: 64, speed: 950, mult: 0.6, stagger: 3 },   // a cut thrown along the floor with the second light attack
+  quake: { k: 0.5, r: 150, stagger: 4 },                            // a heavy attack shakes the floor round what it hit
+  exec: { below: 0.3, k: 1.5 },                                     // heavy attacks on the nearly dead
+  stun: { k: 1.3 },                                                 // more Stagger from heavy attacks
+  keen: { k: 0.3 },                                                 // a crit bleeds for this much of the hit over 4 s
+  lucky: { crit: 0.12 },
+  spark: { mp: 3 },                                                 // mana for each crit
+  harvest: { heal: 0.02 },                                          // health for each enemy that dies
+  pyre: { k: 0.5, r: 120, stagger: 4 },                             // enemies that die burst
+  spoils: { mp: 5 },                                                // mana for each enemy that dies
+  frenzy: { per: 0.08, most: 3, time: 4 },                          // attack speed for each enemy that dies
+  spite: { k: 0.8, r: 160, cd: 4, stagger: 6 },                     // a hit taken throws enemies back
+  iron: { cd: 20 },                                                 // a hit that does nothing, this often
+  focus: { mp: 15 },                                                // mana for a perfect dodge
+  surge: { k: 1.15 },                                               // skill damage
+  conduit: { heal: 0.03 },                                          // health for each skill
+  stand: { below: 0.3, k: 1.3 },                                    // damage while badly hurt
+  pride: { k: 1.15 },                                               // damage at full health
+  giant: { k: 1.15 },                                               // damage to bosses and marked enemies
+  breaker: { k: 1.4 },                                              // how much faster boss parts wear down
+  rally: { heal: 0.06 },                                            // health when a shadow falls
+  dose: { heal: 0.6 },                                              // a potion heals this much instead of 40%
+  rush: { k: 1.25, time: 6 },                                       // attack speed after a potion
+});
+Object.assign(MEMS, {
+  rend: { name: 'TRAIL OF CUTS', icon: 'yRend', on: 'dash', who: 'VESNA THE QUICK', line: '',
+    say: () => `Dashing through an enemy cuts it for ${pctOf(MEM.rend.k)} of your attack.` },
+  wind: { name: 'SECOND WIND', icon: 'yWind', on: 'dash', who: 'OLD PELL', line: '',
+    say: () => `Every dash gives you ${MEM.wind.mp} mana.` },
+  whet: { name: 'WHETSTONE', icon: 'yWhet', on: 'light', who: 'GARRO THE SMITH', line: '',
+    say: () => `Every light attack that lands makes your next heavy attack deal ${pctOf(MEM.whet.per)} more, up to ${pctOf(MEM.whet.per * MEM.whet.most)}.` },
+  razor: { name: 'RAZOR WIND', icon: 'yRazor', on: 'light', who: 'SELKA OF THE EAST WATCH', line: '',
+    say: () => `The second light attack of every chain throws a cut along the floor: ${pctOf(MEM.razor.mult)} of your attack to everything in its path.` },
+  quake: { name: 'AFTERSHOCK', icon: 'yQuake', on: 'heavy', who: 'BRANN STONEBACK', line: '',
+    say: () => `Heavy attacks shake the floor round the enemy they hit: ${pctOf(MEM.quake.k)} of your attack to every other enemy close by.` },
+  exec: { name: 'EXECUTIONER', icon: 'yExec', on: 'heavy', who: 'THE HEADSMAN OF VARR', line: '',
+    say: () => `Heavy attacks deal ${pctOf(MEM.exec.k - 1)} more to enemies below ${pctOf(MEM.exec.below)} health.` },
+  stun: { name: 'CONCUSSION', icon: 'yStun', on: 'heavy', who: 'MAUL-HAND TESS', line: '',
+    say: () => `Heavy attacks deal ${pctOf(MEM.stun.k - 1)} more Stagger.` },
+  keen: { name: 'OPEN WOUND', icon: 'yKeen', on: 'crit', who: 'DOCTOR AMMEL', line: '',
+    say: () => `Critical hits make the enemy bleed for ${pctOf(MEM.keen.k)} of the hit over ${GEAR.tooth.time} seconds.` },
+  lucky: { name: 'GAMBLER\'S EYE', icon: 'yLucky', on: 'crit', who: 'DICE NORRY', line: '',
+    say: () => `+${pctOf(MEM.lucky.crit)} critical chance.` },
+  spark: { name: 'SPARK', icon: 'ySpark', on: 'crit', who: 'LISSE OF THE LAMPS', line: '',
+    say: () => `Every critical hit gives you ${MEM.spark.mp} mana.` },
+  harvest: { name: 'HARVEST', icon: 'yHarvest', on: 'kill', who: 'FARMER HOLT', line: '',
+    say: () => `Whenever an enemy dies, you heal ${pctOf(MEM.harvest.heal)} of your health.` },
+  pyre: { name: 'PYRE', icon: 'yPyre', on: 'kill', who: 'ASHEN MARA', line: '',
+    say: () => `Enemies burst when they die: ${pctOf(MEM.pyre.k)} of your attack to every enemy close to them.` },
+  spoils: { name: 'SPOILS', icon: 'ySpoils', on: 'kill', who: 'CUTPURSE DEL', line: '',
+    say: () => `Whenever an enemy dies, you get ${MEM.spoils.mp} mana.` },
+  frenzy: { name: 'BLOODRUSH', icon: 'yFrenzy', on: 'kill', who: 'WILD ODA', line: '',
+    say: () => `Whenever an enemy dies, you attack ${pctOf(MEM.frenzy.per)} faster for ${MEM.frenzy.time} seconds. Up to ${MEM.frenzy.most} times at once.` },
+  spite: { name: 'SPITE', icon: 'ySpite', on: 'hurt', who: 'GRUDGE-KEEPER YLL', line: '',
+    say: () => `When you are hit, enemies close to you are thrown back and take ${pctOf(MEM.spite.k)} of your attack. At most once every ${MEM.spite.cd} seconds.` },
+  iron: { name: 'IRON SKIN', icon: 'yIron', on: 'hurt', who: 'SER ADRIC', line: '',
+    say: () => `Once every ${MEM.iron.cd} seconds, a hit deals you no damage.` },
+  poise: { name: 'POISE', icon: 'yPoise', on: 'perfect', who: 'DANCER IOLE', line: '',
+    say: () => 'After a perfect dodge, your next hit is always a critical hit.' },
+  focus: { name: 'STILL MIND', icon: 'yFocus', on: 'perfect', who: 'BROTHER QUEN', line: '',
+    say: () => `A perfect dodge gives you ${MEM.focus.mp} mana.` },
+  surge: { name: 'SURGE', icon: 'ySurge', on: 'skill', who: 'MAGE ORRIN', line: '',
+    say: () => `Your skills deal ${pctOf(MEM.surge.k - 1)} more damage.` },
+  conduit: { name: 'CONDUIT', icon: 'yConduit', on: 'skill', who: 'HEALER BETH', line: '',
+    say: () => `Every skill you use heals you for ${pctOf(MEM.conduit.heal)} of your health.` },
+  stand: { name: 'LAST STAND', icon: 'yStand', on: 'low', who: 'CAPTAIN VOSS', line: '',
+    say: () => `While below ${pctOf(MEM.stand.below)} health, you deal ${pctOf(MEM.stand.k - 1)} more damage.` },
+  pride: { name: 'UNMARKED', icon: 'yPride', on: 'full', who: 'PROUD SAREN', line: '',
+    say: () => `While at full health, you deal ${pctOf(MEM.pride.k - 1)} more damage.` },
+  giant: { name: 'GIANTSLAYER', icon: 'yGiant', on: 'boss', who: 'LITTLE TOMAS', line: '',
+    say: () => `You deal ${pctOf(MEM.giant.k - 1)} more damage to bosses and marked enemies.` },
+  breaker: { name: 'BONEBREAKER', icon: 'yBreaker', on: 'boss', who: 'HUNTER KAEL', line: '',
+    say: () => `Your hits wear boss parts down ${pctOf(MEM.breaker.k - 1)} faster.` },
+  rally: { name: 'RALLY', icon: 'yRally', on: 'fall', who: 'STANDARD-BEARER IVO', line: '',
+    say: () => `When one of your shadows falls, you heal ${pctOf(MEM.rally.heal)} of your health.` },
+  dose: { name: 'DOUBLE DOSE', icon: 'yDose', on: 'potion', who: 'APOTHECARY WEN', line: '',
+    say: () => `Potions heal ${pctOf(MEM.dose.heal)} of your health instead of 40%.` },
+  rush: { name: 'ADRENALINE', icon: 'yRush', on: 'potion', who: 'RUNNER KIT', line: '',
+    say: () => `Drinking a potion makes you attack ${pctOf(MEM.rush.k - 1)} faster for ${MEM.rush.time} seconds.` },
+});
+// Memories that need his shadows (he must have the crown for them to be offered)
+const MEM_CROWN = ['grief', 'twin', 'rally'];
+
+// What breaking an anchor gives (v0.48.0): a choice of this many memories, on floor 1, 2 and 3
+const ANCHOR_PICK = [2, 2, 3];
+
 // The Undertaker's boons. price: what the second one costs. priced: never the free one.
 const DEAL = { price: 80, tithe: 6, banner: 60, coals: 2 };
 const DEALS = {

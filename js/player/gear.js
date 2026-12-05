@@ -190,14 +190,13 @@ Object.assign(Player.prototype, {
   wfinBefore(a, shape) {
     const c = Math.cos(this.atkAng), n = Math.sin(this.atkAng), col = ITEMS[a.wfin].col, B = BLADES[a.wfin], air = B.slash.map(h => packRGB(...hexRGB(h)));
     if (a.wfin === 'tooth') {
-      // three claw marks raked across where he lands
-      const sa = Math.atan2(n * TILT, c) + 1.1;
-      for (const k of [-1, 0, 1]) FX.cut(this.x + c * 30 - n * k * 26, this.y + n * 30 + c * k * 26, 10, sa, 150 - Math.abs(k) * 30, 6, { c: '#ff6a5a', dark: '#3a0610', life: 0.32 });
-      FX.crack(this.x, this.y, a.aoe * 0.7);
-      FX.ring(this.x, this.y, 20, a.aoe, '#ff6a5a', 0.35, 8);
-      FX.bitBurst(this.x, this.y, 8, 26, { speed: 420, up: 320, life: 0.7, cols: ['#fff2dc', '#ff6a3a', '#8c1c18', '#2a0808'] });
-      FX.dust(this.x, this.y, 14, null, { speed: 300, size: 9, up: 100, life: 0.7 });
+      // he lands on it: the floor gives, and the maul begins (Maul, below)
+      FX.crack(this.x + c * 40, this.y + n * 40, a.aoe * 0.6);
+      FX.ring(this.x, this.y, 20, a.aoe, '#ff6a5a', 0.3, 6);
+      FX.bitBurst(this.x, this.y, 8, 18, { speed: 360, up: 260, life: 0.6, cols: ['#fff2dc', '#ff6a3a', '#8c1c18', '#2a0808'] });
+      FX.dust(this.x, this.y, 12, null, { speed: 260, size: 9, up: 80, life: 0.6 });
       Sfx.play('feral');
+      G.projectiles.push(new Maul(this, a));
     } else if (a.wfin === 'clapper') {
       FX.ring(this.x, this.y, 16, a.aoe, '#6fe8c0', 0.5, 12); FX.ring(this.x, this.y, 8, a.aoe * 0.62, '#f0fff8', 0.32, 6); FX.ring(this.x, this.y, a.aoe * 0.9, a.aoe * 1.35, '#3cf0c0', 0.6, 4);
       FX.crack(this.x, this.y, a.aoe * 0.75);
@@ -431,6 +430,51 @@ class Bleed {
     if (this.hurt(Math.min(this.left, this.each))) this.left -= this.each;
     this.n++;
     if (this.t > GEAR.tooth.time * 3) this.dead = true;
+  }
+  draw() {}
+}
+
+// Feral Pounce, after he lands: three rakes in front of him, each a new bleed (so each bursts the one before), and then
+// as he springs off, the tear: a hit round him that throws them back, and every bleed it reaches opens at once.
+class Maul {
+  constructor(P, a) { Object.assign(this, { P, a, M: a.maul, x: P.x, y: P.y, z: 0, t: 0, n: 0, torn: false, dead: false, light: [255, 90, 70] }); }
+  update(dt) {
+    const P = this.P, M = this.M, a = this.a, sp = P.aspd * P.haste, on = a.active / sp;
+    this.x = P.x; this.y = P.y; this.t += dt;
+    if (P.dead || (this.t > 0.05 && (P.state !== 'attack' || P.atk !== a))) { this.dead = true; return; }
+    if (this.n < M.rakes && this.t >= (this.n + 0.45) * on / M.rakes) { this.rake(this.n); this.n++; }
+    if (!this.torn && this.t >= on) { this.torn = true; this.tear(); }
+    if (this.torn && this.t > on + 0.3) this.dead = true;
+  }
+  // one rake: three claw cuts slanting the other way from the last one
+  rake(i) {
+    const P = this.P, M = this.M, c = Math.cos(P.atkAng), n = Math.sin(P.atkAng), sd = i % 2 ? -1 : 1, sa = Math.atan2(n * TILT, c) + sd * 1.05;
+    for (const k of [-1, 0, 1]) FX.cut(P.x + c * 62 - n * k * 20, P.y + n * 62 + c * k * 20, 22 + k * 4, sa, 120 - Math.abs(k) * 24, 5, { c: '#ff6a5a', dark: '#3a0610', life: 0.26 });
+    Sfx.play('swing', 1 + i);
+    let first = null;
+    for (const e of [...G.enemies]) {
+      if (e.dead || e.team !== 'foe' || (e.z || 0) > 70 || dist(P, e) > M.r + e.r || Math.abs(angDiff(P.atkAng, angTo(P, e))) > M.arc / 2) continue;
+      if (!P.strike(e, P.atkP * M.mult, { id: 'RAKE', echo: true, stagger: M.stagger, kb: 24, tier: 2 }, true)) continue;
+      first = first || e;
+      if (!e.dead) P.bleed(e, P.atkP * M.mult);
+      FX.bitBurst(e.x, e.y, e.isBoss ? 60 : 24, 8, { ang: P.atkAng, spread: 0.8, speed: 260, up: 200, life: 0.5, cols: ['#ff8a6a', '#d8283a', '#5c0c1c'] });
+    }
+    if (first) { feel(2, first); Sfx.play('gearBite'); }
+  }
+  tear() {
+    const P = this.P, M = this.M;
+    FX.ring(P.x, P.y, 20, M.tearR, '#ff6a5a', 0.35, 9);
+    FX.bitBurst(P.x, P.y, 20, 26, { speed: 440, up: 300, life: 0.7, cols: ['#fff2dc', '#ff6a3a', '#8c1c18', '#2a0808'] });
+    FX.dust(P.x, P.y, 10, P.atkAng, { speed: 280, size: 9, up: 60, life: 0.6 });
+    Sfx.play('slam');
+    let first = null;
+    for (const e of [...G.enemies]) {
+      if (e.dead || e.team !== 'foe' || (e.z || 0) > 70 || dist(P, e) > M.tearR + e.r) continue;
+      if (P.strike(e, P.atkP * M.tear, { id: 'TEAR', echo: true, stagger: M.tearStagger, kb: 380, tier: 4 }, true)) first = first || e;
+      const b = G.projectiles.find(q => q instanceof Bleed && q.e === e && !q.dead);
+      if (b) b.burst();
+    }
+    if (first) { feel(4, first); G.hitstop = Math.max(G.hitstop, 0.07); Cam.shake(8, 0.25); }
   }
   draw() {}
 }

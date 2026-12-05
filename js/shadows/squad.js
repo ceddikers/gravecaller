@@ -77,6 +77,7 @@ function shadowFell(w) {
   if (w.sigNext && !w.sigNext.free) G.player.auth = Math.min(AUTH.max, G.player.auth + AUTH.seg);   // it never got to it
   if (!w.sh || G.state !== 'run') return;
   if (hasMem('grief')) { G.player.gainAuth(AUTH.seg); FX.ring(G.player.x, G.player.y, 10, 110, '#b49cff', 0.4, 6); }   // Grief: a piece of his crown for it
+  if (hasMem('rally')) G.player.mend(G.player.maxHp * MEM.rally.heal);   // Rally
   Run.fell(w);
   G.pools.push({ x: w.x, y: w.y, r: w.r, sh: w.sh, type: w.type, t: 0, hold: 0, seed: rand(9) });
   Sfx.play('fallen');

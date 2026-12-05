@@ -185,12 +185,17 @@ const Depth = { band: null, after: false, on: false, cur: null,
   in(y) { return !this.after && (!this.band || (y >= this.band[0] && y < this.band[1])); },
   here(y) { return this.on ? !!this.band && this.in(y) : true; } };
 
+// a loose feather's tones (Pale Wings: pixel/gear-art.js): edge, under side, upper side, shaft; and its shadow
+// (made the first time one is drawn: this file loads before pixel/pix.js)
+let FEATHER_C = null;
+const featherC = () => FEATHER_C || (FEATHER_C = { tones: ['#5b5560', '#aca7aa', '#cbc7c4', '#f2eee6'].map(h => packRGB(...hexRGB(h))), shadow: packRGB(10, 8, 14, 120), shadowFar: packRGB(10, 8, 14, 60) });
+
 const FX = {
   sparks: 0, parts: [], rings: [], texts: [], stars: [], cracks: [], ghosts: [], flames: [],
-  slashes: [], cuts: [], bits: [], jaws: [],
+  slashes: [], cuts: [], bits: [], jaws: [], feathers: [],
   lastStar: -1,
 
-  clear() { this.parts = []; this.rings = []; this.texts = []; this.stars = []; this.cracks = []; this.ghosts = []; this.flames = []; this.slashes = []; this.cuts = []; this.bits = []; this.jaws = []; SkillFX.clear(); },
+  clear() { this.parts = []; this.rings = []; this.texts = []; this.stars = []; this.cracks = []; this.ghosts = []; this.flames = []; this.slashes = []; this.cuts = []; this.bits = []; this.jaws = []; this.feathers = []; SkillFX.clear(); },
 
   // Shade flame: a single black tongue of fire with a violet edge that licks upward, flickers and
   // shrinks away. The game's signature effect (shadows, dissolving bodies, Arise). ember: the
@@ -325,6 +330,21 @@ const FX = {
     }
   },
 
+  // A loose feather (Pale Wings shed a few on a dash: player.js). Thrown off, it slows in the air, then rocks down
+  // from side to side over its small shadow, lies on the floor a moment and wears away a pixel at a time.
+  feather(x, y, z, o = {}) {
+    if (this.feathers.length > 40) return;
+    this.feathers.push({ x, y, z, vx: 0, vy: 0, vz: 0, t: 0, life: rand(3.4, 4.4), seed: rand(1000), sway: rand(2.2, 3), ph: rand(TAU), tilt: rand(-0.6, 0.6), len: Math.round(rand(8, 11)), bend: rand(-1, 1) * 0.9, ...o });
+  },
+
+  // A few feathers shaken off worn wings as he dashes the way ang: thrown back and up from his shoulders.
+  shed(x, y, ang) {
+    for (let i = 0, n = Math.random() < 0.5 ? 3 : 4; i < n; i++) {
+      const a = ang + Math.PI + rand(-1.3, 1.3), v = rand(90, 230), sd = rand(-1, 1) * 10;
+      this.feather(x - Math.cos(ang) * 6 - Math.sin(ang) * sd, y - Math.sin(ang) * 6 + Math.cos(ang) * sd, rand(50, 66), { vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: rand(60, 160) });
+    }
+  },
+
   // Two rows of teeth snapping shut. size: half the width of the bite, in ground units.
   bite(x, y, z, size, c = '#ffb08a') { this.jaws.push({ x, y, z, size, c, t: 0, life: 0.24 }); },
 
@@ -366,6 +386,13 @@ const FX = {
       if (b.z < 0) { b.z = 0; b.vz *= -0.4; b.vx *= 0.6; b.vy *= 0.6; }
     }
     this.bits = this.bits.filter(b => b.life > 0);
+    for (const f of this.feathers) {
+      f.t += dt;
+      const d = Math.exp(-2.6 * dt); f.vx *= d; f.vy *= d;
+      if (f.z > 0) { f.vz = Math.max(f.vz * Math.exp(-1.5 * dt) - 300 * dt, -40); f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; }
+      if (f.z <= 0 && f.z !== 0) { f.z = 0; f.vz = 0; f.downT = f.t; f.slow = clamp(1 - Math.hypot(f.vx, f.vy) / 90, 0, 1); f.rest = f.tilt + Math.sin(f.t * f.sway + f.ph) * 0.9 * f.slow; }
+    }
+    this.feathers = this.feathers.filter(f => f.t < f.life);
     this.flames = this.flames.filter(f => f.life > 0);
   },
 
@@ -608,6 +635,11 @@ const FX = {
 
   // Over characters.
   draw(ctx) {
+    if (this.feathers.length) {
+      const L = PixLayer.begin(ctx);
+      for (const f of this.feathers) if (Depth.in(f.y)) this.drawFeather(L, f);
+      L.end();
+    }
     if (this.parts.length) {
       const L = PixLayer.begin(ctx);
       for (const p of this.parts) if (p.soft && Depth.in(p.y)) this.drawPuff(L, p);
@@ -618,6 +650,32 @@ const FX = {
       const L = PixLayer.begin(ctx), C = STAR.map(h => packRGB(...hexRGB(h)));
       for (const s of this.stars) if (Depth.in(s.y)) this.drawStar(L, s, C);
       L.end();
+    }
+  },
+
+  // A feather: a pale vane, lighter on its upper side and dark along its under edge, round a bright shaft that curves
+  // a little, with a bare quill; eight to eleven art pixels long. In the air it
+  // rocks (and drifts the way it rocks) as it falls; on the floor it lies still, and at the end holes eat it away.
+  drawFeather(L, f) {
+    const air = f.z > 0, slow = air ? clamp(1 - Math.hypot(f.vx, f.vy) / 90, 0, 1) : f.slow, rock = Math.sin(f.t * f.sway + f.ph);
+    const a = air ? f.tilt + rock * 0.9 * slow : f.rest, dx = air ? rock * 9 * slow : Math.sin(f.downT * f.sway + f.ph) * 9 * slow;
+    const gone = clamp((f.t - (f.life - 0.9)) / 0.9, 0, 1), C = featherC();
+    const X0 = scrX(f.x + dx, f.y) * ART_S, Y0 = scrY(f.x + dx, f.y, f.z) * ART_S;
+    if (air) {   // (its shadow on the floor, fainter the higher it is)
+      const SX = Math.round(scrX(f.x + dx, f.y) * ART_S), SY = Math.round(scrY(f.x + dx, f.y, 0) * ART_S);
+      if (f.z < 90) L.row(SX - 1, SY, 3, f.z < 40 ? C.shadow : C.shadowFar);
+    }
+    const c = Math.cos(a), n = Math.sin(a), px = new Map(), put = (x, y, k) => { const key = x + ',' + y; if (!(px.get(key) >= k) || (k === 0 && px.get(key) === 1)) px.set(key, k); };
+    for (let s = 0; s <= f.len; s += 0.5) {
+      const u = (s - 1.6) / (f.len - 1.6), hw = u < 0 ? 0 : Math.sin(Math.PI * Math.min(1, u) ** 0.8) * 2.3, bow = Math.sin(Math.PI * s / f.len) * f.bend;
+      const x = X0 + c * (s - f.len / 2) + n * bow, y = Y0 + n * (s - f.len / 2) - c * bow;
+      put(Math.round(x), Math.round(y), 3);
+      for (let k = 0.5; k <= hw; k += 0.5) { put(Math.round(x + n * k), Math.round(y - c * k), 2); put(Math.round(x - n * k), Math.round(y + c * k), k > hw - 0.6 ? 0 : 1); }
+    }
+    for (const [key, k] of px) {
+      const [x, y] = key.split(',').map(Number);
+      if (gone > 0 && hash2(x - Math.round(X0), y - Math.round(Y0), f.seed | 0) < gone) continue;
+      L.dot(x, y, C.tones[k]);
     }
   },
 

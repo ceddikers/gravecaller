@@ -5,7 +5,8 @@
 // Since v0.22.0 (the user's notes): enemies on the road drop salt and their gate's basic material by chance,
 // with a ceiling for each room so nothing can be farmed. Every weapon and armour needs its boss's keepsake,
 // which a beaten boss leaves 30% of the time, plus 10% for every win without one (never shown: the user wants
-// it to feel like luck). Broken parts are still certain. Charms are made of salt and basic materials.
+// it to feel like luck). Broken parts are still certain. Since v0.48.0 (the user: one part for each piece) each boss's three
+// breakable parts go one to its weapon, one to its armour and one to its charm, and one break is enough for that piece.
 //
 // Tooltips are built from the same numbers the fight uses, so they can't drift apart.
 
@@ -49,7 +50,11 @@ const PROWL = { id: 'PROWL', wind: 0.1, active: 0.1, rec: 0.2, span: 2.5, range:
 // Each weapon's own four-light heavy attack (the plain sword keeps the big Gravebreaker). wfin: what it does
 // besides the hit, in player/gear.js
 const WFIN = {
-  tooth: { id: 'FERAL', name: 'FERAL POUNCE', wind: 0.12, air: 0.28, active: 0.08, rec: 0.36, aoe: 150, mult: 7.2, stagger: 20, kb: 460, tier: 4, leap: 230, height: 46, wfin: 'tooth' },
+  // (v0.48.0, the user: make it more different) a pounce onto the enemy that pins it, three rakes that each open a new
+  // bleed, then he springs off it backward and tears every bleed open at once. maul: the rakes and the tear (player/gear.js
+  // Maul); back: the spring off, in the recovery
+  tooth: { id: 'FERAL', name: 'FERAL POUNCE', wind: 0.12, air: 0.28, active: 0.42, rec: 0.46, aoe: 125, mult: 2.4, stagger: 10, kb: 30, tier: 4, leap: 230, height: 46, wfin: 'tooth',
+    maul: { rakes: 3, mult: 1.3, r: 135, arc: 2.4, stagger: 5, tear: 1.6, tearR: 175, tearStagger: 14 }, back: { d: 120, dur: 0.26, h: 30 } },
   clapper: { id: 'GTOLL', name: 'GREAT TOLL', wind: 0.22, hold: 0.06, active: 0.08, rec: 0.42, aoe: 185, mult: 7, stagger: 24, kb: 380, tier: 4, wfin: 'clapper' },
   oathless: { id: 'OATHB', name: 'OATHBREAKER', wind: 0.14, hold: 0.04, active: 0.1, rec: 0.42, span: 2.9, range: 165, mult: 7.2, stagger: 22, kb: 480, tier: 4, step: 50, wfin: 'oathless', after: 2.5, k: 1.5, keep: 2 },
   needle: { id: 'WLINE', name: 'WIDOW\'S LINE', wind: 0.12, hold: 0.05, active: 0.1, rec: 0.38, span: 0.5, range: 245, mult: 6.4, stagger: 20, kb: 60, tier: 3, step: 30, wfin: 'needle', pull: 150 },
@@ -110,6 +115,7 @@ const MATS = {
   spinneret: { name: 'Spinneret', icon: 'mSpin', part: ['matron', 'spin'], says: 'spinneret' },
   notch: { name: 'Notched Edge', icon: 'mNotch', part: ['thole', 'blade'], says: 'blade' },
   pauldron: { name: 'Cracked Pauldron', icon: 'mPauldron', part: ['thole', 'shoulder'], says: 'shoulder' },
+  spine: { name: 'Black Spine', icon: 'mSpine', part: ['thole', 'spine'], says: 'spine' },
   horn: { name: 'Black Horn', icon: 'mHorn', part: ['eschar', 'horns'], says: 'horns' },
   crystal: { name: 'Blood Crystal', icon: 'mCrystal', part: ['eschar', 'crystal'], says: 'crystal' },
   bough: { name: 'Cut Bough', icon: 'mBough', part: ['chiyo', 'branch'], says: 'branch' },
@@ -136,87 +142,87 @@ const SLOTS = { weapon: 'WEAPON', armour: 'ARMOUR', charm: 'CHARM' };
 // cost: what it takes. say(p): what it does, worked out for the hunter p.
 const ITEMS = {
   tooth: {
-    name: 'Alpha\'s Tooth', slot: 'weapon', col: '#ff6a5a', icon: 'iTooth', cost: { salt: 100, pelt: 6, ember: 1, fang: 2, shackle: 1 },
+    name: 'Alpha\'s Tooth', slot: 'weapon', col: '#ff6a5a', icon: 'iTooth', cost: { salt: 100, pelt: 6, ember: 1, fang: 1 },
     say: () => `Heavy attacks make enemies bleed for ${pctOf(GEAR.tooth.k)} of their damage over ${GEAR.tooth.time} s. If the enemy is already bleeding, the rest of that bleed hits at once, and a new one begins.`,
-    fin: () => 'A low leap that lands in three claw cuts. Every bleed it touches bursts, and a new one starts.',
+    fin: () => 'A leap onto the enemy that pins it, then three raking cuts, each opening a new bleed. Then you spring off it, and every bleed close by tears open at once.',
   },
   clapper: {
-    name: 'The Clapper', slot: 'weapon', col: '#6fe8c0', icon: 'iClapper', cost: { salt: 140, silt: 6, bronze: 1, bellShard: 2, reelLink: 1 },
+    name: 'The Clapper', slot: 'weapon', col: '#6fe8c0', icon: 'iClapper', cost: { salt: 140, silt: 6, bronze: 1, bellShard: 1 },
     say: p => `A heavy attack that lands leaves a silent echo there for ${GEAR.clapper.life} s, up to ${GEAR.clapper.most}. A heavy attack that lands and touches echoes rings them all instead of leaving one. Each deals ${p.atkP} attack × ${GEAR.clapper.mult} = ${Math.round(p.atkP * GEAR.clapper.mult)} damage and ${GEAR.clapper.stagger} Stagger within ${GEAR.clapper.r} units.`,
     fin: () => `The blade hauled down like a bell rope. It rings every echo in the room, and leaves a new one on each enemy it hits (up to ${GEAR.clapper.most}).`,
   },
   oathless: {
-    name: 'Oathless', slot: 'weapon', col: '#ffd88a', icon: 'iOathless', cost: { salt: 180, rust: 6, oath: 1, gauntlet: 2, haloShard: 1 },
+    name: 'Oathless', slot: 'weapon', col: '#ffd88a', icon: 'iOathless', cost: { salt: 180, rust: 6, oath: 1, gauntlet: 1 },
     say: () => `A perfect dodge fills all ${chainMax()} of your pips. At most every ${GEAR.oathless.cd} s.`,
     fin: () => `A huge rising backhand. Within ${WFIN.oathless.after} s of a perfect dodge it deals ${pctOf(WFIN.oathless.k - 1)} more and keeps ${WFIN.oathless.keep} pips.`,
   },
   needle: {
-    name: "Widow's Needle", slot: 'weapon', col: '#ff8cb4', icon: 'iNeedle', cost: { salt: 160, thread: 6, heartsilk: 1, silkLeg: 2, spinneret: 1 },
+    name: "Widow's Needle", slot: 'weapon', col: '#ff8cb4', icon: 'iNeedle', cost: { salt: 160, thread: 6, heartsilk: 1, silkLeg: 1 },
     say: p => `Light attacks that hit wind a thread round the enemy, up to ${GEAR.needle.most}, for ${GEAR.needle.life} s. A heavy attack that hits pulls them tight: each deals ${p.atkP} attack × ${GEAR.needle.mult} = ${Math.round(p.atkP * GEAR.needle.mult)} damage and ${GEAR.needle.stagger} Stagger.`,
     fin: () => `A long thrust that drags smaller enemies in and winds every thread at once on all it hits.`,
   },
   watch: {
-    name: 'The Long Watch', slot: 'weapon', col: '#c8f05a', icon: 'iWatch', cost: { salt: 220, glass: 6, lamp: 1, notch: 2, pauldron: 1 },
+    name: 'The Long Watch', slot: 'weapon', col: '#c8f05a', icon: 'iWatch', cost: { salt: 220, glass: 6, lamp: 1, notch: 1 },
     say: () => `Your hits deal ${pctOf(GEAR.watch.k - 1)} more damage to enemies under ${pctOf(GEAR.watch.below)} health.`,
     fin: p => `An overhead cut that sends a wave of lantern light along the floor: ${p.atkP} attack × ${WFIN.watch.wave.mult} = ${Math.round(p.atkP * WFIN.watch.wave.mult)} to everything in its path.`,
   },
   pinion: {
-    name: 'Red Pinion', slot: 'weapon', col: '#ff4a5a', icon: 'iPinion', cost: { salt: 260, rust: 4, glass: 4, pinionK: 1, horn: 2, crystal: 1 },
+    name: 'Red Pinion', slot: 'weapon', col: '#ff4a5a', icon: 'iPinion', cost: { salt: 260, rust: 4, glass: 4, pinionK: 1, horn: 1 },
     say: () => `Heavy attacks heal you for ${pctOf(GEAR.pinion.heal)} of their damage. Under ${pctOf(GEAR.pinion.below)} health, your hits deal ${pctOf(GEAR.pinion.k - 1)} more.`,
     fin: () => `A wide spin that throws red feathers all round you. It heals you for ${pctOf(WFIN.pinion.heal)} of its damage.`,
   },
   katana: {
-    name: 'The Sleeved Katana', slot: 'weapon', col: '#ff8fb4', icon: 'iKatana', cost: { salt: 280, petal: 6, bloom: 1, tsuba: 2, sleeve: 1 },
+    name: 'The Sleeved Katana', slot: 'weapon', col: '#ff8fb4', icon: 'iKatana', cost: { salt: 280, petal: 6, bloom: 1, tsuba: 1 },
     say: () => `After ${GEAR.katana.rest} s without attacking, your next light attack is a draw cut that deals ${GEAR.katana.k} times its damage.`,
     fin: p => `A short step in, and the katana cuts in every direction round you. The cuts stay hanging in the air. When you sheathe it, they all open at once on everything inside: ${p.atkP} attack × ${WFIN.katana.storm.burst} = ${Math.round(p.atkP * WFIN.katana.storm.burst)}.`,
   },
   fangblade: {
-    name: 'The Living Edge', slot: 'weapon', col: '#b8e03c', icon: 'iFang', cost: { salt: 300, scale: 6, venom: 1, barb: 2, vertebra: 1 },
+    name: 'The Living Edge', slot: 'weapon', col: '#b8e03c', icon: 'iFang', cost: { salt: 300, scale: 6, venom: 1, barb: 1 },
     say: p => `Light attacks that hit leave a dose of venom, up to ${GEAR.fang.most}, for ${GEAR.fang.life} s. Each dose deals ${p.atkP} attack × ${GEAR.fang.per} = ${Math.max(1, Math.round(p.atkP * GEAR.fang.per))} damage every ${GEAR.fang.every} s.`,
     fin: p => `The blade thrown out to its whole length, like a strike. On everything it hits, the venom bursts for ${p.atkP} attack × ${WFIN.fangblade.burst} = ${Math.round(p.atkP * WFIN.fangblade.burst)} a dose, and is left at full strength.`,
   },
   hide: {
-    name: 'Kennel Hide', slot: 'armour', col: '#ff9a5a', icon: 'iHide', cost: { salt: 100, pelt: 6, ember: 1, mane: 2, shackle: 1 },
+    name: 'Kennel Hide', slot: 'armour', col: '#ff9a5a', icon: 'iHide', cost: { salt: 100, pelt: 6, ember: 1, mane: 1 },
     say: () => `If you are hit within ${GEAR.hide.within} s of a dash, the hit deals ${pctOf(1 - GEAR.hide.k)} less damage. At most every ${GEAR.hide.cd} s.`,
   },
   plate: {
-    name: 'Warden\'s Plate', slot: 'armour', col: '#6fd8b4', icon: 'iPlate', cost: { salt: 140, silt: 6, bronze: 1, helmPlate: 2, reelLink: 1 },
+    name: 'Warden\'s Plate', slot: 'armour', col: '#6fd8b4', icon: 'iPlate', cost: { salt: 140, silt: 6, bronze: 1, helmPlate: 1 },
     say: () => `If you haven't dashed for ${GEAR.plate.still} s, the next hit can't push you and deals ${pctOf(1 - GEAR.plate.k)} less damage. Then it takes another ${GEAR.plate.still} s without a dash to be ready.`,
   },
   helm: {
-    name: 'The Empty Helm', slot: 'armour', col: '#ffd88a', icon: 'iHelm', cost: { salt: 180, rust: 6, oath: 1, visor: 2, haloShard: 1 },
+    name: 'The Empty Helm', slot: 'armour', col: '#ffd88a', icon: 'iHelm', cost: { salt: 180, rust: 6, oath: 1, visor: 1 },
     say: () => `After a perfect dodge, that enemy's next hit on you within ${GEAR.helm.time} s deals ${pctOf(1 - GEAR.helm.k)} less damage.`,
   },
   shroud: {
-    name: "Widow's Shroud", slot: 'armour', col: '#ff8cb4', icon: 'iShroud', cost: { salt: 160, thread: 6, heartsilk: 1, spinneret: 2, silkLeg: 1 },
+    name: "Widow's Shroud", slot: 'armour', col: '#ff8cb4', icon: 'iShroud', cost: { salt: 160, thread: 6, heartsilk: 1, spinneret: 1 },
     say: () => `When an enemy hits you, a thread lashes back and slows it by ${pctOf(1 - GEAR.shroud.k)} for ${GEAR.shroud.time} s (bosses by ${pctOf(1 - GEAR.shroud.boss)}). At most every ${GEAR.shroud.cd} s.`,
   },
   vigil: {
-    name: 'The Long Vigil', slot: 'armour', col: '#c8f05a', icon: 'iVigil', cost: { salt: 220, glass: 6, lamp: 1, pauldron: 2, notch: 1 },
+    name: 'The Long Vigil', slot: 'armour', col: '#c8f05a', icon: 'iVigil', cost: { salt: 220, glass: 6, lamp: 1, pauldron: 1 },
     say: () => 'Once in each room, a hit that would kill you leaves you with 1 health instead.',
   },
   mantle: {
-    name: 'Bloodwing Mantle', slot: 'armour', col: '#ff4a5a', icon: 'iMantle', cost: { salt: 260, rust: 4, glass: 4, pinionK: 1, crystal: 2, horn: 1 },
+    name: 'Bloodwing Mantle', slot: 'armour', col: '#ff4a5a', icon: 'iMantle', cost: { salt: 260, rust: 4, glass: 4, pinionK: 1, crystal: 1 },
     say: p => `A perfect dodge sheds red feathers that heal you for ${pctOf(GEAR.mantle.heal)} of your health (${Math.round(p.maxHp * GEAR.mantle.heal)}). At most every ${GEAR.mantle.cd} s.`,
   },
   robe: {
-    name: 'The Unswept Robe', slot: 'armour', col: '#ff8fb4', icon: 'iRobe', cost: { salt: 280, petal: 6, bloom: 1, sleeve: 2, bough: 1 },
+    name: 'The Unswept Robe', slot: 'armour', col: '#ff8fb4', icon: 'iRobe', cost: { salt: 280, petal: 6, bloom: 1, sleeve: 1 },
     say: () => `If nothing has hit you for ${GEAR.robe.calm} s, the next hit deals ${pctOf(1 - GEAR.robe.k)} less damage.`,
   },
   shed: {
-    name: 'Shed Skin', slot: 'armour', col: '#b8e03c', icon: 'iShed', cost: { salt: 300, scale: 6, venom: 1, hoodPlate: 2, vertebra: 1 },
+    name: 'Shed Skin', slot: 'armour', col: '#b8e03c', icon: 'iShed', cost: { salt: 300, scale: 6, venom: 1, hoodPlate: 1 },
     say: () => `Your dash leaves your skin standing where you were. Enemies go for it for ${BLINK.life} s. At most every ${GEAR.shed.cd} s.`,
   },
   leash: {
-    name: 'Broken Leash', slot: 'charm', col: '#ff9a4a', icon: 'iLeash', cost: { salt: 80, pelt: 8 },
+    name: 'Broken Leash', slot: 'charm', col: '#ff9a4a', icon: 'iLeash', cost: { salt: 80, pelt: 8, shackle: 1 },
     say: p => `After you run for ${GEAR.leash.run} s, your next light attack is a low, pouncing cut: ${p.atkP} attack × ${PROWL.mult}${tal('whet') ? ` × ${TN.whetted}` : ''} = ${Math.round(p.lightDmg(PROWL.mult))}. It still fills a pip.`,
   },
   chain: {
-    name: 'Loose Chain', slot: 'charm', col: '#a8e8cc', icon: 'iChain', cost: { salt: 120, silt: 8 },
+    name: 'Loose Chain', slot: 'charm', col: '#a8e8cc', icon: 'iChain', cost: { salt: 120, silt: 8, reelLink: 1 },
     say: () => `Light and heavy attacks that hit near the end of their reach add ${pctOf(GEAR.chain.stagger - 1)} more Stagger. Ones that hit up close restore ${GEAR.chain.mana} more mana.`,
   },
   sun: {
-    name: 'Dead Sun', slot: 'charm', col: '#ffd88a', icon: 'iSun', cost: { salt: 160, rust: 8 },
+    name: 'Dead Sun', slot: 'charm', col: '#ffd88a', icon: 'iSun', cost: { salt: 160, rust: 8, haloShard: 1 },
     say: () => `Each different heavy attack you land lights a sword behind you. With all ${GEAR.sun.swords} lit, your next skill costs no mana to start and deals ${pctOf(GEAR.sun.k - 1)} more damage.`,
   },
   candle: {
@@ -224,23 +230,23 @@ const ITEMS = {
     say: () => `+${GEAR.candle.arise}% chance for a boss to rise. Enemies on the road are drawn to your shadows. Bosses aren't.`,
   },
   tongue: {
-    name: 'Forked Tongue', slot: 'charm', col: '#b8e03c', icon: 'iTongue', cost: { salt: 220, scale: 8 },
+    name: 'Forked Tongue', slot: 'charm', col: '#b8e03c', icon: 'iTongue', cost: { salt: 220, scale: 8, vertebra: 1 },
     say: p => `A perfect dodge leaves ${GEAR.tongue.doses} doses of venom in whoever struck at you: ${Math.max(1, Math.round(p.atkP * GEAR.fang.per))} damage a dose every ${GEAR.fang.every} s, for ${GEAR.fang.life} s.`,
   },
   trip: {
-    name: 'Tripline', slot: 'charm', col: '#ffb8d4', icon: 'iTrip', cost: { salt: 150, thread: 8 },
+    name: 'Tripline', slot: 'charm', col: '#ffb8d4', icon: 'iTrip', cost: { salt: 150, thread: 8, silkLeg: 1 },
     say: () => `Your dash leaves a silk thread behind you for ${GEAR.trip.life} s. Enemies that cross it are slowed by ${pctOf(1 - GEAR.trip.k)} for ${GEAR.trip.slow} s (bosses by ${pctOf(1 - GEAR.trip.boss)}).`,
   },
   lantern: {
-    name: 'Stair Lantern', slot: 'charm', col: '#e8ff9a', icon: 'iLantern', cost: { salt: 190, glass: 8 },
+    name: 'Stair Lantern', slot: 'charm', col: '#e8ff9a', icon: 'iLantern', cost: { salt: 190, glass: 8, spine: 1 },
     say: () => `While your mana is full, your light and heavy attacks deal ${pctOf(GEAR.lantern.k - 1)} more damage.`,
   },
   draw: {
-    name: "Dead Man's Draw", slot: 'charm', col: '#ffc87a', icon: 'iDraw', cost: { salt: 170, rust: 4, brass: 2 },
+    name: "Dead Man's Draw", slot: 'charm', col: '#ffc87a', icon: 'iDraw', cost: { salt: 170, rust: 4, brass: 1 },
     say: p => `A perfect dodge draws a ghost's gun and shoots the nearest enemy within ${GEAR.draw.range} units: ${p.atkP} attack × ${GEAR.draw.k} = ${Math.round(p.atkP * GEAR.draw.k)} damage and ${GEAR.draw.stagger} Stagger. At most every ${GEAR.draw.cd} s.`,
   },
   blossom: {
-    name: 'Fallen Blossom', slot: 'charm', col: '#ff8fb4', icon: 'iBlossom', cost: { salt: 200, petal: 8 },
+    name: 'Fallen Blossom', slot: 'charm', col: '#ff8fb4', icon: 'iBlossom', cost: { salt: 200, petal: 8, bough: 1 },
     say: () => `A perfect dodge leaves a blossom on your blade for ${GEAR.blossom.time} s. Your next heavy attack deals ${pctOf(GEAR.blossom.k - 1)} more damage.`,
   },
 };

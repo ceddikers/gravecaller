@@ -594,6 +594,7 @@ const Floor = {
     r.broken++;
     workDone();   // (a party through the Low Gate comes home with him now: shadows/dispatch.js)
     if (a.goal === 'traps') Run.hazardChoice(a);   // a hazard room cleared: a choice of memories (world/run.js)
+    else Run.anchorChoice(a);                      // any other anchor too (v0.48.0)
     Sfx.play('stoneBreak'); Sfx.play('soul'); Sfx.intensity(false);
     Cam.shake(16, 0.5);
     FX.ring(a.x, a.y, 20, 260, road.glow, 0.6, 14);

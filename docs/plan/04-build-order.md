@@ -1252,6 +1252,71 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Lanes.* `Shape.hits` now treats a lane's corners exactly, so a body just past a corner is no longer hit. This applies to every boss.
     It only removes hits.
 
+### As built (v0.48.0 "Many Memories")
+
+The user (2026-12-05): "we need way more memories per run to add variety", "each breakable should be used as each piece of
+crafting... one for wep, one for armor, one for charm", and "the wolf item could make the LLLLR a bit more different".
+
+- **Memories.** 27 new ones (`data/memories.js`, what they do in `player/memories.js`, icons in `ui/run-ui.js`), so 35 can be
+  offered without the lost parties (42 with them). They are set off by dash, light, heavy, crit, kill, hurt, perfect dodge, skill,
+  low health, full health, bosses, a fallen shadow and potions. Every anchor broken now also offers a memory (2 to choose from on
+  floors 1 and 2, 3 on floor 3; `Run.anchorChoice`), on top of the fallen hunter and hazard rooms, so a full run gives about a dozen.
+  The HUD lays them out ten to a row. Hooks: `strike` calls `memDmg`, `memStagger`, `memSure` and `memHit`; `Wolf.die` calls
+  `memKill`; `wearPart` reads Bonebreaker; `usePotion` reads Double Dose; `shadowFell` reads Rally.
+- **Crafting.** Each boss's three parts go one each to its weapon, armour and charm, and one break is enough (it was two of one
+  part plus one shared part). Thole's spine is a new material, Black Spine, for the Stair Lantern. Matron Silk's two legs both give
+  Widow Leg, used by the Needle and the Tripline. Eschar's silver still has no recipe (Eschar has no charm yet), and is saved quietly.
+- **Feral Pounce (Alpha's Tooth, base hunter).** The leap now lands on the enemy and pins it (smaller first hit, little push), then
+  three rakes in front of him (`Maul` in `player/gear.js`), each opening a new bleed, then he springs back off it and the tear bursts
+  every bleed nearby and throws them back. About 1.3 s in all, against 0.85 s before. The job versions (Shadow Maw, Pack Harvest) are unchanged.
+- Checked in the browser on a kennel floor: every new memory set off without errors, the anchor choice opens and pays once, all
+  three rakes and the tear land, and every recipe needs exactly the parts listed above. Not played by hand.
+
+### As built (v0.49.0 "Pale Wings")
+
+The user (2026-12-05): Eschar's left wing breakable in phase 2; broken, "he drops the swords, physically rips the wing off ...
+and then throw it off to the side, it can land anywhere, and you get the wings cosmetic after that".
+
+- **The part.** `wingL` is a fourth part (`ES_PARTS`, wear 0.05). It exists only while he has wings and the wing is still on:
+  hits from behind him on his left, or from straight behind, go to it (`partFor`). Its pip under the boss bar shows up only
+  when the wings do (`partHidden`), and the pips centre themselves.
+- **The scene (`ES_ACTS.rip`, 16.7 s; `rip2` is the same at double speed, 8.4 s, once it has been seen).** The wing jerks
+  and hangs, he looks round at it, drops both swords, brings his right hand up and over his shoulder, pulls and strains,
+  gathers himself, tears it off, staggers, looks at it in his hand, throws it away to his side (it tumbles through the air and lands 170 to 300 away, where it stays,
+  with blood pools that don't fade), breathes, bent over, roars, and picks his swords back up the same way he does after the change. Nothing
+  can hurt him meanwhile, and enemy shots are cleared. From then on the left wing is a bleeding stump with a snapped bone,
+  and both the hooks and the feathers on that side are gone. `EsBody.lost/held` drive it; the rig's `holdW` puts his hand
+  on the wing and the new left-only wing channels (`lk`, `lU` ... `lfu`) move that wing alone.
+- **The cosmetic.** Breaking it gives PALE WINGS (`Backs.give('wing')` in `world/roll.js`, not in trials, the lab or WATCH).
+  It's worn from a new BACK row in the status window at home (next to the scarf), saved as `G.save.back`, and drawn on the
+  base hunter and both jobs by `gearWings` in `pixel/gear-art.js`: a pair of pale, half-folded wings that sway as he runs.
+  From the front and the side they are drawn before everything else on him (the user: "the wings should be the furthest
+  thing in the back"), held wide and high enough to show round him. From behind they cover his back, arms and shoulders,
+  and only his head, scarf and a sword held out go over them (the user: "it should be shown and not covered here").
+  Each wing reaches back and out from his shoulder blade and turns with him; on screen its sideways reach leans toward its
+  own side and is widened, so on the diagonals neither wing points at the viewer and shrinks to a spike (the user: "the
+  wings should turn correctly and always be sticking out in a natural way"). Side on, both reach back behind him.
+  They move all the time (the user: "could they be a bit.. lifelike? not just static"), by springs kept on his frame
+  (`wingMotion`): a slow breath that runs out to the tips, the long feathers stirring, a bounce with each stride and a
+  tighter fold on the run, a little more open in a fight, a turn throwing the tips out behind it to swing back and
+  settle, and every 10 seconds or so, standing still, a slow 3-second stretch (they reach further, the tips rise and the long
+  feathers fan) and fold. Opening never changes which way they point, so side on they never swing round edge on.
+  Worn, his frame is redrawn 20 times a second at rest instead of 10, so the motion is smooth.
+  All of it was then slowed down (the user: "maybe a bit slower").
+  A dash shakes 3 or 4 feathers off them (the user: "maybe dashing can make a few feathers fly off?"): `FX.shed` and
+  `FX.feather` in `fx/fx.js`, called from `startDash`. Thrown back and up from his shoulders, each slows in the air, rocks
+  down from side to side over a faint shadow, lies on the floor a moment and wears away a pixel at a time (about 4 s).
+  Filmed in `tools/feather-film.html`.
+  They go along with his body (the user: "make sure the wings go along w the body and bend when dashing too"): they tip
+  about their root as his shoulders lean (forward in a dash or a lunge, back in the skid; `AB.lean` in pixel/hunter.js
+  and jobs/look.js), and the wind of a dash (his real speed, a fast spring) sweeps them back, folds them in and bends
+  the tips and long feathers back along the way he goes; stopping, they swing on past and settle. `tools/gear-look.html
+  ?rows=dash&back=wing` shows the dash pose at full speed from every side.
+  Nothing shows until he owns it.
+- Checked: `tools/eschar-fight.html?only=wing` (21 checks; 16.9 s and 8.5 s) and the whole suite (107 checks; the 3 that fail fail the same way
+  on the last commit: act 2 and 3 not using every set in the sample, and `examFor` before Thole). Filmed in all directions in
+  `tools/eschar/film.html?act=rip`. Not played by hand.
+
 For every boss milestone:
 
 - **Before building:** list the moves of every boss already built and confirm the new one shares no

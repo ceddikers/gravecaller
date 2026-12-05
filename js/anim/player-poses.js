@@ -220,7 +220,10 @@ Object.assign(AP, {
     G: AP.PROWL.G,
     A: pz({ st: stn(11, 4, 6, 2, [9, -4, 10], [-10, 4, 18]), crouch: 6, leanF: 0.5, twist: 0.9, hR: { f: -14, s: 20, u: 66 }, hL: { f: 22, s: -8, u: 70 }, bYaw: 2.8, bPitch: 0.3,
       feet: { L: { f: 8, s: -7, u: 16 }, R: { f: -10, s: 7, u: 22 } } }),
-    S: AP.PROWL.S, F: AP.PROWL.F,
+    S: AP.PROWL.S,
+    // (v0.48.0) the maul: rake, rake, rake, then he springs back off it, crouched in the air
+    flurry: [AP.L1.S, AP.L2.S, AP.L1.S], flurryT: 0.14,
+    F: pz({ st: stn(10, -4, 7, 2, [9, -4, 10], [-10, 4, 14]), crouch: 12, leanF: 0.3, twist: 0.6, hR: { f: 6, s: 22, u: 62 }, hL: { f: 14, s: -10, u: 64 }, bYaw: 2.2, bPitch: 0.1 }),
   },
   // Great Toll: up on his toes with both hands stretched high on the grip, like a man taking a bell rope; then
   // his whole weight hauls it down, hips dropped back into a wide squat, the blade slammed in at a slant in front

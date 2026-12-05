@@ -47,14 +47,33 @@ const Titles = {
   },
 };
 
-// His look, with the scarf he has chosen
+// Things he can wear on his back. Each is won in a fight, and none shows anywhere until he has it.
+const BACKS = { wing: { name: 'PALE WINGS', why: "From Eschar's left wing, torn off after you broke it." } };
+const Backs = {
+  give(id) {
+    const s = G.save; s.backs = s.backs || [];
+    if (s.backs.includes(id)) return;
+    s.backs.push(id); writeSave();
+    G.toast = { text: `${BACKS[id].name}: WEAR THEM FROM YOUR STATUS AT HOME`, t: 6 };
+  },
+};
+
+// His look, with the scarf he has chosen, and what he wears on his back
 const gearStyle2 = gearStyle;
 gearStyle = function () {
-  const k = gearStyle2(), c = G.save && G.save.scarf, S = SCARVES[c];
-  if (!S || !HUNTER_PAL[k]) return k;
-  const st = G.settings.style === 'B' ? 'B' : 'A', key = `${k}|scarf:${c}:${st}`;
-  if (!HUNTER_PAL[key]) { const { chars, R, ...own } = HUNTER_PAL[k]; void chars; void R; HUNTER_PAL[key] = { ...own, scarf: S[st] }; }
-  return key;
+  let k = gearStyle2();
+  const c = G.save && G.save.scarf, S = SCARVES[c], bk = G.save && G.save.back;
+  if (S && HUNTER_PAL[k]) {
+    const st = G.settings.style === 'B' ? 'B' : 'A', key = `${k}|scarf:${c}:${st}`;
+    if (!HUNTER_PAL[key]) { const { chars, R, ...own } = HUNTER_PAL[k]; void chars; void R; HUNTER_PAL[key] = { ...own, scarf: S[st] }; }
+    k = key;
+  }
+  if (BACKS[bk] && HUNTER_PAL[k]) {
+    const key = `${k}|back:${bk}`;
+    if (!HUNTER_PAL[key]) { const { chars, R, ...own } = HUNTER_PAL[k]; void chars; void R; HUNTER_PAL[key] = { ...own, back: bk }; }
+    k = key;
+  }
+  return k;
 };
 
 // ---------------------------------------------------------------- the Roll
@@ -212,14 +231,28 @@ function drawTitleRow(x, y, w) {
   if (!T.length) txt('None yet. Feats, Red Gates, lost parties, the yard and the Roll give them.', bx, y + 18, 11, 'rgba(180,210,255,0.5)', 'left', 600, 0);
   for (const [k, t] of T.entries()) {
     const bw = Math.ceil(txtWidth(t.toUpperCase(), 10, 1) / 2) * 2 + 18;
-    if (bx + bw > x + w - (sc.length > 1 ? 170 : 0) - (k < T.length - 1 ? 60 : 0)) { txt(`+${T.length - k} MORE`, bx, y + 18, 10, '#ffd88a', 'left', 700, 1); break; }
+    if (bx + bw > x + w - (sc.length > 1 ? 170 : 0) - ((s.backs || []).length ? 30 * ((s.backs || []).length + 1) + 60 : 0) - (k < T.length - 1 ? 60 : 0)) { txt(`+${T.length - k} MORE`, bx, y + 18, 10, '#ffd88a', 'left', 700, 1); break; }
     if (btn(bx, y + 2, bw, 24, t.toUpperCase(), { size: 10, gap: 1, active: s.title === t })) { s.title = s.title === t ? null : t; writeSave(); }
     tipFor(bx, y + 2, bw, 24, () => [[t, 'title'], [Titles.why(t)], [s.title === t ? 'Worn. Click to take it off.' : 'Click to wear it: it shows under your name.']]);
     bx += bw + 6;
   }
+  // what he wears on his back
+  const bk = s.backs || [], bw = bk.length ? 30 * (bk.length + 1) + 50 : 0;
+  if (bk.length) {
+    let px = x + w - bw;
+    txt('BACK', px, y + 18, 11, 'rgba(180,210,255,0.7)', 'left', 600, 2);
+    px += 50;
+    for (const id of ['', ...bk]) {
+      const on = (s.back || '') === id;
+      if (btn(px, y + 2, 26, 24, id ? '' : '-', { active: on, size: 11 }) && !on) { s.back = id || null; writeSave(); }
+      if (id) drawBackIcon(px + 13, y + 14, id);
+      tipFor(px, y + 2, 26, 24, () => [[id ? BACKS[id].name : 'NOTHING ON YOUR BACK', 'title'], ...(id ? [[BACKS[id].why]] : []), [on ? 'Worn.' : 'Click to wear it.']]);
+      px += 30;
+    }
+  }
   if (sc.length < 2) return;
   // the scarf: his own, or one the Roll gave him
-  let sx = x + w - 30 * sc.length - 54;
+  let sx = x + w - bw - 30 * sc.length - 54;
   txt('SCARF', sx, y + 18, 11, 'rgba(180,210,255,0.7)', 'left', 600, 2);
   sx += 54;
   for (const c of sc) {
@@ -228,6 +261,16 @@ function drawTitleRow(x, y, w) {
     box(sx + 6, y + 8, 14, 12, col);
     tipFor(sx, y + 2, 26, 24, () => [[S ? `${S.name} SCARF` : 'YOUR OWN SCARF', 'title'], [on ? 'Worn.' : 'Click to wear it.']]);
     sx += 30;
+  }
+}
+
+// A small picture of a thing for his back, on its button
+function drawBackIcon(cx, cy, id) {
+  if (id !== 'wing') return;
+  for (const sd of [-1, 1]) {
+    const X = v => cx + sd * v;
+    box(Math.min(X(2), X(9)), cy - 6, 7, 3, '#e2ded6'); box(Math.min(X(4), X(9)), cy - 3, 5, 4, '#cbc7c4'); box(Math.min(X(5), X(8)), cy + 1, 3, 4, '#aca7aa');
+    box(Math.min(X(1), X(3)), cy - 5, 2, 2, '#8c1822');
   }
 }
 

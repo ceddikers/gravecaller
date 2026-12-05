@@ -344,6 +344,67 @@ const ES_ACTS = {
     ],
   },
 
+  // ---- its left wing, broken (from behind, in phase 2): it drops its swords, tears the wing off itself, throws it
+  // away and picks its swords up again. It flies on with one wing. (the user, 2026-12-05)
+  rip: {
+    name: 'The torn wing', phase: 3, wings: true, dur: 16.7, sw: ES_B, look: 2,
+    keys: [
+      { t: 0, k: 3.5, hot: 0.8, st: [[2, 18], [-2, -18]], p: { ...ES_ANGEL, ...ES_WING.rest, crouch: 18, fwd: 4, lean: 0.7, twist: 0.3, side: -0.3, head: -0.25, turn: -0.3, tilt: 0.3, jaw: 1.15, hR: { f: 10, s: 30, u: -10 }, hL: { f: 6, s: -34, u: -4 }, lk: 1, lU: 1.3, lF: 1.0, lH: 0.8, lI: -0.9, lS: 0.15, lfu: 0 }, shake: 0.05 },
+      // it hangs, broken
+      { t: 0.6, k: 1.6, hot: 0.4, w: 'heavy', p: { crouch: 25, fwd: 0, lean: 0.55, twist: 0.15, side: -0.36, head: -0.05, turn: -0.1, tilt: 0.35, jaw: 0.6, hR: { f: 12, s: 28, u: -16 }, hL: { f: 4, s: -30, u: -20 }, lU: 0.3, lF: -0.7, lH: -1.25, lI: -1.85, lS: 0.6, lfu: 0.12 }, shake: 0.02 },
+      // it looks round at it
+      { t: 1.5, k: 1, hot: 0, p: { crouch: 22, lean: 0.3, twist: -0.35, side: -0.2, hyaw: -0.1, head: -0.15, turn: -0.95, tilt: 0.25, jaw: 0.2 } },
+      // and lets its swords fall
+      { t: 2.3, k: 2.4, sw: ES_0, p: { crouch: 20, lean: 0.36, twist: -0.1, side: -0.1, hyaw: 0, turn: -0.5, tilt: 0.1, jaw: 0.1, hR: { f: 6, s: 26, u: -24 }, hL: { f: 6, s: -26, u: -24 } } },
+      // its right hand comes up across its chest
+      { t: 2.9, k: 1.5, p: { crouch: 21, lean: 0.4, twist: -0.22, side: -0.12, turn: -0.62, tilt: 0.16, hR: { f: 10, s: 6, u: 4 }, lU: 0.5, lF: -0.4, lH: -1.0, lS: 0.3 } },
+      // over its left shoulder, and closes on the bone of the wing
+      { t: 3.5, k: 1.4, st: [[-4, 20], [8, -17]], p: { crouch: 21, lean: 0.42, twist: -0.3, side: -0.12, turn: -0.7, tilt: 0.2, hR: { f: 4, s: -8, u: 16 }, holdW: 1, hL: { f: 16, s: -20, u: -18 }, lU: 1.15, lF: 0.45, lH: -0.4, lI: -1.6, lS: -0.3, lfu: 0.2 } },
+      // it pulls: the wing comes forward over its shoulder, and won't come away
+      { t: 4.2, k: 1.9, hot: 0.6, w: 'open', p: { crouch: 26, fwd: 3, lean: 0.4, twist: 0.1, side: 0.16, turn: -0.2, tilt: -0.1, jaw: 1.2, hL: { f: 18, s: -16, u: -22 }, lU: 0.7, lF: -0.2, lH: -0.9, lI: -1.8, lS: -0.7, lfu: 0.3 }, shake: 0.05 },
+      { t: 4.8, k: 0.9, p: { twist: 0.18, lean: 0.46, side: 0.22, crouch: 27, lS: -0.88, lU: 0.6 }, shake: 0.065 },
+      // it lets it go back a little, and gets a better hold
+      { t: 5.4, k: 1, hot: 0.2, p: { crouch: 22, fwd: 0, lean: 0.5, twist: -0.12, side: 0.04, turn: -0.45, tilt: 0.15, jaw: 0.3, lU: 0.85, lF: 0.1, lH: -0.7, lS: -0.55 }, shake: 0.02 },
+      // gathers itself
+      { t: 5.9, k: 1.2, hot: 0.5, p: { crouch: 25, fwd: 2, lean: 0.62, twist: 0.08, side: 0.12, turn: -0.3, tilt: 0, jaw: 1.0, lU: 0.7, lF: -0.1, lH: -0.8, lS: -0.75 }, shake: 0.03 },
+      // and tears it off
+      { t: 6.45, k: 5, hot: 1, st: [[-6, 21], [10, -16]], p: { crouch: 27, fwd: 5, lean: 0.95, twist: 0.45, side: 0.22, hyaw: 0.15, turn: 0.3, tilt: -0.3, head: 0.1, jaw: 1.25, holdW: 0, hR: { f: 20, s: 22, u: -20 }, hL: { f: 16, s: -26, u: -22 }, lU: 0.05, lF: -0.45, lH: -1.0, lI: -1.85, lS: 0.02, lfu: 0.3 }, shake: 0.03 },
+      // it staggers with it
+      { t: 6.95, k: 1.2, hot: 0.5, w: 'heavy', p: { crouch: 20, fwd: 1, lean: 0.4, twist: 0.4, side: -0.12, hyaw: 0.05, turn: 0.2, tilt: 0.1, head: -0.2, jaw: 0.9, hR: { f: 14, s: 32, u: -12 }, hL: { f: 8, s: -28, u: -16 }, lU: 0.25, lF: -0.3, lH: -0.9 }, shake: 0.02 },
+      // and looks at what it holds
+      { t: 7.5, k: 1, hot: 0.3, p: { crouch: 19, fwd: 0, lean: 0.36, twist: 0.25, side: -0.05, hyaw: 0.2, turn: 0.25, tilt: 0.12, head: 0.1, jaw: 0.4, hR: { f: 16, s: 18, u: 0 } } },
+      // draws it back across its body
+      { t: 8.25, k: 1.4, hot: 0.2, st: [[-2, 19], [6, -18]], p: { crouch: 18, fwd: -2, lean: 0.25, twist: -0.75, side: -0.2, hyaw: -0.2, turn: 0.15, tilt: 0.2, head: -0.05, jaw: 0.2, hR: { f: 2, s: -16, u: 8 }, hL: { f: 10, s: -24, u: -18 }, lU: 0.35, lF: -0.15, lH: -0.75, lS: 0.1 } },
+      // and throws it away
+      { t: 8.85, k: 4.5, hot: 0.7, st: [[4, 20], [-4, -19]], p: { crouch: 14, fwd: 5, lean: 0.55, twist: 0.8, side: 0.18, hyaw: 0.2, turn: 0.35, tilt: -0.15, head: 0.05, jaw: 0.8, hR: { f: 26, s: 34, u: 4 }, hL: { f: 4, s: -30, u: -14 }, lU: 0.05, lF: 0.1, lH: -0.2, lS: -0.1 } },
+      { t: 9.35, k: 1.1, hot: 0.2, p: { crouch: 20, lean: 0.5, twist: 0.45, side: 0.05, hyaw: 0.1, turn: 0.2, jaw: 0.3, hR: { f: 14, s: 32, u: -16 } } },
+      // breathes, bent over
+      { t: 9.8, k: 0.9, hot: 0, p: { crouch: 22, fwd: 0, lean: 0.45, twist: 0.1, side: 0, hyaw: 0, turn: 0.05, tilt: 0.05, head: -0.1, jaw: 0.6, hR: { f: 10, s: 30, u: -18 }, hL: { f: 8, s: -30, u: -18 } }, shake: 0.008 },
+      // the roar, with one wing
+      { t: 10.4, k: 3.5, hot: 1, w: 'high', p: { crouch: 2, fwd: 6, lean: -0.5, twist: 0, side: 0, hyaw: 0, turn: 0, tilt: 0, head: -0.25, jaw: 1.25, hR: { f: -2, s: 36, u: 6 }, hL: { f: -2, s: -36, u: 6 } }, shake: 0.016 },
+      { t: 12.0, k: 0.7, hot: 0, w: 'open', p: { crouch: 21, lean: -0.08, head: 0.05, jaw: 0.05, hR: { f: 4, s: 29, u: -15 }, hL: { f: 4, s: -29, u: -15 } } },
+      // then its swords, the same as when its wings first came
+      { t: 12.5, flow: 1, w: 'rest', p: { crouch: 20, fwd: 0, lean: 0.2, twist: -0.3, side: -0.12, hyaw: -0.1, head: 0, turn: 0.3, tilt: -0.1, hR: { f: 2, s: 33, u: -2 }, hL: { f: 8, s: -27, u: -14 }, wD: 0.06 } },
+      { t: 12.95, flow: 1, p: { crouch: 25, fwd: 3, lean: 0.95, twist: 0.28, side: 0.3, hyaw: 0.15, head: 0.1, turn: 0.35, tilt: 0.12, grabR: 1, hR: { f: 12, s: 30, u: -24 }, hL: { f: -5, s: -32, u: -6 }, wU: 1.1, wS: 0.5, wD: -0.2 } },
+      { t: 13.55, flow: 1, st: [[-8, 17], [5, -14]], p: { crouch: 25, fwd: 4, lean: 1.0, twist: -0.36, side: -0.28, hyaw: -0.15, turn: -0.35, tilt: -0.12, grabR: 0, grabL: 1, hR: { f: 12, s: 34, u: -16 }, ry: 1.15, rp: 0.02, hL: { f: 22, s: -16, u: -24 }, wD: 0.2 } },
+      { t: 14.1, flow: 1, st: [[-6, 16], [5, -15]], p: { crouch: 14, fwd: 1, lean: 0.4, twist: 0.3, side: 0.08, hyaw: 0.1, head: -0.05, turn: 0.1, tilt: 0.05, grabL: 0, hR: { f: -5, s: 34, u: -2 }, ry: 1.85, rp: 0.4, hL: { f: 20, s: -27, u: -14 }, ly: -0.95, lp: -0.02, wD: -0.1 } },
+      { t: 14.6, flow: 1, st: [[-5, 13], [5, -13]], p: { crouch: 4, fwd: 2, lean: -0.08, twist: -0.06, side: 0, hyaw: 0, head: 0, turn: 0, tilt: 0, hR: { f: 4, s: 30, u: 14 }, ry: 1.2, rp: 1.1, hL: { f: 4, s: -30, u: 12 }, ly: -1.5, lp: 0.9, ...ES_WING.open, wD: 0 } },
+      { t: 15.1, flow: 1, p: { crouch: 12, fwd: -2, lean: 0.62, twist: 0, head: -0.35, hR: { f: 12, s: 27, u: -17 }, ry: 0.7, rp: -0.15, hL: { f: 12, s: -27, u: -17 }, ly: -0.7, lp: -0.15, ...ES_WING.fold } },
+      { t: 15.8, k: 0.6, st: ES_ANGEL.stand, p: { ...ES_ANGEL, ...ES_WING.rest, lk: 0, wet: 0 } },
+    ],
+    ev: [
+      [0.02, T => { T.gore(-1, 40, 1.1); Cam.shake(14, 0.35); for (let i = 0; i < 6; i++) { const p = T.feather(-1, Math.random(), rand(0.4, 1)); T.plume(p.x, p.y, p.z); } }],
+      [2.32, T => { T.drop('silver', 8, 46, -0.35); T.drop('crystal', 26, -24, -0.75); }],
+      [3.55, T => Cam.shake(5, 0.15)],
+      [4.22, T => { T.gore(-1, 30, 0.9); Cam.shake(9, 0.3); }], [4.82, T => { T.gore(-1, 24, 0.8); T.rip(4, 0.6); }],
+      [5.95, T => { T.rip(2, 0.4); Cam.shake(6, 0.25); }],
+      [6.47, T => T.tear()],
+      [8.92, T => T.toss()],
+      [10.42, T => { Cam.shake(18, 1.2); FX.ring(T.x, T.y, 30, 320, '#ffe6a8', 0.6, 16); T.shed = 0.8; }],
+      [13.59, T => T.take('silver')], [14.14, T => T.take('crystal')],
+    ],
+  },
+
   // ---- phase 2
   angel: { name: 'Standing', phase: 2, loop: 9, sw: ES_B, pose: T => { const P = esStand(T, ES_ANGEL), b = Math.sin(T.clock * 1.1); return { ...P, crouch: P.crouch * 0.5, wU: ES_WING.rest.wU + b * 0.05, wF: ES_WING.rest.wF + b * 0.1, wH: ES_WING.rest.wH + Math.sin(T.clock * 1.1 - 0.5) * 0.12 }; } },
   hover: { name: 'Hovering', phase: 2, loop: 9, sw: ES_B, pose: T => esHover(T) },
@@ -397,11 +458,30 @@ const ES_ACTS = {
   },
 };
 // where Litany's feathers land, forward and right of it
+// An action played faster: every time, rate and event comes sooner by k (0.6 is 40% shorter)
+function esFaster(A, k) {
+  return { ...A, dur: A.dur * k, keys: A.keys.map(q => ({ ...q, t: q.t * k, ...(q.k ? { k: q.k / k } : {}) })), ev: A.ev.map(([t, f]) => [t * k, f]) };
+}
+ES_ACTS.rip2 = esFaster(ES_ACTS.rip, 0.5);
+
 const ES_LANCE = [[118, 0], [118, 80], [49, 40], [49, -40], [118, -80], [187, -40], [187, 40]];
 
 const ES_FLAT = {
   box: [81, 81, 54], tilt: 0.5, pal: ESCHAR.pal, light: ESCHAR.light,   // room for its longer blades (ES_BLADE)
   paint(M, J, K, f) { const w = f.m.broke || {}, p = M.L(J.O), d0 = (ES_SNAP.silver = !!w.silver, ES_SNAP.crystal = !!w.crystal), d = M.norm(M.D(J.d)); ES_sword(M, f.m.id, p, d, M.norm(M.D(J.s)), 0, 0); M.flush(); },
+};
+
+// The wing it tore off, on its own. J: its torn end (O), and which ways it runs (S), across (U) and up from its face (F)
+const ES_BOX = ESCHAR.box, ES_BOXW = [250, 300, 130];
+const ES_LOOSE = {
+  box: [200, 190, 120], tilt: 0.5, pal: ESCHAR.pal, light: ESCHAR.light,
+  W: { gR: 0, gL: 1, furl: 0.12, wU: 0.62, wF: 0.12, wH: -0.35, wI: -1.55, wS: 0.06, wD: 0, wet: 0.36 },
+  paint(M, J, K, f) {
+    const p0 = M.L(J.O), S = M.norm(M.D(J.S)), U = M.norm(M.D(J.U)), F = M.norm(M.D(J.F));
+    ES_wing(M, { F, S: { x: -S.x, y: -S.y, u: -S.u }, U }, p0, -1, 1, ES_LOOSE.W, f, { x: 0, y: 0, u: 0 }, { p0, free: true });
+    M.ball(p0, 4.8, 'gore', 1.1); M.mass(p0, M.add(p0, S, -6), 2.6, 1.8, 'bone', 1.3);
+    M.flush();
+  },
 };
 
 class EsBody {
@@ -447,7 +527,7 @@ class EsBody {
     this.fulls = []; if (A.keys) for (const k of A.keys) this.fulls.push(esMerge({ ...ES_POSE, ...this.fulls[this.fulls.length - 1] }, k));
     this.fxReset(); this.flutTo = 0; this.scrape = 0; this.suck = 0;
     R.reset(this.x, this.y, dir); R.time = 0; R.hooks = { R: this.sw.silver === 'home' ? 0 : 1, L: this.sw.crystal === 'home' ? 0 : 1 };
-    if (A.pose) { for (let i = 0; i < 200; i++) { this.zGoal = 0; R.t = R.pose(A.pose(this)); R.z = this.z = this.zGoal * AU; R.update(STEP); } } else { const P = p2 ? ES_ANGEL : A.keys[0].p; for (let i = 0; i < 200; i++) { R.t = R.pose(P); R.z = R.pz = this.z; R.update(STEP); } }
+    if (A.pose) { for (let i = 0; i < 200; i++) { this.zGoal = 0; R.t = R.pose(A.pose(this)); R.z = this.z = this.zGoal * AU; R.update(STEP); } } else { const P = p2 && !A.keys[0].p.lk ? ES_ANGEL : A.keys[0].p; for (let i = 0; i < 200; i++) { R.t = R.pose(P); R.z = R.pz = this.z; R.update(STEP); } }
     R.spr = undefined; this.px = this.x; this.py = this.y; this.pz = this.z;
     EsField.at = { x: this.home.x, y: this.home.y };
     EsField.reset(A.field !== 'alive', p2 ? 900 : 0);
@@ -477,6 +557,7 @@ class EsBody {
     if (this.air) for (const f of R.feet.ft) { f.x += this.x - R.x; f.y += this.y - R.y; f.u = Math.max(0, f.u + this.z - R.z); }
     R.x = this.x; R.y = this.y; R.z = this.z; R.ang = this.ang + this.late; R.t = R.pose(P);
     for (const [k, id] of [['R', 'silver'], ['L', 'crystal']]) R.hooks[k] = chase(R.hooks[k], this.sw[id] === 'home' ? 0 : 1, this.sw[id] === 'home' ? 30 : 22, dt);
+    R.lostL = !!this.lost; R.heldW = !!this.held;
     R.flut = chase(R.flut || 0, this.flutTo, this.flutTo > R.flut ? 12 : 5, dt); R.flutP = R.flut > 0.01 ? (R.flutP || 0) + dt * 30 : 0;
     R.update(dt);
     this.world(dt);
@@ -563,12 +644,12 @@ class EsBody {
   // a point on a wing: t from its tip (0) to its body (1), and q of the way along the feather there
   feather(sd, t, q) {
     const J = this.rig.J, W = J.wing, unit = v => { const l = Math.hypot(v.x, v.y, v.u) || 1; return { x: v.x / l, y: v.y / l, u: v.u / l }; };
-    const U = unit(vdir([J.cU, 1], [{ x: 0, y: 0, u: 1 }, 0.9])), S = vdir([J.cS, sd]), d = J.cF.x * U.x + J.cF.y * U.y + J.cF.u * U.u, F = unit(vdir([J.cF, 1], [U, -d])), sw = W.wS, curl = Math.min(0, sw);
+    const U = unit(vdir([J.cU, 1], [{ x: 0, y: 0, u: 1 }, 0.9])), S = vdir([J.cS, sd]), d = J.cF.x * U.x + J.cF.y * U.y + J.cF.u * U.u, F = unit(vdir([J.cF, 1], [U, -d])), sw = (sd < 0 && W.L ? W.L : W).wS, curl = Math.min(0, sw);
     const dir = (e, w) => unit(vdir([S, Math.cos(e) * Math.cos(w)], [F, -(Math.abs(Math.cos(e)) * 0.75 + 0.25) * Math.sin(w)], [U, Math.sin(e)]));
-    const r = this.root(sd), lift = W.wD * sd, g = W[sd > 0 ? 'gR' : 'gL'];
+    const r = this.root(sd), lift = W.wD * sd, g = W[sd > 0 ? 'gR' : 'gL'], A = sd < 0 && W.L ? W.L : W;
     let p = { x: r.x, y: r.y, u: r.z }, far = (1 - t * 0.94) * 90;
-    for (const [e, w, l] of [[W.wU + lift, sw + 0.15, 33], [W.wF + lift, sw + curl * 1.05, 35], [W.wH + lift * 1.3, sw + curl * 1.7 + 0.1, 22]]) { const n = Math.min(far, l); if (n <= 0) break; p = vdir([p, 1], [dir(e, w), n * g * AU]); far -= l; }
-    const ang = lerp(lerp(W.wH, W.wI, Math.pow(t, 0.82)), W.wF, W.furl * 0.88) + lift, o = vdir([p, 1], [dir(ang, lerp(sw + curl * 1.7, sw, smooth(t))), (t < 0.4 ? 70 : lerp(70, 46, (t - 0.4) / 0.6)) * q * g * AU]);
+    for (const [e, w, l] of [[A.wU + lift, sw + 0.15, 33], [A.wF + lift, sw + curl * 1.05, 35], [A.wH + lift * 1.3, sw + curl * 1.7 + 0.1, 22]]) { const n = Math.min(far, l); if (n <= 0) break; p = vdir([p, 1], [dir(e, w), n * g * AU]); far -= l; }
+    const ang = lerp(lerp(A.wH, A.wI, Math.pow(t, 0.82)), A.wF, A.furl * 0.88) + lift, o = vdir([p, 1], [dir(ang, lerp(sw + curl * 1.7, sw, smooth(t))), (t < 0.4 ? 70 : lerp(70, 46, (t - 0.4) / 0.6)) * q * g * AU]);
     return { x: o.x, y: o.y, z: Math.max(2, o.u) };
   }
   // blood thrown off both wings: loose drops, and ropes of it that stretch and break
@@ -600,6 +681,42 @@ class EsBody {
     for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; FX.dust(x + Math.cos(a) * 60, y + Math.sin(a) * 60, 5, a, { color: '#5c4c58', speed: 420, life: 0.9, size: 9 }); }
     for (const b of this.bits) if (b.kind === 'plume' || b.kind === 'petal') { const a = Math.atan2(b.y - y, b.x - x); b.vx += Math.cos(a) * 500; b.vy += Math.sin(a) * 500; }
     for (const sd of [1, -1]) for (let i = 0; i < 9; i++) { const p = this.feather(sd, Math.random(), rand(0.5, 1)); this.plume(p.x, p.y, p.z); const b = this.bits[this.bits.length - 1], a = Math.atan2(p.y - y, p.x - x); b.vx = Math.cos(a) * rand(200, 520); b.vy = Math.sin(a) * rand(200, 520); b.vz = rand(40, 200); }
+  }
+  // blood and strings of flesh pulled out of its back where the left wing is coming away
+  rip(n, power) {
+    const p = this.root(-1), J = this.rig.J;
+    for (let i = 0; i < n; i++) {
+      const v = rand(400, 900) * power, d = vdir([J.cS, -rand(0.4, 1)], [J.cF, rand(-0.6, 0.4)], [J.cU, rand(0.1, 0.8)]), pts = [];
+      for (let k = 0; k < 9; k++) { const s = v * (0.75 + k * 0.035 + rand(0.02)); pts.push({ x: p.x, y: p.y, z: p.z, vx: d.x * s, vy: d.y * s, vz: d.u * s + rand(60, 200) + k * 6 }); }
+      this.add({ kind: 'rope', x: p.x, y: p.y, z: 1, pts, w: rand(1.4, 3), life: 2.6 });
+    }
+  }
+  // The wing comes away in its fist
+  tear() {
+    const p = this.root(-1);
+    this.lost = this.held = true; this.broke = { ...this.broke, wingL: true };
+    Cam.shake(26, 0.55); this.gore(-1, 90, 1.7); this.rip(9, 1.1);
+    // a few feathers come loose, and are thrown clear of it
+    for (let i = 0; i < 10; i++) { this.plume(p.x, p.y, p.z + rand(0, 40)); const b = this.bits[this.bits.length - 1], a = rand(TAU); b.vx = Math.cos(a) * rand(180, 420); b.vy = Math.sin(a) * rand(120, 300); b.vz = rand(60, 220); }
+    for (let i = 0; i < 12; i++) this.add({ kind: 'spark', x: p.x, y: p.y, z: p.z, vx: rand(-200, 200), vy: rand(-160, 160), vz: rand(40, 300), life: rand(0.2, 0.5), col: '#e0cab4' });
+  }
+  // Out of its hand, end over end, to anywhere off to its right. It lies there for the rest of the fight
+  toss() {
+    const J = this.rig.J, h = J.aR[2], el = J.aR[1], fore = vdir([h, 1], [el, -1]), l = Math.hypot(fore.x, fore.y, fore.u) || 1;
+    this.held = false;
+    let a = this.dir + rand(0.35, 1.8), far = rand(170, 300), to = { x: this.x + Math.cos(a) * far, y: this.y + Math.sin(a) * far, r: 90 };
+    if (this.real) pitClamp(to);
+    const spin = (Math.random() < 0.5 ? -1 : 1) * rand(1.4, 2.4) * TAU;
+    this.props.push({ id: 'wing', kind: 'wing', t: 0, from: { x: h.x, y: h.y, u: h.u }, to: { x: to.x, y: to.y }, fly: clamp(far / 480, 0.62, 0.95), up: rand(150, 230), a0: Math.atan2(fore.y, fore.x), a1: a + rand(-1.2, 1.2), spin, roll: rand(1, 1.6), lean: fore.u / l });
+    this.wingDrip = 0;
+  }
+  // where the torn wing is now, and how it lies: its torn end, which way it runs along the floor (S) and across (U), and its top (F)
+  wingAt(q) {
+    const k = clamp(q.t / q.fly, 0, 1), e = 1 - (1 - k) * (1 - k), x = lerp(q.from.x, q.to.x, e), y = lerp(q.from.y, q.to.y, e), u = lerp(q.from.u, 2, k) + q.up * 4 * k * (1 - k) * (1 - k * 0.3);
+    const a = q.a1 + q.spin * (1 - e), tumble = q.roll * TAU * (1 - e) + (1 - k) * Math.asin(clamp(q.lean, -1, 1)), c = Math.cos(a), n = Math.sin(a), ct = Math.cos(tumble), st = Math.sin(tumble);
+    // (it turns round the middle of it, not round its torn end)
+    const S = { x: c * ct, y: n * ct, u: st }, U = { x: -n, y: c, u: 0 }, F = { x: -c * st, y: -n * st, u: ct }, mid = 44 * AU;
+    return { O: { x: x - S.x * mid, y: y - S.y * mid, u: Math.max(1, u - S.u * mid) }, S, U, F, down: k >= 1 };
   }
   // its hand closes on a sword on the floor, and from then on the sword is in its hand, at the same angle
   take(id) {
@@ -654,7 +771,19 @@ class EsBody {
     this.bits = this.bits.filter(b => b.t < b.life);
     this.fxWorld(dt);
     for (const L of [this.pools, this.seams, this.props]) for (const q of L) q.t += dt;
-    if (this.real && this.pools.length && this.pools[0].t > 26) this.pools = this.pools.filter(p => p.t < 26);
+    for (const q of this.props) if (q.kind === 'wing') {
+      const w = this.wingAt(q);
+      if (!w.down) { this.wingDrip -= dt; if (this.wingDrip < 0) { this.wingDrip = 0.03; this.add({ kind: 'blood', ...w.O, z: w.O.u, vx: rand(-60, 60), vy: rand(-60, 60), vz: rand(-30, 60), life: 3, big: Math.random() < 0.4 }); if (Math.random() < 0.12) this.plume(w.O.x + w.S.x * 50, w.O.y + w.S.y * 50, w.O.u + 20); } }
+      else if (!q.landed) {
+        q.landed = true; Sfx.play('esTumble'); Cam.shake(9, 0.3);
+        FX.dust(q.to.x, q.to.y, 16, null, { color: '#5c4c58', speed: 300, life: 0.8, size: 10 });
+        for (let i = 0; i < 7; i++) this.plume(q.to.x + rand(-60, 60), q.to.y + rand(-40, 40), rand(4, 40));
+        for (let i = 0; i < 4; i++) this.pools.push({ x: w.O.x + rand(-14, 14), y: w.O.y + rand(-10, 10), r: rand(4, 8), t: 0, sx: 0, sy: 0, far: 0, keep: true });
+      }
+    }
+    // the stump bleeds
+    if (this.lost) { this.stumpT = (this.stumpT || 0) - dt; if (this.stumpT < 0) { this.stumpT = this.held ? 0.03 : 0.12; this.add({ kind: 'blood', ...this.root(-1), vx: rand(-40, 40), vy: rand(-30, 30), vz: rand(-20, 40), life: 3 }); } }
+    if (this.real && this.pools.length && this.pools[0].t > 26) this.pools = this.pools.filter(p => p.t < 26 || p.keep);
     for (const f of this.fires) f.t += dt; this.fires = this.fires.filter(f => f.t < 1.1);
     for (const q of this.lance) {
       const was = q.t; q.t += dt;
@@ -706,7 +835,7 @@ class EsBody {
     this.drawLightGlow(g);
     if (!this.real) for (const [a, b, shape] of this.act.warn || []) if (this.t >= a && this.t < b) Shape.draw(g, shape(this), (this.t - a) / (b - a));
     const L = PixLayer.begin(g), X = v => v * ART_S, Y = v => v * ART_S * TILT;
-    const pr = p => p.r * easeOut(clamp(p.t / 0.2, 0, 1)) * (this.real ? clamp((26 - p.t) / 6, 0, 1) : 1), rim = PK('#1c0408'), red = PK('#4a0a14'), wetc = PK('#8c1c2a');
+    const pr = p => p.r * easeOut(clamp(p.t / 0.2, 0, 1)) * (this.real && !p.keep ? clamp((26 - p.t) / 6, 0, 1) : 1), rim = PK('#1c0408'), red = PK('#4a0a14'), wetc = PK('#8c1c2a');
     // thrown blood lands as a streak, away from where it came from
     for (const p of this.pools) if (p.far && p.sx * p.sx + p.sy * p.sy > 0) for (let j = 1; j < 4; j++) { const d = pr(p) * (0.7 + j * 0.9) * (0.5 + p.far); L.oval(X(p.x) + p.sx * d, Y(p.y) + p.sy * d * 0.62, Math.max(0.6, pr(p) * (0.75 - j * 0.18)), Math.max(0.6, pr(p) * (0.5 - j * 0.12)), red); }
     for (const p of this.pools) L.oval(X(p.x), Y(p.y), pr(p) + 1, pr(p) * 0.62 + 1, rim);
@@ -730,12 +859,22 @@ class EsBody {
     // pale flowers open where a feather has struck
     for (const q of this.lance) { const s = q.t - (q.hit - q.wait); if (s > 0) for (let i = 0; i < 12; i++) { const a = hash2(i, 3) * TAU, r = Math.sqrt(hash2(i, 4)) * 62 * easeOut(Math.min(1, s * 4)); EsField.flower((x, y, c) => L.dot(x, y, c), Math.round(X(q.tx + Math.cos(a) * r)), Math.round(Y(q.ty + Math.sin(a) * r)), 2 + Math.round(5 * Math.min(1, s * 4)), 5, true, 0); } }
     L.end();
+    for (const q of this.props) if (q.kind === 'wing' && this.wingAt(q).down) this.drawWing(g, q);
     for (const q of this.props) {
+      if (q.kind === 'wing') continue;
       const k = clamp(q.t / 0.3, 0, 1), x = lerp(q.from.x, q.to.x, k), y = lerp(q.from.y, q.to.y, k), u = lerp(q.from.u, 4, k * k), up = (1 - k) * 0.9 + 0.02, side = { x: -Math.sin(q.a) * 0.9, y: Math.cos(q.a) * 0.9, u: -0.15 };
       q.rig = q.rig || { ang: q.a };
       pixMon(g, { root: { x, y, u: 0 }, O: { x, y, u }, d: { x: Math.cos(q.a), y: Math.sin(q.a), u: up }, s: side }, 'A', ES_FLAT, { rig: q.rig, m: { id: q.id, broke: this.broke }, cue: Math.floor(q.t * 30), fast: k < 1 });
     }
   }
+
+  // The torn wing. In the air it is drawn among the bodies, at its own depth; on the floor, with the ground
+  drawWing(g, q) {
+    const w = this.wingAt(q);
+    q.rig = q.rig || { ang: 0 };
+    pixMon(g, { root: { x: w.O.x, y: w.O.y, u: 0 }, O: w.O, S: w.S, U: w.U, F: w.F }, 'A', ES_LOOSE, { rig: q.rig, m: {}, cue: w.down ? 'down' : Math.floor(q.t * 30), fast: !w.down, still: w.down });
+  }
+  flying(g) { for (const q of this.props) if (q.kind === 'wing' && !this.wingAt(q).down && Depth.here(this.wingAt(q).O.y)) this.drawWing(g, q); }
 
   // o: what the fight adds (tint, jolt, alpha, eye, J, cue)
   draw(g, o = {}) {
@@ -743,10 +882,12 @@ class EsBody {
     // a streak of light behind it as it sweeps past
     if (this.trail > 0) { const L = PixLayer.begin(g), C = ES_CUT.holy.map(PK), ux = Math.cos(this.dir), uy = Math.sin(this.dir); for (const [j, w] of [[1, 17], [2, 11], [3, 5]]) for (const s of [-68, 68]) { const x0 = this.x - uy * s, y0 = this.y + ux * s, z = this.z + 52, len = 620 * Math.min(1, (0.85 - this.trail) * 3), P = (f, o) => [scrX(x0 - ux * f, 0) * ART_S, scrY(0, y0 - uy * f, z + o) * ART_S]; L.poly([P(0, w), P(-24, 0), P(0, -w), P(len * (1 - j * 0.12), 0)], C[j]); } L.end(); }
     this.fxDraw(g, false);
+    this.flying(g);
+    ESCHAR.box = this.held ? ES_BOXW : ES_BOX;
     if (o.alpha === undefined || o.alpha > 0.01) pixMon(g, o.J || this.rig.J, 'A', ESCHAR, {
       rig: this.rig, yaw: this.ang + this.late, tint: o.tint, jolt: o.jolt, alpha: o.alpha, ...li, light: li.light && { ...li.light, shade: li.light.shade * 0.35 },
       m: { ...this.sw, hot: this.hot, holy: this.holy, broke: this.broke }, eyeBright: o.eye === undefined ? 0.8 + this.hot * 0.5 : o.eye,
-      cue: [this.id, this.n, this.sw.silver, this.sw.crystal, o.cue].join('.'), fast: fast || hold || c.backR > 0.01 || c.backL > 0.01 || c.wet > 0.02 || this.rig.flut > 0.02 || !!(this.key && this.key.flow),
+      cue: [this.id, this.n, this.sw.silver, this.sw.crystal, o.cue, this.lost ? 1 : 0, this.held ? 1 : 0].join('.'), fast: this.held || fast || hold || c.backR > 0.01 || c.backL > 0.01 || c.wet > 0.02 || this.rig.flut > 0.02 || !!(this.key && this.key.flow),
     });
     this.fxDraw(g, true);
     const L = PixLayer.begin(g), at = (x, y, z) => [Math.round(scrX(x, y) * ART_S), Math.round(scrY(x, y, z) * ART_S)], tk = Math.floor(G.time * 12);
@@ -761,8 +902,10 @@ class EsBody {
     for (const B of this.beams) for (const r of B.rays) add(r.y);
     for (const q of this.lance) add(Math.min(q.y0, q.ty), Math.max(q.y0, q.ty));
     for (const b of this.bits) add(b.y === undefined ? b.pts[0].y : b.y);
+    for (const q of this.props) if (q.kind === 'wing' && !this.wingAt(q).down) add(this.wingAt(q).O.y);
   }
   spread(g) {
+    this.flying(g);
     this.fxDraw(g, true);
     const L = PixLayer.begin(g), at = (x, y, z) => [Math.round(scrX(x, y) * ART_S), Math.round(scrY(x, y, z) * ART_S)];
     this.spreadDraw(L, at);

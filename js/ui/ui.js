@@ -133,9 +133,9 @@ function drawHud() {
     bar(bx, by, bw, 14, b.hp / b.maxHp, hp);
     for (const e of [-1, 1]) barEnd(VW / 2 + e * (bw / 2 + 4), by + 7, e, hp);
     bar(bx + 110, by + 22, bw - 220, 6, b.stagger / PARTS.full, b.down ? '#ffffff' : '#ffd75a');
-    if (b.parts) Object.values(b.parts).forEach((pt, i) => {
+    if (b.parts) Object.entries(b.parts).filter(([k]) => !(b.partHidden && b.partHidden(k))).forEach(([, pt], i, all) => {
       // (the one being hit shakes a little, and its gold drains as it wears down)
-      diamond(VW / 2 + (i - 1) * 28 + (pt.broken ? 0 : partShake(pt, 1)), by + 46, 4, '#ffd75a', pt.broken ? '#3c4258' : '#8a6630', pt.broken ? 0 : pt.hp / pt.max, pt.broken ? '#10131f' : '#2a2010');
+      diamond(VW / 2 + (i - (all.length - 1) / 2) * 28 + (pt.broken ? 0 : partShake(pt, 1)), by + 46, 4, '#ffd75a', pt.broken ? '#3c4258' : '#8a6630', pt.broken ? 0 : pt.hp / pt.max, pt.broken ? '#10131f' : '#2a2010');
     });
   }
 

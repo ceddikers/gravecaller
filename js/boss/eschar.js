@@ -251,7 +251,8 @@ function esFall(b, x, y) {
 }
 // What it can answer someone greedy with: whatever suits what it is holding
 const ES_ANSWERS = { silver: ['harvest', 'turned'], crystal: ['splinter'], both: ['shears', 'thresh'], wings: ['embrace', 'shearsW'] };
-const ES_PARTS = { horns: 0.044, silver: 0.047, crystal: 0.047 };
+// (wingL: its left wing, only while it has wings. Broken, it tears the wing off itself: ES_ACTS.rip)
+const ES_PARTS = { horns: 0.044, silver: 0.047, crystal: 0.047, wingL: 0.05 };
 const ES_CHECK = { from: 1.2, until: 7.9, stagger: 1.5, dmg: 1150 };
 
 class Eschar {
@@ -283,9 +284,9 @@ class Eschar {
   get down() { return ['down', 'dying', 'corpse'].includes(this.state); }
   get head() { const J = this.rig.J; return J ? { x: J.head.x, y: J.head.y } : { x: this.x, y: this.y }; }
   get dmgMult() { return ES_FIGHT.might * (1 + this.enrage * 0.1); }
-  get staged() { return ['intro', 'change', 'turn', 'dying', 'corpse'].includes(this.state); }
-  get untimed() { return this.state === 'change' || this.state === 'turn'; }
-  get gaze() { return this.state === 'change' || this.state === 'dying'; }   // the camera looks at it
+  get staged() { return ['intro', 'change', 'turn', 'rip', 'dying', 'corpse'].includes(this.state); }
+  get untimed() { return this.state === 'change' || this.state === 'turn' || this.state === 'rip'; }
+  get gaze() { return this.state === 'change' || this.state === 'rip' || this.state === 'dying'; }   // the camera looks at it
   get winged() { return !!this.body.winged; }
   get barName() { return this.act === 1 ? 'ESCHAR, THE BURNT' : 'ESCHAR, THE BLESSED'; }
   light() { const b = this.body; return { col: b.holy > 0.5 ? [200, 176, 140] : [255, 90, 135], a: (0.32 + b.hot * 0.3) * this.alpha, r: 240 + b.hot * 190 + b.holy * 240 }; }
@@ -494,6 +495,7 @@ class Eschar {
 
       case 'jar': if (B.done) jarDone(this); break;
       case 'change': this.updateChange(); break;
+      case 'rip': this.updateRip(); break;
       case 'turn': this.updateTurn(); break;
       case 'dying': this.updateDying(dt); break;
     }
@@ -581,9 +583,11 @@ class Eschar {
     this.knockDown(4 + holdFast());
   }
 
-  // From in front, its horns. Otherwise whichever sword is on that side, if it is in its hand.
+  // From in front, its horns. From behind and to its left while it has wings, its left wing. Otherwise whichever
+  // sword is on that side, if it is in its hand.
   partFor(src) {
     const rel = angDiff(this.ang, angTo(this, src)), id = rel > 0 ? 'silver' : 'crystal';
+    if (this.wingOpen && (rel < -1.75 || Math.abs(rel) > 2.6)) return 'wingL';
     return Math.abs(rel) < 0.5 || this.body.sw[id] !== 'hand' || (this.parts[id].broken && Math.abs(rel) < 1.3) ? 'horns' : id;
   }
 
@@ -616,8 +620,12 @@ class Eschar {
     if (this.hp <= 0) this.die();
   }
 
+  get wingOpen() { return this.winged && this.act >= 2 && !this.parts.wingL.broken && !this.body.lost; }
+  // (a part that isn't there yet has no pip on the bar)
+  partHidden(name) { return name === 'wingL' && !this.winged && !this.parts.wingL.broken; }
   partAt(name) {
     const J = this.rig.J;
+    if (name === 'wingL') { const p = this.rig.wingArm(-1), q = V.lerp(p[0], p[1], 0.7); return { x: q.x, y: q.y, u: q.u, r: 48 }; }
     if (name === 'horns') return { x: J.head.x + J.hU.x * 18 * AU, y: J.head.y + J.hU.y * 18 * AU, u: J.head.u + J.hU.u * 18 * AU, r: 44 };
     const h = name === 'silver' ? J.aR[2] : J.aL[2], d = name === 'silver' ? J.w : J.v;
     return { x: h.x + d.x * 34 * AU, y: h.y + d.y * 34 * AU, u: Math.max(4, h.u + d.u * 34 * AU), r: 46 };
@@ -627,7 +635,9 @@ class Eschar {
     part.broken = true; part.hp = 0; B.broke = { ...B.broke, [name]: true };
     G.run.parts = (G.run.parts || 0) + 1;
     G.player.gainAuth(AUTH.part);
-    Sfx.play('break'); Sfx.play(name === 'crystal' ? 'esShatter' : 'esSnap', 1); feel(5, this);
+    Sfx.play('break'); feel(5, this);
+    if (name === 'wingL') { FX.burst(at.x, at.y, 30, '#ffffff', { speed: 420, life: 0.9, size: 8, up: 300, grav: 600, z: at.u }); this.rip(); return; }
+    Sfx.play(name === 'crystal' ? 'esShatter' : 'esSnap', 1);
     const cols = { horns: ['#e2bba4', '#a0746f', '#3b2029'], silver: ['#ffffff', '#bccada', '#525f74'], crystal: ['#f2fffa', '#8fdccc', '#2f8488'] }[name];
     FX.burst(at.x, at.y, 30, cols[0], { speed: 520, life: 0.9, size: 9, up: 380, grav: 800, z: at.u + 10 });
     FX.bitBurst(at.x, at.y, at.u + 10, 34, { speed: 430, up: 380, life: 0.9, cols });
@@ -673,6 +683,26 @@ class Eschar {
     Stage.letterbox(false); Stage.darken(0);
     B.winged = true; B.holyTo = 1; B.growing = 1; B.props = []; B.sw = { ...ES_B };
     this.nextAct(2);
+  }
+  // Its left wing broken: the whole of it the first time, and faster after that
+  rip() {
+    const B = this.body, long = sceneSeen('escharRip') < 1;
+    this.hush(); this.queue = []; this.move = null; this.marks = []; this.check = null; this.ci = 0; this.long = long; this.stagger = 0;
+    Stage.letterbox(true); Stage.darken(0.14);
+    for (const q of G.projectiles) if (q.team === 'foe') q.dead = true;
+    B.go(long ? 'rip' : 'rip2', Math.PI / 2 + 0.6);
+    this.go('rip');
+  }
+  updateRip() {
+    const B = this.body;
+    this.cues(ES_CUES[this.long ? 'rip' : 'rip2'], B.t);
+    if (!B.done) return;
+    if (this.long && !G.trial && !G.lab) { G.save.escharRip = 1; writeSave(); }
+    Stage.letterbox(false); Stage.darken(this.act === 3 ? 0.14 : 0);
+    B.sw = { ...ES_B };
+    // what it leaves you: the first thing to wear on your back
+    if (!G.trial && !G.lab && !G.watch) Backs.give('wing');
+    this.queue = []; this.endMove(); this.gapT = 0.5;
   }
   nextAct(n) {
     this.act = n; this.setIdx = 0; this.bag = null; this.queue = []; this.enrage = Math.floor(this.enrage / 2); this.ci = 0;
@@ -789,9 +819,12 @@ const ES_CUES = {
   arrive2: [[0.15, 'esDive'], [0.51, 'esSlam', 1], [0.55, 'esFire', 1], [1.3, 'esRoar'], [1.4, 'esBurn']],
   change: [[0.45, 'esHeart'], [1.1, 'esHeart'], [1.95, 'esClang', 0], [2.15, 'esClang', 1], [2.6, 'esMoan', 0.5], [3.3, 'esHeart'], [3.95, 'esHeart'], [4.6, 'esHeart'], [4.7, 'esMoan', 0.7], [5.3, 'esRip', 0], [5.35, 'esRoar', 0.7], [6.4, 'esRip', 1], [8.75, 'esRip', 0], [8.8, 'esRoar', 0.7], [9.15, 'esRip', 1], [10.4, 'esHush'], [11.3, 'esPeel'], [12.1, 'esChoir'], [13.9, 'esInhale'], [14.78, 'esWhoosh'], [15.3, 'esFlutter'], [16.6, 'esChoir'], [18.99, 'esGrip'], [19.05, 'esDrag'], [19.54, 'esChime'], [21.1, 'esRoar'], [21.15, 'esLight', 2]],
   change2: [[0.12, 'esHeart'], [0.55, 'esClang', 0], [0.7, 'esClang', 1], [1.05, 'esRip', 0], [1.3, 'esRip', 1], [1.35, 'esRoar', 0.7], [1.65, 'esRip', 0], [1.88, 'esRip', 1], [2.48, 'esWhoosh'], [2.8, 'esFlutter'], [3.4, 'esChoir'], [4.49, 'esGrip'], [4.55, 'esDrag'], [5.04, 'esChime'], [6.6, 'esRoar'], [6.65, 'esLight', 2]],
+  rip: [[0.02, 'esRip', 0], [0.05, 'esMoan', 0.7], [2.34, 'esClang', 0], [2.5, 'esClang', 1], [3.55, 'esGrip'], [4.22, 'esRip', 1], [4.25, 'esMoan', 0.5], [4.82, 'esRip', 0], [5.95, 'esMoan', 0.4], [6.47, 'esTear'], [6.5, 'esRip', 1], [6.52, 'esRoar', 0.7], [8.3, 'esInhale'], [8.87, 'esWhoosh'], [10.42, 'esRoar'], [12.55, 'esGrip'], [12.6, 'esDrag'], [13.6, 'esChime']],
   turn3: [[0.1, 'esTumble'], [0.4, 'esInhale'], [0.8, 'esHeart'], [1.3, 'esHeart'], [1.88, 'esRoar'], [1.9, 'esWhoosh'], [1.95, 'esFire', 1]],
   ending: [[0.05, 'esTear'], [1.6, 'esClang', 0], [1.72, 'esClang', 1], [1.75, 'esTumble'], [3.1, 'esHush'], [3.6, 'esWind'], [6, 'esBreath'], [9.4, 'esFlower', 1], [9.6, 'esMend'], [12.2, 'esChoir'], [12.5, 'esMend']],
 };
+
+ES_CUES.rip2 = ES_CUES.rip.map(([t, ...c]) => [t * 0.5, ...c]);
 
 // The field, its ring of fire, and where the light from the ring comes from.
 function setupField(room) {

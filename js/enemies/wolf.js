@@ -451,7 +451,7 @@ class Wolf {
     if (this.state === 'lunge' || (this.state === 'act' && this.z > 4)) kind = 'cut';
     else if (opts.launch || tier >= 3 || this.state === 'air') kind = 'thrown';
     this.dead = true; this.releaseToken(); this.hp = 0; this.flash = 0.12;
-    if (this.team === 'ally') shadowFell(this); else dropLoot(this);
+    if (this.team === 'ally') shadowFell(this); else { dropLoot(this); if (G.player && G.player.memKill) G.player.memKill(this); }
     this.sig = this.sigNext = null;
     this.death = { kind, t: 0, landed: kind === 'crumple' };
     // the killing cut goes right through

@@ -778,7 +778,7 @@ function jobFrame(st, J, P, f, opts) {
 
   const shoulder = sd => add(loc(0, sd * (job === 'gloam' ? 4.4 : 4.8), hip + 5.6 - breath), { x: x0 + bx, g: (y0 + by) / TILT, u: 0 });
   const onChest = (fw, sd, u) => add(loc(fw, sd, hip + u - breath), { x: x0 + bx, g: (y0 + by) / TILT, u: 0 });
-  const AB = { c, n, p: onChest, at: (fw, sd, u) => Q(onChest(fw, sd, u)), near: (fw, sd) => n * fw + c * sd, x: (fw, sd) => c * fw - n * sd, g: (fw, sd) => n * fw + c * sd };
+  const AB = { c, n, lean: pt, p: onChest, at: (fw, sd, u) => Q(onChest(fw, sd, u)), near: (fw, sd) => n * fw + c * sd, x: (fw, sd) => c * fw - n * sd, g: (fw, sd) => n * fw + c * sd };   // (lean: how far his shoulders tip forward)
   const mix = (p, q, t) => ({ x: p.x + (q.x - p.x) * t, g: p.g + (q.g - p.g) * t, u: p.u + (q.u - p.u) * t });
   const hand = {}, arms = {}, rest = f.stance === 'stand' && job !== 'gloam' ? f.rest : 0;
   window.JOB_TICK = f.tick;
@@ -919,6 +919,7 @@ function jobFrame(st, J, P, f, opts) {
   const wNear = wMid.g - (y0 + by) / TILT > (away ? 2 : -1);
   const overFace = (rest > 0 && c < -0.5) || segDist({ x: hx, y: headY + (P.helm ? 12 : 13) }, Q(gl), Q(add(gl, bd))) < (job === 'mourn' ? 9 : 8);
 
+  gearWings(P, AB, Q, f, false, toViewer, away, st);
   if (toViewer) skirt();
   collar(true);
   shoulders(false);
@@ -937,6 +938,8 @@ function jobFrame(st, J, P, f, opts) {
   for (const k of ['L', 'R']) if (arms[k].near && !over(k)) arms[k].f();
   collar(false);
   shoulders(true);
+  // (from behind, the wings cover his back, arms and shoulders, and only his head goes over them)
+  gearWings(P, AB, Q, f, true, toViewer, away, st);
   head();
   for (const k of ['L', 'R']) if (arms[k].near && over(k)) arms[k].f();
   if (wNear && !overFace) weapon();

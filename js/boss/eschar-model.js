@@ -36,6 +36,8 @@ const ES_SNAP = { silver: false, crystal: false };
 const ES_POSE = {
   ...BRUTE_POSE, ...ES_WING.none, crouch: 3, lean: 0.3, head: -0.05, jaw: 0.05, wD: 0,
   hR: { f: 6, s: 20, u: -22 }, hL: { f: 6, s: -20, u: -22 }, wy: 0.3, wp: -0.7, vy: -0.3, vp: -0.7, ry: 0, rp: 0, ly: 0, lp: 0, bfR: 0, bfL: 0, face: 0, grabR: 0, grabL: 0, backR: 0, backL: 0, b: -1.5, bulge: 0.15, wet: 0, st: null,
+  // its left wing on its own (lk of the way from the shared angles to these), and its right hand on that wing (holdW)
+  lk: 0, lU: 0.95, lF: 0.12, lH: -0.95, lI: -1.72, lS: 0.5, lfu: 0, holdW: 0,
 };
 const ES_STAND = [[-5, 18], [7, -17]];
 const ES_ROOT = [-10, 8.5, 7];   // where each wing comes out: forward, to its side and up from its chest
@@ -96,7 +98,27 @@ class EsRig extends Brute {
     L.h = chase(L.h, C.wH, 13, dt); L.i = chase(L.i, C.wI, 10, dt);
     const fl = this.flut || 0, fp = this.flutP || 0;
     J.face = C.face; J.hooks = this.hooks;
-    J.wing = { gR: C.gR, gL: C.gL, furl: C.furl, wU: C.wU + Math.sin(fp) * 0.1 * fl, wF: C.wF + Math.sin(fp - 0.7) * 0.2 * fl, wH: L.h + Math.sin(fp - 1.5) * 0.34 * fl, wI: L.i + Math.sin(fp - 1.1) * 0.12 * fl, wS: C.wS, wD: C.wD, wet: C.wet, bulge: C.bulge };
+    J.wing = { gR: C.gR, gL: this.lostL ? 0 : C.gL, furl: C.furl, wU: C.wU + Math.sin(fp) * 0.1 * fl, wF: C.wF + Math.sin(fp - 0.7) * 0.2 * fl, wH: L.h + Math.sin(fp - 1.5) * 0.34 * fl, wI: L.i + Math.sin(fp - 1.1) * 0.12 * fl, wS: C.wS, wD: C.wD, wet: C.wet, bulge: C.bulge, lost: !!this.lostL, held: !!this.heldW };
+    // the left wing, posed apart from the right one
+    const lk = clamp(C.lk, 0, 1), W = J.wing, mx = (a, b) => a + (b - a) * lk;
+    W.L = lk > 0.001 ? { wU: mx(W.wU, C.lU), wF: mx(W.wF, C.lF), wH: mx(W.wH, C.lH), wI: mx(W.wI, C.lI), wS: mx(W.wS, C.lS), furl: mx(W.furl, C.lfu) } : null;
+    // holdW: its right hand closes on the left wing, a little short of the wing's first joint
+    if (C.holdW > 0.001 && !this.lostL && C.gL > 0.3) {
+      const [sh, , ha] = J.aR, p = this.wingArm(-1), to = V.lerp(p[0], p[1], 0.42);
+      const a = ik2(sh, V.lerp(ha, to, clamp(C.holdW, 0, 1)), this.sp.upper * AU, this.sp.fore * AU, vdir([J.cF, 0.15], [J.cS, 0.75], [J.cU, 0.7]));
+      J.aR = [sh, a.mid, a.end];
+    }
+  }
+  // The bones along the front of a wing, in the world: where it comes out, and its three joints. The same as ES_wing works out.
+  wingArm(sd) {
+    const J = this.J, W = J.wing, A = sd < 0 && W.L ? W.L : W, g = sd < 0 ? W.gL : W.gR, unit = v => { const l = Math.hypot(v.x, v.y, v.u) || 1; return { x: v.x / l, y: v.y / l, u: v.u / l }; };
+    const U = unit(vdir([J.cU, 1], [{ x: 0, y: 0, u: 1 }, 0.9])), S = vdir([J.cS, sd]), cr = (a, b) => ({ x: a.y * b.u - a.u * b.y, y: a.u * b.x - a.x * b.u, u: a.x * b.y - a.y * b.x });
+    let F = unit(cr(U, J.cS)); if (F.x * J.cF.x + F.y * J.cF.y + F.u * J.cF.u < 0) F = { x: -F.x, y: -F.y, u: -F.u };
+    const dir = (e, w) => unit(vdir([S, Math.cos(e) * Math.cos(w)], [F, -(Math.abs(Math.cos(e)) * 0.75 + 0.25) * Math.sin(w)], [U, Math.sin(e)]));
+    const lift = W.wD * sd, sw = A.wS, curl = Math.min(0, sw), o = vdir([J.cF, ES_ROOT[0] * AU], [J.cS, sd * ES_ROOT[1] * AU], [J.cU, ES_ROOT[2] * AU]);
+    const p0 = { x: J.chest.x + o.x, y: J.chest.y + o.y, u: J.chest.u + o.u }, step = (p, d, l) => ({ x: p.x + d.x * l * g * AU, y: p.y + d.y * l * g * AU, u: p.u + d.u * l * g * AU });
+    const p1 = step(p0, dir(A.wU + lift, sw + 0.15), 33), p2 = step(p1, dir(A.wF + lift, sw + curl * 1.05), 35), p3 = step(p2, dir(A.wH + lift * 1.3, sw + curl * 1.7 + 0.1), 22);
+    return [p0, p1, p2, p3];
   }
   reset(x, y, a) { this.wlag = null; this.flut = this.flutP = 0; this.hold = {}; this.took = {}; super.reset(x, y, a); }
 }
@@ -240,6 +262,7 @@ const ESCHAR = KITS.eschar = {
     // what moves under its back before the wings come
     for (const [g, sd] of [[W.gR, 1], [W.gL, -1]]) {
       const p = c.at(chest, ES_ROOT[0] - 4, sd * ES_ROOT[1], ES_ROOT[2]), rr = 3 + W.bulge * 6 * (1 + M.wave(sd, 0.5) * 0.14);
+      if (sd < 0 && W.lost) { ES_stump(M, p, c, way); continue; }
       if (g < 0.02) { M.mass(p, M.add(p, c.U, -4), rr, rr * 0.7, W.bulge > 0.6 ? 'gore' : 'raw', 1.6); continue; }
       // the torn edge it came out of
       for (let k = 0; k < 9; k++) { const a = k / 9 * TAU; M.horn(M.add(M.add(p, c.S, Math.cos(a) * 4), c.U, Math.sin(a) * 5.6), way(c.F, -1, c.S, Math.cos(a) * 1.1, c.U, Math.sin(a) * 1.1), c.F, 5 + hash2(k, sd + 3) * 4, 1.6, k % 3 ? 'gore' : 'flesh', 3, 1.5); }
@@ -266,7 +289,7 @@ const ESCHAR = KITS.eschar = {
     for (const [k, id, sd] of [['R', 'silver', 1], ['L', 'crystal', -1]]) {
       const B = esBack(c.F, c.S, c.U, sd), home = q[id] === 'home', open = J.hooks ? J.hooks[k] : home ? 0 : 1, p = M.add(chest, B.at, 1), n = M.norm(M.cross(B.d, B.side)), out = n.x * c.F.x + n.y * c.F.y + n.u * c.F.u > 0 ? neg(n) : n;
       // (the wings come out where the hooks were)
-      if ((sd > 0 ? W.gR : W.gL) < 0.25) for (const [x, w] of [[24, 10.5], [39, 10]]) for (const e of [-1, 1]) {
+      if ((sd > 0 ? W.gR : W.gL) < 0.25 && !(sd < 0 && W.lost)) for (const [x, w] of [[24, 10.5], [39, 10]]) for (const e of [-1, 1]) {
         const a = M.add(M.add(M.add(p, B.d, x), B.side, e * w * (0.86 - open * 0.3)), out, -5);
         const b1 = M.add(M.add(a, out, lerp(9, 5, open)), B.side, e * lerp(1, 2.5, open)), tip = M.add(M.add(b1, out, lerp(1.5, 3, open)), B.side, -e * lerp(w * 0.72, -2, open));
         // each one is a rib that has grown out through its back
@@ -372,6 +395,14 @@ const ESCHAR = KITS.eschar = {
     // ---- the wings
     const out = [];
     for (const [k, sd] of [['R', 1], ['L', -1]]) if (W['g' + k] > 0.02) out.push(ES_wing(M, c, chest, sd, W['g' + k], W, f, drag));
+    // the one it has torn off, in its right fist: it goes on the way the forearm points, and hangs from there
+    if (W.held && W.L) {
+      const [, el, ha] = arms[0], fore = M.norm(M.sub(ha, el)), d = fore.u;
+      let U2 = M.add(up, fore, -d); if (Math.hypot(U2.x, U2.y, U2.u) < 0.35) U2 = M.add(U2, c.F, -0.6);
+      U2 = M.norm(M.add(U2, fore, -(U2.x * fore.x + U2.y * fore.y + U2.u * fore.u)));
+      ES_wing(M, { F: c.F, S: neg(fore), U: U2 }, ha, -1, 1, { ...W.L, wD: 0, wet: Math.max(W.wet, 0.32) }, f, drag, { p0: M.add(ha, fore, -3), free: true });
+      M.ball(M.add(ha, fore, -2), 4.6, 'gore', 1.2);
+    }
 
     M.flush();
     ES_rim(K);
@@ -432,16 +463,31 @@ function ES_fill(pts, mat, bs, dz) {
   }
 }
 
+// Where its left wing was, once it has torn it off: a raw hole, the snapped bone of the wing standing out of it,
+// strips of torn flesh round it and the stubs of a few feathers.
+function ES_stump(M, p, c, way) {
+  const out = way(c.S, -1, c.U, 0.9, c.F, -0.45), side = M.norm(M.cross(out, c.F)), e = M.add(p, out, 13);
+  M.ball(p, 6.4, 'gore', 0.9); M.ball(M.add(p, out, 2), 4.6, 'flesh', 1.2);
+  M.mass(M.add(p, out, 1), e, 3.8, 2.8, 'bone', 1.3); M.mass(M.add(p, out, 3), M.add(p, out, 8), 4.2, 3.4, 'gore', 0.9);
+  for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + 0.4, o2 = M.norm(M.add(M.add({ x: 0, y: 0, u: 0 }, side, Math.cos(a)), M.cross(out, side), Math.sin(a))); M.horn(M.add(e, o2, 1.4), way(out, 1, o2, 0.3), out, 3 + hash2(k, 41) * 3.5, 1.3, 'bone', 2, 1.6); }
+  for (let k = 0; k < 9; k++) {
+    const a = k / 9 * TAU, o2 = M.norm(M.add(M.add({ x: 0, y: 0, u: 0 }, side, Math.cos(a)), M.cross(out, side), Math.sin(a)));
+    M.horn(M.add(p, o2, 5.4), way(out, 0.7, o2, 1, c.U, -0.5), out, 5 + hash2(k, 43) * 6, 1.7, k % 3 ? 'gore' : 'flesh', 3, 1.3);
+  }
+  for (let k = 0; k < 4; k++) M.horn(M.add(M.add(p, out, 4 + k * 1.6), side, (k - 1.5) * 2.2), way(out, 1, c.U, 0.4, side, (k - 1.5) * 0.3), c.F, 4 + hash2(k, 47) * 3, 1.1, k % 2 ? 'stain' : 'soak', 2, 1.5);
+}
+
 // One wing. Every feather is two flat halves either side of its shaft. They overlap in three layers:
 // long flight feathers, then two rows of shorter ones, then the soft leading edge over the bone.
-function ES_wing(M, c, chest, sd, grow, W, f, drag) {
-  const up = { x: 0, y: 0, u: 1 }, none = { x: 0, y: 0, u: 0 };
-  // it half follows the lean of the chest and half stays level
-  const U = M.norm(M.add(c.U, up, 0.9)), S = M.norm({ x: c.S.x * sd, y: c.S.y * sd, u: c.S.u * sd }), F = M.norm(M.cross(U, M.add(none, c.S, 1))), fw = F.x * c.F.x + F.y * c.F.y + F.u * c.F.u < 0 ? M.sub(none, F) : F;
+function ES_wing(M, c, chest, sd, grow, W, f, drag, o = {}) {
+  const up = { x: 0, y: 0, u: 1 }, none = { x: 0, y: 0, u: 0 }, A = sd < 0 && W.L ? W.L : W;
+  // it half follows the lean of the chest and half stays level (o.free: a wing that isn't on its back any more
+  // keeps the frame it is given, and o.p0 is where its torn end is)
+  const U = o.free ? M.norm(c.U) : M.norm(M.add(c.U, up, 0.9)), S = M.norm({ x: c.S.x * sd, y: c.S.y * sd, u: c.S.u * sd }), F = M.norm(M.cross(U, M.add(none, c.S, 1))), fw = F.x * c.F.x + F.y * c.F.y + F.u * c.F.u < 0 ? M.sub(none, F) : F;
   const dir = (e, w) => M.norm(M.add(M.add(M.add(none, S, Math.cos(e) * Math.cos(w)), fw, -(Math.abs(Math.cos(e)) * 0.75 + 0.25) * Math.sin(w)), U, Math.sin(e)));
-  const g = clamp(grow, 0, 1), lift = W.wD * sd, fu = W.furl, sw = W.wS;
-  const eU = W.wU + lift, eF = W.wF + lift, eH = W.wH + lift * 1.3;
-  const p0 = c.at(chest, ES_ROOT[0], sd * ES_ROOT[1], ES_ROOT[2]), p1 = M.add(p0, dir(eU, sw + 0.15), 33 * g), curl = Math.min(0, sw), sF = sw + curl * 1.05, sH = sw + curl * 1.7, p2 = M.add(p1, dir(eF, sF), 35 * g), p3 = M.add(p2, dir(eH, sH + 0.1), 22 * g);
+  const g = clamp(grow, 0, 1), lift = (W.wD || 0) * sd, fu = A.furl, sw = A.wS;
+  const eU = A.wU + lift, eF = A.wF + lift, eH = A.wH + lift * 1.3;
+  const p0 = o.p0 || c.at(chest, ES_ROOT[0], sd * ES_ROOT[1], ES_ROOT[2]), p1 = M.add(p0, dir(eU, sw + 0.15), 33 * g), curl = Math.min(0, sw), sF = sw + curl * 1.05, sH = sw + curl * 1.7, p2 = M.add(p1, dir(eF, sF), 35 * g), p3 = M.add(p2, dir(eH, sH + 0.1), 22 * g);
   const arm = [p0, p1, p2, p3], len = [33, 35, 22], total = 90;
   const along = t => { let d = t * total; for (let i = 0; i < 3; i++) { if (d <= len[i] || i === 2) return M.mix(arm[i], arm[i + 1], Math.min(1, d / len[i])); d -= len[i]; } };
   const wet = W.wet, // the blood leaves the feathers nearest its body first, and the wingtips last. 0 clean, 1 all of it
@@ -461,7 +507,7 @@ function ES_wing(M, c, chest, sd, grow, W, f, drag) {
     // the edge that the next one throws a shadow on
     M.rod(at(0.14, -0.85), at(cut, -1.05, bend), mat, 0.1, z + 0.2); M.rod(at(cut, -1.05, bend), at(0.92, -0.85, bend * 2), end, 0.12, z + 0.2);
   };
-  const eI = W.wI + lift * 0.5, rows = [[23, 1, 4.6], [20, 0.55, 4.2], [18, 0.31, 3.6], [16, 0.17, 3]];
+  const eI = A.wI + lift * 0.5, rows = [[23, 1, 4.6], [20, 0.55, 4.2], [18, 0.31, 3.6], [16, 0.17, 3]];
   rows.forEach(([n, k, w], row) => {
     for (let j = 0; j < n; j++) {
       const t = j / (n - 1), a = Math.pow(t, 0.82), ang = lerp(lerp(eH, eI, a), eF, fu * 0.88);
