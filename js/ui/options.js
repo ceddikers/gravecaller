@@ -52,7 +52,7 @@ const Options = {
       vol('voice', 'VOICES', 'Every throat: roars, snarls, calls, laughs and screams.'),
       vol('amb', 'AMBIENCE', 'The low drone (only when no music plays), and the water rising in a flooded room.'),
       vol('ui', 'INTERFACE', 'Menu clicks, and the sounds of choosing, learning and levelling up.'),
-      { ...pickRow('MUTE WHEN THE GAME ISN\'T IN FRONT', 'muteAway', ON_OFF, 'Silence while you are in another window or tab.', true), after: () => Sfx.volumes() },
+      { ...pickRow('MUTE WHEN THE GAME ISN\'T IN FRONT', 'muteAway', ON_OFF, 'Silence while you are in another window or tab.', false), after: () => Sfx.volumes() },
       { kind: 'note', label: 'MUSIC PLAYED ON VSCO 2 CE SAMPLES BY VERSILIAN STUDIOS' },
       { kind: 'note', label: 'AND THE FLUID R3 GM SOUNDFONT BY FRANK WEN (CC-BY 3.0)' },
     ];

@@ -7,8 +7,8 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.47.4';
-const BUILD_NAME = 'Keeps Going';
+const GAME_VERSION = '0.47.5';
+const BUILD_NAME = 'Music Plays On';
 
 // Marshal, the fifth, is only won in a Red Gate (world/red.js), and only by a boss's shadow
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander', 'Marshal'];
@@ -326,7 +326,7 @@ function writeSave() {
 const SETTING_DEFAULTS = () => ({
   style: 'A', blur: true, scenes: 'short',
   binds: {},                                                         // action -> [slot, slot], only where changed (core/binds.js)
-  vol: { master: 100, music: 100, fx: 100, voice: 100, amb: 100, ui: 100 }, muteAway: true,
+  vol: { master: 100, music: 100, fx: 100, voice: 100, amb: 100, ui: 100 }, muteAway: false,
   shake: 100, flashes: 'full', numbers: 'all', fps: false,
   keysWindow: 'open', tutor: 'on', tips: true, holdChain: true, holds: 'hold', sprint: true, warnColours: 'usual',
 });
@@ -336,6 +336,7 @@ function loadSettings() {
   try { S = Object.assign(D, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { S = D; }
   S.vol = Object.assign(SETTING_DEFAULTS().vol, S.vol || {});
   if (!S.binds || typeof S.binds !== 'object') S.binds = {};
+  if (!S.awayV) { S.muteAway = false; S.awayV = 1; }   // (before v0.47.5 it was on by default, and saved that way: the music now plays on while away)
   if (S.keysHidden !== undefined) { if (S.keysHidden) S.keysWindow = 'folded'; delete S.keysHidden; }   // (before v0.30.0: a fold, no more)
   return S;
 }

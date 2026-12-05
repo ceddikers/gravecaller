@@ -45,7 +45,7 @@ const Sfx = (() => {
     if (!ac) return;
     master.gain.value = 0.5 * vol('master');
     for (const k in bus) bus[k].gain.value = vol(k);
-    out.gain.value = away && !(G.settings && G.settings.muteAway === false) ? 0 : 1;
+    out.gain.value = away && G.settings && G.settings.muteAway === true ? 0 : 1;   // (off unless the player turns it on)
   }
   const into = () => traced(now || bus.fx);
 
