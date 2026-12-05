@@ -17,6 +17,9 @@ function boot() {
   resize();
   G.save = loadSave();
   G.settings = loadSettings();
+  // Sound wakes at once where the browser allows it; otherwise on the first key, click or tap anywhere.
+  // Either way the music's samples start loading now, so it plays the moment sound is allowed.
+  Sfx.init();
   Title.enter();
   if (/[?&]run\b/.test(location.search)) startRun();
   if (/[?&]lab\b/.test(location.search)) { G.lab = { god: true }; if (/[?&]red\b/.test(location.search)) G.redStart = true; if (/lab=vael/.test(location.search)) G.gate = 'hall'; if (/lab=bell/.test(location.search)) G.gate = 'chapel'; if (/lab=matron/.test(location.search)) G.gate = 'silk'; if (/lab=thole/.test(location.search)) G.gate = 'stair'; if (/lab=chiyo/.test(location.search)) G.gate = 'garden'; if (/lab=serpent/.test(location.search)) G.gate = 'grove'; if (/lab=eschar/.test(location.search)) startExam('C'); else if (/lab=rourke/.test(location.search)) startExam('D'); else { startRun(); enterRoom(gateNow().rooms.length - 1); } }

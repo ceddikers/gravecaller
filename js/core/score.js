@@ -290,10 +290,10 @@ const Score = {
     const wind = ac.createBufferSource(), bp = ac.createBiquadFilter(), wg = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
     wind.buffer = P.noise; wind.loop = true; bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = 2.2;
     lfo.frequency.value = 0.07; lg.gain.value = 180; lfo.connect(lg); lg.connect(bp.frequency);
-    wg.gain.setValueAtTime(0, t0); wg.gain.linearRampToValueAtTime(0.05, t0 + 4);
+    wg.gain.setValueAtTime(0, t0); wg.gain.linearRampToValueAtTime(0.03, t0 + 4);
     wind.connect(bp); bp.connect(wg); wg.connect(P.dry); wg.connect(P.wet);
     const rum = ac.createBufferSource(), rl = ac.createBiquadFilter(), rgn = ac.createGain();
-    rum.buffer = P.noise; rum.loop = true; rum.playbackRate.value = 0.25; rl.type = 'lowpass'; rl.frequency.value = 70; rgn.gain.value = 0.16;
+    rum.buffer = P.noise; rum.loop = true; rum.playbackRate.value = 0.25; rl.type = 'lowpass'; rl.frequency.value = 70; rgn.gain.value = 0.04;
     rum.connect(rl); rl.connect(rgn); rgn.connect(P.dry);
     for (const n of [wind, rum, lfo]) { n.start(t0); n.stop(t1); }
     for (let t = t0 + 1 + Math.random() * 2; t < t1; t += 1.2 + Math.random() * 3.5) {

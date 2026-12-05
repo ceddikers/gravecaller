@@ -60,6 +60,8 @@ const Input = {
       if (e.key && e.key.length === 1) this.typed += e.key;
       if (Bind.blocks(e.code)) e.preventDefault();
     });
+    window.addEventListener('pointerdown', wake);
+    window.addEventListener('touchend', wake);
     window.addEventListener('keyup', e => { this.keys[e.code] = false; });
     window.addEventListener('blur', () => { this.lost = true; this.keys = {}; this.mouse.l = this.mouse.r = false; Bind.latch = {}; Sfx.away(true); });
     window.addEventListener('focus', () => Sfx.away(false));

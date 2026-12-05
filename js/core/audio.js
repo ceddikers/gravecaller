@@ -79,7 +79,7 @@ const Sfx = (() => {
   function startDrone() {
     droneFilter = ac.createBiquadFilter();
     droneFilter.type = 'lowpass'; droneFilter.frequency.value = 160;
-    droneGain = ac.createGain(); droneGain.gain.value = 0.07;
+    droneGain = ac.createGain(); droneGain.gain.value = 0.03;
     droneHush = ac.createGain();       // (faded out while music plays: the drone isn't in the songs' keys)
     droneFilter.connect(droneGain); droneGain.connect(droneHush); droneHush.connect(bus.amb);
     for (const f of [55, 55.7, 82.4]) {
@@ -102,7 +102,7 @@ const Sfx = (() => {
     if (!ac) return;
     const t = ac.currentTime;
     droneFilter.frequency.linearRampToValueAtTime(on ? 420 : 160, t + 1.5);
-    droneGain.gain.linearRampToValueAtTime(on ? 0.11 : 0.07, t + 1.5);
+    droneGain.gain.linearRampToValueAtTime(on ? 0.05 : 0.03, t + 1.5);
   }
 
   // A creature voice: a sawtooth through a moving band-pass, which reads as a throat.
