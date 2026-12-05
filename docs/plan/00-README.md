@@ -163,6 +163,7 @@ Siege) and are carried over here on the assumption they still hold. See "Open de
 **Working**
 - Small playable slices. One milestone, one build, then the user plays it.
 - Short playtest checklists. New ideas go on the "later" list.
+- Every new boss or area is planned with its sound effects, music and arena from the start (rule 17 in `03-bosses.md`).
 - Do not spoil staged moments or Red Gate moves before the user has played them.
 - Never push to the live site without being told to.
 

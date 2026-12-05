@@ -52,6 +52,15 @@ These come from the user's feedback on Chalice, Emberfall and The Seven Flames, 
 15. **Skill, not stats, is tested.** No enrage timer that only gear can beat. A slow kill meets a soft
     enrage (+10% damage each time, see 2.1) and scores low Dominance; it is not a wall.
 16. **Works with or without shadows.** Every mechanic has a way through for a player fielding none.
+17. **Sound, music and arena are part of the design, from the first draft** (the user, 2026-12-05). Every new boss
+    and every new area gets all three planned with its moves, not added afterwards:
+    - **Sound effects:** its own made sounds for each move, step, voice and weapon, in the style of
+      `js/core/sfx-new.js` and `tools/slice-sfx.html` (shaped parts, a little different each play, the room echo).
+      Steel-clad bodies join `STEEL` in `js/core/audio.js` so the hunter's hits clang on them.
+    - **Music:** its own theme (phase 2 too, for a boss) written with `js/core/score.js`, following
+      `docs/plan/music-research/` and the rules in `13-score.md`. No half-step bass in 3+3+2 and no roll into the loop.
+    - **Arena:** a real place built into the architecture (see rule 12), with the one thing the boss uses and
+      the change at the phase turn.
 
 ---
 

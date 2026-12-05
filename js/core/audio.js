@@ -197,6 +197,7 @@ const Sfx = (() => {
     o.start(t); o.stop(t + dur + 0.02);
   }
 
+  const fresh = {}; let meter_ = null;
   const sounds = {
     // the other monsters' voices, and what they fight with (s: how big it is)
     groan(s = 1) { voice(96 / s, 62 / s, 0.6, 0.15, 5); noise(0.5, 420, 160, 0.05, 2); },
@@ -680,11 +681,24 @@ const Sfx = (() => {
   return {
     init,
     intensity,
+    // a newer version of a sound (core/sfx-new.js, heard first in tools/sfx-lab.html) is played in place of the old
     play(name, arg) {
+      const fn = fresh[name] || sounds[name];
+      if (!ac || !fn) return;
+      now = bus[SOUND_KIND_OF[name] || 'fx'];
+      try { fn(arg); } finally { now = null; }
+    },
+    playOld(name, arg) {
       if (!ac || !sounds[name]) return;
       now = bus[SOUND_KIND_OF[name] || 'fx'];
       try { sounds[name](arg); } finally { now = null; }
     },
+    add(map) { Object.assign(fresh, map); },
+    // (for tools/sfx-lab.html) a meter on the master volume
+    meter() { if (!ac) return null; if (!meter_) { meter_ = ac.createAnalyser(); meter_.fftSize = 2048; master.connect(meter_); } return meter_; },
+    has(name) { return !!(fresh[name] || sounds[name]); },
+    // the building blocks, for core/sfx-new.js: they go to the sound's own volume, and into the room
+    kit: { tone, noise, voice, koto, swish, ring, burst, thump, scrape, vary, job, STEEL, send: n => send(n), ctx: () => ac, noise_: () => noiseBuf },
     volumes,
     // (core/music.js) the context, the music volume and the noise, once sound has woken
     deck() { return ac ? { ac, out: bus.music, noise: noiseBuf } : null; },

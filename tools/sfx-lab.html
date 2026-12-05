@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Gravecaller · sound lab</title>
+<style>
+  body { background: #0d0b12; color: #d9d2e6; font: 15px/1.45 monospace; margin: 24px; }
+  h1 { font-size: 18px; letter-spacing: 2px; color: #f0e6ff; margin: 0 0 4px; }
+  h2 { font-size: 14px; letter-spacing: 2px; color: #b89ef0; margin: 22px 0 8px; }
+  p.s { color: #8d84a0; margin: 0 0 14px; max-width: 820px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; max-width: 1240px; }
+  .card { background: #1a1524; border: 2px solid #33293f; padding: 9px 10px; display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; }
+  .card b { color: #fff; } .card span { display: block; color: #8f86a3; font-size: 12px; }
+  button { background: #241d31; color: #efe6ff; border: 2px solid #43385a; padding: 6px 10px; cursor: pointer; font: inherit; }
+  button:hover { border-color: #8d6cd0; } button.new { border-color: #6d55a8; background: #2d2342; }
+  button:active { background: #3a2d55; }
+  .row { margin: 0 0 8px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .pk { color: #6f6782; font-size: 11px; min-width: 0; grid-column: 1 / -1; display: none; }
+  body.meter .pk { display: block; }
+</style></head><body>
+<h1>SOUND LAB · OLD AND NEW</h1>
+<p class="s">The game's most-heard sounds, each made again the way the blade sounds were. OLD is what plays in the game
+now, NEW is the remake. Every play varies a little. Nothing here changes the game until it's added.</p>
+<div class="row">
+  <button id="allNew" class="new">▶ PLAY EVERY NEW ONE</button>
+  <button id="stop">STOP</button>
+  <label>volume <input type="range" id="vol" min="0" max="100" value="80"></label>
+  <label>job <select id="job"><option value="">none</option><option value="mourn">Mourncaller</option><option value="gloam">Gloamblade</option></select></label>
+</div>
+<div id="list"></div>
+<script>
+'use strict';
+// the bits of the game the sound engine reads
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const G = { settings: { vol: { master: 80 } } };
+const JOB = { on: null };
+</script>
+<script src="../js/core/audio.js?v=lab2"></script>
+<script src="../js/core/sfx-new.js?v=lab2"></script>
+<script>
+'use strict';
+const GROUPS = [
+  ['THE WEIGHT OF A FIGHT', [
+    ['thud', 1, 'Thud', 'bodies and big feet landing, the most-used sound'],
+    ['thud', 1.6, 'Thud, big', 'a boss landing'],
+    ['slam', null, 'Slam', 'ground slams, a boss crashing down'],
+    ['clang', 1, 'Clang', 'metal struck: shields, gates, armour'],
+    ['clang', 2, 'Clang, heavy', 'a big plate or a greatsword'],
+    ['armour', null, 'Armour rattle', 'plate shifting as a knight moves'],
+    ['stagger', null, 'Stagger', 'a foe knocked off balance'],
+    ['break', null, 'Part break', 'a horn, tusk or plate breaking off'],
+    ['chip', 0, 'Part chip', 'a part taking damage'],
+    ['chip', 0.8, 'Part chip, worn', 'nearly broken'],
+    ['block', null, 'Block', 'an attack stopped'],
+    ['counterTell', null, 'Counter warning', 'the glint before a move you can counter'],
+    ['counter', null, 'Counter', 'a counter that lands'],
+    ['hurt', null, 'Hunter hurt', 'the hunter takes a hit'],
+    ['death', null, 'Foe dies', 'a monster going down'],
+    ['perfect', null, 'Perfect dodge', 'a dodge right on time'],
+    ['dash', null, 'Dash', 'the hunter dashing'],
+  ]],
+  ['THE HUNTER AND HIS SHADOWS', [
+    ['skill', null, 'Skill', 'casting a skill'],
+    ['vital', null, 'Vital strike', 'the precise strike'],
+    ['blink', null, 'Shadow step', 'vanishing and reappearing'],
+    ['soul', null, 'Soul', 'a soul drawn out at Arise'],
+    ['ariseBreak', null, 'Arise', 'a shadow rising'],
+    ['potion', null, 'Potion', 'drinking a potion'],
+    ['marked', null, 'Marked', 'a foe marked'],
+  ]],
+  ['BEASTS', [
+    ['growl', 1, 'Growl', 'wolves and beasts'],
+    ['growl', 1.5, 'Growl, big', 'Ashfang, ridgebacks'],
+    ['snarl', null, 'Snarl', 'a beast about to strike'],
+    ['bite', null, 'Bite', 'jaws closing'],
+    ['claws', 1, 'Claws', 'a raking swipe'],
+    ['pounce', 1, 'Pounce', 'a leap'],
+    ['howl', null, 'Howl', 'a wolf calling'],
+    ['yelp', 1, 'Yelp', 'a wolf hurt'],
+    ['wolfDie', 1, 'Wolf dies', 'a wolf going down'],
+    ['roar', null, 'Roar', 'a big monster roaring'],
+  ]],
+  ['THE BOSSES’ BLADES AND GUNS', [
+    ['chCut', 0, 'Chiyo cut', 'her katana, with the koto'],
+    ['chCut', 1, 'Chiyo cut, heavy', 'her bigger cuts'],
+    ['chDraw', null, 'Chiyo draw', 'the blade leaving the sleeve'],
+    ['vaelCut', 0, 'Vael cut', 'the death knight’s greatsword'],
+    ['vaelCut', 1, 'Vael cut, heavy', ''],
+    ['vaelSheathe', null, 'Vael sheathe', 'the sword going home'],
+    ['thCut', 0, 'Thole cut', 'the knight’s sword'],
+    ['thCut', 1, 'Thole cut, heavy', 'with the rot behind it'],
+    ['rkShot', null, 'Rourke shot', 'a pistol shot'],
+    ['rkBlast', 0, 'Rourke blast', 'a big shot'],
+    ['rkBlast', 1, 'Rourke blast, biggest', ''],
+    ['rkCock', null, 'Rourke cocks', 'the hammer pulled back'],
+  ]],
+  ['MENUS AND REWARDS', [
+    ['ui', null, 'Click', 'every menu click'],
+    ['deny', null, 'Can’t', 'something you can’t do yet'],
+    ['gift', null, 'Gift', 'a reward or boon'],
+    ['learn', null, 'Learn', 'learning a talent'],
+    ['levelup', null, 'Level up', ''],
+    ['gold', null, 'Salt', 'picking up salt'],
+  ]],
+];
+if (location.search.includes('meter')) document.body.classList.add('meter');
+let woke = false;
+function wake() { if (woke) return; woke = true; Sfx.init(); Sfx.hushDrone(true); }
+// the loudest moment of what just played, for checking levels (?meter)
+function measure(el) {
+  const m = Sfx.meter(); if (!m) return;
+  const d = new Float32Array(m.fftSize); let pk = 0, n = 0;
+  const id = setInterval(() => { m.getFloatTimeDomainData(d); for (const v of d) pk = Math.max(pk, Math.abs(v)); if (++n > 60) { clearInterval(id); el.textContent = 'peak ' + pk.toFixed(3); } }, 25);
+}
+const list = document.getElementById('list');
+for (const [title, items] of GROUPS) {
+  const h = document.createElement('h2'); h.textContent = title; list.appendChild(h);
+  const grid = document.createElement('div'); grid.className = 'grid'; list.appendChild(grid);
+  for (const [name, arg, label, where] of items) {
+    const c = document.createElement('div'); c.className = 'card';
+    c.innerHTML = `<div><b>${label}</b><span>${where || '&nbsp;'}</span></div><button>OLD</button><button class="new">NEW</button><div class="pk"></div>`;
+    const [old, nw] = c.querySelectorAll('button'), pk = c.querySelector('.pk');
+    old.onclick = () => { wake(); Sfx.playOld(name, arg ?? undefined); measure(pk); };
+    nw.onclick = () => { wake(); Sfx.play(name, arg ?? undefined); measure(pk); };
+    grid.appendChild(c);
+  }
+}
+let queue = [];
+document.getElementById('allNew').onclick = () => {
+  wake(); queue.forEach(clearTimeout); queue = [];
+  GROUPS.flatMap(g => g[1]).forEach(([name, arg], i) => queue.push(setTimeout(() => Sfx.play(name, arg ?? undefined), i * 1300)));
+};
+document.getElementById('stop').onclick = () => { queue.forEach(clearTimeout); queue = []; };
+document.getElementById('vol').oninput = e => { G.settings.vol.master = +e.target.value; Sfx.volumes(); };
+document.getElementById('job').onchange = e => { JOB.on = e.target.value || null; };
+</script></body></html>
