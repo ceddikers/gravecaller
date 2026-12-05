@@ -496,6 +496,8 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
+- **As built (v0.46.0, "Spare Parts"): build 5 of `11-systems-before-bosses.md`.** Not pushed. Tripline and Stair
+  Lantern charms (data/gear.js, player/gear.js `Tripline`), Rourke's Dead Man's Draw (`deadDraw`, Spent Brass), trading spares in ui/chest.js (`TRADE`, `spareOf`, `tradeMat`).
 - **As built (v0.45.0, "Omens"): build 4 of `11-systems-before-bosses.md`.** Not pushed. `js/world/omens.js` wraps
   Run.fresh, spawnWolf, Run.populate, RedGate.marked/step/over, enterRoom, gainXp, gainMat, startRun, the gate picker and
   Loading.gate. Picks live in `G.settings.omens[gate]`; the run keeps them in `run.omens` (RUN_KEEP).

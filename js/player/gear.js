@@ -31,6 +31,8 @@ Object.assign(Player.prototype, {
     this.vigilUsed = false;                   // the Long Vigil has saved him in this room
     this.robeAt = G.simTime + GEAR.robe.calm; // when the robe is calm again
     this.blossomT = 0;                        // until when a blossom is on his blade
+    this.dashFrom = null;                     // where his dash began (for the Tripline)
+    this.drawAt = 0;                          // when Dead Man's Draw can fire again
     this.swungAt = -9; this.drawCut = false;  // when he last attacked, and whether this light is a draw cut
     const boost = this.sunK > 1;
     this.suns = []; this.sunK = 1;            // which heavy attacks have lit a sword, and how much his skill gains
@@ -58,7 +60,12 @@ Object.assign(Player.prototype, {
       G.decoys.push(new Decoy(this));
       FX.bitBurst(this.x, this.y, 30, 10, { speed: 160, up: 140, life: 0.6, cols: ['#f0ffc8', '#b8e03c', '#4c6a18'] }); Sfx.play('gearHide');
     }
+    // Tripline: a thread from where the dash began to where it ends
+    if (dashing && !this.wasDash) this.dashFrom = { x: this.x, y: this.y };
+    if (!dashing && this.wasDash && this.dashFrom && wears('trip') && G.state === 'run' && dist(this, this.dashFrom) > 20) G.projectiles.push(new Tripline(this.dashFrom, { x: this.x, y: this.y }));
     this.wasDash = dashing;
+    // Stair Lantern: a glint as his mana fills
+    if (wears('lantern')) { const full = this.mp >= this.maxMp; if (full && !this.lanternLit && G.state === 'run') { Sfx.play('gearPlate', 0.5); FX.ring(this.x, this.y, 30, 16, '#e8ff9a', 0.3, 4); } this.lanternLit = full; }
     if (this.state === 'dash') { this.lastDash = now; this.stillT = 0; } else if (wears('plate')) {
       const was = this.stillT;
       this.stillT += dt;
@@ -164,6 +171,7 @@ Object.assign(Player.prototype, {
     if (wears('pinion') && this.hp < this.maxHp * GEAR.pinion.below) k *= GEAR.pinion.k;
     if (this.drawCut && this.kind === 'light') k *= GEAR.katana.k;
     if (wears('blossom') && this.kind === 'smash' && this.blossomT > G.simTime) k *= GEAR.blossom.k;
+    if (wears('lantern') && ['light', 'smash'].includes(this.kind) && this.mp >= this.maxMp) k *= GEAR.lantern.k;
     const W = WFIN.oathless;
     if (this.atk === W && this.kind === 'smash' && G.simTime - (this.perfectAt ?? -99) < W.after) k *= W.k;
     return k;
@@ -283,7 +291,27 @@ Object.assign(Player.prototype, {
     if (id === 'mantle') return clamp(1 - (this.mantleAt - now) / GEAR.mantle.cd, 0, 1);
     if (id === 'robe') return clamp(1 - (this.robeAt - now) / GEAR.robe.calm, 0, 1);
     if (id === 'blossom') return this.blossomT > now ? 1 : 0;
+    if (id === 'lantern') return clamp(this.mp / this.maxMp, 0, 1);
+    if (id === 'draw') return clamp(1 - (this.drawAt - now) / GEAR.draw.cd, 0, 1);
     return 1;
+  },
+
+  // Dead Man's Draw: a ghost's revolver, out and fired in one motion, at the nearest enemy (whoever struck first)
+  deadDraw(src) {
+    const D = GEAR.draw, near = e => !e.dead && e.team !== 'ally' && !e.hidden && dist(this, e) <= D.range;
+    const t = src && G.enemies.includes(src) && near(src) ? src : G.enemies.filter(near).sort((a, b) => dist(this, a) - dist(this, b))[0];
+    if (!t) return;
+    this.drawAt = G.simTime + D.cd;
+    const a = angTo(this, t), mx = this.x + Math.cos(a) * 26, my = this.y + Math.sin(a) * 26, z = 34;
+    // the tracer: one straight streak from the muzzle to the target
+    const sx = scrX(mx, my), sy = scrY(mx, my, z), tx = scrX(t.x, t.y), ty = scrY(t.x, t.y, Math.min(40, (t.z || 0) + 24)), len = Math.hypot(tx - sx, ty - sy);
+    FX.cut((mx + t.x) / 2, (my + t.y) / 2, z, Math.atan2(ty - sy, tx - sx), len / 0.8, 2, { c: '#ffd88a', dark: '#5a2a10', life: 0.14 });
+    // the muzzle: a short flash and a puff of pale smoke
+    FX.bitBurst(mx, my, z, 10, { speed: 220, up: 60, life: 0.25, cols: ['#ffffff', '#ffe08a', '#ff8a3a'] });
+    FX.smoke(mx, my, 'rgba(200,210,230,0.5)', { z });
+    Sfx.play('rkShot', 0.6);
+    this.strike(t, this.atkP * D.k, { id: 'DRAW', echo: true, stagger: D.stagger, kb: D.kb, tier: 2 }, true);
+    FX.bitBurst(t.x, t.y, 30, 8, { speed: 200, up: 140, life: 0.4, cols: ['#ffffff', '#ffd88a', '#7a4a20'] });
   },
 
   // Whether the Dead Sun will pay for his next skill.
@@ -301,6 +329,7 @@ Object.assign(Player.prototype, {
   },
 
   gearDodge(src) {
+    if (wears('draw') && G.simTime >= this.drawAt) this.deadDraw(src);
     if (wears('oathless') && G.simTime >= this.oathAt) {
       this.oathAt = G.simTime + GEAR.oathless.cd;
       this.pips = chainMax(); this.savedPips = this.pips;
@@ -443,6 +472,35 @@ class Knock {
     L.row(X - 1, Y - 14, 3, edge); L.dot(X, Y - 15, hot); L.row(X - 1, Y, 3, edge);
     L.end();
   }
+}
+
+// ---------------------------------------------------------------- Tripline
+
+// A silk thread left along his dash. Whatever crosses it is slowed (each enemy once a thread).
+class Tripline {
+  constructor(a, b) { Object.assign(this, { a, b, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: 0, t: 0, dead: false, caught: new Set() }); }
+  update(dt) {
+    const T = GEAR.trip;
+    this.t += dt;
+    if (this.t > T.life) { this.dead = true; return; }
+    for (const e of G.enemies) {
+      if (e.dead || e.team === 'ally' || this.caught.has(e) || (e.z || 0) > 30 || segDist(e, this.a, this.b) > T.w + (e.r || 10)) continue;
+      this.caught.add(e);
+      e.webT = G.simTime + T.slow; e.webK = e.isBoss ? T.boss : T.k;
+      Sfx.play('thread', 3);
+      FX.bitBurst(e.x, e.y, 20, 8, { speed: 120, up: 100, life: 0.5, cols: ['#fff0f6', '#ffb8d4', '#a02c64'] });
+    }
+  }
+  drawMark(ctx) {
+    const L = PixLayer.begin(ctx), left = 1 - this.t / GEAR.trip.life, at = p => [Math.floor(scrX(p.x, p.y) * ART_S), Math.floor(scrY(p.x, p.y) * ART_S)];
+    if (left > 0.25 || Math.floor(this.t * 10) % 2) {
+      const [ax, ay] = at(this.a), [bx, by] = at(this.b);
+      L.line(ax, ay + 1, bx, by + 1, packRGB(60, 10, 40, 150), 0, 0);
+      L.line(ax, ay, bx, by, packRGB(255, 200, 224, 220), 0, 0);
+    }
+    L.end();
+  }
+  draw() {}
 }
 
 // ---------------------------------------------------------------- Widow's Needle

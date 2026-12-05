@@ -37,6 +37,11 @@ const GEAR = {
   fang: { most: 5, life: 4, every: 0.5, per: 0.05 },
   shed: { cd: 10 },
   tongue: { doses: 3 },
+  // Silk Hollow's and the Long Stair's charms (v0.46.0)
+  trip: { life: 3, slow: 2, k: 0.6, boss: 0.8, w: 16 },
+  lantern: { k: 1.2 },
+  // Rourke's charm (the user: his breaks can go into a charm, 2026-12-05)
+  draw: { range: 420, k: 2.5, stagger: 6, kb: 80, cd: 4 },
 };
 // Broken Leash: a low cut that covers a lot of ground. It takes the place of one light attack.
 const PROWL = { id: 'PROWL', wind: 0.1, active: 0.1, rec: 0.2, span: 2.5, range: 124, mult: 2, tier: 2, step: 0, move: 170 };
@@ -113,6 +118,8 @@ const MATS = {
   hoodPlate: { name: 'Hood Plate', icon: 'mHoodP', part: ['serpent', 'hood'], says: 'hood' },
   vertebra: { name: 'Coil Vertebra', icon: 'mVert', part: ['serpent', 'coil'], says: 'coil' },
   barb: { name: 'Tail Barb', icon: 'mBarb', part: ['serpent', 'tail'], says: 'tail' },
+  // any of his three breaks: so two wins, or one good one, is enough
+  brass: { name: 'Spent Brass', icon: 'mBrass', part: ['rourke', 'hat', 'gunR', 'gunL'], says: 'hat or either gun' },
 };
 // Whether a part of a boss is one of a material's.
 const partOf = (M, type, name) => !!M.part && M.part[0] === type && M.part.slice(1).includes(name);
@@ -219,6 +226,18 @@ const ITEMS = {
   tongue: {
     name: 'Forked Tongue', slot: 'charm', col: '#b8e03c', icon: 'iTongue', cost: { salt: 220, scale: 8 },
     say: p => `A perfect dodge leaves ${GEAR.tongue.doses} doses of venom in whoever struck at you: ${Math.max(1, Math.round(p.atkP * GEAR.fang.per))} damage a dose every ${GEAR.fang.every} s, for ${GEAR.fang.life} s.`,
+  },
+  trip: {
+    name: 'Tripline', slot: 'charm', col: '#ffb8d4', icon: 'iTrip', cost: { salt: 150, thread: 8 },
+    say: () => `Your dash leaves a silk thread behind you for ${GEAR.trip.life} s. Enemies that cross it are slowed by ${pctOf(1 - GEAR.trip.k)} for ${GEAR.trip.slow} s (bosses by ${pctOf(1 - GEAR.trip.boss)}).`,
+  },
+  lantern: {
+    name: 'Stair Lantern', slot: 'charm', col: '#e8ff9a', icon: 'iLantern', cost: { salt: 190, glass: 8 },
+    say: () => `While your mana is full, your light and heavy attacks deal ${pctOf(GEAR.lantern.k - 1)} more damage.`,
+  },
+  draw: {
+    name: "Dead Man's Draw", slot: 'charm', col: '#ffc87a', icon: 'iDraw', cost: { salt: 170, rust: 4, brass: 2 },
+    say: p => `A perfect dodge draws a ghost's gun and shoots the nearest enemy within ${GEAR.draw.range} units: ${p.atkP} attack × ${GEAR.draw.k} = ${Math.round(p.atkP * GEAR.draw.k)} damage and ${GEAR.draw.stagger} Stagger. At most every ${GEAR.draw.cd} s.`,
   },
   blossom: {
     name: 'Fallen Blossom', slot: 'charm', col: '#ff8fb4', icon: 'iBlossom', cost: { salt: 200, petal: 8 },

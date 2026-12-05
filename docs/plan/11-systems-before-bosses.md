@@ -69,6 +69,25 @@ powers (two at random) are SWIFT (attacks far more often), MENDING (heals when l
 it falls), RALLYING (enemies near it hit 30% harder) and PLATED (only heavy attacks hit it fully; light hits do 60%). Its
 name, powers and RETURNS ONCE show above it. All six together pay +180%.
 
+**Build 5 · v0.46.0 "Spare Parts"** (built 2026-12-05 after "continue building", not pushed). Most of "crafting, finished"
+was already in: armour for Silk, Thole and Eschar (v0.26.0), Chiyo's items (v0.20.0), the serpent's (v0.27.0), and the
+finisher looks. What this build adds:
+
+- **Two charms**, so every gate has one of its own. **Tripline** (150 salt, 8 Raw Silk): a dash leaves a silk thread for
+  3 s, and enemies that cross it are slowed by 40% for 2 s (bosses 20%). **Stair Lantern** (190 salt, 8 Lamp Glass):
+  while mana is full, light and heavy attacks deal 20% more.
+- **Trading spares** in the chest: a material no unmade item needs (known or not, so it never costs a later recipe) can
+  be traded for salt: 4 for a gate material, 25 for a part, 60 for a keepsake.
+- **Salt checked**: clearing one floor reaches or nears its floor cap (45% of the gate's run salt) in the kennel, chapel
+  and hall, so a full run pays about the gate's 100 to 140. No change.
+
+- **Rourke's charm** (the user: "his breaks can just be talent points or add a charm maybe? that uses them"). His hat
+  and both guns all give **Spent Brass**, so any two breaks are enough (he can only be fought again while D-rank).
+  **Dead Man's Draw** (170 salt, 4 Oath Rust, 2 Spent Brass): a perfect dodge draws a ghost's gun and shoots the
+  nearest enemy within 420 units for 2.5 × attack and 6 Stagger, at most every 4 s. Breaks from earlier saves carry over.
+
+Checks: `tools/craft-test.html` (26 ok). Pictures in `tools/craft-shots/`.
+
 ## The rest, in a suggested order
 
 Each item is one build. The order puts what makes every run better first, and the biggest unknowns last.

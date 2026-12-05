@@ -9,6 +9,18 @@ const CHEST_GROUPS = [
   ['BROKEN PARTS', id => !!MATS[id].part],
 ];
 
+// Spare materials can be traded for salt (v0.46.0): only what no item he hasn't made yet still needs.
+// (Every unmade item counts, known or not, so a trade never costs him a later recipe.)
+const TRADE = { basic: 4, keepsake: 60, part: 25 };
+const tradeWorth = id => { const M = MATS[id]; return id === 'salt' ? 0 : M.boss ? TRADE.keepsake : M.part ? TRADE.part : TRADE.basic; };
+const spareOf = (s, id) => Math.max(0, matCount(s, id) - Object.keys(ITEMS).reduce((k, it) => k + (!ownsItem(s, it) && ITEMS[it].cost[id] || 0), 0));
+function tradeMat(s, id, n = 1) {
+  n = Math.min(n, spareOf(s, id));
+  if (!tradeWorth(id) || n <= 0) return 0;
+  s.mats[id] -= n; addMat(s, 'salt', n * tradeWorth(id));
+  return n * tradeWorth(id);
+}
+
 const Chest = {
   on: false, sel: 'salt',
   open() { this.on = true; if (!this.sel || !matKnown(G.save, this.sel)) this.sel = 'salt'; Sfx.play('ui'); },
@@ -62,7 +74,7 @@ const Chest = {
     txt(`YOU HAVE ${n}`, dx + 60, y + 122, 10, n ? '#8ff0c0' : '#8a98bc', 'left', 800, 1);
     let ty = y + 150;
     ty += txtWrap(matHow(id), dx + 16, ty, dw - 32, 12, '#d7e8ff', 'left', 0, 16) * 16 + 14;
-    const U = this.uses(id), room = Math.floor((y + h - 76 - ty - 10) / 36);
+    const spare = spareOf(s, id), worth = tradeWorth(id), U = this.uses(id), room = Math.floor((y + h - (worth ? 130 : 76) - ty - 10) / 36);
     txt(U.length > room ? `GOES INTO ${U.length} ITEMS AT THE FORGE` : U.length ? 'GOES INTO' : 'NOTHING IS MADE FROM IT YET', dx + 16, ty, 10, '#8fb4e8', 'left', 700, 2);
     ty += 10;
     if (U.length <= room) U.forEach(([k, need]) => {
@@ -73,6 +85,12 @@ const Chest = {
       ty += 36;
     });
 
+    // trading what's spare
+    if (worth) {
+      const by = y + h - 122;
+      txt(spare ? `SPARE: ${spare}  (NO RECIPE NEEDS THEM)` : 'NONE SPARE: THE FORGE STILL NEEDS THEM', dx + 16, by, 10, spare ? '#8ff0c0' : '#8a98bc', 'left', 700, 1);
+      if (spare && btn(dx + 16, by + 10, dw - 32, 30, `TRADE 1 FOR ${worth} SALT`, { size: 11 })) { tradeMat(s, id); Sfx.play('forge', 0.4); writeSave(); }
+    }
     txt(`[${Bind.label('command')}] / ESC  CLOSE`, x + 34, y + h - 30, 10, '#8fb4e8', 'left', 700, 2);
     if (btn(x + w - 170, y + h - 56, 140, 34, 'CLOSE', { size: 12 })) { this.close(); Sfx.play('ui', 0.5); }
   },
