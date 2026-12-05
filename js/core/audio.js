@@ -16,7 +16,7 @@ for (const n of ['tide']) SOUND_KIND_OF[n] = 'amb';   // (the water rising in a 
 SOUND_KIND_OF.blip = 'voice';   // (people at home talking: ui/talk.js)
 
 const Sfx = (() => {
-  let ac = null, master = null, noiseBuf = null, droneGain = null, droneFilter = null, out = null, away = false;
+  let ac = null, master = null, noiseBuf = null, droneGain = null, droneFilter = null, droneHush = null, hushed = false, out = null, away = false;
   const bus = {};
   let now = null;   // the volume this sound's parts go to
   let trace = null; // (for the checks: which volume each part went to)
@@ -80,12 +80,21 @@ const Sfx = (() => {
     droneFilter = ac.createBiquadFilter();
     droneFilter.type = 'lowpass'; droneFilter.frequency.value = 160;
     droneGain = ac.createGain(); droneGain.gain.value = 0.07;
-    droneFilter.connect(droneGain); droneGain.connect(bus.amb);
+    droneHush = ac.createGain();       // (faded out while music plays: the drone isn't in the songs' keys)
+    droneFilter.connect(droneGain); droneGain.connect(droneHush); droneHush.connect(bus.amb);
     for (const f of [55, 55.7, 82.4]) {
       const o = ac.createOscillator();
       o.type = 'sawtooth'; o.frequency.value = f;
       o.connect(droneFilter); o.start();
     }
+  }
+
+  // Fade the drone out under music, and back in when there's none
+  function hushDrone(on) {
+    if (!ac || !droneHush || hushed === !!on) return;
+    hushed = !!on;
+    const t = ac.currentTime, g = droneHush.gain;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(on ? 0 : 1, t + 2);
   }
 
   // Raise the background drone during a boss fight.
@@ -600,7 +609,9 @@ const Sfx = (() => {
     // (for the checks) the volumes as they are, and which volume each part of a sound goes to
     levels() { if (!ac) return null; const o = { master: master.gain.value, out: out.gain.value }; for (const k in bus) o[k] = bus[k].gain.value; return o; },
     route(name, arg) { trace = []; try { this.play(name, arg); return trace; } finally { trace = null; } },
-    droneKind() { return droneGain ? Object.keys(bus).find(k => { try { droneGain.disconnect(bus[k]); droneGain.connect(bus[k]); return true; } catch (e) { return false; } }) : null; },
+    droneKind() { return droneHush ? Object.keys(bus).find(k => { try { droneHush.disconnect(bus[k]); droneHush.connect(bus[k]); return true; } catch (e) { return false; } }) : null; },
+    hushDrone,
+    droneHushed: () => hushed,
     // A sound of a kind, played as its slider is let go
     sample(kind) {
       if (!ac) return;

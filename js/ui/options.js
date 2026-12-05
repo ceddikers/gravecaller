@@ -50,7 +50,7 @@ const Options = {
       vol('music', 'MUSIC', 'A theme for the title, home, each gate and each boss fight.'),
       vol('fx', 'EFFECTS', 'Blows, steps, spells and everything else the fight makes.'),
       vol('voice', 'VOICES', 'Every throat: roars, snarls, calls, laughs and screams.'),
-      vol('amb', 'AMBIENCE', 'The low drone under every gate, and the water rising in a flooded room.'),
+      vol('amb', 'AMBIENCE', 'The low drone (only when no music plays), and the water rising in a flooded room.'),
       vol('ui', 'INTERFACE', 'Menu clicks, and the sounds of choosing, learning and levelling up.'),
       { ...pickRow('MUTE WHEN THE GAME ISN\'T IN FRONT', 'muteAway', ON_OFF, 'Silence while you are in another window or tab.', true), after: () => Sfx.volumes() },
       { kind: 'note', label: 'MUSIC PLAYED ON VSCO 2 CE SAMPLES BY VERSILIAN STUDIOS' },

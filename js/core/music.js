@@ -212,6 +212,13 @@ const Music = {
   update() {
     const D = Sfx.deck();
     if (!D) return;
+    this.play_();
+    // the old low drone fades out while any music is heard (it would hum under the songs in another key)
+    const V = (G.settings && G.settings.vol) || {};
+    Sfx.hushDrone(!!(Score.cur || this.cur) && (V.music ?? 100) > 0);
+  },
+  play_() {
+    const D = Sfx.deck();
     let id = this.pick();
     if (id === 'won' && this.done.won) id = null;
     if (id !== 'won') this.done.won = false;
