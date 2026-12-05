@@ -187,7 +187,11 @@ function glyphArt(id, look, col) {
 }
 const nodeCol = n => (n.kind === 'shadow' ? '#8a6cff' : talentHome(n).col);
 const nodeLook = (s, n) => (s.talents[n.id] ? 'have' : talentSealed(n) ? 'sealed' : talentBlock(s, n.id) ? 'no' : 'can');
-const nodeGlyph = n => (GLYPHS[n.id] ? n.id : talentSealed(n) ? (n.kind === 'node' || n.kind === 'notable' || n.kind === 'key' ? n.branch : 'lock') : n.skill);
+const nodeGlyph = n => (GLYPHS[n.id] ? n.id : talentSealed(n) ? (n.kind === 'node' || n.kind === 'notable' || n.kind === 'key' ? n.branch : 'lock') : veiled(n) ? 'lock' : n.skill);
+// the name shown for it: a socket for a skill he doesn't know yet has none
+// (a socket for a skill that isn't in the game yet, too)
+const veiled = n => socketHidden(G.save, n) || (n.kind === 'socket' && talentSealed(n) && !!n.skill && !/^(link|free)$/.test(n.skill));
+const nodeName = n => (veiled(n) ? '???' : n.name);
 
 // The seal under the shadow sockets: rings, and a crown in the middle.
 const sealArt = () => uiArt('seal', 400, 280, (R, g, W, H) => {
@@ -253,8 +257,9 @@ function drawThronePanel() {
     stamp(nodePlate(n.kind, look, col, on ? 1 : 0), nx - half, ny - half);
     stamp(glyphArt(nodeGlyph(n), look, col), nx - 8, ny - 8);
     // its name on a dark plate, so the tree's lines and emblem never run through the letters
-    if (n.name) { const lw = txtWidth(n.name.toUpperCase(), 10, 0); box(Math.round((nx - lw / 2 - 6) / 2) * 2, ny + half + 1, Math.round((lw + 12) / 2) * 2, 16, 'rgba(5,9,28,0.86)'); }
-    if (n.name) txt(n.name.toUpperCase(), nx, ny + half + 12, 10, on ? '#ffffff' : { have: toneOf(col, 0.8, 50), can: '#d7e8ff', no: '#8296c4', sealed: '#8290bc' }[look], 'center', 700, 0, 'line');
+    const nm = nodeName(n);
+    if (nm) { const lw = txtWidth(nm.toUpperCase(), 10, 0); box(Math.round((nx - lw / 2 - 6) / 2) * 2, ny + half + 1, Math.round((lw + 12) / 2) * 2, 16, 'rgba(5,9,28,0.86)'); }
+    if (nm) txt(nm.toUpperCase(), nx, ny + half + 12, 10, on ? '#ffffff' : { have: toneOf(col, 0.8, 50), can: '#d7e8ff', no: '#8296c4', sealed: '#8290bc' }[look], 'center', 700, 0, 'line');
     if (T.flash && T.flash.id === n.id) {
       const k = (G.time - T.flash.t) / 0.45;
       if (k >= 1) T.flash = null;
@@ -278,13 +283,13 @@ function drawTalentCard(id, x, y, w, h) {
   const half = NODE_R[n.kind] * 2 + 6, ny = y + 78;
   stamp(nodePlate(n.kind, look, nodeCol(n), 0), x + 42 - half, ny - half);
   stamp(glyphArt(nodeGlyph(n), look, nodeCol(n)), x + 34, ny - 8);
-  const name = (n.name || 'Sealed Socket').toUpperCase(), kind = { node: 'TALENT', socket: 'SKILL SOCKET', notable: 'NOTABLE', key: 'KEYSTONE', shadow: 'SHADOW SOCKET' }[n.kind];
+  const hidden = veiled(n), name = (hidden ? 'Unknown Socket' : n.name || 'Sealed Socket').toUpperCase(), kind = { node: 'TALENT', socket: 'SKILL SOCKET', notable: 'NOTABLE', key: 'KEYSTONE', shadow: 'SHADOW SOCKET' }[n.kind];
   txt(name, x + 78, ny - 2, txtWidth(name, 17, 1) > w - 94 ? 13 : 17, sealed ? '#8a94b4' : '#ffffff', 'left', 800, 1);
   txt(n.kind === 'shadow' ? kind : `${talentHome(n).name.toUpperCase()}   ${kind}`, x + 78, ny + 16, 11, sealed ? '#8290bc' : nodeCol(n), 'left', 700, 1);
 
   let yy = y + 126;
-  yy += txtWrap(n.kind === 'socket' && have ? 'Use one version at a time.' : n.say ? n.say(p) : 'It answers to a shadow you haven\'t met.', x + 18, yy, w - 36, 13, sealed ? '#8a94b4' : '#d7e8ff', 'left', 0, 19) * 19 + 10;
-  const list = n.kind === 'socket' && MUTS[n.skill];
+  yy += txtWrap(hidden ? 'It holds a skill you have not learned yet.' : n.kind === 'socket' && have ? 'Use one version at a time.' : n.say ? n.say(p) : 'It answers to a shadow you haven\'t met.', x + 18, yy, w - 36, 13, sealed ? '#8a94b4' : '#d7e8ff', 'left', 0, 19) * 19 + 10;
+  const list = n.kind === 'socket' && !hidden && MUTS[n.skill];
   if (list) {
     if (!ownsSkill(s, n.skill)) yy += txtWrap(`You learn ${n.name} at level ${SKILLS[n.skill].lvl}.`, x + 18, yy, w - 36, 12, '#ffd75a') * 18 + 4;
     for (const M of list) {

@@ -39,8 +39,11 @@ const TUT_FIGHT = {
     say: () => ['It flashed BLUE: this one attack can be COUNTERED.', 'One light attack, then a heavy attack, from in front, started while the blue shows. It knocks the boss flat.', 'The diamond on a key marks a move that can counter.'] },
   held: { title: 'HELD', at: () => [VW / 2 - 230, VH - 214, 460, 62], when: c => !!c.p.wrap,
     say: () => ['Something has hold of you. Press any attack, quickly, to break out: each press is one of the diamonds.', 'A shadow that hits whatever holds you frees you at once.'] },
-  parts: { title: 'BREAKING PARTS', at: [560, 76, 160, 34], when: c => c.seen('boss') && !!c.b && !c.b.dead && c.b.state !== 'intro' && c.bossT > 14,
-    say: () => ['Stand on a part\'s side of the boss and put the cursor on it. Gold corners mean your hits are wearing it down.', 'A broken part stops what the boss was doing, and what it leaves can be forged into gear.'] },
+  parts: { title: 'BREAKING PARTS', at: [560, 76, 160, 34], when: c => c.seen('boss') && !!c.b && !c.b.dead && c.b.state !== 'intro' && c.bossT > (tutorialFight(c.b) ? 5 : 14),
+    say: () => ['Stand on a part\'s side of the boss and put the cursor on it. Gold corners mean your hits are wearing it down.', 'A broken part stops what the boss was doing, and what it leaves can be forged into gear.', ...(tutorialFight(G.boss) ? ['Something in that fang is worth taking. Break it and see what the System makes of it.'] : [])] },
+  // the first time a broken part teaches him a skill (the user, 2026-12-05)
+  link: { title: 'A LINK SKILL', at: null, when: c => !!c.run.learned && !!SKILLS[c.run.learned],
+    say: () => { const S = SKILLS[G.run.learned]; return [`The System took the broken piece and studied it, down to the blood. What made the boss strong is yours now: ${S.name}.`, 'Some parts of every boss carry one of its moves. Break the right one and you learn it, once.', 'It goes on a free key if there is one. If not, put it on a key under Skills at home.']; } },
 };
 const PLACE_TUT = { gate: 'gate', forge: 'forge', chest: 'chest', seat: 'seat', desk: 'desk', slate: 'slate', low: 'lowgate' };
 const TUT_HOME = {

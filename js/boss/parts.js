@@ -10,7 +10,10 @@
 // has to be for the part he is aiming at to be marked.
 // light, heavy: how much of a hit a part takes from a light attack or a skill, and from a heavy attack.
 // jar: how long a break holds a boss up, and gap: how long after that until its next set.
-const PARTS = { full: 200, tough: 5, near: 36, seen: 230, jar: 1, gap: 0.45, light: 0.4, heavy: 0.8 };
+// first: how many times as fast parts wear down in the tutorial fight (his first Ashfang, before any win), so that a
+// new player breaks the fang and finds out that a broken part can teach a skill (the user, 2026-12-05).
+const PARTS = { full: 200, tough: 5, near: 36, seen: 230, jar: 1, gap: 0.45, light: 0.4, heavy: 0.8, first: 3 };
+const tutorialFight = b => !!b && b.type === 'ashfang' && G.save.clears === 0 && !G.again && !G.watch && !G.trial && !G.lab && !G.yard;
 
 const partShare = b => (b.down ? 1 : G.player.kind === 'smash' ? PARTS.heavy : PARTS.light);
 const bossParts = list => Object.fromEntries(Object.entries(list).map(([k, hp]) => [k, { hp: hp * PARTS.tough, max: hp * PARTS.tough, broken: false, lit: 0 }]));
@@ -38,7 +41,7 @@ function chipPart(b, name, v, echo) {
 }
 function wearPart(b, name, v) {
   const part = b.parts[name], p = b.partAt(name);
-  v *= sunderK();
+  v *= sunderK() * (tutorialFight(b) ? PARTS.first : 1);
   part.hp -= v; part.lit = G.simTime + 0.16;
   if (part.hp <= 0) { b.breakPart(name); jarBoss(b); return; }
   // chips fly off it, and it rings

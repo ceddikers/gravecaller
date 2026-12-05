@@ -194,11 +194,14 @@ const socketFor = skill => !!SOCKETS[skill] && tal(SOCKETS[skill]);
 // Talents that aren't in the game yet: closed branches, and sockets for skills that don't exist.
 const talentSealed = n => (n.line ? false : n.kind === 'shadow' ? !n.boss : !BRANCHES[n.branch].open || (n.kind === 'socket' && !MUTS[n.skill]));
 
+// A socket for a skill he hasn't learned: its name and what it holds stay hidden (the user, 2026-12-05).
+const socketHidden = (s, n) => n.kind === 'socket' && !!SKILLS[n.skill] && !ownsSkill(s, n.skill);
 // Why a talent can't be learned now, or '' if it can.
 function talentBlock(s, id) {
   const n = TALENTS[id];
   if (!throneOpen(s)) return 'Defeat Ashfang to wake the Throne';
   if (talentSealed(n)) return 'Not in the game yet';
+  if (socketHidden(s, n)) return 'It opens once you know its skill';
   if (s.talents[id]) return 'Learned';
   if (n.kind === 'shadow') { if (!s.shadows.some(q => q.type === n.boss)) return `Raise ${SHADOW_DEFS[n.boss].name} as a shadow first`; }
   else if (n.line) { const q = LINES[n.line].nodes[n.ring - 1]; if (q && !s.talents[q.id]) return `Learn ${q.name} first`; }

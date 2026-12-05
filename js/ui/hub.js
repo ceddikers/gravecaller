@@ -308,9 +308,12 @@ function drawSkillsPanel(x, y, w, h) {
     if (key >= 0) txt(slotKey(key), xx + 77, yy + 17, 12, '#ffe08a', 'right', 800);
     else if (!owned && def.lvl) txt(String(def.lvl), xx + 77, yy + 16, 10, dim, 'right', 700);
   };
-  const ids = Object.keys(SKILLS), techs = Object.keys(TECHS), mid = y + 150 + Math.ceil(ids.length / 3) * 68;
-  ids.forEach((id, i) => tile(id, SKILLS[id], i, y + 134, ownsSkill(s, id)));
-  techs.forEach((id, i) => tile(id, TECHS[id], i, mid, !TECHS[id].owned || TECHS[id].owned(s)));
+  // only what he knows: a skill or move he hasn't learned yet isn't shown at all (the user, 2026-12-05)
+  const ids = Object.keys(SKILLS).filter(id => ownsSkill(s, id)), techs = Object.keys(TECHS).filter(id => !TECHS[id].owned || TECHS[id].owned(s)), mid = y + 150 + Math.ceil(ids.length / 3) * 68;
+  if (!ids.includes(Hub.skill) && !techs.includes(Hub.skill)) Hub.skill = ids[0] || techs[0];
+  ids.forEach((id, i) => tile(id, SKILLS[id], i, y + 134, true));
+  techs.forEach((id, i) => tile(id, TECHS[id], i, mid, true));
+  txt('MORE SKILLS COME LATER', x + 30 + 133, mid + Math.ceil(techs.length / 3) * 68 + 14, 10, '#5c6890', 'center', 700, 2);
 
   // the one picked
   const id = Hub.skill, S = SKILLS[id], D = S || TECHS[id] || SKILLS.rend, cx = x + 308, cw = w - 338, owned = S ? ownsSkill(s, id) : !D.owned || D.owned(s);

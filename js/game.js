@@ -363,6 +363,7 @@ function gainXp(n) {
 // A new skill goes straight onto a free key.
 function learned(id, head) {
   const key = equipNew(G.save, id);
+  if (G.run) G.run.learned = id;   // (the first time, a tip explains where it came from: ui/tutor.js)
   G.toast = { text: `${head}: ${SKILLS[id].name.toUpperCase()}  ${key ? `[${key}]` : '-  EQUIP IT AT HOME'}`, t: 4.5 };
 }
 
