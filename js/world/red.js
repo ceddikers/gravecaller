@@ -6,7 +6,8 @@
 
 // foeHp, foeDmg: the floor's enemies, a rank up. bossHp, bossDmg: the boss. pay: XP and salt.
 // mark: how much more health a hall's marked enemy has than its kind (at least least)
-const RED = { foeHp: 1.6, foeDmg: 1.3, bossHp: 1.35, bossDmg: 1.2, pay: 1.5, mark: 3.2, least: 420, col: '#ff3a4a' };
+// tries: how many times he may fall to the Red boss before the gate throws him out (the user's choice, 2026-12-05)
+const RED = { foeHp: 1.6, foeDmg: 1.3, bossHp: 1.35, bossDmg: 1.2, pay: 1.5, mark: 3.2, least: 420, col: '#ff3a4a', tries: 3 };
 // The bosses that have one so far
 const RED_BOSSES = ['ashfang', 'bell', 'matron', 'vael', 'thole'];
 // What rank each gate is: E 0, D 1, C 2. Its Red Gate opens a rank above.
@@ -71,6 +72,22 @@ const RedGate = {
   // The light shifts toward red and black
   amb(a) { return isRed() && G.state === 'run' ? [a[0] * 0.97 + 0.03, a[1] * 0.68, a[2] * 0.74] : a; },
   torch(col) { return isRed() && G.state === 'run' && col ? mixRGB(col, [255, 64, 60], 0.32) : col; },
+
+  // Three tries at a Red boss. Falls on the floor cost nothing; only the boss counts them.
+  triesLeft() { return isRed() ? Math.max(0, RED.tries - (G.run.redFalls || 0)) : Infinity; },
+  // He has fallen to the Red boss: one try spent. The last one ends the run here, and nothing of it waits for him.
+  fell() {
+    if (!isRed() || G.trial || G.lab || !G.room || !G.room.def.boss) return;
+    G.run.redFalls = (G.run.redFalls || 0) + 1;
+    G.toast = null;   // (the death screen says how many are left)
+    if (this.triesLeft() <= 0) Run.clear(); else Run.sync(), writeSave();
+  },
+  // As he walks in: which try this is
+  enter() {
+    if (!isRed() || G.trial || G.lab) return;
+    const n = (G.run.redFalls || 0) + 1;
+    G.toast = { text: n >= RED.tries ? 'LAST TRY. FALL AGAIN AND THE GATE THROWS YOU OUT' : `TRY ${n} OF ${RED.tries}. FALL ${RED.tries} TIMES AND THE GATE THROWS YOU OUT`, t: 4.5 };
+  },
 
   // What he gathers is held until the boss dies, and lost if he leaves.
   holds() { return isRed() && !G.trial && !G.lab; },

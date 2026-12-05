@@ -5,7 +5,7 @@
 // Plan: docs/plan/09-home-runs-red-gates.md, part A. Numbers and words: data/memories.js.
 
 // What of G.run outlives a floor, a TRY AGAIN at the boss, and the game being closed
-const RUN_KEEP = ['red', 'dseed', 'deep', 'mems', 'deals', 'boons', 'lights', 'paid', 'offer', 'shop', 'salt', 'mats', 'guest', 'floorXp'];
+const RUN_KEEP = ['red', 'redFalls', 'dseed', 'deep', 'mems', 'deals', 'boons', 'lights', 'paid', 'offer', 'shop', 'salt', 'mats', 'guest', 'floorXp'];
 const cloneOf = o => JSON.parse(JSON.stringify(o));
 
 const Run = {
@@ -46,13 +46,13 @@ const Run = {
 
   // Two memories for the fallen hunter on this floor: ones he hasn't taken on any run first, never one he holds,
   // never one whose skill isn't on a key, and never two set off by the same thing.
-  dealMems(n) {
+  dealMems(n, many = 2) {
     const run = G.run, s = G.save;
     if (run.offer[n]) return run.offer[n].filter(id => MEMS[id] && !run.mems.includes(id));
     const known = s.mems || [], ok = id => !run.mems.includes(id) && (!MEMS[id].needs || slotOf(s, MEMS[id].needs) >= 0) && (!['grief', 'twin'].includes(id) || hasCrown(s)) && (!MEMS[id].party || Lost.memOpen(s, id));
     const pool = Object.keys(MEMS).filter(ok).map(id => [(known.includes(id) ? 1 : 0) + Math.random() * 0.9, id]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
     const out = [];
-    for (const id of pool) if (out.length < 2 && !out.some(o => MEMS[o].on === MEMS[id].on)) out.push(id);
+    for (const id of pool) if (out.length < many && !out.some(o => MEMS[o].on === MEMS[id].on)) out.push(id);
     run.offer[n] = out;
     return out;
   },
@@ -66,6 +66,14 @@ const Run = {
     Sfx.play('levelup');
     FX.ring(p.x, p.y, 10, 200, '#9fd0ff', 0.7, 9);
     FX.bitBurst(p.x, p.y, 40, 22, { speed: 240, up: 320, life: 0.9, cols: ['#ffffff', '#9fd0ff', '#3a5c9c'] });
+  },
+  // A hazard room cleared: a choice of memories, more of them the harder the room (the user's choice, 2026-12-05).
+  // How hard: the floor it is on, and one more in a Red Gate. If none are left to give, the old mark instead.
+  hazardChoice(a) {
+    const run = G.run, r = G.room, hard = Math.min(HAZ_PICK.length - 1, (r.n || 0) + (run.red ? 1 : 0)), key = `h${r.n || 0}.${a.place}`;
+    const ids = this.dealMems(key, HAZ_PICK[hard]);
+    if (!ids.length) { grantBoon(); return; }
+    RunUI.open({ kind: 'memory', from: { done() { run.paid['mem' + key] = true; writeSave(); } }, ids, hazard: HAZ_WORD[hard] });
   },
   // The three boons the Undertaker has laid out this run
   dealShop() {
@@ -205,7 +213,7 @@ class FallenHunter {
   constructor(q, n) { Object.assign(this, { x: q.cx, y: q.cy - 40, z: 0, r: 26, thing: true, pick: true, hold: 0, used: false, place: q, n, t: 0, col: '#bfe0ff', wordsZ: 110 }); }
   ready() { return !this.place.packs.some(k => (k.awake ? k.members.some(m => !m.dead) : k.left.length)); }
   label() { return 'A FALLEN HUNTER'; }
-  say() { return 'Take one thing they remember'; }
+  say() { return 'Take one of their memories'; }
   take() { this.hold = 0; RunUI.open({ kind: 'memory', from: this, ids: Run.dealMems(this.n), both: hasDeal('candle') }); }
   // (the choice has been made)
   done() { this.used = true; G.run.paid['mem' + this.n] = true; writeSave(); }

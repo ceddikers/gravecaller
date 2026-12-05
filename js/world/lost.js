@@ -63,7 +63,7 @@ class LostHunter {
   ready() { return !this.place.packs.some(k => (k.awake ? k.members.some(m => !m.dead) : k.left.length)); }
   get wait() { return 'ITS GUARDS STILL STAND'; }
   label() { return 'A LOST HUNTER'; }
-  say() { return 'Someone who never came out of this gate'; }
+  say() { return 'A hunter who died in this gate'; }
   take() {
     this.hold = 0; this.used = true;
     G.run.paid['find' + this.n] = true;
@@ -176,18 +176,17 @@ RunUI.draw = function () {
   const c = this.c;
   if (!c || c.kind !== 'lost') return runUIDraw0.call(this);
   c.t += 1 / 60;
-  const L = LOST[c.gate], h = L.hunters[c.i], x = VW / 2 - 330, y = 170, w = 660, H = 340;
+  const L = LOST[c.gate], h = L.hunters[c.i], x = VW / 2 - 330, y = 170, w = 660, H = 120 + (c.mem ? 26 : 0) + (c.title ? 26 : 0);
   box(0, 0, VW, VH, 'rgba(2,3,12,0.72)');
   txt('A LOST HUNTER', VW / 2, 92, 26, '#ffffff', 'center', 800, 6);
   txt(`${L.party}: ${c.n} OF ${L.hunters.length} FOUND`, VW / 2, 124, 12, '#ffd27a', 'center', 700, 2);
   slab(x, y, w, H);
   txt(h.name, VW / 2, y + 62, 22, '#fff4d8', 'center', 800, 4);
-  txtWrap(`"${h.line}"`, VW / 2, y + 110, w - 90, 14, '#d7e8ff', 'center', 0, 22);
   const more = [];
   if (c.mem) more.push(`THEIR MEMORY, ${MEMS[c.mem].name}, CAN NOW BE OFFERED BY FALLEN HUNTERS`);
   if (c.title) more.push(`THE WHOLE PARTY FOUND. TITLE EARNED: ${c.title.toUpperCase()}`);
-  more.push('THEIR LANTERN AT PELL\'S DESK BURNS A LITTLE BRIGHTER');
-  more.forEach((m, k) => txt(m, VW / 2, y + 210 + k * 26, 11, k === more.length - 1 ? 'rgba(200,220,255,0.65)' : '#ffd75a', 'center', 700, 1));
+  more.push('ONE MORE LANTERN AT PELL\'S DESK IS LIT');
+  more.forEach((m, k) => txt(m, VW / 2, y + 130 + k * 26, 11, k === more.length - 1 ? 'rgba(200,220,255,0.65)' : '#ffd75a', 'center', 700, 1));
   if (btn(VW / 2 - 90, y + H + 24, 180, 36, 'GO ON', { size: 12 })) this.close();
 };
 

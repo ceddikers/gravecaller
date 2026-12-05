@@ -5,8 +5,8 @@
 // jobs/finishers.js, the skills and the talents that change attacks in jobs/abilities.js. This file puts them to work.
 
 const JOB_INFO = {
-  gloam: { name: 'GLOAMBLADE', line: 'The blade, and the arm the shadows took.', tags: 'SWORD  -  SHADOW ARM  -  BLACK FIRE' },
-  mourn: { name: 'MOURNCALLER', line: 'The scythe, and the dead who fight beside him.', tags: 'SCYTHE  -  SHADOWS  -  GRAVE THREADS' },
+  gloam: { name: 'GLOAMBLADE', line: 'Fights up close with a sword, a shadow arm and black fire.', tags: 'SWORD  -  SHADOW ARM  -  BLACK FIRE' },
+  mourn: { name: 'MOURNCALLER', line: 'Fights with a scythe and leans on more shadows.', tags: 'SCYTHE  -  SHADOWS  -  GRAVE THREADS' },
 };
 const JOB_SWITCH = { salt: 400 };    // the heavy price of walking the other path
 const jobOpen = s => !!s && (s.rank || 0) >= 2;

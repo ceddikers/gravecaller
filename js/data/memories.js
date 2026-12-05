@@ -56,6 +56,11 @@ const DEALS = {
   coffin: { name: 'HEAVY COFFIN', icon: 'uCoffin', priced: true, say: () => 'One more Command until you come home. It is never the free one.' },
 };
 
+// A hazard room's memories: how many to choose from, by how hard the room was (floor 1, 2, 3; a Red Gate's floor counts
+// one harder), and what the window calls it
+const HAZ_PICK = [2, 3, 4];
+const HAZ_WORD = ['FLOOR 1', 'FLOOR 2', 'FLOOR 3'];
+
 // What a grave light is worth, with all three of a run lit.
 const LIGHTS = { arise: 10, reach: 1100 };
 

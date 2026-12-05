@@ -274,7 +274,15 @@ function drawDead() {
     return;
   }
   const boss = !G.trial && G.room.def.boss;
-  if (isRed() && !G.trial) txt('LEAVE AND WHAT YOU GATHERED HERE IS LOST', VW / 2, 316, 13, '#ff8a90', 'center', 600, 3);
+  // a Red boss: three tries, then the gate throws him out (world/red.js)
+  if (boss && isRed() && RedGate.triesLeft() <= 0) {
+    txt(`THE GATE THROWS YOU OUT. ${RED.tries} TRIES ARE SPENT`, VW / 2, 340, 14, '#ff8a90', 'center', 600, 4);
+    txt('WHAT YOU GATHERED HERE IS LOST. EXPERIENCE AND SHADOWS ARE KEPT', VW / 2, 364, 12, 'rgba(255,200,190,0.8)', 'center', 600, 3);
+    if (btn(VW / 2 - 125, 400, 250, 46, 'RETURN HOME')) Hub.enter('status');
+    return;
+  }
+  if (boss && isRed()) txt(`${RedGate.triesLeft()} OF ${RED.tries} TRIES LEFT AT ${bossInfo().name.toUpperCase()}`, VW / 2, 196, 13, '#ff8a90', 'center', 700, 3);
+  if (isRed() && !G.trial) txt('LEAVE AND WHAT YOU GATHERED HERE IS LOST', VW / 2, boss ? 220 : 196, 13, '#ff8a90', 'center', 600, 3);
   if (!G.trial) txt((isRed() ? 'EXPERIENCE AND SHADOWS ARE KEPT' : 'EXPERIENCE, SHADOWS AND SALT ARE KEPT') + (boss ? `. TRY AGAIN STARTS AT ${bossInfo().name.toUpperCase()}` : ''), VW / 2, 340, 14, 'rgba(255,200,190,0.8)', 'center', 600, 4);
   if (boss && Run.on() && (G.run.mems.length || G.run.deals.length)) txt("AND YOU KEEP THIS RUN'S MEMORIES AND BOONS", VW / 2, 364, 12, '#9fd0ff', 'center', 600, 3);
   if (G.trial) {

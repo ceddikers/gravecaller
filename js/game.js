@@ -74,6 +74,7 @@ function frameUpdate(rdt) {
   if (Pause.on) { Pause.update(rdt); return; }       // (and so does the pause menu)
   if (Tut.step(rdt)) return;                         // (and a tutorial tip: ui/tutor.js)
   if (G.state === 'title') { Title.update(rdt); return; }
+  if (G.state === 'opening') { Opening.update(rdt); return; }   // (a new game's first scene: ui/opening.js)
   if (G.state === 'bestiary') { Bestiary.update(rdt); return; }
   if (G.state === 'hub') { Hub.update(rdt); return; }
   if (G.state !== 'run') return;
@@ -272,6 +273,7 @@ function enterRoom(i) {
     G.lockInput = true;
     Object.assign(G.run, { time: 0, hits: 0, potions: 0, perfects: 0, staggers: 0, fang: false, counters: 0, parts: 0, cages: 0, read: 0, parried: 0, clash: 0, belled: 0, stone: 0, reeled: 0, threads: 0, allCut: 0 });
     Sfx.intensity(true);
+    RedGate.enter();
   } else {
     G.waveDelay = 0.9;
     Sfx.intensity(false);
@@ -365,6 +367,7 @@ function learned(id, head) {
 
 function onPlayerDeath() {
   G.sub = 'dead'; G.slowT = 1.2;
+  RedGate.fell();   // (a Red boss: one of his three tries spent, world/red.js)
   Sfx.intensity(false);
 }
 
@@ -447,7 +450,7 @@ function render(alpha) {
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, VW, VH); ctx.clip();
   // (under the pause or options menu nothing takes the mouse: it is somewhere else while they're drawn)
-  const under = () => { if (G.state === 'title') Title.draw(); else if (G.state === 'bestiary') Bestiary.draw(); else if (G.state === 'hub') Hub.draw(); else drawRun(alpha); };
+  const under = () => { if (G.state === 'title') Title.draw(); else if (G.state === 'opening') Opening.draw(); else if (G.state === 'bestiary') Bestiary.draw(); else if (G.state === 'hub') Hub.draw(); else drawRun(alpha); };
   if (Pause.on || Options.on || Tut.on) mouseAway(under); else under();
   uiStart();   // (most screens have already)
   // at home it sits low, out of the way of what he walks up to, and waits while a window is open

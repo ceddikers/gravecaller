@@ -774,6 +774,12 @@ Every build is tested with a save from the version before it, and with a new gam
 
 ## 11. Decisions for the user
 
+**Answered 2026-12-05:** 2. Sealed: three tries at a Red boss, then the gate throws him out and the haul is lost (built
+in v0.42.0). 4. Hazard rooms: a choice of memories, more of them the harder the room (built in v0.42.0: 2, 3, 4 by floor,
+a Red floor counts one harder; the old marks stay only as a fallback when no memory is left). 6. An opening: yes
+(built in v0.42.0, `js/ui/opening.js`). 3. Red Chiyo and the Living Sheath: later. The user wants every other system
+working well before the next boss.
+
 None of these stops build 1.
 
 1. **Packs.** One roster line for each type, fielded as several bodies (7.2), or strictly one body of each type? The

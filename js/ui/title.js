@@ -38,7 +38,7 @@ const Title = {
     else if (id === 'new') {
       if (!this.hasProgress() || this.confirmNew > G.time) {
         G.save = newSave(); writeSave(); this.confirmNew = 0;
-        this.toHub('controls');
+        Opening.start();   // his first gate, and how he came back from it (ui/opening.js)
       } else this.confirmNew = G.time + 3;
     } else if (id === 'controls') this.panel = this.panel === id ? null : id;
     else if (id === 'options') { this.panel = null; Options.open(); }

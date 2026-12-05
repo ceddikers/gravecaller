@@ -496,6 +496,13 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
+- **As built (v0.42.0, "First Gate"): the user's answers to plan 09's open decisions (2026-12-05).** Not pushed. Three tries
+  at a Red boss (`RED.tries`, `run.redFalls`, world/red.js): the third fall throws him out and the held haul is lost;
+  floor falls cost nothing. Hazard rooms give a choice of memories by how hard the room is (`HAZ_PICK` 2/3/4 by floor, a
+  Red floor one harder; `Run.hazardChoice` in world/run.js; the old marks only when no memory is left). The opening
+  (`js/ui/opening.js`) plays on NEW GAME on the title's Kennel stage; Escape skips it; `save.opened` marks it seen.
+  Checks: `tools/v42-test.html` (27 ok). Pictures: `tools/opening/shot.html` into `tools/opening/shots/`. What comes
+  next is in `11-systems-before-bosses.md`.
 - **As built (v0.41.1, "Red Polish"): a polish pass the user asked for (2026-12-05).** Not pushed.
   - In the Red Hollow, a move that rings web round the hunter now tears most of it away as it snaps. A third stays on the floor,
     frayed, so the floor doesn't fill up with rings. One of Red Matron's poses leans with each pull instead of standing still.

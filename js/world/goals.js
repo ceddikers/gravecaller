@@ -700,7 +700,7 @@ class Blade {
   draw(ctx) { if (this.plate.away < 1) drawBlade(ctx, this.plate); }
 }
 
-// The run's boons: clearing a hazard room gives one of these at random, and it lasts until the run ends (every floor and
+// The run's marks: older runs got one of these from a hazard room (now a choice of memories: world/run.js). Each lasts until the run ends (every floor and
 // the boss). The same one can come again.
 const BOONS = {
   might: { name: 'MIGHT', say: '+8% damage', apply: p => { p.atkP *= 1.08; } },

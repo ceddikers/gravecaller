@@ -99,8 +99,10 @@ const RunUI = {
     stamp(iconArt(D.icon), cx - 18, y + 38);
     txt(D.name, cx, y + 116, 16, '#ffffff', 'center', 800, 3);
     if (tag) txt(tag, cx, y + 136, 10, '#8aa0c8', 'center', 700, 2);
-    txtWrap(D.say(), cx, y + 166, w - 44, 12, '#d7e8ff', 'center', 0, 18);
-    if (note) txt(note, cx, y + h - 66, 12, noteCol || '#ffd27a', 'center', 700, 2);
+    const thin = w < 300;   // (four cards to a row: smaller words)
+    txtWrap(D.say(), cx, y + 166, thin ? w - 30 : w - 44, thin ? 11 : 12, '#d7e8ff', 'center', 0, thin ? 16 : 18);
+    // (on a narrow card a long note wraps onto two lines)
+    if (note) { if (txtWidth(note, 12, 2) > w - 24) txtWrap(note, cx, y + h - 82, w - 28, 11, noteCol || '#ffd27a', 'center', 0, 15); else txt(note, cx, y + h - 66, 12, noteCol || '#ffd27a', 'center', 700, 2); }
   },
 
   // Over the game, which waits
@@ -110,16 +112,16 @@ const RunUI = {
     c.t += 1 / 60;
     box(0, 0, VW, VH, 'rgba(2,3,12,0.72)');
     if (c.kind === 'memory') {
-      const ids = c.ids, n = ids.length, w = 380, h = 330, gap = 40, x0 = VW / 2 - (n * w + (n - 1) * gap) / 2, y = 196, who = MEMS[ids[0]];
-      txt('A FALLEN HUNTER', VW / 2, 92, 26, '#ffffff', 'center', 800, 6);
-      txt(c.both ? 'THE SECOND CANDLE BURNS: YOU TAKE BOTH MEMORIES' : n > 1 ? 'TWO THINGS THEY REMEMBER. TAKE ONE. IT LASTS UNTIL YOU COME HOME' : 'ONE THING THEY REMEMBER. IT LASTS UNTIL YOU COME HOME', VW / 2, 124, 12, '#9fd0ff', 'center', 700, 2);
+      const ids = c.ids, n = ids.length, w = n > 3 ? 286 : n > 2 ? 360 : 380, h = 330, gap = n > 3 ? 18 : n > 2 ? 26 : 40, x0 = VW / 2 - (n * w + (n - 1) * gap) / 2, y = 196, who = MEMS[ids[0]];
+      txt(c.hazard ? 'HAZARD ROOM CLEARED' : 'A FALLEN HUNTER', VW / 2, 92, 26, '#ffffff', 'center', 800, 6);
+      txt(c.hazard ? `${G.run.red ? 'RED GATE' : c.hazard}: ${n} MEMORIES TO CHOOSE FROM. TAKE ONE. IT LASTS UNTIL YOU COME HOME` : c.both ? 'THE SECOND CANDLE BURNS: YOU TAKE BOTH MEMORIES' : n > 1 ? 'TAKE ONE MEMORY. IT LASTS UNTIL YOU COME HOME' : 'ONE MEMORY. IT LASTS UNTIL YOU COME HOME', VW / 2, 124, 12, '#9fd0ff', 'center', 700, 2);
       ids.forEach((id, i) => {
         const M = MEMS[id], x = x0 + i * (w + gap);
-        this.card(x, y, w, h, M, M.who, `"${M.line}"`, '#9fb4d8');
+        this.card(x, y, w, h, M, M.who);   // (no flavour quote: the user wants plain words, 2026-12-05)
         if (!c.both && btn(x + w / 2 - 120, y + h - 50, 240, 36, 'TAKE THIS MEMORY', { size: 12 })) this.pickMem([id]);
       });
       if (c.both && btn(VW / 2 - 130, y + h + 24, 260, 40, 'TAKE BOTH', { size: 13 })) this.pickMem(ids);
-      if (btn(VW / 2 - 90, y + h + (c.both ? 76 : 30), 180, 32, 'NOT NOW', { size: 11 })) this.close();
+      if (!c.hazard && btn(VW / 2 - 90, y + h + (c.both ? 76 : 30), 180, 32, 'NOT NOW', { size: 11 })) this.close();   // (a hazard room's can't wait: there is nothing to come back to)
       void who;
       return;
     }

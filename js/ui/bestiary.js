@@ -7,22 +7,22 @@
 // raised there, is ever written down.
 
 const BEASTS = [
-  { id: 'thrall', line: 'It prayed until the water reached its mouth, and then it went on praying.', waves: [[['thrall', 1]], [['thrall', 3]], [['thrall', 2], ['acolyte', 1]]] },
-  { id: 'acolyte', line: 'Someone has to ring the bell. There is nobody under the robe.', waves: [[['acolyte', 1]], [['acolyte', 2]], [['acolyte', 1], ['thrall', 2]]] },
-  { id: 'toller', line: 'The wax ran over its eyes long ago. It rings, and listens for what you are standing in front of.', waves: [[['toller', 1]], [['toller', 2]], [['toller', 1], ['thrall', 2]]] },
-  { id: 'spiderling', line: 'If you can see one, look up.', waves: [[['spiderling', 3]], [['spiderling', 5]], [['spiderling', 3], ['leaper', 1]]] },
-  { id: 'leaper', line: 'It builds no web. It waits above you until you stop checking.', waves: [[['leaper', 1]], [['leaper', 1], ['spiderling', 3]], [['leaper', 2]]] },
-  { id: 'weaver', line: 'It never finishes one. It only needs somewhere to put you.', waves: [[['weaver', 1]], [['weaver', 2]], [['weaver', 1], ['spiderling', 4]]] },
-  { id: 'warden', line: 'Every cell in the yard is empty. He still has the keys.', waves: [[['warden', 1]], [['warden', 2]]] },
-  { id: 'oathblade', line: 'He swore to stand here until he was relieved. The one who could relieve him is the one he is guarding.', waves: [[['oathblade', 1]], [['oathblade', 2]], [['oathblade', 2], ['oathlance', 1]]] },
-  { id: 'oathlance', line: 'Too proud to kneel. It is the only reason there is still anything inside.', waves: [[['oathlance', 1]], [['oathlance', 2]], [['oathlance', 2], ['oathblade', 1]]] },
-  { id: 'watchman', line: 'His orders were to keep the lamp lit until everyone was home. Not everyone is home.', waves: [[['watchman', 1]], [['watchman', 2]], [['watchman', 2], ['bearer', 1]]] },
-  { id: 'bearer', line: 'It takes two to carry someone. They never found anywhere to put them down.', waves: [[['bearer', 1]], [['bearer', 2]], [['bearer', 2], ['watchman', 1]]] },
-  { id: 'clutch', line: 'It only wants somebody to hold on to.', waves: [[['clutch', 1]], [['clutch', 2]], [['clutch', 1], ['bearer', 2]]] },
-  { id: 'imp', line: 'It hatched in the slag heap and thinks everything is funny.', waves: [[['imp', 2]], [['imp', 4]], [['imp', 2], ['golem', 1]]] },
-  { id: 'golem', line: 'The forge drowned. Its lungs kept working.', waves: [[['golem', 1]], [['golem', 1], ['imp', 3]]] },
-  { id: 'stormling', line: 'Raised on thunder. It has never been afraid of a loud noise.', waves: [[['stormling', 1]], [['stormling', 3]], [['stormling', 4]]] },
-  { id: 'eel', line: 'Older than the city above it. Any water will do, if it is dark.', waves: [[['eel', 1]], [['eel', 2]], [['eel', 3]]] },
+  { id: 'thrall', line: "A drowned worshipper from the Drowned Chapel. Slow, but it keeps coming.", waves: [[['thrall', 1]], [['thrall', 3]], [['thrall', 2], ['acolyte', 1]]] },
+  { id: 'acolyte', line: "A chapel acolyte with a chain. It keeps its distance and swings from range.", waves: [[['acolyte', 1]], [['acolyte', 2]], [['acolyte', 1], ['thrall', 2]]] },
+  { id: 'toller', line: "The blind chapel keeper. It rings its bell to find you, then swings the snuffer.", waves: [[['toller', 1]], [['toller', 2]], [['toller', 1], ['thrall', 2]]] },
+  { id: 'spiderling', line: "Small spiders from the Silk Hollow. They come in numbers and drop from above.", waves: [[['spiderling', 3]], [['spiderling', 5]], [['spiderling', 3], ['leaper', 1]]] },
+  { id: 'leaper', line: "A big spider that jumps onto you from a distance.", waves: [[['leaper', 1]], [['leaper', 1], ['spiderling', 3]], [['leaper', 2]]] },
+  { id: 'weaver', line: "Hangs back and throws nets. The webs stay on the floor for the others.", waves: [[['weaver', 1]], [['weaver', 2]], [['weaver', 1], ['spiderling', 4]]] },
+  { id: 'warden', line: "A jailer from the Gallows Yard: shield, mace and heavy armour.", waves: [[['warden', 1]], [['warden', 2]]] },
+  { id: 'oathblade', line: "Empty armour from Vael's order. Sword and shield, and it blocks a lot.", waves: [[['oathblade', 1]], [['oathblade', 2]], [['oathblade', 2], ['oathlance', 1]]] },
+  { id: 'oathlance', line: "Empty armour from Vael's order with a long spear. It hits from further out.", waves: [[['oathlance', 1]], [['oathlance', 2]], [['oathlance', 2], ['oathblade', 1]]] },
+  { id: 'watchman', line: "A guard of the Long Stair. Drilled attacks that stop dead after each blow.", waves: [[['watchman', 1]], [['watchman', 2]], [['watchman', 2], ['bearer', 1]]] },
+  { id: 'bearer', line: "Works in pairs. What one throws, the other catches.", waves: [[['bearer', 1]], [['bearer', 2]], [['bearer', 2], ['watchman', 1]]] },
+  { id: 'clutch', line: "Hands that come up through the floor and grab you.", waves: [[['clutch', 1]], [['clutch', 2]], [['clutch', 1], ['bearer', 2]]] },
+  { id: 'imp', line: "A small fire imp from the Sunken Forge. Fast, and comes in groups.", waves: [[['imp', 2]], [['imp', 4]], [['imp', 2], ['golem', 1]]] },
+  { id: 'golem', line: "A big forge golem that blows fire through its bellows.", waves: [[['golem', 1]], [['golem', 1], ['imp', 3]]] },
+  { id: 'stormling', line: "A young drake from the Aerie that fights with lightning.", waves: [[['stormling', 1]], [['stormling', 3]], [['stormling', 4]]] },
+  { id: 'eel', line: "A big eel from the Cistern. It attacks out of the water.", waves: [[['eel', 1]], [['eel', 2]], [['eel', 3]]] },
 ];
 const ACT_NAMES = { idle: 'IDLE', walk: 'MOVE', flair: 'TAUNT', spawn: 'ARRIVE', block: 'BLOCK', stagger: 'HIT', stumble: 'BIG HIT', launch: 'LAUNCHED', crumple: 'DEATH', thrown: 'DEATH, THROWN' };
 // The bosses, in the order he meets them (the exams between the gates)
