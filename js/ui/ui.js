@@ -139,9 +139,12 @@ function drawHud() {
     bar(bx, by, bw, 14, b.hp / b.maxHp, hp);
     for (const e of [-1, 1]) barEnd(VW / 2 + e * (bw / 2 + 4), by + 7, e, hp);
     bar(bx + 110, by + 22, bw - 220, 6, b.stagger / PARTS.full, b.down ? '#ffffff' : '#ffd75a');
-    if (b.parts) Object.entries(b.parts).filter(([k]) => !(b.partHidden && b.partHidden(k))).forEach(([, pt], i, all) => {
+    tipFor(bx + 110, by + 18, bw - 220, 14, () => [['STAGGER', 'title'], ['Your hits fill it, heavy attacks most of all. Full, it knocks the boss down for a while: free hits.'], [b.down ? 'DOWN NOW' : `${Math.round(b.stagger / PARTS.full * 100)}% full`, 'num']]);
+    if (b.parts) Object.entries(b.parts).filter(([k]) => !(b.partHidden && b.partHidden(k))).forEach(([k, pt], i, all) => {
       // (the one being hit shakes a little, and its gold drains as it wears down)
-      diamond(VW / 2 + (i - (all.length - 1) / 2) * 28 + (pt.broken ? 0 : partShake(pt, 1)), by + 46, 4, '#ffd75a', pt.broken ? '#3c4258' : '#8a6630', pt.broken ? 0 : pt.hp / pt.max, pt.broken ? '#10131f' : '#2a2010');
+      const px = VW / 2 + (i - (all.length - 1) / 2) * 28;
+      diamond(px + (pt.broken ? 0 : partShake(pt, 1)), by + 46, 4, '#ffd75a', pt.broken ? '#3c4258' : '#8a6630', pt.broken ? 0 : pt.hp / pt.max, pt.broken ? '#10131f' : '#2a2010');
+      tipFor(px - 12, by + 34, 24, 24, () => [[`PART: ${(pt.name || k).toUpperCase()}`, 'title'], [pt.broken ? 'Broken.' : 'Stand on its side of the boss with the cursor on it: your hits wear it down. Broken, it stops what the boss was doing and leaves something to forge.'], ...(pt.broken ? [] : [[`${Math.round(pt.hp / pt.max * 100)}% left`, 'num']])]);
     });
     // buffs and debuffs, and the enrage diamond (ui/status.js)
     drawBossStatus(b, bx, by, bw, by + (b.parts ? 60 : 36));
@@ -149,6 +152,7 @@ function drawHud() {
 
   if (G.exam && G.exam.foe) drawMeasureBar(G.exam.foe);
   if (r.goal && r.goal.hud && !r.cleared) r.goal.hud();
+  if (!b && !(r.goal instanceof HuntGoal && !r.cleared)) drawMarkedBar();   // (a champion that isn't the room's goal: world/goals.js)
 
   // level-up banner
   if (G.lvlBanner > 0) {

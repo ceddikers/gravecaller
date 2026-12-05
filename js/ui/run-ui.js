@@ -259,6 +259,7 @@ const RunUI = {
   // under: where the left column is free
   hud(under) {
     const run = G.run, p = G.player, r = G.room;
+    this.rowAt = null;
     if (!run || !run.mems || G.trial || G.exam) return;
     // grave lights, after the floor's number (and its anchors)
     if (run.dseed !== undefined && !run.deep) {
@@ -274,6 +275,7 @@ const RunUI = {
     for (const b of run.boons || []) n[b] = (n[b] || 0) + 1;
     // (a long run carries many: ten to a row, and the rows go down)
     const ROW = 10, y0 = under - 6, rows = Math.max(1, Math.ceil(marks.length / ROW));
+    this.rowAt = marks.length ? [22, y0 - 6, Math.min(marks.length, ROW) * 40 + 8, rows * 42 + 8] : null;   // (for the tutorial)
     let x = 28, y = y0;
     marks.forEach((m, i) => {
       if (i && i % ROW === 0) { x = 28; y += 42; }

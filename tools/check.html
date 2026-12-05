@@ -314,6 +314,32 @@ const FULL_SAVE = `(() => {
     ev('frame(1 / 60, true)');
     a = a.concat(all(sim(6)));
     check('the bot fights a boss in a frenzy, rows drawn', !a.length, short(a));
+
+    // ------------------------------------------------------------ 10
+    head('10. The tutorial and the words under the mouse (v0.52.1)');
+    // every tip's moment and words, asked in a boss fight and on a floor, must not throw
+    const TIPS = `(() => { const out = [], p = G.player, c = { s: G.save, p, b: G.boss, r: G.room, run: G.run, t: 5, seen: () => true, bossT: 20, near: () => true };
+      for (const k in TUT_FIGHT) { try { const T = TUT_FIGHT[k]; T.when(c); if (k !== 'link') { const l = T.say(); if (!l.length || l.some(x => typeof x !== 'string' || !x)) out.push(k + ' says nothing'); } if (typeof T.at === 'function') T.at(); } catch (e) { out.push(k + ': ' + e.message); } }
+      return out.join(' | '); })()`;
+    r = ev(TIPS);
+    check('every fight tip, in a boss fight', !r, r);
+    ev('window.__drawTip = drawTip; drawTip = function () { window.__tip = Tip.lines; return window.__drawTip(); };');   // (keeps the last tip asked for)
+    const tipAt = (x, y) => ev(`(() => { Input.mouse.x = ${x}; Input.mouse.y = ${y}; window.__tip = null; frame(1 / 60, true); return window.__tip && window.__tip[0][0]; })()`);
+    r = tipAt('VW / 2', 44 + 25) + ' / ' + tipAt('VW / 2 + ' + "(Object.keys(G.boss.parts || {}).length % 2 ? 0 : 14)", 44 + 46);
+    check('the mouse on the stagger bar and a part says what they are', /^STAGGER \/ PART: /.test(r), r);
+    r = tipAt('VW / 2 + 368', 51);
+    check('the mouse on the enrage diamond says what it is', /FRENZY|ENRAGE/.test(r || ''), String(r));
+    ev(FULL_SAVE); ev("G.gate = 'grove'; startRun(); Tut.on = null;");
+    sim(6, { bot: false, until: '!Loading.on' }); ev('Tut.on = null; G.settings.tut = false;');
+    r = ev(TIPS);
+    check('every fight tip, on a floor', !r, r);
+    r = ev(`(() => { const p = G.player, e = spawnWolf('fangling', p.x + 200, p.y, 'foe');
+      omenMark(e, 2, 'Test', 'ward', ['swift', 'plated']); e.x = p.x + 200; e.y = p.y; e.state = 'idle';
+      Input.mouse.x = VW / 2; Input.mouse.y = 44; Tip.lines = null; drawMarkedBar(); const l = Tip.lines || [];
+      return l.map(x => x[0]).join(' / '); })()`);
+    check('a champion has its bar, and the mouse on it says what it does', /WARDED: .*SWIFT: .*PLATED: /.test(r), r);
+    r = ev("(() => { G.run.mems = ['frenzy']; frame(1 / 60, true); return JSON.stringify(RunUI.rowAt); })()");
+    check('the memory row is found for its tip', /^\[/.test(r), r);
   } catch (e) {
     check('the check itself ran to the end', false, e.message + ' ' + String(e.stack || '').split('\n')[1]);
   }

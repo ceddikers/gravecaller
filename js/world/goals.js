@@ -318,12 +318,28 @@ class StoneGoal {
 // One of them has a name, far more health, and something of its own. The room is won when it dies. It
 // attacks more often, and once a blow has staggered it, nothing does again for a while (steady).
 const TRAITS_M = {
-  blood: { name: 'BLOODED', color: '#ff4a3a' },      // below half health it goes mad
-  ember: { name: 'CINDERBORN', color: '#ff9a3a' },   // its attacks leave the floor burning
-  pack: { name: 'PACKLORD', color: '#ffd75a' },      // twice, it calls for more
-  ward: { name: 'WARDED', color: '#7fd8ff' },        // nearly nothing gets through its ward, until a finisher breaks it
+  blood: { name: 'BLOODED', color: '#ff4a3a', say: 'below half health it goes mad, faster and harder' },      // below half health it goes mad
+  ember: { name: 'CINDERBORN', color: '#ff9a3a', say: 'its attacks leave the floor burning' },   // its attacks leave the floor burning
+  pack: { name: 'PACKLORD', color: '#ffd75a', say: 'twice, as it weakens, it calls more of its kind' },      // twice, it calls for more
+  ward: { name: 'WARDED', color: '#7fd8ff', say: 'almost nothing gets through its ward until a finisher breaks it, and the ward comes back' },        // nearly nothing gets through its ward, until a finisher breaks it
 };
 const MARK = { size: 1.2, dmg: 1.2, haste: 1, steady: 3.2, ward: 0.2, wardBack: 7, fire: 58, fireFor: 3, calls: [0.66, 0.33] };
+
+// What a marked one is, for the mouse on its bar
+function markedTip(e) {
+  const T = TRAITS_M[e.marked.trait], P = typeof POWERS !== 'undefined' ? (e.powers || []).map(k => POWERS[k]).filter(Boolean) : [];
+  return [[e.marked.name.toUpperCase(), 'title'], ['A CHAMPION: bigger, harder hitting, hard to stagger, and it pays more', 'num'], [`${T.name}: ${T.say}.`], ...P.map(q => [`${q.name}: ${q.say}.`])];
+}
+// A marked one that isn't a room's goal (a den's champion, an omen's): its bar at the top while it is close and awake
+function drawMarkedBar() {
+  const p = G.player, e = p && G.enemies.find(q => q.marked && !q.dead && !q.hidden && q.state !== 'spawn' && dist(q, p) < 700);
+  if (!e) return;
+  const bw = 380, bx = VW / 2 - bw / 2, by = 44, T = TRAITS_M[e.marked.trait];
+  txt(`${e.marked.name.toUpperCase()}  -  ${[T.name, ...(e.powers || []).map(k => POWERS[k] && POWERS[k].name)].filter(Boolean).join('  ')}`, VW / 2, by - 10, 14, e.mark, 'center', 700, 3, 'line');
+  bar(bx, by, bw, 10, e.hp / e.maxHp, e.marked.ward ? '#4a9cd8' : '#d8392f');
+  for (const s of [-1, 1]) barEnd(VW / 2 + s * (bw / 2 + 4), by + 5, s, e.mark);
+  tipFor(bx, by - 26, bw, 40, () => markedTip(e));
+}
 
 function makeMarked(e, k, name, trait) {
   e.called = true; e.marked = { name, trait, calls: 0, was: '', ward: trait === 'ward' ? 1 : 0, wardT: 0, steadyT: 0 };
@@ -412,6 +428,7 @@ class HuntGoal {
     txt(`${this.name.toUpperCase()}  -  ${TRAITS_M[this.trait].name}`, VW / 2, by - 10, 14, e.mark, 'center', 700, 3, 'line');
     bar(bx, by, bw, 10, e.hp / e.maxHp, e.marked.ward ? '#4a9cd8' : '#d8392f');
     for (const s of [-1, 1]) barEnd(VW / 2 + s * (bw / 2 + 4), by + 5, s, e.mark);
+    tipFor(bx, by - 26, bw, 40, () => markedTip(e));
     if (!e.hidden) goalPointer(e, 'gHunt', e.mark);
   }
 }

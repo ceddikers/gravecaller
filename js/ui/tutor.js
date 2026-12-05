@@ -48,7 +48,48 @@ const TUT_FIGHT = {
   // the first time a broken part teaches him a skill (the user, 2026-12-05)
   link: { title: 'A LINK SKILL', at: null, when: c => !!c.run.learned && !!SKILLS[c.run.learned],
     say: () => { const S = SKILLS[G.run.learned]; return [`The System took the broken piece and studied it, down to the blood. What made the boss strong is yours now: ${S.name}.`, 'Some parts of every boss carry one of its moves. Break the right one and you learn it, once.', 'It goes on a free key if there is one. If not, put it on a key under Skills at home.']; } },
+
+  // ---- v0.52.1: everything else that matters, the first time it's met (the user, 2026-12-05: "make sure theres a
+  // tutorial for basically everything ... anything important missing would be bad")
+  charges: { title: 'DASH CHARGES', at: () => [314, VH - 80, 18 + dashMax() * 16, 28], when: c => c.p.dashN === 0 && c.seen('dash'),
+    say: () => [`You have ${dashMax()} dashes in a row. The diamonds right of your health are your charges; an empty one fills again by itself.`, 'A perfect dodge gives one back at once.'] },
+  anchor: { title: 'AN ANCHOR', at: () => { const a = anchorNear(); if (!a) return null; const [sx, sy] = tutScreen(a.x, a.y, 60); return [sx - 90, sy - 110, 180, 170]; },
+    when: c => !!c.r.floor && !c.r.active && !!anchorNear(460),
+    say: () => [`A splinter of the gate. Strike it: its room shuts and sets you a task, written at the top. Finish it and the splinter breaks.`, `The diamonds after the floor's number, top left, are how many must break before the portal ${G.room.n === 2 ? 'to the boss' : 'down'} opens.`] },
+  hall: { title: 'SHUT IN', at: [VW / 2 - 200, 28, 400, 28], when: c => { const r = c.r; if (!r.floor || !r.places) return false; const q = r.places[Floor.regionAt(c.p.x, c.p.y)]; return !!q && !!q.flow && r.locked.has(q.i) && Floor.stirs(q); },
+    say: () => ['The ways out of this hall are shut until it is cleared. More climb out of the cracks as the first ones fall.', 'The number at the top is how many are still to come.'] },
+  fire: { title: 'A FIRE', at: () => { const f = G.room.fire; if (!f) return null; const [sx, sy] = tutScreen(f.x, f.y - 120, 20); return [sx - 130, sy - 120, 260, 190]; }, when: c => !!c.r.floor && !!c.r.fire,
+    say: () => ['If you die on this floor you wake here, with the potions you had when you lit it, and your fallen shadows come back to it.', 'Its light shows the floor\'s fallen hunter and grave light on your map. The gifts beside it: take one.'] },
+  fallen: { title: 'A FALLEN HUNTER', at: () => { const h = thingNear(FallenHunter, 420); if (!h) return null; const [sx, sy] = tutScreen(h.x, h.y, 50); return [sx - 110, sy - 120, 220, 170]; },
+    when: c => !!thingNear(FallenHunter, 420, h => !h.used && h.ready()),
+    say: () => [`Hold ${Bind.label('command')} by them to take one of their MEMORIES: a power that lasts until you go home.`, 'What you carry lines up under your shadows, top left. Rest the mouse on one to read it.'] },
+  mems: { title: 'MEMORIES AND BOONS', at: () => RunUI.rowAt || null, when: c => !!RunUI.rowAt && (c.run.mems.length + c.run.deals.length) > 0,
+    say: () => ['Everything you carry this run. Rest the mouse on one to see what it does; a bar under one shows it getting ready again.', 'All of it is gone when you go home, so every run builds something new.'] },
+  shop: { title: 'THE UNDERTAKER', at: () => { const u = thingNear(Undertaker, 420); if (!u) return null; const [sx, sy] = tutScreen(u.x, u.y, 60); return [sx - 110, sy - 140, 220, 190]; },
+    when: c => !!thingNear(Undertaker, 420),
+    say: () => [`Hold ${Bind.label('command')} by him to see his BOONS: bigger powers for this run. One is free; a second costs Grave Salt.`] },
+  hazard: { title: 'A HAZARD ROOM', at: null, when: c => !!c.r.active && c.r.active.goal === 'traps' && c.r.active.on,
+    say: () => ['The floor here is a trap. Each plate glows before it strikes: be somewhere else when it does.', 'Clear the room and you choose a memory.'] },
+  champion: { title: 'A CHAMPION', at: null, when: c => !!markedNear(560),
+    say: () => { const e = markedNear(900), T = e && TRAITS_M[e.marked.trait]; return ['One of them has a name. It is bigger, hits harder and is harder to stagger, and it pays more.', ...(T ? [`${T.name}: ${T.say}.`] : []), 'Its name and what it does are over its bar at the top, and the mouse on the bar says what that means.']; } },
+  statuses: { title: 'BUFFS AND DEBUFFS', at: () => statusRect(), when: c => !!statusRect(),
+    say: () => ['These marks are what is on you, and on the boss: a gold edge helps, a red edge hurts. The dark that grows over one is its time running out, and a number is its stacks.', 'Rest the mouse on one to see what it does and how long is left.'] },
+  enrage: { title: 'ENRAGED', at: [VW / 2 - 330, 14, 716, 60], when: c => !!c.b && c.b.rageStage > 0 && !c.b.dead,
+    say: () => ['The fight has gone on long. The boss is ENRAGED: it moves and hits harder, and grows angrier every 30 seconds.', 'Go long enough and it goes into a FRENZY. The diamond right of its bar fills toward this; rest the mouse on it to see when.'] },
+  red: { title: 'A RED GATE', at: null, when: c => !!c.run.red && c.t > 1.5,
+    say: () => [`The same gate, crueller: one sealed floor, and every anchor must break to reach the boss. Its boss has more health, hits harder, and does things it never did before.`, `You may fall to the Red boss ${RED.tries} times; the next fall throws you out. It pays half as much again.`] },
 };
+// What the new tips look for
+const thingNear = (K, d, ok = () => true) => { const r = G.room, p = G.player; return r && r.things && p ? r.things.find(t => t instanceof K && dist(t, p) < d && ok(t)) : null; };
+const anchorNear = (d = 600) => { const r = G.room, p = G.player; return r && r.anchors && p ? r.anchors.find(a => !a.broken && !a.on && dist(a, p) < d) : null; };
+const markedNear = d => { const p = G.player; return p ? G.enemies.find(e => e.marked && !e.dead && !e.hidden && e.state !== 'spawn' && dist(e, p) < d) : null; };
+// the boss's row of buffs and debuffs if it has one, else the hunter's
+function statusRect() {
+  const b = G.boss, p = G.player, w = n => n * (ST_W + ST_GAP) - ST_GAP;
+  if (b && !b.dead && !['intro', 'corpse'].includes(b.state)) { const n = statusesOf('foe', b).length; if (n) return [VW / 2 - w(n) / 2 - 6, (b.parts ? 104 : 80) - 6, w(n) + 12, ST_W + 14]; }
+  const n = p ? statusesOf('you', p).length : 0;
+  return n ? [22, VH - 74 - 62 - 6, w(n) + 12, ST_W + 14] : null;
+}
 // A point in the world, on the screen (z: how high above the ground)
 const tutScreen = (x, y, z = 0) => [VW / 2 + (scrX(x, y) - Cam.x) * Cam.zoom, VH / 2 + (scrY(x, y, z) - Cam.y) * Cam.zoom];
 // This floor's grave light while it's still dark, if he is within d of it
@@ -73,6 +114,7 @@ const TUT_HOME = {
   wForge: { title: 'THE FORGE', at: [512, 130, 276, 34], win: 'forge', say: () => ['Three kinds, a tab each. A gold diamond marks something you can make now.', 'Picking a weapon or armour shows it on him before you make it.'] },
   wShadows: { title: 'SHADOWS', at: [512, 136, 696, 34], win: 'shadows', say: () => ['Each shadow costs Command to bring; the diamonds show how much you have. One can LEAD, which costs 1 and gives its bond.', 'A shadow grows with you, and learns more at levels 5, 10 and 15.'] },
   wFeats: { title: 'MASTERY', at: [520, 200, 680, 266], win: 'feats', say: () => ['Five feats for every boss. Each is worth a talent point, and a cleaner kill raises its shadow\'s grade.'] },
+  omens: { title: 'OMENS', at: () => [VW / 2 - 108, VH - 136, 216, 44], pick: true, say: () => ['A gate whose boss you have beaten can take OMENS: harder rules you pick before you go in.', 'Each one says exactly what it changes, and pays more XP and Grave Salt.'] },
   gates: { title: 'CHOOSING A GATE', at: null, pick: true, say: () => ['A column for each rank. The level beside a gate is what it expects of you.', 'A red diamond means its Red Gate is open: the same gate, far crueller, with its own reward.'] },
 };
 const TUTS = { ...TUT_FIGHT, ...TUT_HOME };
@@ -120,7 +162,11 @@ const Tut = {
       return null;
     }
     if (G.state !== 'hub' || !Hub.on) return null;
-    if (GatePicker.on) return s.tut.gates ? null : 'gates';
+    if (GatePicker.on) {
+      if (!s.tut.gates) return 'gates';
+      const g = GatePicker.sel;
+      return !s.tut.omens && !GatePicker.omens && g && g.kind === 'gate' && !GatePicker.red(g) && GatePicker.can(g) && Omens.open(s, g.id) ? 'omens' : null;
+    }
     if (Hub.win) { const k = Object.keys(TUT_HOME).find(q => TUT_HOME[q].win === G.hubTab); return k && !s.tut[k] ? k : null; }
     if (Talk.on || LowGate.on || Slate.on || Chest.on || JobPick.wanted(s) || (Hub.haul && Hub.haul.length) || Hub.arrive > 0) return null;
     this.homeT += 1 / 60;

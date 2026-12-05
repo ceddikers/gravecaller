@@ -1387,6 +1387,19 @@ player. buff/debuff for player too".
   `STATUS.you`.
 - The quick check has a section for both (101 checks, about 40 s).
 
+### As built (v0.52.1 "Show Me")
+
+The user (2026-12-05): "make sure scrolling over them also shows what they do/are. make sure theres a tutorial for
+basically everything ... anything important missing would be bad".
+
+- **New tips** (`ui/tutor.js`), each the first time it is met: dash charges, an anchor (and that the portal needs them),
+  being shut in a hall, the floor's fire, a fallen hunter's memories, the memory and boon row, the Undertaker, a hazard room,
+  a champion (with its trait), buffs and debuffs, enrage, a Red Gate, and Omens in the gate picker. Saves that have played
+  already see the new ones too.
+- **Under the mouse**: the boss's stagger bar and each part diamond; a champion's bar now shows for every marked one (den
+  champions and omen marks too), and the mouse on it says what its trait and powers do.
+- Quick check section 10 (107 checks).
+
 ---
 
 
