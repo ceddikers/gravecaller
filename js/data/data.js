@@ -7,8 +7,8 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.50.0';
-const BUILD_NAME = 'Safety Net';
+const GAME_VERSION = '0.51.0';
+const BUILD_NAME = 'Catch Your Breath';
 
 // Marshal, the fifth, is only won in a Red Gate (world/red.js), and only by a boss's shadow
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander', 'Marshal'];
@@ -100,7 +100,7 @@ const STATS = {
   points: 3,                                        // stat points per level
   atk: 14, lvlAtk: 2, strAtk: 1,
   hp: 100, vitHp: 14,
-  crit: 0.05, agiCrit: 0.01, agiSpd: 0.015, spdMax: 0.4, agiDash: 0.004, dashMin: 0.4,
+  crit: 0.05, agiCrit: 0.01, agiSpd: 0.015, spdMax: 0.4, agiDash: 0.008, dashMin: 0.8,
   mp: 60, intMp: 6, intSkill: 0.1, skillMax: 2.5,
 };
 const STAT_INFO = [

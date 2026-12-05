@@ -8,7 +8,9 @@ const RUN_SPEED = 300, ACCEL = 3750, DECEL = 5000;
 // Out of a fight he breaks into a sprint after a moment of running: faster, lower, the blade trailing. Any foe
 // close by (or a room shut round him) brings him straight back to his fighting run.
 const SPRINT = { k: 1.6, after: 0.35, up: 2.2, down: 9, near: 900 };
-const DASH = { dur: 0.18, speed: 944, iframes: 0.22, perfect: 0.14, cd: 0.6 };
+// Dash charges (the user, 2026-12-05: "otherwise players can just spam dashes"): three, one back every cd seconds
+// (agility shortens it), at least gap seconds from one dash to the next, and a perfect dodge gives one back.
+const DASH = { dur: 0.18, speed: 944, iframes: 0.22, perfect: 0.14, cd: 1.2, charges: 3, gap: 0.3 };
 const DEATH = { fall: 1.15, lie: 1.42 };   // how he dies: kneels until fall, has gone over by lie
 const WIND_TURN = 12.57;   // rad/s the attack can still re-aim during wind-up (720°/s)
 
@@ -25,7 +27,7 @@ class Player {
     this.hitDone = false; this.struck = false; this.stepIn = null; this.leap = null; this.ringT = -1;
     this.pips = 0; this.chainT = 0; this.decayT = 0; this.savedPips = 0;
     this.buf = null;
-    this.dashT = 0; this.dashAng = 0; this.dashI = 0; this.dashCd = 0; this.skidT = 0; this.skidMax = 0.16;
+    this.dashT = 0; this.dashAng = 0; this.dashI = 0; this.dashCd = 0; this.dashGap = 0; this.skidT = 0; this.skidMax = 0.16;
     this.perfectLock = 0; this.counterT = 0; this.ghostT = 0;
     this.stepT = 0; this.stepTo = null;             // a Riposte is ready, and on whom (player/kit.js)
     this.route = null; this.ontoE = null; this.clearT = 0; this.clearAng = 0;   // where a move takes him (Path), and getting out of a body after one
@@ -87,7 +89,7 @@ class Player {
     if (this.dead || G.lockInput) { this.buf = null; return; }
     if (ctrl.potion) this.usePotion();
     if (this.wrap) { this.buf = null; if (ctrl.light || ctrl.smash || ctrl.dash || SLOT_KEYS.some(k => ctrl[k.toLowerCase()])) this.struggle(); return; }
-    if (ctrl.light) this.buf = { type: 'light', t: 0.25 };
+    if (ctrl.light) { this.buf = { type: 'light', t: 0.25 }; this.lightPress = G.simTime; }   // (when it was pressed: On the Beat, player/memories.js)
     else if (ctrl.lightHeld && !this.buf) this.buf = { type: 'light', t: 0.03 }; // hold to keep chaining
     if (ctrl.smash) this.buf = { type: 'smash', t: 0.25 };
     if (ctrl.dash) this.buf = { type: 'dash', t: 0.25 };
@@ -99,7 +101,7 @@ class Player {
 
   update(dt) {
     for (const k in this.cd) this.cd[k] = Math.max(0, this.cd[k] - dt);
-    this.dashCd -= dt; this.dashI -= dt; this.iframes -= dt;
+    this.dashCd -= dt; this.dashGap -= dt; this.dashI -= dt; this.iframes -= dt;
     this.perfectLock -= dt; this.counterT -= dt; this.hurtFlash -= dt;
     if (this.wrap && this.wrap.q.dead) this.freed();
     this.tickKit(dt);
@@ -277,7 +279,7 @@ class Player {
 
   tryAct(type, mx, my, moving, slot) {
     if (type === 'dash') {
-      if (this.dashN < 1 || ['dash', 'rush', 'blink'].includes(this.state)) return false;
+      if (this.dashN < 1 || this.dashGap > 0 || ['dash', 'rush', 'blink'].includes(this.state)) return false;
       if (this.state === 'attack') {
         const ph = this.phase();
         if ((this.atk.leap || this.atk.through) && ph !== 'rec' && (ph !== 'wind' || this.atk.leap)) return false;
@@ -486,7 +488,7 @@ class Player {
       return;
     }
     const smash = this.kind === 'smash', skill = this.kind === 'skill';
-    const dmg = this.kind === 'light' ? this.lightDmg(a.mult) : this.atkP * a.mult * (skill ? this.skillP : 1);
+    const dmg = this.kind === 'light' ? this.lightDmg(a.mult) * (chainLight(a) ? LIGHT_K * this.memLightK(a) : 1) : this.atkP * a.mult * (skill ? this.skillP : 1);
     if (a.through) { this.sever(a, dmg); return; }
     let first = null;
     const hit = e => { if (this.strike(e, dmg, a, skill)) { first = first || e; return true; } return false; };
@@ -597,7 +599,7 @@ class Player {
     this.dashAng = moving ? Math.atan2(my, mx) : this.aim;
     this.state = 'dash'; this.dashT = 0; this.z = 0; this.leap = null; this.stepIn = null;
     this.dashI = DASH.iframes;
-    this.dashN--;
+    this.dashN--; this.dashGap = DASH.gap;
     if (this.dashCd <= 0) this.dashCd = this.dashCdMax;   // (a second charge doesn't start it again)
     this.savedPips = this.pips;
     if (tal('unbroken')) this.chainT = 0.6; else { this.pips = 0; this.chainT = 0; }
@@ -666,13 +668,14 @@ class Player {
 
   takeHit(dmg, src, opts = {}) {
     if (this.dead) return null;
-    if (this.state === 'dash' && this.dashT < DASH.perfect && !opts.hazard && this.perfectLock <= 0) {
+    if (this.state === 'dash' && this.dashT < DASH.perfect * this.memPerfectK() && !opts.hazard && this.perfectLock <= 0) {
       this.perfectDodge(src, opts);
       return 'dodge';
     }
     if (this.dashI > 0) return opts.hazard ? null : 'dodge';
     if (this.iframes > 0) return null;
     if (G.lab && G.lab.god) dmg = 0;
+    dmg *= this.memTaken(src);   // (Falter, Braced, Grudge: player/memories.js)
     const left = this.bondGuard(dmg, src, opts);
     if (left === null) return 'dodge';
     const kept = this.gearGuard(left, src, opts);
@@ -698,6 +701,7 @@ class Player {
     this.dashI = Math.max(this.dashI, 0.4);
     this.counterT = 1.8; this.perfectAt = G.simTime;
     this.pips = Math.max(this.pips, this.savedPips); this.chainT = 1.4;   // a perfect dodge keeps the chain
+    this.dashN = Math.min(dashMax(), this.dashN + 1);                     // and gives back the charge it used
     this.mp = Math.min(this.maxMp, this.mp + 10);
     G.slowT = 0.75;
     if (G.boss) G.run.perfects++;

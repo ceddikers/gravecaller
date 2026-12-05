@@ -13,9 +13,10 @@
 // first: how many times as fast parts wear down in the tutorial fight (his first Ashfang, before any win), so that a
 // new player breaks the fang and finds out that a broken part can teach a skill (the user, 2026-12-05).
 const PARTS = { full: 200, tough: 5, near: 36, seen: 230, jar: 1, gap: 0.45, light: 0.4, heavy: 0.8, first: 3 };
+PARTS.lightChain = PARTS.light / LIGHT_K;   // (a chain light hits for less since v0.51.0, but wears a part down as much as before)
 const tutorialFight = b => !!b && b.type === 'ashfang' && G.save.clears === 0 && !G.again && !G.watch && !G.trial && !G.lab && !G.yard;
 
-const partShare = b => (b.down ? 1 : G.player.kind === 'smash' ? PARTS.heavy : PARTS.light);
+const partShare = b => (b.down ? 1 : G.player.kind === 'smash' ? PARTS.heavy : chainLight(G.player.atk) ? PARTS.lightChain : PARTS.light);
 const bossParts = list => Object.fromEntries(Object.entries(list).map(([k, hp]) => [k, { hp: hp * PARTS.tough, max: hp * PARTS.tough, broken: false, lit: 0 }]));
 
 // Whether the cursor is on a part, or anywhere between it and the floor under it.

@@ -49,8 +49,9 @@ const Run = {
   dealMems(n, many = 2) {
     const run = G.run, s = G.save;
     if (run.offer[n]) return run.offer[n].filter(id => MEMS[id] && !run.mems.includes(id));
-    const known = s.mems || [], ok = id => !run.mems.includes(id) && (!MEMS[id].needs || slotOf(s, MEMS[id].needs) >= 0) && (!MEM_CROWN.includes(id) || hasCrown(s)) && (!MEMS[id].party || Lost.memOpen(s, id));
-    const pool = Object.keys(MEMS).filter(ok).map(id => [(known.includes(id) ? 1 : 0) + Math.random() * 0.9, id]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
+    const known = s.mems || [], ok = id => !run.mems.includes(id) && (!MEMS[id].needs || slotOf(s, MEMS[id].needs) >= 0) && (!MEM_CROWN.includes(id) || hasCrown(s)) && (!MEMS[id].party || Lost.memOpen(s, id)) && (!MEMS[id].pair || MEMS[id].pair.every(q => run.mems.includes(q)));
+    // (a pair he has just made open comes first: v0.51.0)
+    const pool = Object.keys(MEMS).filter(ok).map(id => [(MEMS[id].pair ? -1 : known.includes(id) ? 1 : 0) + Math.random() * 0.9, id]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
     const out = [];
     for (const id of pool) if (out.length < many && !out.some(o => MEMS[o].on === MEMS[id].on)) out.push(id);
     run.offer[n] = out;

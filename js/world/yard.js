@@ -531,7 +531,7 @@ const Yard = {
     for (const id in p.cd) p.cd[id] = 0;
     p.mp = p.maxMp; p.pips = 0;
     if (hasCrown(G.save)) p.auth = AUTH.max;
-    p.dashCd = 0;
+    p.dashCd = 0; p.dashN = dashMax();
     Sfx.play('learn'); FX.ring(p.x, p.y, 10, 90, '#7fe0ff', 0.4, 5);
   },
   clearFoes() {

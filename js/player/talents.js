@@ -2,7 +2,7 @@
 // What talents do in a fight. Their numbers and rules are in data/talents.js; the Player calls these.
 
 const chainMax = () => (tal('fifth') ? 5 : 4);
-const dashMax = () => (tal('wind') ? 2 : 1);
+const dashMax = () => DASH.charges + (tal('wind') ? 1 : 0) + memCharges();   // (memCharges: player/memories.js)
 const twinStep = () => mutOf('shade') === 'B';
 const wolfBite = () => { const sh = owned_('ashfang'); return sh ? shadowStats('ashfang', sh.grade, sh.level).dmg * TN.wolf.k[sh.grade] : 0; };
 const SHADE_COLS = ['#f0e6ff', '#8a5cff', '#2a1478'];

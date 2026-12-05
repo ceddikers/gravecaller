@@ -2,6 +2,9 @@
 // What a fallen hunter's memory does in a fight. Their numbers and words are in data/memories.js; the Player calls
 // these beside its gear and talent hooks. None of them changes a boss's Dominance score.
 
+// Extra dash charges from memories (talents.js adds them to dashMax)
+const memCharges = () => (hasMem('lungs') ? MEM.lungs.n : 0);
+
 Object.assign(Player.prototype, {
   // Each step.
   tickMem(dt) {
@@ -10,6 +13,8 @@ Object.assign(Player.prototype, {
       if (!this.kindAt || dist(this, this.kindAt) > 34) { this.kindAt = { x: this.x, y: this.y }; G.projectiles.push(new BlackFlame(this.x, this.y)); }
     } else this.kindAt = null;
   },
+  // What memories multiply a chain light's damage by (1 with none)
+  memLightK(a) { return (this.beatK || 1) * (this.momK || 1) * (hasMem('flurry') ? 1 + MEM.flurry.per * this.flurryN() : 1); },
   // How ready one is, 0 to 1, for its mark on screen
   memReady(id) {
     if (id === 'first') return clamp((G.simTime - (this.landAt ?? -99)) / MEM.first.calm, 0, 1);
@@ -363,4 +368,228 @@ class RazorCut {
     }
     L.end();
   }
+}
+
+// ---------------------------------------------------------------- (v0.51.0) twenty-five more
+// The numbers and words are in data/memories.js. Most wrap hooks above; player.js calls memTaken and memPerfectK from
+// takeHit, memLightK from its light damage, and keeps lightPress (when the light key was last pressed).
+
+const wearPart0 = wearPart;
+// Splinter: a boss part has broken
+wearPart = function (b, name, v) {
+  const part = b.parts[name], was = part && part.broken;
+  if (G.player && chainLight(G.player.atk) && b.crackT > G.simTime && hasMem('crack')) v *= MEM.crack.part;   // (Cracked)
+  wearPart0(b, name, v);
+  if (part && !was && part.broken && G.player) G.player.memBreak(b);
+};
+
+Object.assign(Player.prototype, {
+  giveCharge(n = 1) { const was = this.dashN; this.dashN = Math.min(dashMax(), this.dashN + n); if (this.dashN > was) FX.ring(this.x, this.y, 8, 46, '#bfe6ff', 0.22, 3); },
+  flurryN() { return (this.flurry2 || []).filter(t => t > G.simTime).length; },
+  memPerfectK() { return hasMem('edge') && this.hp < this.maxHp * MEM.edge.below ? MEM.edge.k : 1; },
+  // How much of a hit he takes, for what he holds
+  memTaken(src) {
+    if (!G.run || !G.run.mems || !G.run.mems.length) return 1;
+    let k = 1;
+    const from = src && (src.weakT !== undefined ? src : src.owner || src.boss || src.src);
+    if (hasMem('falter') && from && from.weakT > G.simTime) k *= MEM.falter.k;
+    if (hasMem('braced') && this.hp >= this.maxHp - 0.5) k *= MEM.braced.k;
+    if (hasMem('grudge') && G.boss && !G.boss.dead) k *= MEM.grudge.hurt;
+    return k;
+  },
+  memBreak(b) {
+    if (!hasMem('shard')) return;
+    this.giveCharge(99);
+    this.mp = Math.min(this.maxMp, this.mp + MEM.shard.mp);
+  },
+});
+
+{
+  const P = Player.prototype, light0 = P.memLight, dmg0 = P.memDmg, stag0 = P.memStagger, sure0 = P.memSure, hit0 = P.memHit, kill0 = P.memKill, tick0 = P.tickMem,
+    ready0 = P.memReady, potion0 = P.memPotion, dodge0 = P.gearDodge, skill0 = P.gearSkill, recalc0 = P.recalc, dash0 = P.startDash;
+  // a light attack begins: is it on the beat, and what have his dashes stored up
+  P.memLight = function () {
+    light0.call(this);
+    const now = G.simTime;
+    this.beatK = 1; this.momK = 1; this.onBeat = false;
+    if (hasMem('beat') && now - (this.lightPress ?? -9) <= MEM.beat.late && (this.lightPress ?? -9) > (this.lightLandAt ?? -9)) {
+      this.beatK = MEM.beat.k; this.onBeat = true;
+      FX.ring(this.x, this.y, 6, 44, '#e8f6ff', 0.16, 3);
+      if (hasMem('storm') && this.pips >= chainMax()) this.giveCharge(1);
+    }
+    if (hasMem('momentum')) {
+      const n = Math.min(MEM.momentum.most, (this.dashes || []).filter(t => now - t <= MEM.momentum.time).length);
+      if (n) { this.momK = 1 + MEM.momentum.per * n; this.dashes = []; FX.ring(this.x, this.y, 10, 60, '#9fd0ff', 0.2, 4); }
+    }
+    // Flurry: the chain so far; a light that begins a new chain starts the count again
+    if (this.pips === 1) this.chainLanded = 0;
+  };
+  P.memDmg = function (e, a, isSkill, fin) {
+    let k = dmg0.call(this, e, a, isSkill, fin);
+    if (!G.run || !G.run.mems || !G.run.mems.length) return k;
+    if (chainLight(a) && hasMem('crack') && e.crackT > G.simTime) k *= MEM.crack.k;
+    if (fin && !a.echo && hasMem('reply') && G.simTime - (this.perfectAt ?? -99) <= MEM.reply.time) k *= MEM.reply.k;
+    if (hasMem('grudge') && e.isBoss) k *= MEM.grudge.k;
+    if (hasMem('glass')) k *= MEM.glass.k;
+    return k;
+  };
+  P.memStagger = function (fin) {
+    return stag0.call(this, fin) * (fin && hasMem('reply') && G.simTime - (this.perfectAt ?? -99) <= MEM.reply.time ? MEM.reply.k : 1);
+  };
+  // Sidestep: the light after a dash out of a light is a sure crit
+  P.memSure = function (a) {
+    if (this.slipCrit && chainLight(a) && hasMem('slip')) { this.slipCrit = false; return true; }
+    return sure0.call(this, a);
+  };
+  P.memHit = function (e, dmg, a, fin, isSkill, crit) {
+    hit0.call(this, e, dmg, a, fin, isSkill, crit);
+    if (!G.run || !G.run.mems || !G.run.mems.length || a.echo) return;
+    const now = G.simTime, light = chainLight(a) && this.kind === 'light' && !isSkill;
+    if (light) this.lightLandAt = now;
+    // Siphon: once a swing
+    if (hasMem('siphon') && (light || fin) && this.siphonAt !== now) { this.siphonAt = now; this.mp = Math.min(this.maxMp, this.mp + (fin ? MEM.siphon.fin : MEM.siphon.mp)); }
+    // Flurry: every light of the chain landed
+    if (hasMem('flurry') && light && this.flurryAt !== now) {
+      this.flurryAt = now;
+      this.chainLanded = (this.chainLanded || 0) + 1;
+      if (this.pips >= chainMax() && this.chainLanded >= chainMax()) {
+        this.chainLanded = 0;
+        this.flurry2 = (this.flurry2 || []).filter(t => t > now).concat(now + MEM.flurry.time).slice(-MEM.flurry.most);
+        this.recalc();
+        FX.ring(this.x, this.y, 10, 90, '#ffe08a', 0.3, 5);
+      }
+    }
+    // Thousand Cuts
+    if (hasMem('cuts') && light && !e.dead && e.team === 'foe') {
+      const C = MEM.cuts, need = hasMem('cascade') ? C.pair : C.need;
+      e.cuts = (e.cutsT > now ? e.cuts || 0 : 0) + 1; e.cutsT = now + C.time;
+      if (e.cuts >= need) {
+        e.cuts = 0;
+        if (this.strike(e, this.atkP * C.k, { id: 'CUTS', echo: true, stagger: C.stagger, kb: 80, tier: 2 }, true)) feel(2, e);
+        for (let i = 0; i < 4; i++) FX.cut(e.x, e.y, e.isBoss ? 70 : 34, rand(TAU), rand(70, 120), 2.2, { c: '#f4f8ff', dark: '#3a4c8c', life: 0.22 });
+        Sfx.play('slash');
+      }
+    }
+    // Cracked: a heavy attack marks what it hit
+    if (hasMem('crack') && fin && !isSkill) e.crackT = now + MEM.crack.time;
+    // Doom Mark: a crit marks; everything after adds to it; Reaper's Due lets a heavy attack burst it now
+    if (hasMem('doom') && !e.dead) {
+      const m = e.doomM && !e.doomM.dead ? e.doomM : null;
+      if (m && m.at !== now) m.sum += dmg;
+      if (!m && crit) G.projectiles.push(e.doomM = new DoomMark(this, e, dmg));
+      if (m && fin && hasMem('reaper')) m.burst(MEM.reaper.k);
+    }
+  };
+  P.memKill = function (e) {
+    kill0.call(this, e);
+    if (!G.run || !G.run.mems || this.dead || G.state !== 'run') return;
+    if (hasMem('breath') && dist(this, e) < MEM.breath.reach) this.giveCharge(1);
+  };
+  P.tickMem = function (dt) {
+    tick0.call(this, dt);
+    const dash = this.state === 'dash', now = G.simTime;
+    if (dash && !this.wasDash2) {
+      if (hasMem('quick')) this.mp = Math.max(0, this.mp - MEM.quick.mp);
+      if (hasMem('momentum')) this.dashes = (this.dashes || []).filter(t => now - t <= MEM.momentum.time).concat(now);
+    }
+    this.wasDash2 = dash;
+    if (this.flurry2 && this.flurry2.length && this.flurry2[0] <= now) { this.flurry2 = this.flurry2.filter(t => t > now); this.recalc(); }
+    // what the statuses look like on whoever has them, a bit at a time
+    if (Math.random() < dt * 8) for (const e of G.enemies) {
+      if (e.dead || e.team !== 'foe' || e.hidden) continue;
+      if (e.weakT > now) FX.bit(e.x + rand(-e.r, e.r) * 0.6, e.y, { z: rand(20, e.r * 1.6 + 20), vx: 0, vy: 0, vz: -40, grav: 60, life: 0.5, cols: ['#c8b0ff', '#6a48c8'] });
+      if (e.crackT > now) FX.bit(e.x + rand(-e.r, e.r) * 0.7, e.y, { z: rand(10, e.r * 1.4 + 10), vx: rand(-30, 30), vy: 0, vz: rand(40, 90), grav: 300, life: 0.4, cols: ['#f0e6d0', '#a89878'] });
+    }
+  };
+  P.memReady = function (id) {
+    if (id === 'flurry') return this.flurryN() / MEM.flurry.most;
+    if (id === 'momentum') return Math.min(MEM.momentum.most, (this.dashes || []).filter(t => G.simTime - t <= MEM.momentum.time).length) / MEM.momentum.most;
+    if (id === 'slip') return this.slipCrit ? 1 : 0.4;
+    return ready0.call(this, id);
+  };
+  P.memPotion = function () {
+    potion0.call(this);
+    if (!hasMem('well')) return;
+    this.giveCharge(99);
+    const W = MEM.well;
+    FX.ring(this.x, this.y, 20, W.r, '#8affb8', 0.35, 7);
+    FX.bitBurst(this.x, this.y, 30, 16, { speed: 320, up: 200, life: 0.6, cols: ['#f0fff8', '#8affb8', '#2aa860'] });
+    let first = null;
+    for (const e of [...G.enemies]) if (!e.dead && e.team === 'foe' && (e.z || 0) <= 60 && dist(this, e) < W.r + e.r && this.strike(e, this.atkP * W.k, { id: 'WELL', echo: true, stagger: W.stagger, kb: 260, tier: 2 }, true)) first = first || e;
+    if (first) feel(2, first);
+  };
+  P.gearDodge = function (src) {
+    dodge0.call(this, src);
+    if (hasMem('escape')) this.giveCharge(99);
+    const from = src && (src.weakT !== undefined || G.enemies.includes(src) ? src : src.owner || src.boss || src.src);
+    if (hasMem('falter') && from && G.enemies.includes(from) && !from.dead) {
+      from.weakT = G.simTime + MEM.falter.time;
+      FX.ring(from.x, from.y, from.r + 30, from.r, '#b49cff', 0.35, 5);
+      FX.text(from.x, from.y, 'WEAKENED', '#c8b0ff', 13, from.r * 1.8 + 60);
+    }
+  };
+  P.gearSkill = function (cost) {
+    const c = skill0.call(this, cost);
+    if (hasMem('spellstep')) this.giveCharge(1);
+    return c;
+  };
+  P.recalc = function () {
+    recalc0.call(this);
+    if (!G.run || !G.run.mems) return;
+    if (hasMem('quick')) this.dashCdMax *= MEM.quick.k;
+    if (hasMem('flurry')) this.aspd *= 1 + MEM.flurry.per * this.flurryN();
+    if (hasMem('glass')) { this.maxHp = Math.round(this.maxHp * MEM.glass.hp); if (this.hp > this.maxHp) this.hp = this.maxHp; if (this.hpLag > this.maxHp) this.hpLag = this.maxHp; }
+  };
+  // Afterimage, Sidestep
+  P.startDash = function (mx, my, moving) {
+    const fromLight = this.state === 'attack' && this.kind === 'light', x = this.x, y = this.y;
+    dash0.call(this, mx, my, moving);
+    if (hasMem('slip') && fromLight) { this.pips = this.savedPips; this.chainT = 0.6; this.slipCrit = true; }
+    if (hasMem('after') && this.dashN === 0) G.projectiles.push(new AfterBurst(x, y));
+  };
+}
+
+// Afterimage: a burst of shadow where his last dash charge left, a moment after
+class AfterBurst {
+  constructor(x, y) { Object.assign(this, { x, y, z: 0, t: 0, dead: false, done: false, light: [120, 100, 255] }); }
+  update(dt) {
+    this.t += dt;
+    if (this.t > 0.4) { this.dead = true; return; }
+    if (this.done || this.t < 0.06) return;
+    this.done = true;
+    const A = MEM.after, P = G.player;
+    FX.ring(this.x, this.y, 10, A.r, '#9a8cff', 0.3, 6);
+    FX.bitBurst(this.x, this.y, 30, 18, { speed: 300, up: 180, life: 0.5, cols: ['#f0ecff', '#9a8cff', '#3a2a8c'] });
+    Sfx.play('dash');
+    if (P.dead) return;
+    let first = null;
+    for (const e of [...G.enemies]) {
+      if (e.dead || e.team !== 'foe' || (e.z || 0) > 40 || dist(this, e) > A.r + e.r) continue;
+      e.webT = G.simTime + A.time; e.webK = e.isBoss ? Math.max(A.slow, 0.85) : A.slow;
+      if (P.strike(e, P.atkP * A.k, { id: 'AFTER', echo: true, stagger: A.stagger, kb: 120, tier: 1 }, true)) first = first || e;
+    }
+    if (first) feel(1, first);
+  }
+  draw() {}
+}
+
+// Doom Mark: on an enemy after a crit; adds up what he deals it, then bursts for a share of that
+class DoomMark {
+  constructor(p, e, dmg) { Object.assign(this, { p, e, x: e.x, y: e.y, z: 0, at: G.simTime, t: 0, sum: 0, dead: false, light: [255, 60, 80] }); }
+  update(dt) {
+    const e = this.e;
+    this.t += dt; this.x = e.x; this.y = e.y;
+    if (e.dead || e.state === 'corpse') { this.dead = true; return; }
+    if (Math.random() < dt * 16) FX.bit(e.x + rand(-e.r, e.r) * 0.5, e.y, { z: rand(e.r, e.r * 1.8 + 30), vx: 0, vy: 0, vz: rand(20, 60), grav: -20, life: 0.4, cols: ['#ffb0b8', '#ff3a4a', '#6a0a14'] });
+    if (this.t >= MEM.doom.time) this.burst(1);
+  }
+  burst(k) {
+    if (this.dead) return;
+    this.dead = true;
+    const e = this.e, P = this.p, n = this.sum * MEM.doom.k * k;
+    FX.ring(e.x, e.y, e.r, e.r + 70, '#ff4a5a', 0.3, 6);
+    FX.bitBurst(e.x, e.y, e.isBoss ? 70 : 34, 16, { speed: 280, up: 240, life: 0.6, cols: ['#ffe0e4', '#ff4a5a', '#8c0c1c'] });
+    if (n >= 1 && !P.dead && !e.dead && P.strike(e, n, { id: 'DOOM', echo: true, stagger: 4, kb: 60, tier: 2 }, true)) feel(2, e);
+  }
+  draw() {}
 }

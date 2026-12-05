@@ -91,7 +91,7 @@ const FULL_SAVE = `(() => {
   s.bosses.eschar = { clears: 1, best: 200 }; s.bosses.rourke = { clears: 1, best: 150 };
   s.shadows = [{ type: 'ridgeback', grade: 2, level: 12, xp: 0, deployed: true, name: 'A' }, { type: 'fangling', grade: 1, level: 10, xp: 0, deployed: true, name: 'B' }];
   s.mats = s.mats || {}; s.mats.salt = 5000;
-  fixSquad(s); G.save = s; G.settings.tut = false;
+  fixSquad(s); G.save = s; G.settings.tut = false; Tut.on = null;
 })()`;
 
 (async () => {
@@ -234,6 +234,51 @@ const FULL_SAVE = `(() => {
     ev('Options.on = false; Title.enter();');
     a = all(sim(0.5, { bot: false }));
     check('back to the title', !a.length, short(a));
+
+    // ------------------------------------------------------------ 8
+    head('8. Dash charges, light attacks and memory pairs (v0.51.0)');
+    ev(FULL_SAVE); ev("G.gate = 'kennel'; startRun(); Tut.on = null;");
+    sim(6, { bot: false, until: '!Loading.on' }); ev('Tut.on = null; G.settings.tut = false;');
+    r = ev(`(() => { const p = G.player; p.state = 'move'; p.dashN = dashMax(); p.dashGap = 0; p.dashCd = 0; const a = [];
+      for (let k = 0; k < 4; k++) { a.push(p.tryAct('dash', 1, 0, true)); for (let i = 0; i < 20; i++) frame(1 / 60, false); } return a.join(); })()`);
+    check('three dash charges, then none until one comes back', r === 'true,true,true,false', r);
+    r = ev(`(() => { const p = G.player; p.state = 'move'; p.dashGap = 0; p.dashN = 2; p.tryAct('dash', 1, 0, true); return p.tryAct('dash', 1, 0, true); })()`);
+    check('no second dash straight after the first', r === false);
+    r = ev(`(() => { const p = G.player; p.state = 'dash'; p.dashT = 0; p.dashN = 0; p.perfectLock = 0; const h = p.takeHit(5, { x: p.x + 40, y: p.y }, {}); return h + ' ' + p.dashN; })()`);
+    check('a perfect dodge gives a charge back', r === 'dodge 1', r);
+    r = ev("(() => { const p = G.player, a = LONGSWORD.lights[0]; return +(p.lightDmg(a.mult) * LIGHT_K * p.memLightK(a) / p.lightDmg(a.mult)).toFixed(3); })()");
+    check('chain lights deal 70%', r === 0.7, String(r));
+    check('...but wear boss parts as much as before', Math.abs(ev('PARTS.lightChain * LIGHT_K') - ev('PARTS.light')) < 1e-9);
+    r = ev("(() => { G.run.mems = []; G.run.offer = {}; return Run.dealMems('ck1', 3).filter(id => MEMS[id].pair).length; })()");
+    check('a pair is never offered without both its memories', r === 0, String(r));
+    r = ev("(() => { G.run.mems = ['beat', 'momentum']; G.run.offer = {}; return Run.dealMems('ck2', 3)[0]; })()");
+    check('a pair comes first once both are held', r === 'storm', String(r));
+    r = ev(`(() => { const p = G.player; G.run.mems = ['beat']; p.pips = 1; p.lightLandAt = G.simTime - 0.2; p.lightPress = G.simTime - 0.05; p.memLight(); const on = p.beatK;
+      p.lightPress = G.simTime - 1; p.memLight(); return on + ' ' + p.beatK; })()`);
+    check('On the Beat: a timed press counts, holding does not', r === '1.4 1', r);
+    ev("G.run.mems = []; G.run.offer = {}; for (const id of Object.keys(MEMS)) Run.takeMem(id); G.player.recalc();");
+    check('every memory (pairs too) taken', ev('G.run.mems.length') === ev('Object.keys(MEMS).length'), `${ev('G.run.mems.length')} of ${ev('Object.keys(MEMS).length')}`);
+    check('Deep Lungs: one more charge', ev('dashMax()') === 4, String(ev('dashMax()')));
+    r = ev("(() => { const p = G.player, m = G.run.mems, withIt = p.maxHp; G.run.mems = m.filter(id => id !== 'glass'); p.recalc(); const without = p.maxHp; G.run.mems = m; p.recalc(); return +(withIt / without).toFixed(2); })()");
+    check('Glass Blade: 30% less health', Math.abs(r - 0.7) < 0.02, String(r));
+    // each new memory's moment, by hand, then the bot plays with all of them
+    r = ev(`(() => { const p = G.player, out = [];
+      try {
+        p.state = 'move'; p.dashN = 1; p.dashGap = 0; p.tryAct('dash', 1, 0, true); for (let i = 0; i < 30; i++) frame(1 / 60, false);
+        p.state = 'dash'; p.dashT = 0; p.perfectLock = 0; p.takeHit(5, G.enemies.find(e => e.team === 'foe') || { x: p.x + 40, y: p.y }, {});
+        p.potions = Math.max(1, p.potions); if (p.usePotion) p.usePotion();
+        for (let i = 0; i < 40; i++) frame(1 / 60, false);
+      } catch (e) { out.push(e.message); }
+      return out.join(); })()`);
+    a = all(r || null);
+    check('dash, perfect dodge and potion with every memory', !a.length, short(a));
+    a = all(sim(8));
+    check('the bot plays a floor with every memory', !a.length, short(a));
+    ev("enterRoom(gateNow().rooms.length - 1);");
+    a = all(sim(25, { until: '!G.lockInput && G.boss && G.sub === "play"' }));
+    ev("(() => { const b = G.boss; for (const k in b.parts || {}) { const pt = b.parts[k]; if (!pt.broken) { wearPart(b, k, pt.hp + 1); break; } } })()");
+    a = a.concat(all(sim(10)));
+    check('a boss fight and a part break with every memory', !a.length, short(a));
   } catch (e) {
     check('the check itself ran to the end', false, e.message + ' ' + String(e.stack || '').split('\n')[1]);
   }

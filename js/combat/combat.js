@@ -29,6 +29,13 @@ const LONGSWORD = {
   ],
 };
 
+// The light chain's damage, for every job (the user, 2026-12-05: "left click hits do too much damage ... its actually
+// braindead to hold down left click"). Holding it did about 4 x attack a second against about 4.9 for the best
+// light-into-finisher chain; now about 2.8, so finishers and heavies carry the damage. Part damage is unchanged
+// (PARTS.lightChain makes up for it), and memories can build a light-attack run (data/memories.js).
+const LIGHT_K = 0.7;
+const chainLight = a => !!a && /^[GM]?L\d$/.test(a.id);
+
 const REND = { id: 'REND', wind: 0.1, active: 0.06, rec: 0.2, proj: true, mult: 2.6, stagger: 8, speed: 950, life: 0.55, cost: 20, cd: 4, tier: 2 };
 const LUNGE = { cost: 25, cd: 6, dur: 0.22, speed: 1500, mult: 3.2, stagger: 10, after: 0.08 };
 

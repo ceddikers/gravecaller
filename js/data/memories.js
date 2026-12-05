@@ -127,6 +127,89 @@ Object.assign(MEMS, {
   rush: { name: 'ADRENALINE', icon: 'yRush', on: 'potion', who: 'RUNNER KIT', line: '',
     say: () => `Drinking a potion makes you attack ${pctOf(MEM.rush.k - 1)} faster for ${MEM.rush.time} seconds.` },
 });
+// (v0.51.0) Twenty-five more, from a look at other games' run rewards (the user, 2026-12-05: "i want more memories
+// added ... research other similar games"): ones that work with the new dash charges, ones that build a light-attack
+// run out of timing rather than holding the button, statuses with their payoffs, three with a real cost, and three
+// pairs (pair: offered only while he holds both). What they do: player/memories.js.
+Object.assign(MEM, {
+  lungs: { n: 1 },                                                  // one more dash charge
+  quick: { k: 0.6, mp: 5 },                                         // charges come back this much sooner; mana each dash
+  after: { k: 0.8, r: 140, slow: 0.7, time: 1.5, stagger: 4 },      // a burst where his last charge left
+  momentum: { per: 0.25, most: 3, time: 2 },                        // each charge spent lately: the next light attack
+  escape: {},                                                       // a perfect dodge refills every charge
+  falter: { k: 0.7, time: 5 },                                      // whoever he dodged deals less
+  beat: { k: 1.4, late: 0.3 },                                      // a light pressed after the last one landed
+  flurry: { per: 0.05, most: 5, time: 6 },                          // each full chain: attack speed and light damage
+  cuts: { need: 8, pair: 5, k: 1.2, stagger: 6, time: 4 },          // cuts on an enemy until they burst
+  siphon: { mp: 1, fin: 4 },                                        // mana from lights, and from a finisher
+  slip: {},                                                         // a dash out of a light keeps the chain
+  crack: { k: 1.4, part: 1.4, time: 5 },                            // after a heavy attack: lights on it
+  reply: { k: 1.5, time: 1.5 },                                     // a heavy attack soon after a perfect dodge
+  doom: { k: 0.35, time: 2 },                                       // a crit's mark bursts for this much of what it took
+  breath: { reach: 400 },                                           // an enemy dying this close gives a charge back
+  spellstep: {},                                                    // a skill gives a charge back
+  well: { k: 1, r: 170, stagger: 10 },                              // a potion: every charge, and a ring
+  braced: { k: 0.75 },                                              // hits at full health
+  edge: { below: 0.3, k: 2 },                                       // the perfect dodge's moment, while badly hurt
+  grudge: { k: 1.25, hurt: 1.2 },                                   // more to bosses, and more from them
+  shard: { mp: 25 },                                                // a part broken: every charge, and mana
+  glass: { hp: 0.7, k: 1.25 },                                      // less health, more damage
+  storm: {}, reaper: { k: 2 }, cascade: {},
+});
+Object.assign(MEMS, {
+  lungs: { name: 'DEEP LUNGS', icon: 'yLungs', on: 'dash', who: 'DIVER OSK', line: '',
+    say: () => `Your dash holds ${MEM.lungs.n} more charge.` },
+  quick: { name: 'QUICKSILVER', icon: 'yQuick', on: 'dash', who: 'COURIER BEL', line: '',
+    say: () => `Dash charges come back ${pctOf(1 - MEM.quick.k)} sooner, but every dash costs ${MEM.quick.mp} mana.` },
+  after: { name: 'AFTERIMAGE', icon: 'yAfter', on: 'dash', who: 'MIRROR-EYED SUNE', line: '',
+    say: () => `Dashing with your last charge leaves a burst where you stood: ${pctOf(MEM.after.k)} of your attack to enemies close by, and they are ${pctOf(1 - MEM.after.slow)} slower for ${MEM.after.time} seconds.` },
+  momentum: { name: 'MOMENTUM', icon: 'yMomentum', on: 'dash', who: 'RUNNER HAVA', line: '',
+    say: () => `Each dash charge you spent in the last ${MEM.momentum.time} seconds makes your next light attack deal ${pctOf(MEM.momentum.per)} more, up to ${pctOf(MEM.momentum.per * MEM.momentum.most)}.` },
+  escape: { name: 'CLEAN ESCAPE', icon: 'yEscape', on: 'perfect', who: 'THIEF MOLL', line: '',
+    say: () => 'A perfect dodge refills all your dash charges.' },
+  falter: { name: 'FALTER', icon: 'yFalter', on: 'perfect', who: 'DUELIST RENN', line: '',
+    say: () => `A perfect dodge weakens whoever struck at you: they deal ${pctOf(1 - MEM.falter.k)} less damage for ${MEM.falter.time} seconds. Bosses too.` },
+  beat: { name: 'ON THE BEAT', icon: 'yBeat', on: 'light', who: 'DRUMMER JOSS', line: '',
+    say: () => `A light attack you press after the last one lands (not held down) deals ${pctOf(MEM.beat.k - 1)} more. A small ring shows when you hit the beat.` },
+  flurry: { name: 'FLURRY', icon: 'yFlurry', on: 'light', who: 'BLADE-DANCER KIRO', line: '',
+    say: () => `When every light attack of a chain lands, you attack ${pctOf(MEM.flurry.per)} faster and your light attacks deal ${pctOf(MEM.flurry.per)} more for ${MEM.flurry.time} seconds. Up to ${MEM.flurry.most} times at once.` },
+  cuts: { name: 'THOUSAND CUTS', icon: 'yCuts', on: 'light', who: 'TAILOR WEN', line: '',
+    say: () => `Every light attack that lands leaves a cut on the enemy. At ${MEM.cuts.need} cuts they all open at once: ${pctOf(MEM.cuts.k)} of your attack. Cuts fade after ${MEM.cuts.time} seconds without a new one.` },
+  siphon: { name: 'SIPHON', icon: 'ySiphon', on: 'light', who: 'LEECH-HAND ORO', line: '',
+    say: () => `Every light attack that lands gives you ${MEM.siphon.mp} mana, and every finisher that lands gives you ${MEM.siphon.fin}.` },
+  slip: { name: 'SIDESTEP', icon: 'ySlip', on: 'light', who: 'FENCER ALIS', line: '',
+    say: () => 'Dashing out of a light attack keeps your chain going, and your next light attack is a critical hit.' },
+  crack: { name: 'CRACKED', icon: 'yCrack', on: 'heavy', who: 'MASON TORV', line: '',
+    say: () => `A heavy attack cracks what it hits for ${MEM.crack.time} seconds: your light attacks on it deal ${pctOf(MEM.crack.k - 1)} more and wear boss parts ${pctOf(MEM.crack.part - 1)} faster.` },
+  reply: { name: 'QUICK REPLY', icon: 'yReply', on: 'heavy', who: 'SER HALVARD', line: '',
+    say: () => `A heavy attack within ${MEM.reply.time} seconds of a perfect dodge deals ${pctOf(MEM.reply.k - 1)} more damage and Stagger.` },
+  doom: { name: 'DOOM MARK', icon: 'yDoom', on: 'crit', who: 'THE PALE AUGUR', line: '',
+    say: () => `A critical hit marks the enemy. ${MEM.doom.time} seconds later the mark bursts for ${pctOf(MEM.doom.k)} of all the damage you dealt it meanwhile.` },
+  breath: { name: 'CATCH BREATH', icon: 'yBreath', on: 'kill', who: 'SCOUT FENN', line: '',
+    say: () => 'Whenever an enemy dies close to you, one dash charge comes back.' },
+  spellstep: { name: 'SPELLSTEP', icon: 'ySpellstep', on: 'skill', who: 'WARLOCK IMRE', line: '',
+    say: () => 'Every skill you use brings back one dash charge.' },
+  well: { name: 'WELLSPRING', icon: 'yWell', on: 'potion', who: 'WELL-KEEPER ODA', line: '',
+    say: () => `Drinking a potion refills all your dash charges and sends out a ring: ${pctOf(MEM.well.k)} of your attack to everything close.` },
+  braced: { name: 'BRACED', icon: 'yBraced', on: 'full', who: 'SHIELD-SISTER AUD', line: '',
+    say: () => `While at full health, hits deal you ${pctOf(1 - MEM.braced.k)} less.` },
+  edge: { name: 'KNIFE\'S EDGE', icon: 'yEdge', on: 'low', who: 'ACROBAT NIM', line: '',
+    say: () => `While below ${pctOf(MEM.edge.below)} health, the moment for a perfect dodge is twice as long.` },
+  grudge: { name: 'GRUDGE', icon: 'yGrudge', on: 'boss', who: 'OATH-BREAKER MAEL', line: '',
+    say: () => `You deal ${pctOf(MEM.grudge.k - 1)} more damage to bosses, but in a boss fight you take ${pctOf(MEM.grudge.hurt - 1)} more.` },
+  shard: { name: 'SPLINTER', icon: 'yShard', on: 'boss', who: 'PROSPECTOR GIL', line: '',
+    say: () => `Breaking a boss part refills all your dash charges and gives you ${MEM.shard.mp} mana.` },
+  glass: { name: 'GLASS BLADE', icon: 'yGlass', on: 'hurt', who: 'BLADESMITH YVA', line: '',
+    say: () => `You have ${pctOf(1 - MEM.glass.hp)} less health, and deal ${pctOf(MEM.glass.k - 1)} more damage.` },
+  // pairs: each needs both of the two named, and is offered ahead of anything else while he holds them
+  storm: { name: 'STORMSTEP', icon: 'yStorm', on: 'pair', pair: ['beat', 'momentum'], who: 'DRUMMER JOSS AND RUNNER HAVA', line: '',
+    say: () => 'An on-the-beat light attack that ends a chain brings back one dash charge. (ON THE BEAT and MOMENTUM)' },
+  reaper: { name: 'REAPER\'S DUE', icon: 'yReaper', on: 'pair', pair: ['doom', 'crack'], who: 'THE PALE AUGUR AND MASON TORV', line: '',
+    say: () => `A heavy attack bursts a doom mark at once, for ${MEM.reaper.k} times as much. (DOOM MARK and CRACKED)` },
+  cascade: { name: 'CASCADE', icon: 'yCascade', on: 'pair', pair: ['cuts', 'flurry'], who: 'TAILOR WEN AND BLADE-DANCER KIRO', line: '',
+    say: () => `Thousand Cuts opens at ${MEM.cuts.pair} cuts instead of ${MEM.cuts.need}. (THOUSAND CUTS and FLURRY)` },
+});
+
 // Memories that need his shadows (he must have the crown for them to be offered)
 const MEM_CROWN = ['grief', 'twin', 'rally'];
 

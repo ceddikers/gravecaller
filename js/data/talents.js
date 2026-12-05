@@ -84,7 +84,7 @@ const BRANCHES = {
     T_('keen', 'Keen', 0, () => `+${Math.round(TN.keen * 100)}% crit chance from behind, on top of the usual ${BACK.crit * 100}%.`),
     T_('slip', 'Slipstream', 0, () => `Dashing through an enemy marks it for ${TN.slip} s. Your next hit on it counts as from behind, wherever you stand. It can't get past a guard.`),
     S_('sShade', 'shade', 'Shade Step', 0),
-    T_('wind', 'Second Wind', 1, p => `Your dash holds two charges. One comes back every ${p.dashCdMax.toFixed(2)} s.`),
+    T_('wind', 'Second Wind', 1, p => `Your dash holds one more charge (${dashMax()} in all). One comes back every ${p.dashCdMax.toFixed(2)} s.`),
     T_('ghost', 'Ghost Walk', 1, () => `After a perfect dodge, enemies lose you for ${TN.ghost} s. They turn to your shadows, or to where you were standing.`),
     S_('sVital', 'vital', 'Vital Thrust', 1),
     T_('twin', 'Twin Riposte', 2, () => `One perfect dodge readies two Ripostes. The second must also start within ${RIPOSTE.window} s.`),

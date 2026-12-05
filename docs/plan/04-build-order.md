@@ -1344,6 +1344,28 @@ interact", and "if we can make faster loading on the site, please!"
   after another (3.9 s before the title, measured). The workflow joins them into one `game.<hash>.js` for the deployed copy only;
   the repo's `index.html` is unchanged. Needs Pages set to deploy from GitHub Actions. `bash tools/check.sh built` checks the built page.
 
+### As built (v0.51.0 "Catch Your Breath")
+
+The user (2026-12-05): "dash charges is good - some memories could even increase amount of charges", "left click hits do too
+much damage - part damage is ok but its actually braindead to hold down left click. maybe we can have a build for that", and
+"i want more memories added ... research other similar games".
+
+- **Dash charges** (`DASH` in `player/player.js`). Three charges, one back every 1.2 s (agility takes 0.008 s a point off,
+  down to 0.8 s), at least 0.3 s from one dash to the next, and a perfect dodge gives one back. Second Wind is now +1 charge.
+  Lit diamonds right of the health bar show them, the one coming back filling up.
+- **Light attacks** (`LIGHT_K` in `combat/combat.js`). The light chain of every job deals 70%: holding the button was about
+  4 x attack a second against 4.9 for the best chain into a finisher; now about 2.8. Part damage from lights is unchanged
+  (`PARTS.lightChain`). Finishers and heavy attacks carry the damage; a light run comes from memories.
+- **25 memories** (67 in all), from research into other games' run rewards (Hades and Hades II, Dead Cells, Risk of Rain 2,
+  Ravenswatch, Windblown, Absolum, Lost Ark and more): dash charges (Deep Lungs, Quicksilver, Afterimage, Momentum, Clean
+  Escape, Catch Breath, Spellstep, Wellspring, Splinter), a light-attack run built on timing (On the Beat counts only a press
+  made after the last light landed, never a held button; Flurry, Thousand Cuts, Siphon, Sidestep), statuses with payoffs
+  (Falter weakens, Cracked, Doom Mark), Quick Reply, Braced, Knife's Edge, and three with a real cost (Quicksilver, Grudge, Glass
+  Blade). **Pairs**: Stormstep (On the Beat + Momentum), Reaper's Due (Doom Mark + Cracked), Cascade (Thousand Cuts + Flurry) are
+  offered only while both are held, and then first. Each has its own icon. Numbers in `data/memories.js`, what they do at the
+  end of `player/memories.js`.
+- The quick check has a section for all of this (91 checks, about 50 s).
+
 ---
 
 

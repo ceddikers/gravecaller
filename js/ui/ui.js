@@ -54,6 +54,11 @@ function drawHud() {
   if (s.points > 0) txt(`${s.points} POINTS  [${Bind.label('status')}]`, hx + 70, hy - 12, 12, '#7fe0ff', 'left', 700, 2);
   bar(hx, hy, 280, 16, p.hp / p.maxHp, '#e0463c', p.hpLag / p.maxHp);
   txt(`${Math.ceil(p.hp)} / ${p.maxHp}`, hx + 274, hy + 14, 12, '#ffffff', 'right', 700);
+  // dash charges, right of the health bar: full ones lit, the one coming back filling up
+  for (let i = 0, n = dashMax(); i < n; i++) {
+    const k = i < p.dashN ? 1 : i === p.dashN ? clamp(1 - p.dashCd / p.dashCdMax, 0, 0.999) : 0;
+    diamond(hx + 296 + i * 16, hy + 8, 5, k >= 1 ? '#bfe6ff' : '#4a6a9c', '#04050f', k, '#141a38');
+  }
   bar(hx, hy + 24, 220, 13, p.mp / p.maxMp, '#3f8cff');
   txt(`${Math.floor(p.mp)} / ${p.maxMp}`, hx + 214, hy + 36, 11, '#ffffff', 'right', 700);
   // what he is wearing, lit while it's ready
@@ -67,7 +72,7 @@ function drawHud() {
   const slots = [
     { key: Bind.label('light'), icon: 'chain', hot: ready },
     { key: Bind.label('heavy'), icon: 'smash', hot: ready, counter: next.counter },
-    { key: Bind.label('dash'), icon: 'dash', cd: dashMax() > 1 && p.dashN > 0 ? 0 : p.dashCd, max: p.dashCdMax, count: dashMax() > 1 ? p.dashN : undefined, tempo: p.tempo },
+    { key: Bind.label('dash'), icon: 'dash', cd: p.dashN > 0 ? 0 : p.dashCd, max: p.dashCdMax, count: p.dashN, tempo: p.tempo },
     ...SLOT_KEYS.map((k, i) => {
       const id = s.loadout[i], S = SKILLS[id], key = slotKey(i);
       const twin = id === 'shade' && twinStep();
@@ -375,7 +380,7 @@ function statTip(st, p, n) {
   const N = STATS, then = (a, b) => (a === b ? `${a} (as high as it goes)` : `${a}, then ${b}`);
   return [[st.name[0] + st.name.slice(1).toLowerCase(), 'title'], ...{
     str: () => [[`Attack: +${N.strAtk} a point`], [then(Math.round(p.atkP), Math.round(q.atkP)), 'num']],
-    agi: () => [[`Attack speed: +${pc(N.agiSpd)} a point, up to +${pc(N.spdMax)}`], [then(pc(p.aspd), pc(q.aspd)), 'num'], [`Crit chance: +${pc(N.agiCrit)} a point`], [then(pc(p.crit), pc(q.crit)), 'num'], [`Dash cooldown: -${N.agiDash} s a point, down to ${N.dashMin} s`], [then(p.dashCdMax.toFixed(3) + ' s', q.dashCdMax.toFixed(3) + ' s'), 'num']],
+    agi: () => [[`Attack speed: +${pc(N.agiSpd)} a point, up to +${pc(N.spdMax)}`], [then(pc(p.aspd), pc(q.aspd)), 'num'], [`Crit chance: +${pc(N.agiCrit)} a point`], [then(pc(p.crit), pc(q.crit)), 'num'], [`Dash charge back: -${N.agiDash} s a point, down to ${N.dashMin} s`], [then(p.dashCdMax.toFixed(3) + ' s', q.dashCdMax.toFixed(3) + ' s'), 'num']],
     vit: () => [[`Health: +${N.vitHp} a point`], [then(p.maxHp, q.maxHp), 'num']],
     int: () => [[`Mana: +${N.intMp} a point`], [then(p.maxMp, q.maxMp), 'num'], [`Skill damage: +${pc(N.intSkill)} a point, up to +${pc(N.skillMax)}`], [then(pc(p.skillP), pc(q.skillP)), 'num']],
   }[st.id]()];
