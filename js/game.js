@@ -256,7 +256,7 @@ function startRun(at = 0, keep = null, from = null) {
     else { G.run.owes = G.run.floorXp || 0; Floor.start(G.run.dseed, from.at); }
     return;
   }
-  if (!at && floorOn()) Floor.start(undefined, red || deepStart() ? 2 : 0);   // (a dungeon floor in place of the road, world/floor.js; a Red Gate is its third floor alone)
+  if (!at && floorOn()) Floor.start(!red && tutorRun() ? TUTOR_SEED : undefined, red || deepStart() ? 2 : 0);   // (a dungeon floor in place of the road, world/floor.js; a Red Gate is its third floor alone)
   else enterRoom(G.trial ? 1 : at);
 }
 

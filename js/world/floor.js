@@ -23,6 +23,11 @@ const floorOn = () => !/[?&]road\b/.test(location.search) && typeof Dungeon !== 
 // It pays what floor 3 pays, and no more.
 const deepOpen = (s, id) => !/[?&]road\b/.test(location.search) && typeof Dungeon !== 'undefined' && !!Dungeon.GATES[id] && BOSSES[GATES[id].boss].record(s).clears > 0;
 const deepStart = () => !!G.settings.deep && deepOpen(G.save, G.gate);
+// The tutorial run: until his first clear, the kennel is always the same three floors (the user, 2026-12-05), so the
+// tips meet the same places every time. 78 is small, and the first room after the way in is a fight.
+// (Only the maps are fixed: which enemies stand in each pack is still dealt fresh.)
+const TUTOR_SEED = 78;
+const tutorRun = () => G.gate === 'kennel' && !G.save.clears && !isRed();
 // What the gate's old road paid
 const roadXp = () => gateNow().rooms.filter(d => !d.boss).reduce((a, d) => a + (d.xp || 0), 0);
 // The old road's rooms whose enemies floor n takes: its first third, then its middle, then the rest. (His first time in

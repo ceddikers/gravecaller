@@ -27,6 +27,10 @@ const TUT_FIGHT = {
     say: () => [`${keyWords('status')} to open your status and spend the points. It stops the fight while it's open.`, 'Strength hits harder, Agility is speed and crits, Vitality is health, Intellect is mana and skills.'] },
   map: { title: 'THE FLOOR', at: [1020, 200, 244, 204], when: c => !!c.r.floor && c.t > 3 && c.seen('move'),
     say: () => [`This floor is a maze of rooms. The map draws itself as you walk, and ${Bind.both('map')} makes it big.`, 'Find the portal down. Three floors, then the boss.'] },
+  // the first time an unlit grave light (world/run.js) is close by: the window is round the flame itself
+  glight: { title: 'A GRAVE LIGHT', at: () => { const t = graveLightNear(); if (!t) return null; const [sx, sy] = tutScreen(t.x, t.y, 20); return [sx - 70, sy - 80, 140, 120]; },
+    when: c => !!c.r.floor && !c.run.red && !!graveLightNear(380),
+    say: () => ['A pale flame on a few stones. Every floor hides one, off the straight way down. Walk into it to light it.', `Light all three in one run and the boss pays more: +${LIGHTS.arise} to the Arise roll or, if you already have its shadow, its keepsake for sure.`, 'The three pale diamonds after the floor number, top left, show how many are lit.'] },
   squad: { title: 'YOUR SHADOWS', at: [20, 70, 262, 130], when: c => G.allies.length > 0 && c.t > 2,
     say: () => ['The dead you have raised fight beside you. Each one\'s health is here, and a fallen one comes back by itself.', `${Bind.label('command')} sends them all at whatever is under the cursor.`] },
   soul: { title: 'A FLAME', at: null, when: c => G.souls.length > 0 && c.s.ariseUnlocked,
@@ -45,6 +49,10 @@ const TUT_FIGHT = {
   link: { title: 'A LINK SKILL', at: null, when: c => !!c.run.learned && !!SKILLS[c.run.learned],
     say: () => { const S = SKILLS[G.run.learned]; return [`The System took the broken piece and studied it, down to the blood. What made the boss strong is yours now: ${S.name}.`, 'Some parts of every boss carry one of its moves. Break the right one and you learn it, once.', 'It goes on a free key if there is one. If not, put it on a key under Skills at home.']; } },
 };
+// A point in the world, on the screen (z: how high above the ground)
+const tutScreen = (x, y, z = 0) => [VW / 2 + (scrX(x, y) - Cam.x) * Cam.zoom, VH / 2 + (scrY(x, y, z) - Cam.y) * Cam.zoom];
+// This floor's grave light while it's still dark, if he is within d of it
+const graveLightNear = (d = 600) => { const r = G.room, p = G.player; return r && r.things && p ? r.things.find(t => t instanceof GraveLight && !t.on && dist(t, p) < d) : null; };
 const PLACE_TUT = { gate: 'gate', forge: 'forge', chest: 'chest', seat: 'seat', desk: 'desk', slate: 'slate', low: 'lowgate' };
 const TUT_HOME = {
   home: { title: 'HOME', at: null, when: c => c.home && Hub.arrive <= 0,

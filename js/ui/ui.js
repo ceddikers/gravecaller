@@ -59,6 +59,8 @@ function drawHud() {
   // what he is wearing, lit while it's ready
   Object.values(s.worn).filter(Boolean).forEach((id, i) => { const k = p.gearReady(id); diamond(hx + 236 + i * 20, hy + 30, 4, k >= 1 ? ITEMS[id].col : '#7886a8', '#04050f', k, '#141a38'); });
   bar(0, VH - 6, VW, 6, s.xp / xpNeed(s.level), '#5fd0ff');
+  // and how far into this level he is, under the mana bar (the version is in the bottom-right corner)
+  txt(`XP ${Math.floor(s.xp)} / ${xpNeed(s.level)}`, hx, VH - 13, 10, '#9fdcff', 'left', 700, 1, 'line');
 
   // action bar: LMB and RMB light up while a Riposte is ready; a blue diamond can counter
   const ready = p.stepT > 0, { n: nextN, free } = p.nextSmash(), next = smashFor(nextN), gold = free || p.pips >= 3, most = chainMax();
