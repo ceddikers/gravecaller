@@ -16,6 +16,7 @@ for (const n of ['tide']) SOUND_KIND_OF[n] = 'amb';   // (the water rising in a 
 SOUND_KIND_OF.blip = 'voice';   // (people at home talking: ui/talk.js)
 
 const Sfx = (() => {
+  let room = null;   // (a short stone-room echo the blade sounds send into)
   let ac = null, master = null, noiseBuf = null, droneGain = null, droneFilter = null, droneHush = null, hushed = false, out = null, away = false;
   const bus = {};
   let now = null;   // the volume this sound's parts go to
@@ -36,6 +37,11 @@ const Sfx = (() => {
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    // the room: decaying noise as the impulse, about a second, mixed in quietly
+    const len = Math.floor(ac.sampleRate * 1.1), ir = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); for (let i = 0; i < len; i++) q[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2) * (i < 400 ? i / 400 : 1); }
+    room = ac.createConvolver(); room.buffer = ir;
+    const wet = ac.createGain(); wet.gain.value = 0.22; room.connect(wet); wet.connect(bus.fx);
     startDrone();
   }
 
@@ -75,6 +81,66 @@ const Sfx = (() => {
     s.connect(f); f.connect(g); g.connect(into());
     s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
   }
+
+  // Blades (made in tools/slice-sfx.html). Each play varies a little, as no two swings sound alike.
+  const vary = (a = 0.08) => 1 + (Math.random() * 2 - 1) * a;
+  const send = n => { n.connect(into()); if (room) n.connect(room); };
+  // the air cut: noise through a band-pass whose centre rises to a peak and falls (the blade passing the ear), the
+  // gain shaped the same way, panned across so the cut travels
+  function swish({ t = 0, dur = 0.2, f0 = 700, fp = 3200, f1 = 900, q = 1.6, vol = 0.6, pan = 0.6, peak = 0.45 } = {}) {
+    if (!ac) return;
+    const T = ac.currentTime + t, k = vary(), d = dur * vary(0.12), tp = T + d * peak;
+    const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.playbackRate.value = k;
+    const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 180;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q;
+    const g = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain();
+    bp.frequency.setValueAtTime(f0 * k, T); bp.frequency.exponentialRampToValueAtTime(fp * k, tp); bp.frequency.exponentialRampToValueAtTime(f1 * k, T + d);
+    g.gain.setValueAtTime(0.0001, T); g.gain.exponentialRampToValueAtTime(vol * 2.2, tp); g.gain.exponentialRampToValueAtTime(0.0001, T + d);
+    if (p.pan) { const sd = Math.random() < 0.5 ? 1 : -1; p.pan.setValueAtTime(-pan * sd, T); p.pan.linearRampToValueAtTime(pan * sd, T + d); }
+    s.connect(hp); hp.connect(bp); bp.connect(g); g.connect(p); send(p);
+    s.start(T, Math.random() * 0.5); s.stop(T + d + 0.05);
+  }
+  // struck or ringing metal: inharmonic partials, each with its own decay
+  function ring({ t = 0, f = 2300, dur = 0.9, vol = 0.12, parts = [1, 2.76, 5.4, 8.9], bend = 0.995 } = {}) {
+    if (!ac) return;
+    const T = ac.currentTime + t, k = vary(0.04);
+    parts.forEach((m, i) => {
+      const o = ac.createOscillator(), g = ac.createGain(), dd = dur / (1 + i * 0.7);
+      o.frequency.setValueAtTime(f * m * k, T); o.frequency.exponentialRampToValueAtTime(f * m * k * bend, T + dur);
+      g.gain.setValueAtTime(0.0001, T); g.gain.exponentialRampToValueAtTime(vol / (1 + i * 0.8), T + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, T + dd);
+      o.connect(g); send(g); o.start(T); o.stop(T + dd + 0.02);
+    });
+  }
+  // a burst of filtered noise and a falling sine (the transients and bodies), through the room
+  function burst({ t = 0, dur = 0.05, f = 2000, type = 'bandpass', q = 1, vol = 0.4, f1 } = {}) {
+    if (!ac) return;
+    const T = ac.currentTime + t, s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+    const fl = ac.createBiquadFilter(); fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f, T);
+    if (f1) fl.frequency.exponentialRampToValueAtTime(f1, T + dur);
+    const g = ac.createGain(); g.gain.setValueAtTime(vol, T); g.gain.exponentialRampToValueAtTime(0.0001, T + dur);
+    s.connect(fl); fl.connect(g); send(g); s.start(T, Math.random() * 0.5); s.stop(T + dur + 0.02);
+  }
+  function thump({ t = 0, f0 = 160, f1 = 45, dur = 0.16, vol = 0.5 } = {}) {
+    if (!ac) return;
+    const T = ac.currentTime + t, o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.setValueAtTime(f0, T); o.frequency.exponentialRampToValueAtTime(f1, T + dur);
+    g.gain.setValueAtTime(vol, T); g.gain.exponentialRampToValueAtTime(0.0001, T + dur);
+    o.connect(g); send(g); o.start(T); o.stop(T + dur + 0.02);
+  }
+  // a blade along a sheath: rough noise rising, with a fast flutter for the grain
+  function scrape({ t = 0, dur = 0.32, f0 = 1800, f1 = 5200, vol = 0.18 } = {}) {
+    if (!ac) return;
+    const T = ac.currentTime + t, s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 6;
+    bp.frequency.setValueAtTime(f0, T); bp.frequency.exponentialRampToValueAtTime(f1, T + dur);
+    const g = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
+    lfo.frequency.value = 55; lg.gain.value = vol * 0.5; lfo.connect(lg); lg.connect(g.gain);
+    g.gain.setValueAtTime(0.0001, T); g.gain.linearRampToValueAtTime(vol, T + dur * 0.3); g.gain.linearRampToValueAtTime(0.0001, T + dur);
+    s.connect(bp); bp.connect(g); send(g); s.start(T, Math.random() * 0.5); s.stop(T + dur + 0.02); lfo.start(T); lfo.stop(T + dur);
+  }
+  // what the hunter's blade meets: steel-clad foes clang, everything else is cut
+  const STEEL = new Set(['vael', 'thole', 'oathblade', 'oathlance', 'watchman', 'bell', 'eschar', 'golem']);
+  const job = () => (typeof JOB !== 'undefined' && JOB.on) || null;
 
   function startDrone() {
     droneFilter = ac.createBiquadFilter();
@@ -189,7 +255,10 @@ const Sfx = (() => {
     impact(o = {}) {
       const tier = o.tier || 1, big = o.big ? 0.75 : 1;
       tone((150 - tier * 14) * big, 40, 0.07 + tier * 0.035, 'sine', 0.22 + tier * 0.07);
-      noise(0.05 + tier * 0.025, 2400 - tier * 220, 380, 0.16 + tier * 0.04, 0.9, 'bandpass');
+      // the blade meeting the body: a bright edge and a ring on steel, a wet tear on anything else
+      if (STEEL.has(o.type)) { burst({ dur: 0.03, f: 6000, type: 'highpass', vol: 0.3 }); ring({ f: (o.big ? 640 : 820) * (1 - tier * 0.04), dur: 0.5 + tier * 0.06, vol: 0.09 + tier * 0.015, parts: [1, 2.41, 3.87, 5.95] }); }
+      else { burst({ dur: 0.08 + tier * 0.02, f: 1300, f1: 500, q: 0.8, vol: 0.26 + tier * 0.05 }); burst({ t: 0.01, dur: 0.06, f: 5200, q: 2, vol: 0.08 }); }
+      noise(0.05 + tier * 0.025, 2400 - tier * 220, 380, 0.08 + tier * 0.02, 0.9, 'bandpass');
       noise(0.012, 6000, 3000, 0.12 + tier * 0.02, 0.7, 'highpass');
       if (tier >= 3) noise(0.18 + tier * 0.04, 520, 70, 0.26, 0.7, 'lowpass');
       if (o.crit) { tone(1500, 700, 0.11, 'square', 0.06); noise(0.08, 3800, 1800, 0.12, 2); }
@@ -342,8 +411,20 @@ const Sfx = (() => {
     torchOut() { noise(0.25, 1200, 200, 0.12, 0.8, 'lowpass'); },
     packHowl() { voice(330, 560, 0.45, 0.13, 8); voice(560, 300, 0.8, 0.12, 8, 0.42); voice(420, 690, 0.5, 0.05, 9, 0.1); },
     // v: which light in the chain, so the four swings sound different
-    swing(v = 0) { noise(0.11 + v * 0.015, 2100 - v * 280, 520, 0.15 + v * 0.02, 1.2); },
-    swingHeavy() { noise(0.26, 1300, 200, 0.28, 1); tone(180, 70, 0.22, 'triangle', 0.08); },
+    // (v: which light in the chain; the scythe's are lower and wider, the gloam blade's brighter)
+    swing(v = 0) {
+      const j = job(), up = 1 - v * 0.05;
+      if (j === 'mourn') swish({ dur: 0.24 + v * 0.02, f0: 420, fp: 2300 * up, f1: 520, q: 1.8, vol: 0.5, pan: 0.8, peak: 0.5 });
+      else swish({ dur: 0.16 + v * 0.015, fp: (j === 'gloam' ? 4200 : 3800) * up, vol: 0.45 + v * 0.03 });
+    },
+    swingHeavy() { swish({ dur: 0.34, f0: 300, fp: 1500, f1: 400, q: 1.1, vol: 0.7 }); thump({ t: 0.12, f0: 110, f1: 40, dur: 0.2, vol: 0.25 }); },
+    // the hunter's heavy attack, by job: a heavy cut, a scythe's reap, or a cut that leaves dark fire
+    slashHeavy() {
+      const j = job();
+      if (j === 'mourn') { swish({ dur: 0.55, f0: 220, fp: 900, f1: 180, q: 2.4, vol: 1.3, pan: 1, peak: 0.6 }); swish({ dur: 0.5, f0: 1400, fp: 5200, f1: 1200, q: 3, vol: 0.12, pan: 1, peak: 0.6 }); return; }
+      sounds.swingHeavy();
+      if (j === 'gloam') { burst({ t: 0.1, dur: 0.55, f: 600, f1: 200, type: 'lowpass', vol: 0.26 }); for (let i = 0; i < 8; i++) burst({ t: 0.12 + Math.random() * 0.45, dur: 0.012, f: 3000 + Math.random() * 3000, q: 3, vol: 0.15 }); }
+    },
     hit() { noise(0.08, 900, 300, 0.32, 0.8, 'lowpass'); tone(170, 60, 0.1, 'triangle', 0.3); },
     crit() { noise(0.1, 1400, 300, 0.4, 0.8, 'lowpass'); tone(170, 50, 0.14, 'triangle', 0.4); tone(1300, 650, 0.12, 'square', 0.07); },
     slam() { tone(120, 30, 0.5, 'sine', 0.8); noise(0.4, 600, 80, 0.5, 0.7, 'lowpass'); },
@@ -367,8 +448,9 @@ const Sfx = (() => {
     // the hunter's kit: each has a shape of its own
     blink() { noise(0.2, 2400, 160, 0.24, 1.1); tone(300, 70, 0.22, 'sine', 0.22); tone(90, 420, 0.16, 'triangle', 0.12, 0.07); },
     vital() { noise(0.07, 5200, 2600, 0.2, 3); noise(0.16, 1500, 4200, 0.16, 2.4, 'bandpass', 0.02); tone(820, 1500, 0.12, 'triangle', 0.1); },
-    riposte() { noise(0.34, 3600, 180, 0.34, 1.1); tone(1250, 310, 0.3, 'triangle', 0.16); tone(120, 46, 0.4, 'sine', 0.4); },
-    spin(i = 0) { noise(0.2, 760 + (i % 2) * 260, 1900, 0.17, 1.8); },
+    // a parry and cut back: two blades meet, a scrape off, then the answering cut
+    riposte() { burst({ dur: 0.025, f: 7000, type: 'highpass', vol: 0.45 }); ring({ f: 1900, dur: 1.1, vol: 0.11, parts: [1, 1.48, 2.76, 4.07, 5.4], bend: 0.99 }); scrape({ t: 0.04, dur: 0.2, f0: 4200, f1: 2400, vol: 0.1 }); swish({ t: 0.12, dur: 0.22, f0: 500, fp: 2600, f1: 500, q: 1.3, vol: 0.6, pan: 0.8 }); tone(120, 46, 0.4, 'sine', 0.3, 0.14); },
+    spin(i = 0) { swish({ dur: 0.2, f0: 600, fp: 2400 + (i % 2) * 500, f1: 700, q: 1.6, vol: 0.45, pan: 1 }); },
     backHit() { tone(2300, 1250, 0.07, 'triangle', 0.09); noise(0.05, 5200, 2600, 0.1, 3); },
     // bonds: half a hit taken by a champion, a burst of fire, and a death refused
     bondBlock() { tone(160, 70, 0.22, 'triangle', 0.22); noise(0.14, 700, 220, 0.2, 1); },
@@ -554,7 +636,8 @@ const Sfx = (() => {
     chGale() { noise(2.4, 400, 5600, 0.3, 0.8); noise(1.8, 3600, 500, 0.18, 1, 'bandpass', 0.5); tone(73, 36, 1.8, 'sine', 0.5); [293.7, 440, 466.2].forEach((f, i) => tone(f, f * 1.5, 1.3, 'sawtooth', 0.025, i * 0.1)); },
     chWind() { noise(2.6, 380, 1100, 0.12, 1.2); noise(1.8, 1900, 2900, 0.03, 3, 'bandpass', 0.4); },
     // talents
-    sever() { noise(0.12, 900, 5200, 0.24, 1.6); tone(130, 40, 0.2, 'sine', 0.26); },
+    // a cut on the dash through: the blade drawn, one fast cut across the ear
+    sever() { scrape({ dur: 0.12, vol: 0.16 }); ring({ t: 0.1, f: 3200, dur: 0.35, vol: 0.03, parts: [1, 2.6] }); swish({ t: 0.1, dur: 0.15, fp: 4400, vol: 0.65, pan: 0.9 }); tone(130, 40, 0.2, 'sine', 0.2, 0.1); },
     severCut() { noise(0.4, 6400, 260, 0.36, 1); tone(1760, 380, 0.36, 'triangle', 0.12); tone(96, 32, 0.5, 'sine', 0.5); noise(0.1, 3200, 900, 0.2, 2, 'bandpass', 0.06); },
     echo() { noise(0.26, 1500, 5200, 0.16, 1.8); tone(330, 90, 0.26, 'triangle', 0.14); },
     reaper() { noise(0.3, 700, 3600, 0.18, 2.2); tone(520, 900, 0.24, 'sine', 0.06); },

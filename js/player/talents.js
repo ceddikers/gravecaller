@@ -511,7 +511,7 @@ class Afterimage {
       if (!res) continue;
       n++;
       FX.cut(e.x, e.y, e.isBoss ? 70 : 26, rand(-0.8, 0.8), 90, 3, { c: '#9a6cff', dark: '#0a0420' });
-      if (res === 'hit') { FX.text(e.x, e.y, Math.round(q), '#c8b4ff', 13, e.r * 1.8 + 40); Sfx.play('impact', { tier: 1, big: !!e.isBoss }); }
+      if (res === 'hit') { FX.text(e.x, e.y, Math.round(q), '#c8b4ff', 13, e.r * 1.8 + 40); Sfx.play('impact', { tier: 1, big: !!e.isBoss, type: e.type }); }
     }
     if (n) feel(1, null);
   }

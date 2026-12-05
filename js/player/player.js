@@ -403,7 +403,7 @@ class Player {
     }
     if (!this.struck && this.t >= T.air) {
       this.struck = true;
-      if (a.through) { this.from = { x: this.x, y: this.y }; this.dashI = Math.max(this.dashI, a.active / this.aspd / this.haste + 0.06); Sfx.play('sever'); FX.dust(this.x, this.y, 10, this.atkAng + Math.PI, { speed: 240 }); } else if (this.kind === 'smash') Sfx.play('swingHeavy');
+      if (a.through) { this.from = { x: this.x, y: this.y }; this.dashI = Math.max(this.dashI, a.active / this.aspd / this.haste + 0.06); Sfx.play('sever'); FX.dust(this.x, this.y, 10, this.atkAng + Math.PI, { speed: 240 }); } else if (this.kind === 'smash') Sfx.play('slashHeavy');
       else if (this.kind === 'riposte') Sfx.play('riposte');
       else if (a === VITAL) Sfx.play('vital');
       else if (a === KNELL || a === TRAP) Sfx.play('poke');
@@ -566,7 +566,7 @@ class Player {
     if (a.vital && back && crit && mutOf('vital') === 'A') { this.cd.vital = 0; Sfx.play('slip'); this.chainFx(e); }
     if (a.vital && !e.dead && mutOf('vital') === 'B') G.projectiles.push(new Pin(e, this));
     if (!isSkill) this.mp = Math.min(this.maxMp, this.mp + (fin ? 6 : 3));
-    Sfx.play('impact', { tier, crit, big: !!e.isBoss });
+    Sfx.play('impact', { tier, crit, big: !!e.isBoss, type: e.type });
     const cz = hp ? hp.z : e.isBoss ? 70 : (e.z || 0) + 26 * (e.def ? e.def.s : 1);
     const cx = hp ? hp.x : e.x - Math.cos(ang) * e.r * 0.7, cy = hp ? hp.y : e.y - Math.sin(ang) * e.r * 0.7;
     const power = tier / 2 + (crit ? 0.5 : 0);

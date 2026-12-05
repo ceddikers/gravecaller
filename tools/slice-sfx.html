@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Gravecaller · slice sounds</title>
+<style>
+  body { background: #0d0b12; color: #d9d2e6; font: 15px/1.45 monospace; margin: 24px; }
+  h1 { font-size: 18px; letter-spacing: 2px; color: #f0e6ff; margin: 0 0 4px; }
+  p.s { color: #8d84a0; margin: 0 0 18px; max-width: 760px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; max-width: 1100px; }
+  button { background: #1d1828; color: #efe6ff; border: 2px solid #3d3352; padding: 12px; text-align: left; cursor: pointer; font: inherit; }
+  button:hover { border-color: #8d6cd0; } button:active { background: #2b2240; }
+  button b { display: block; color: #fff; margin-bottom: 3px; } button span { color: #9a90ad; font-size: 13px; }
+  .row { margin: 0 0 16px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  label { color: #b8aecb; } kbd { background: #2b2240; padding: 1px 6px; border: 1px solid #4b3f63; }
+</style></head><body>
+<h1>SLICE SOUNDS · TEST</h1>
+<p class="s">All made in code, nothing downloaded. Click one, or press its number key. Each play varies a little in pitch and
+length, the way a real swing never sounds the same twice. Room adds a short stone-hall echo, as in a gate.</p>
+<div class="row">
+  <label><input type="checkbox" id="room" checked> room</label>
+  <label><input type="checkbox" id="vary" checked> vary each play</label>
+  <label>volume <input type="range" id="vol" min="0" max="100" value="70"></label>
+</div>
+<div class="grid" id="grid"></div>
+<script>
+'use strict';
+let ac, out, dry, wet;
+function boot() {
+  if (ac) return;
+  ac = new AudioContext();
+  out = ac.createGain(); out.gain.value = 0.7;
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 4;
+  out.connect(comp); comp.connect(ac.destination);
+  dry = ac.createGain(); dry.connect(out);
+  // a short stone room: decaying noise as the impulse
+  const len = ac.sampleRate * 1.1, ir = ac.createBuffer(2, len, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2) * (i < 400 ? i / 400 : 1); }
+  const conv = ac.createConvolver(); conv.buffer = ir;
+  wet = ac.createGain(); wet.gain.value = 0.22; conv.connect(wet); wet.connect(out);
+  dry.conv = conv;
+}
+const send = n => { n.connect(dry); if (document.getElementById('room').checked) n.connect(dry.conv); };
+let noiseBuf;
+function nbuf() {
+  if (noiseBuf) return noiseBuf;
+  const len = ac.sampleRate * 2; noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+  const d = noiseBuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  return noiseBuf;
+}
+const V = () => document.getElementById('vary').checked;
+const rnd = (a = 0.08) => V() ? 1 + (Math.random() * 2 - 1) * a : 1;
+// the air cut: noise through a band-pass whose centre rises to a peak and falls (the blade passing the ear), with a
+// gain shaped the same way; pan sweeps across so the cut travels
+function swish({ t = 0, dur = 0.2, f0 = 700, fp = 3200, f1 = 900, q = 1.6, vol = 0.6, pan = 0.6, peak = 0.45 } = {}) {
+  const T = ac.currentTime + t, k = rnd(), d = dur * rnd(0.12);
+  const src = ac.createBufferSource(); src.buffer = nbuf(); src.playbackRate.value = k;
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q;
+  const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 180;
+  const g = ac.createGain(), p = ac.createStereoPanner();
+  const tp = T + d * peak;
+  bp.frequency.setValueAtTime(f0 * k, T); bp.frequency.exponentialRampToValueAtTime(fp * k, tp); bp.frequency.exponentialRampToValueAtTime(f1 * k, T + d);
+  g.gain.setValueAtTime(0.0001, T); g.gain.exponentialRampToValueAtTime(vol * 2.2, tp); g.gain.exponentialRampToValueAtTime(0.0001, T + d);
+  p.pan.setValueAtTime(-pan, T); p.pan.linearRampToValueAtTime(pan, T + d);
+  src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(p); send(p);
+  src.start(T, Math.random()); src.stop(T + d + 0.05);
+}
+// a struck or ringing metal: inharmonic partials with their own decays
+function ring({ t = 0, f = 2300, dur = 0.9, vol = 0.12, parts = [1, 2.76, 5.4, 8.9], bend = 0.995 } = {}) {
+  const T = ac.currentTime + t, k = rnd(0.04);
+  parts.forEach((m, i) => {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(f * m * k, T); o.frequency.exponentialRampToValueAtTime(f * m * k * bend, T + dur);
+    const dd = dur / (1 + i * 0.7);
+    g.gain.setValueAtTime(0.0001, T); g.gain.exponentialRampToValueAtTime(vol / (1 + i * 0.8), T + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, T + dd);
+    o.connect(g); send(g); o.start(T); o.stop(T + dd + 0.02);
+  });
+}
+// a short burst of filtered noise (transients, wet hits, crackle)
+function burst({ t = 0, dur = 0.05, f = 2000, type = 'bandpass', q = 1, vol = 0.4, f1 } = {}) {
+  const T = ac.currentTime + t, src = ac.createBufferSource(); src.buffer = nbuf();
+  const fl = ac.createBiquadFilter(); fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f, T);
+  if (f1) fl.frequency.exponentialRampToValueAtTime(f1, T + dur);
+  const g = ac.createGain(); g.gain.setValueAtTime(vol, T); g.gain.exponentialRampToValueAtTime(0.0001, T + dur);
+  src.connect(fl); fl.connect(g); send(g); src.start(T, Math.random()); src.stop(T + dur + 0.02);
+}
+// a body thump: a sine dropping in pitch
+function thump({ t = 0, f0 = 160, f1 = 45, dur = 0.16, vol = 0.5 } = {}) {
+  const T = ac.currentTime + t, o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine';
+  o.frequency.setValueAtTime(f0, T); o.frequency.exponentialRampToValueAtTime(f1, T + dur);
+  g.gain.setValueAtTime(vol, T); g.gain.exponentialRampToValueAtTime(0.0001, T + dur);
+  o.connect(g); send(g); o.start(T); o.stop(T + dur + 0.02);
+}
+// a blade drawn along a sheath: rough noise, rising, with a fast flutter for the grain
+function scrape({ t = 0, dur = 0.32, f0 = 1800, f1 = 5200, vol = 0.18 } = {}) {
+  const T = ac.currentTime + t, src = ac.createBufferSource(); src.buffer = nbuf();
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 6;
+  bp.frequency.setValueAtTime(f0, T); bp.frequency.exponentialRampToValueAtTime(f1, T + dur);
+  const g = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
+  lfo.frequency.value = 55; lg.gain.value = vol * 0.5; lfo.connect(lg); lg.connect(g.gain);
+  g.gain.setValueAtTime(0.0001, T); g.gain.linearRampToValueAtTime(vol, T + dur * 0.3); g.gain.linearRampToValueAtTime(0.0001, T + dur);
+  src.connect(bp); bp.connect(g); send(g); src.start(T, Math.random()); src.stop(T + dur + 0.02); lfo.start(T); lfo.stop(T + dur);
+}
+
+const SOUNDS = [
+  ['Light slash', 'a quick katana cut through air', () => swish({ dur: 0.17, fp: 3800 })],
+  ['Heavy slash', 'a big two-handed cut, low and long, a thud of weight', () => { swish({ dur: 0.34, f0: 300, fp: 1500, f1: 400, q: 1.1, vol: 0.75 }); thump({ t: 0.12, f0: 110, f1: 40, dur: 0.2, vol: 0.25 }); }],
+  ['Singing blade', 'a cut that leaves the steel ringing', () => { swish({ dur: 0.2, fp: 4200 }); ring({ t: 0.06, f: 2600, dur: 1.1, vol: 0.05, parts: [1, 2.32, 4.25] }); }],
+  ['Flesh cut', 'the cut lands in a body: a wet tear and a thump', () => { swish({ dur: 0.14, fp: 3600, vol: 0.45 }); burst({ t: 0.07, dur: 0.11, f: 1300, f1: 500, q: 0.8, vol: 0.5 }); burst({ t: 0.08, dur: 0.07, f: 5200, q: 2, vol: 0.12 }); thump({ t: 0.07, f0: 180, f1: 60, dur: 0.12, vol: 0.45 }); }],
+  ['Armour hit', 'the cut lands on plate: a clang with a bright edge', () => { swish({ dur: 0.13, fp: 3600, vol: 0.4 }); burst({ t: 0.065, dur: 0.03, f: 6000, type: 'highpass', vol: 0.4 }); ring({ t: 0.065, f: 820, dur: 0.6, vol: 0.14, parts: [1, 2.41, 3.87, 5.95] }); thump({ t: 0.065, f0: 240, f1: 120, dur: 0.07, vol: 0.2 }); }],
+  ['Blade clash', 'two swords meet: a hard ring, a scrape off', () => { burst({ dur: 0.025, f: 7000, type: 'highpass', vol: 0.5 }); ring({ f: 1900, dur: 1.2, vol: 0.13, parts: [1, 1.48, 2.76, 4.07, 5.4], bend: 0.99 }); scrape({ t: 0.04, dur: 0.22, f0: 4200, f1: 2400, vol: 0.12 }); }],
+  ['Draw and cut', 'iaido: the blade leaves the sheath, cuts, and is home with a click', () => { scrape({ dur: 0.18, vol: 0.2 }); ring({ t: 0.17, f: 3200, dur: 0.4, vol: 0.04, parts: [1, 2.6] }); swish({ t: 0.2, dur: 0.15, fp: 4400, vol: 0.7, pan: 0.9 }); scrape({ t: 0.75, dur: 0.24, f0: 4800, f1: 1600, vol: 0.12 }); burst({ t: 0.99, dur: 0.02, f: 3000, q: 4, vol: 0.5 }); thump({ t: 0.99, f0: 900, f1: 500, dur: 0.03, vol: 0.2 }); }],
+  ['Three-hit combo', 'light, light, heavy, panned left, right, across', () => { swish({ dur: 0.15, fp: 3600, pan: 0.5 }); swish({ t: 0.22, dur: 0.15, fp: 3900, pan: -0.5 }); swish({ t: 0.5, dur: 0.32, f0: 350, fp: 1800, f1: 450, q: 1.2, vol: 0.75, pan: 0.9 }); thump({ t: 0.62, f0: 120, f1: 40, dur: 0.2, vol: 0.25 }); }],
+  ['Scythe reap', 'a long, wide arc: a low whoom that bends', () => { swish({ dur: 0.55, f0: 220, fp: 900, f1: 180, q: 2.4, vol: 1.3, pan: 1, peak: 0.6 }); swish({ dur: 0.5, f0: 1400, fp: 5200, f1: 1200, q: 3, vol: 0.12, pan: 1, peak: 0.6 }); }],
+  ['Dark flame slash', 'a cut that leaves fire: the swish, then a roar and crackle', () => { swish({ dur: 0.2, fp: 3400 }); burst({ t: 0.08, dur: 0.6, f: 600, f1: 200, type: 'lowpass', vol: 0.3 }); for (let i = 0; i < 9; i++) burst({ t: 0.1 + Math.random() * 0.5, dur: 0.012, f: 3000 + Math.random() * 3000, q: 3, vol: 0.18 }); }],
+];
+const grid = document.getElementById('grid');
+SOUNDS.forEach(([name, what, fn], i) => {
+  const b = document.createElement('button');
+  b.innerHTML = `<b>${i < 9 ? `<kbd>${i + 1}</kbd> ` : i === 9 ? '<kbd>0</kbd> ' : ''}${name}</b><span>${what}</span>`;
+  b.onclick = () => { boot(); ac.resume(); fn(); };
+  grid.appendChild(b);
+});
+addEventListener('keydown', e => { const n = e.key === '0' ? 9 : +e.key - 1; if (SOUNDS[n]) { boot(); ac.resume(); SOUNDS[n][2](); } });
+document.getElementById('vol').oninput = e => { boot(); out.gain.value = e.target.value / 100; };
+</script></body></html>
