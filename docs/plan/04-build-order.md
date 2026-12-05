@@ -1326,7 +1326,26 @@ For every boss milestone:
 - **Playtest checklist:** five items, at least one of which is "say what you will remember from this
   fight". Do not name the staged moments in the checklist.
 
+### As built (v0.50.0 "Safety Net")
+
+The user (2026-12-05): "catch crashes", "any way to reduce amount of tests? ... just check systems that we made and how they
+interact", and "if we can make faster loading on the site, please!"
+
+- **Crash screen** (`js/core/crash.js`, loaded second). Every frame runs through `Crash.guard`; an error in a frame, a timer or
+  a file that fails to load stops the game and shows SOMETHING BROKE in the game's own window: the error, where it happened,
+  KEEP PLAYING (off if it breaks again within 3 s), COPY REPORT (version, error, place, code lines, browser) and RELOAD. The save
+  from before is copied to `gravecaller_save_backup` and the last five reports are kept in `gravecaller_crashes`.
+- **The quick check** (`tools/check.html`, run with `bash tools/check.sh`, about 70 s headless). One copy of the game: it starts
+  clean; the data fits (icons, recipes, materials, one boss part per piece, range tags, BLUE_NOW, a song per gate and boss); the
+  save round-trips and an old save loads; a bot plays every gate's first floor, every boss and Red boss through its entrance and
+  phases, every weapon, and everything at once (all memories, a full set, every omen, shadows) on a floor and at a boss; home,
+  its windows and the options pages draw. Run it before every push. The older test pages stay for one system in depth.
+- **One script for the live site** (`tools/build-site.js`, `.github/workflows/pages.yml`). The live page loaded 164 scripts one
+  after another (3.9 s before the title, measured). The workflow joins them into one `game.<hash>.js` for the deployed copy only;
+  the repo's `index.html` is unchanged. Needs Pages set to deploy from GitHub Actions. `bash tools/check.sh built` checks the built page.
+
 ---
+
 
 ## 4. The later list
 

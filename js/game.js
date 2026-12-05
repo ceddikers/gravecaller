@@ -10,6 +10,38 @@ const view = { s: 1, ox: 0, oy: 0 };
 let simAcc = 0;
 
 function boot() {
+  Crash.booted = true;
+  try { bootGame(); } catch (e) { Crash.show(e); }
+  if (Crash.early.length && !Crash.on) Crash.show(Crash.early[0], 'while loading');   // (a file that failed to load)
+  // Every frame goes through Crash.guard, and the crash window takes over the screen while it's up (core/crash.js).
+  const stepMode = /[?&]step\b/.test(location.search);
+  let last = performance.now();
+  const loop = now => {
+    const rdt = clamp((now - last) / 1000, 0, 0.05);
+    last = now;
+    if (Crash.on) Crash.draw(); else Crash.guard(() => frame(rdt));
+  };
+  if (stepMode) setInterval(() => loop(performance.now()), 16);
+  else { const raf = now => { loop(now); requestAnimationFrame(raf); }; requestAnimationFrame(raf); }
+  // A hidden tab or a covered window gets no animation frames, which would stop the game whenever he tabs out.
+  // A worker's clock (which the browser doesn't hold back the way it does the page's own) keeps it going
+  // meanwhile, without drawing; if even that is slowed, each tick catches up on up to a second.
+  if (!stepMode) {
+    const behind = () => {
+      const now = performance.now();
+      if (now - last < 200 || Crash.on) return;   // (frames are coming, or the game has stopped: nothing to do)
+      let el = Math.min(1, (now - last) / 1000);
+      last = now;
+      while (el > 0.0005 && !Crash.on) { const d = Math.min(0.05, el); Crash.guard(() => frame(d, false)); el -= d; }
+    };
+    try {
+      const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' })));
+      w.onmessage = behind;
+    } catch (e) { setInterval(behind, 50); }
+  }
+}
+
+function bootGame() {
   canvas = document.getElementById('game');
   ctx = canvas.getContext('2d');
   Input.init(canvas);
@@ -23,32 +55,6 @@ function boot() {
   Title.enter();
   if (/[?&]run\b/.test(location.search)) startRun();
   if (/[?&]lab\b/.test(location.search)) { G.lab = { god: true }; if (/[?&]red\b/.test(location.search)) G.redStart = true; if (/lab=vael/.test(location.search)) G.gate = 'hall'; if (/lab=bell/.test(location.search)) G.gate = 'chapel'; if (/lab=matron/.test(location.search)) G.gate = 'silk'; if (/lab=thole/.test(location.search)) G.gate = 'stair'; if (/lab=chiyo/.test(location.search)) G.gate = 'garden'; if (/lab=serpent/.test(location.search)) G.gate = 'grove'; if (/lab=eschar/.test(location.search)) startExam('C'); else if (/lab=rourke/.test(location.search)) startExam('D'); else { startRun(); enterRoom(gateNow().rooms.length - 1); } }
-  // ?step: drive the loop from a timer, for automated checks in a hidden browser pane
-  const stepMode = /[?&]step\b/.test(location.search);
-  let last = performance.now();
-  const loop = now => {
-    const rdt = clamp((now - last) / 1000, 0, 0.05);
-    last = now;
-    frame(rdt);
-  };
-  if (stepMode) setInterval(() => loop(performance.now()), 16);
-  else { const raf = now => { loop(now); requestAnimationFrame(raf); }; requestAnimationFrame(raf); }
-  // A hidden tab or a covered window gets no animation frames, which would stop the game whenever he tabs out.
-  // A worker's clock (which the browser doesn't hold back the way it does the page's own) keeps it going
-  // meanwhile, without drawing; if even that is slowed, each tick catches up on up to a second.
-  if (!stepMode) {
-    const behind = () => {
-      const now = performance.now();
-      if (now - last < 200) return;   // (frames are coming: nothing to do)
-      let el = Math.min(1, (now - last) / 1000);
-      last = now;
-      while (el > 0.0005) { const d = Math.min(0.05, el); frame(d, false); el -= d; }
-    };
-    try {
-      const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' })));
-      w.onmessage = behind;
-    } catch (e) { setInterval(behind, 50); }
-  }
 }
 
 function resize() {

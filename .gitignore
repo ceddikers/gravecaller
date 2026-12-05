@@ -2,3 +2,8 @@
 
 # Red Gate spoilers: kept locally, out of the public repo
 docs/plan/SPOILERS-red-gates.md
+
+# the live site build (tools/build-site.js), made by .github/workflows/pages.yml
+_site/
+/game.*.js
+/_play.html

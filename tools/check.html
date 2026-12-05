@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<!-- THE QUICK CHECK. One page that checks every system and how they work together, in well under a minute.
+     Open it in a browser (tools/check.html on any local server), or headless:
+       msedge --headless --dump-dom --virtual-time-budget=180000 http://localhost:PORT/tools/check.html
+     Each line is ok or FAIL; the last line says how many failed and how long it took. Never shipped.
+
+     What it does, in one copy of the game:
+       1. the game starts with no errors
+       2. the data fits together (icons, recipes, materials, music, boss rules from docs/plan/03-bosses.md)
+       3. the save survives a round trip and an old save still loads
+       4. every gate's first floor, played by a simple bot for a few seconds
+       5. every boss (and every Red boss), fought by the bot through its entrance and each phase
+       6. everything at once: all memories, a full crafted set, every omen and the shadows, on a floor and at a boss
+       7. home and every window in it, the options menu and the bestiary draw
+     The older, longer test pages (finds-test, red-*-deep-test and the rest) are still there for one system in depth. -->
+<html><head><meta charset="utf-8"><title>Quick check</title>
+<style>body{background:#0b0e1a;color:#cfe0ff;font:13px monospace;margin:12px} .bad{color:#ff8a7a} .ok{color:#7ad8a0} iframe{width:640px;height:360px;border:0;opacity:.6}</style>
+</head><body><pre id="out">running</pre>
+<script>
+const T0 = performance.now(), lines = [];
+let fails = 0, W = null, ev = null, frameN = 0;
+const R = {};   // the game's own objects (a const in the page isn't on its window)
+const out = document.getElementById('out');
+const show = () => { out.innerHTML = lines.join('\n'); };
+const check = (name, ok, more = '') => { if (!ok) fails++; lines.push(`<span class="${ok ? 'ok' : 'bad'}">${ok ? 'ok  ' : 'FAIL'}</span>  ${name}${more ? '   ' + more : ''}`); show(); };
+const head = s => { lines.push('\n== ' + s); show(); };
+const pause = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });   // (lets the page show progress; not slowed in a background tab)
+
+function load() {
+  return new Promise(res => {
+    const f = document.createElement('iframe');
+    f.src = '../' + (new URLSearchParams(location.search).get('page') || 'index.html') + '?step';   // (?page=_play.html checks a built page: tools/build-site.js)
+    f.onload = () => {
+      W = f.contentWindow;
+      W.__errs = [];
+      W.addEventListener('error', e => W.__errs.push(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
+      ev = c => W.eval(c);
+      setTimeout(() => { ev('Crash.guard = () => {}'); Object.assign(R, { G: ev('G'), Input: ev('Input'), Cam: ev('Cam'), scrX: ev('scrX'), scrY: ev('scrY') }); res(); }, 400);   // the page's own loop stops: frames come from here only
+    };
+    document.body.appendChild(f);
+  });
+}
+
+// Errors from here on, as text; empties the list.
+function errs() { const e = W.__errs.splice(0); return e; }
+
+// The bot: walks at the nearest foe, light attacks when close, a heavy now and then, dashes, and uses its four skill
+// keys in turn. The hunter is kept at full health so a fight never ends early, but hits still land on him.
+function botStep() {
+  const G = R.G, p = G.player, I = R.Input;
+  if (!p || G.state !== 'run') return;
+  const k = I.keys; k.KeyW = k.KeyA = k.KeyS = k.KeyD = false;
+  p.hp = p.maxHp; p.mp = p.maxMp; if (p.dead) p.dead = false;
+  if (G.sub === 'arisePrompt') { k.KeyF = true; return; }
+  let tg = null, td = 1e9;
+  for (const e of G.enemies) { if (e.dead || e.team === 'ally' || e.state === 'corpse') continue; const d = Math.hypot(e.x - p.x, e.y - p.y); if (d < td) { td = d; tg = e; } }
+  if (!tg) return;
+  const gx = tg.x - p.x, gy = tg.y - p.y, L = Math.hypot(gx, gy) || 1;
+  if (L > 90 + (tg.r || 20)) { if (gx / L > 0.38) k.KeyD = true; if (gx / L < -0.38) k.KeyA = true; if (gy / L > 0.38) k.KeyS = true; if (gy / L < -0.38) k.KeyW = true; }
+  const Cam = R.Cam;
+  I.mouse.x = 640 + Cam.zoom * (R.scrX(tg.x, tg.y) - Cam.x);
+  I.mouse.y = 360 + Cam.zoom * (R.scrY(tg.x, tg.y) - Cam.y);
+  const n = frameN;
+  if (td < 170) { I.mouse.l = true; if (n % 6 === 0) I.mouse.lp = true; } else I.mouse.l = false;
+  if (n % 47 === 0) I.mouse.rp = true;
+  if (n % 83 === 0) I.pressed.Space = true;
+  if (n % 61 === 0) I.pressed[['KeyQ', 'KeyE', 'KeyR', 'KeyT'][(n / 61 | 0) % 4]] = true;
+}
+
+// Runs the game for secs of game time, the bot playing. Drawing is what takes the time (about 20 ms a frame against
+// under 1 ms for the game itself), so it draws one frame a second: enough for drawing errors to show.
+// Stops at the first error thrown and returns it.
+function sim(secs, o = {}) {
+  const n = Math.round(secs * 60);
+  for (let i = 0; i < n; i++) {
+    frameN++;
+    if (o.bot !== false) botStep();
+    try { W.frame(1 / 60, i % 60 === 0); }
+    catch (e) { return 'THROWN ' + e.message + ' @ ' + String(e.stack || '').split('\n')[1].trim().replace(/.*\//, ''); }
+    if (o.until && ev(o.until)) return null;
+  }
+  return null;
+}
+const all = (thrown) => [thrown, ...errs()].filter(Boolean);
+const short = a => a.slice(0, 2).join(' | ').slice(0, 300);
+
+// A save that has been everywhere: high level, every gate open, every boss beaten, shadows to field.
+const FULL_SAVE = `(() => {
+  const s = newSave(); Object.assign(s, { level: 30, rank: 2, clears: 20, ariseUnlocked: true, command: 6, statPts: 0 });
+  for (const g of Object.values(GATES)) s.bosses[g.boss] = { clears: 2, best: 120 };
+  s.bosses.eschar = { clears: 1, best: 200 }; s.bosses.rourke = { clears: 1, best: 150 };
+  s.shadows = [{ type: 'ridgeback', grade: 2, level: 12, xp: 0, deployed: true, name: 'A' }, { type: 'fangling', grade: 1, level: 10, xp: 0, deployed: true, name: 'B' }];
+  s.mats = s.mats || {}; s.mats.salt = 5000;
+  fixSquad(s); G.save = s; G.settings.tut = false;
+})()`;
+
+(async () => {
+  try {
+    // ------------------------------------------------------------ 1
+    head('1. The game starts');
+    await load();
+    let e = errs();
+    check('loads with no errors', !e.length, short(e));
+    check('no crash screen', !ev('Crash.on'), ev('Crash.on') ? ev('Crash.info.error') : '');
+    check('on the title', ev("G.state") === 'title', ev('G.state'));
+    check('title draws for a second', !all(sim(1, { bot: false })).length);
+
+    // ------------------------------------------------------------ 2
+    head('2. The data fits together');
+    const missing = (list) => list.length ? list.slice(0, 6).join(', ') + (list.length > 6 ? ` (+${list.length - 6})` : '') : '';
+    let m = ev("Object.entries(MEMS).filter(([id, M]) => !ICONS[M.icon]).map(([id]) => id)");
+    check('every memory has an icon', !m.length, missing(m));
+    m = ev("Object.entries(MEMS).filter(([id, M]) => { try { return typeof M.say() !== 'string'; } catch (e) { return true; } }).map(([id]) => id)");
+    check('every memory says what it does', !m.length, missing(m));
+    m = ev("Object.entries(ITEMS).filter(([id, it]) => !ICONS[it.icon]).map(([id]) => id)");
+    check('every item has an icon', !m.length, missing(m));
+    m = ev("Object.entries(ITEMS).flatMap(([id, it]) => Object.keys(it.cost).filter(k => !MATS[k]).map(k => id + ':' + k))");
+    check('every recipe uses real materials', !m.length, missing(m));
+    ev(FULL_SAVE);
+    m = ev("(() => { const p = new Player(); return Object.entries(ITEMS).filter(([id, it]) => { try { return typeof it.say(p) !== 'string'; } catch (e) { return true; } }).map(([id]) => id); })()");
+    check('every item says what it does', !m.length, missing(m));
+    m = ev("Object.entries(MATS).filter(([id, M]) => !ICONS[M.icon]).map(([id]) => id)");
+    check('every material has an icon', !m.length, missing(m));
+    m = ev("Object.entries(MATS).filter(([id, M]) => M.part && !BOSSES[M.part[0]]).map(([id]) => id)");
+    check('every boss part material comes from a real boss', !m.length, missing(m));
+    m = ev("Object.entries(ITEMS).filter(([id, it]) => Object.keys(it.cost).filter(k => MATS[k] && MATS[k].part).length > 1).map(([id]) => id)");
+    check('each crafted piece needs one boss part (v0.48 rule)', !m.length, missing(m));
+    m = ev("Object.keys(OMENS).filter(id => !OMENS[id].name || !OMENS[id].say)");
+    check('every omen has a name and a line', !m.length, missing(m));
+    const BOSS_IDS = ev("[...new Set([...Object.values(GATES).map(g => g.boss), 'rourke', 'eschar'])]");
+    m = BOSS_IDS.filter(b => !ev(`!!BOSSES.${b}`));
+    check('every gate boss is defined', !m.length, missing(m));
+    m = BOSS_IDS.filter(b => !ev(`!!(RANGES.${b} || RANGE_FAR.${b})`));
+    check('every boss has range tags (boss AI rule)', !m.length, missing(m));
+    // (the serpent and Rourke have no blue, counterable moves, so they need no BLUE_NOW; a new boss with them does)
+    const NO_BLUE = ['serpent', 'rourke'];
+    m = BOSS_IDS.filter(b => !NO_BLUE.includes(b) && !ev(`typeof BLUE_NOW.${b} === 'function'`));
+    check('every boss with counter moves says when a counter lands (BLUE_NOW rule)', !m.length, missing(m));
+    m = ev("Object.keys(GATES).flatMap(g => ['gate-' + g, 'gate-' + g + '-hush'].filter(id => !SONGS[id]))");
+    check('every gate has a fight and a quiet song (rule 17)', !m.length, missing(m));
+    m = BOSS_IDS.filter(b => !ev(`!!SONGS['boss-${b}']`));
+    check('every boss has its own song (rule 17)', !m.length, missing(m));
+
+    // ------------------------------------------------------------ 3
+    head('3. The save');
+    ev(FULL_SAVE);
+    let r = ev("(() => { const c = saveCode(G.save), back = fromSaveCode(c); return back.save ? JSON.stringify(Object.keys(back.save).sort()) === JSON.stringify(Object.keys(G.save).sort()) && back.save.level === 30 : back.why; })()");
+    check('a save code reads back the same', r === true, r === true ? '' : String(r));
+    r = ev("(() => { try { const s = readSave(JSON.stringify({ level: 3, shadows: [], xp: 10 })); return s.version === SAVE_VERSION ? true : 'stopped at version ' + s.version; } catch (e) { return e.message; } })()");
+    check('a save from the first build still loads', r === true, r === true ? '' : String(r));
+    r = ev("fromSaveCode('not a save').why");
+    check('a wrong code is turned away, not loaded', typeof r === 'string');
+    errs();
+
+    // ------------------------------------------------------------ 4
+    head('4. Every gate, first floor (the bot plays 3 s)');
+    for (const g of ev('Object.keys(GATES)')) {
+      ev(FULL_SAVE); ev(`G.gate = '${g}'; G.settings.omens = {}; startRun();`);
+      const a = all(sim(3));
+      const foes = ev("G.enemies.filter(e => e.team !== 'ally').length + (G.room.packs ? G.room.packs.length : 0)");
+      check(`${g}: plays with no errors`, !a.length, short(a));
+      check(`${g}: has enemies or packs to fight`, foes > 0, String(foes));
+      await pause();
+    }
+
+    // ------------------------------------------------------------ 5
+    head('5. Every boss (entrance, then each phase)');
+    const fight = async (label, setup) => {
+      ev(FULL_SAVE); ev(setup);
+      let a = all(sim(30, { until: '!G.lockInput && G.boss && G.boss.state !== "intro" && G.sub === "play"' }));
+      const boss = ev('!!G.boss') || ev('!!(G.exam && G.exam.foe)');
+      if (!boss) { check(`${label}: the boss is there`, false); return; }
+      a = a.concat(all(sim(4)));
+      ev("(() => { const b = G.boss || G.exam.foe; b.hp = Math.min(b.hp, b.maxHp * 0.45); })()");
+      a = a.concat(all(sim(8)));
+      ev("(() => { const b = G.boss || G.exam.foe; if (!b.dead) b.hp = Math.min(b.hp, b.maxHp * 0.12); })()");
+      a = a.concat(all(sim(4)));
+      check(`${label}: fights through every phase with no errors`, !a.length, short(a));
+      await pause();
+    };
+    for (const g of ev('Object.keys(GATES)')) {
+      const b = ev(`GATES.${g}.boss`);
+      await fight(b, `G.gate = '${g}'; startRun(); enterRoom(gateNow().rooms.length - 1);`);
+    }
+    await fight('rourke (D exam)', `startExam('D');`);
+    await fight('eschar (C exam)', `startExam('C');`);
+    for (const b of ev('RED_BOSSES')) {
+      const g = ev(`Object.keys(GATES).find(k => GATES[k].boss === '${b}')`);
+      await fight('red ' + b, `G.gate = '${g}'; G.redStart = true; startRun(); enterRoom(gateNow().rooms.length - 1);`);
+    }
+
+    // ------------------------------------------------------------ 6
+    head('6. Everything at once');
+    const LOADED = `(() => {
+      for (const id of Object.keys(ITEMS)) G.save.items[id] = true;
+      const pick = slot => Object.keys(ITEMS).filter(id => ITEMS[id].slot === slot);
+      G.save.worn = { ...G.save.worn, weapon: pick('weapon')[0], armour: pick('armour')[0], charm: pick('charm')[0] };
+    })()`;
+    const MEMS_ALL = "for (const id of Object.keys(MEMS)) Run.takeMem(id); G.player.recalc();";
+    // each weapon once, since each has its own finisher
+    for (const w of ev("Object.keys(ITEMS).filter(id => ITEMS[id].slot === 'weapon')")) {
+      ev(FULL_SAVE); ev(LOADED); ev(`G.save.worn.weapon = '${w}'; G.gate = 'kennel'; startRun();`);
+      const a = all(sim(2));
+      check(`weapon ${w} on a floor`, !a.length, short(a));
+    }
+    ev(FULL_SAVE); ev(LOADED); ev("G.gate = 'chapel'; G.settings.omens = { chapel: Object.keys(OMENS) }; startRun();");
+    check('every omen is on the run', ev('G.run.omens.length') === ev('Object.keys(OMENS).length'), ev('G.run.omens.join()'));
+    ev(MEMS_ALL);
+    check('every memory taken at once', ev('G.run.mems.length') === ev('Object.keys(MEMS).length'), `${ev('G.run.mems.length')} of ${ev('Object.keys(MEMS).length')}`);
+    let a = all(sim(8));
+    check('all memories + a full set + every omen + shadows, on a floor', !a.length, short(a));
+    ev("enterRoom(gateNow().rooms.length - 1);");
+    a = all(sim(14));
+    check('the same, at the boss', !a.length, short(a));
+    ev("(() => { G.boss.hp = 1; })()");
+    a = all(sim(12));
+    check('the boss falls and the run ends without errors', !a.length, short(a), ev('G.sub'));
+    ev(FULL_SAVE); ev(LOADED); ev("G.gate = 'stair'; G.redStart = true; startRun(); enterRoom(gateNow().rooms.length - 1);"); ev(MEMS_ALL);
+    a = all(sim(14));
+    check('all memories in a Red boss fight', !a.length, short(a));
+
+    // ------------------------------------------------------------ 7
+    head('7. Home, its windows, and the menus');
+    ev(FULL_SAVE); ev(LOADED); ev('Hub.enter();');
+    a = all(sim(2, { bot: false }));
+    check('home draws', !a.length, short(a));
+    for (const tab of ['status', 'skills', 'shadows', 'forge', 'throne', 'feats', 'controls']) {
+      ev(`Hub.open('${tab}')`);
+      a = all(sim(0.3, { bot: false }));
+      check(`home window: ${tab}`, !a.length, short(a));
+    }
+    ev('Hub.win = false; Options.open();');
+    for (const pg of ev('OPT_PAGES.map(p => p[0])')) { ev(`Options.page = '${pg}'`); a = all(sim(0.2, { bot: false })); check(`options page: ${pg}`, !a.length, short(a)); }
+    ev('Options.on = false; Title.enter();');
+    a = all(sim(0.5, { bot: false }));
+    check('back to the title', !a.length, short(a));
+  } catch (e) {
+    check('the check itself ran to the end', false, e.message + ' ' + String(e.stack || '').split('\n')[1]);
+  }
+  const secs = ((performance.now() - T0) / 1000).toFixed(1);
+  lines.push(`\n${fails ? `<span class="bad">${fails} FAILED</span>` : '<span class="ok">ALL OK</span>'} in ${secs} s`);
+  show();
+  document.title = fails ? `${fails} failed` : 'all ok';
+})();
+</script>
+</body></html>
