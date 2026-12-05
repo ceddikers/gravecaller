@@ -143,7 +143,10 @@ const Hub = {
       mx = (Bind.down('right') ? 1 : 0) - (Bind.down('left') ? 1 : 0); my = (Bind.down('down') ? 1 : 0) - (Bind.down('up') ? 1 : 0);
       const k = Math.hypot(mx, my); if (k > 1) { mx /= k; my /= k; }
     }
-    for (const a of ['light', 'heavy', 'dash', 'potion', ...SKILL_ACTS]) if (!this.win) Bind.eat(a);
+    // (but not while a window is open: a left click is the light attack, and the window's buttons need it. The gate
+    // picker, the Low Gate, the slate and the chest lost their clicks to this until v0.43.1.)
+    const windowUp = this.win || picking || GatePicker.on || LowGate.on || Slate.on || Chest.on || Talk.on;
+    for (const a of ['light', 'heavy', 'dash', 'potion', ...SKILL_ACTS]) if (!windowUp) Bind.eat(a);
     const who = Talk.on && Talk.on.P;
     if (who) this.aim = { x: who.x, y: who.y };
     else if (mx || my) this.aim = { x: p.x + mx * 300, y: p.y + my * 300 };

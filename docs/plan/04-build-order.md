@@ -496,6 +496,10 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
+- **As built (v0.43.1): a fix the user found (2026-12-05).** Clicking ENTER GATE in the gate picker did nothing (Enter
+  on the keyboard worked). At home the attack keys are eaten every frame so he can't swing indoors, and left click is
+  the light attack, so every window but the System window lost its clicks: the gate picker, the Low Gate, the slate,
+  the chest. Now nothing is eaten while a window is open. Test: `tools/gate-click.html` (real mouse events).
 - **As built (v0.43.0, "Music"): build 2 of `11-systems-before-bosses.md`.** Not pushed. `js/core/music.js`: themes
   as data (tempo, key, scale, a chord per bar, layers), scheduled a quarter second ahead into the MUSIC volume
   (`Sfx.deck()` in core/audio.js), picked each frame by `Music.pick()` from where he is, faded over 1.6 s. Checks:
