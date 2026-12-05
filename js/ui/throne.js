@@ -130,7 +130,11 @@ const TREES = {
 };
 const treeOf = id => { const n = TALENTS[id]; return n.kind === 'shadow' ? 'shadows' : n.line || n.branch; };
 const treeInfo = id => BRANCHES[id] || LINES[id] || TREES[id];
-const treeNodes = id => (id === 'shadows' ? RING : treeInfo(id).nodes);
+// Only the sockets of bosses he has beaten are shown, spread evenly round the ring, so it never tells how many
+// bosses there are or who (the user, 2026-12-05).
+const ringShown = () => RING.filter(n => n.boss && bossBeaten(G.save, n.boss));
+const ringAt = () => Object.fromEntries(ringShown().map((n, i, L) => { const a = (i / L.length - 0.25) * TAU; return [n.id, [Math.round((THRONE.x + 396 + Math.cos(a) * 286) / 2) * 2, Math.round((THRONE.y + 244 + Math.sin(a) * 186) / 2) * 2]]; }));
+const treeNodes = id => (id === 'shadows' ? ringShown() : treeInfo(id).nodes);
 const treeSealed = id => !!BRANCHES[id] && !BRANCHES[id].open;
 // Where every talent is on the screen when its tree is the one shown, worked out once.
 function thronePlaces() {
@@ -196,7 +200,7 @@ const sealArt = () => uiArt('seal', 400, 280, (R, g, W, H) => {
 });
 
 function drawThronePanel() {
-  const s = G.save, x = 24, y = 70, w = 1232, h = 606, T = THRONE, m = Input.mouse, at = thronePlaces();
+  const s = G.save, x = 24, y = 70, w = 1232, h = 606, T = THRONE, m = Input.mouse, at = { ...thronePlaces(), ...ringAt() };
   panel(x, y, w, h, 'THE THRONE');
   if (!throneOpen(s)) {
     stamp(sealArt(), x + w / 2 - 400, 428 - 280);

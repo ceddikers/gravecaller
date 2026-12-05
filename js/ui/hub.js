@@ -393,9 +393,15 @@ function drawShadowsPanel(x, y, w, h) {
 
   const big = isChampion(sh.type), B = BONDS[sh.type];
   const mult = `grade × ${gradeMult(sh.type, sh.grade)}, level × ${shadowLvlMult(sh.level).toFixed(2)}`, T = TRAITS[sh.type], lv = n => sh.level >= n;
+  // health and damage share one line, so the rest has room
+  const half = Math.floor((cw - 32) / 2);
+  txt('HEALTH', cx + 16, y + 226, 11, '#b49cff', 'left', 700, 0);
+  txt(`${Math.round(q.hp)}`, cx + 122, y + 226, 12, '#ffffff', 'left', 600, 0);
+  txt('DAMAGE', cx + 16 + half, y + 226, 11, '#b49cff', 'left', 700, 0);
+  txt(`${Math.round(q.dmg * 10) / 10}`, cx + 16 + half + 76, y + 226, 12, '#ffffff', 'left', 600, 0);
+  tipFor(cx + 10, y + 212, half, 22, () => [['Health', 'title'], [`${base.hp} × ${SHADOW_HP} as a shadow, ${mult} = ${Math.round(q.hp)}`, 'num'], ['Your own stats never change it.']]);
+  tipFor(cx + 10 + half, y + 212, half, 22, () => [['Damage', 'title'], [`${base.dmg}, ${mult} = ${Math.round(q.dmg * 10) / 10}`, 'num'], [`Doubled when you tap ${Bind.label('command')} to order a strike. Your own stats never change it.`]]);
   const rows = [
-    ['HEALTH', `${Math.round(q.hp)}`, true, () => [['Health', 'title'], [`${base.hp} × ${SHADOW_HP} as a shadow, ${mult} = ${Math.round(q.hp)}`, 'num'], ['Your own stats never change it.']]],
-    ['DAMAGE', `${Math.round(q.dmg * 10) / 10}`, true, () => [['Damage', 'title'], [`${base.dmg}, ${mult} = ${Math.round(q.dmg * 10) / 10}`, 'num'], [`Doubled when you tap ${Bind.label('command')} to order a strike. Your own stats never change it.`]]],
     ...(big ? [['BOND', `${B.name}: ${B.say(B, sh.grade)}`, !sh.deployed || sh === lead, () => [[B.name, 'title'], ['Only the bond of whoever leads is on.'], ...GRADES.map((g, i) => [`${g}: ${B.by(B, i)}`, i === sh.grade ? 'num' : 'text'])]]] : []),
     ['SIGNATURE', `${SIGS[sh.type].name}: ${sigSay(sh.type, lv(15))}`, true],
     ...(T ? [['LEVEL 5', `${T.name}: ${T.say(T)}`, lv(5)]] : []),
@@ -403,15 +409,19 @@ function drawShadowsPanel(x, y, w, h) {
     ...(SIGS[sh.type].say && sigSay(sh.type, true) !== sigSay(sh.type) ? [['LEVEL 15', SIGS[sh.type].grow ? `${SIGS[sh.type].name} ${SIGS[sh.type].grow(SIGS[sh.type])}` : `${SIGS[sh.type].name} grows: ${sigSay(sh.type, true)}`, lv(15)]] : []),
     ...(def.boss ? [] : [['GRADES', `${[8, 14, 20].map((n, i) => `${GRADES[i + 1]} at ${n} (× ${SMALL_GRADE_MULT[i + 1]})`).join(', ')}`, true]]),
   ];
-  let yy = y + 226;
+  // the rows must end above the cost line: if they would not, the lines and gaps close up
+  const by = y + h - 76, room = by - 12 - (y + 254), lines = rows.reduce((k, r) => k + txtWrap(r[1], -9999, -9999, cw - 136, 12, 'rgba(0,0,0,0)', 'left', 0, 17), 0);
+  let lh = 17, gap = rows.length > 5 ? 6 : 10;
+  if (lines * lh + rows.length * gap > room) { lh = 15; gap = Math.max(2, Math.floor((room - lines * lh) / rows.length)); }
+  let yy = y + 226 + 16 + gap;
   for (const [k, v, on, tip] of rows) {
     txt(k, cx + 16, yy, 11, k === 'BOND' && on ? '#ffd88a' : on ? '#b49cff' : '#6c6690', 'left', 700, 0);
-    const n = txtWrap(v, cx + 122, yy, cw - 136, 12, on ? '#ffffff' : '#8480a4', 'left', 0, 17);
+    const n = txtWrap(v, cx + 122, yy, cw - 136, 12, on ? "#ffffff" : "#8480a4", "left", 0, lh);
     if (tip) tipFor(cx + 10, yy - 14, cw - 20, 22, tip);
-    yy += n * 17 + (rows.length > 6 ? 6 : 10);
+    yy += n * lh + gap;
   }
 
-  const by = y + h - 76, away = s.away.find(q => q.types.includes(sh.type));
+  const away = s.away.find(q => q.types.includes(sh.type));
   if (away) { txt(`AWAY IN ${GATES[away.gate].name.toUpperCase()}. BACK AFTER YOUR NEXT GATE RUN`, cx + 16, by + 23, 12, '#8a86a4', 'left', 700, 0); return; }
   // a pack: how many bodies it stands as
   if ((def.field || 1) > 1) {
@@ -431,7 +441,10 @@ function drawShadowsPanel(x, y, w, h) {
     if (!leads && !can) tipFor(cx + cw - 246, by, 112, 34, () => [['Make lead', 'title'], [`With it leading, your squad would cost ${squadCost(s.shadows, sh)}. You have ${s.command}.`]]);
   } else {
     const next = leadWith(s, sh);
-    txt(!next ? `COSTS ${costAs(sh, null)}. NOT ENOUGH COMMAND` : next === sh ? `COSTS ${costAs(sh, sh)}, AS LEAD` : `COSTS ${costAs(sh, null)} COMMAND`, cx + 16, by + 23, 12, next === sh ? '#ffd88a' : '#c8b4ff', 'left', 700, 0);
+    // it must stop short of the button: two lines if it can't
+    const say = !next ? `COSTS ${costAs(sh, null)}. NOT ENOUGH COMMAND` : next === sh ? `COSTS ${costAs(sh, sh)}, AS LEAD` : `COSTS ${costAs(sh, null)} COMMAND`, sw = cw - 190;
+    if (txtWidth(say, 12, 0) <= sw) txt(say, cx + 16, by + 23, 12, next === sh ? '#ffd88a' : '#c8b4ff', 'left', 700, 0);
+    else txtWrap(say, cx + 16, by + 14, sw, 12, next === sh ? '#ffd88a' : '#c8b4ff', 'left', 0, 16);
     if (btn(cx + cw - 156, by, 140, 34, 'DEPLOY', { size: 13, disabled: !canDeploy(s, sh) })) { deployShadow(s, sh); writeSave(); }
   }
 }

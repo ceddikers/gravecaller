@@ -233,6 +233,11 @@ const newWorn = () => ({ weapon: null, armour: null, charm: null });
 // Whether he is wearing an item. Called many times a step, so it does almost nothing.
 const wears = id => { const w = G.save.worn; return !!w && w[ITEMS[id].slot] === id; };
 const matCount = (s, id) => (s.mats && s.mats[id]) || 0;
+// Whether he may know of a material or an item yet (no spoilers, the user 2026-12-05): a gate's material once its gate
+// is open, a boss's keepsake or part once that boss is beaten, an item once he could know every material in it.
+const bossBeaten = (s, b) => bossRec(s, b).clears > 0;
+const matKnown = (s, id) => { const M = MATS[id]; return id === 'salt' || matCount(s, id) > 0 || (M.gate ? gateOpen(s, M.gate) : M.boss ? bossBeaten(s, M.boss) : M.part ? bossBeaten(s, M.part[0]) : true); };
+const itemKnown = (s, id) => ownsItem(s, id) || Object.keys(ITEMS[id].cost || {}).every(m => matKnown(s, m));
 const ownsItem = (s, id) => s.items[id] === true;
 const canForge = (s, id) => !ownsItem(s, id) && Object.entries(ITEMS[id].cost).every(([m, n]) => matCount(s, m) >= n);
 const anyForge = s => Object.keys(ITEMS).some(id => canForge(s, id));

@@ -11,13 +11,15 @@ const CHEST_GROUPS = [
 
 const Chest = {
   on: false, sel: 'salt',
-  open() { this.on = true; this.sel = this.sel || 'salt'; Sfx.play('ui'); },
+  open() { this.on = true; if (!this.sel || !matKnown(G.save, this.sel)) this.sel = 'salt'; Sfx.play('ui'); },
   close() { this.on = false; },
 
   // every material, in the order drawn
-  order() { return CHEST_GROUPS.flatMap(([, f]) => Object.keys(MATS).filter(f)); },
+  // only what he may know of: no future gate's or boss's materials (the user, 2026-12-05)
+  ids(f) { return Object.keys(MATS).filter(id => f(id) && matKnown(G.save, id)); },
+  order() { return CHEST_GROUPS.flatMap(([, f]) => this.ids(f)); },
   // what it goes into: each item that takes some, and how many
-  uses(id) { return Object.keys(ITEMS).filter(k => ITEMS[k].cost && ITEMS[k].cost[id]).map(k => [k, ITEMS[k].cost[id]]); },
+  uses(id) { return Object.keys(ITEMS).filter(k => ITEMS[k].cost && ITEMS[k].cost[id] && itemKnown(G.save, k)).map(k => [k, ITEMS[k].cost[id]]); },
 
   update() {
     if (Bind.menu('back') || Bind.pressed('command')) { Bind.eatMenu('back'); Bind.eat('command'); this.close(); Sfx.play('ui', 0.5); return; }
@@ -37,7 +39,8 @@ const Chest = {
     // the grid, a heading for each kind
     let yy = y + 74;
     for (const [title, f] of CHEST_GROUPS) {
-      const ids = Object.keys(MATS).filter(f), have = ids.reduce((k, id) => k + (matCount(s, id) > 0), 0);
+      const ids = this.ids(f), have = ids.reduce((k, id) => k + (matCount(s, id) > 0), 0);
+      if (!ids.length) continue;
       txt(title, x + 34, yy + 10, 11, '#8fb4e8', 'left', 700, 3);
       txt(`${have} / ${ids.length}`, x + 34 + per * cell - 6, yy + 10, 10, '#66749c', 'right', 700, 1);
       yy += 20;

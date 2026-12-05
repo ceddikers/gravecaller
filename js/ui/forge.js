@@ -9,21 +9,23 @@ const matTip = id => [[MATS[id].name, 'title'], [matHow(id)], [`You have ${matCo
 function drawForgePanel(x, y, w, h) {
   const s = G.save, p = G.player;
   panel(x, y, w, h, 'FORGE');
-  if (!ITEMS[Hub.item]) Hub.item = Object.keys(ITEMS).find(id => canForge(s, id)) || Object.keys(ITEMS)[0];
+  // only items he may know of: none from a gate or boss he hasn't reached (the user, 2026-12-05)
+  const known = Object.keys(ITEMS).filter(id => itemKnown(s, id));
+  if (!ITEMS[Hub.item] || !known.includes(Hub.item)) { Hub.item = known.find(id => canForge(s, id)) || known[0]; Hub.tryOn = Hub.item; }
 
   // every item of one kind at a time (there are too many for one list): a tab for each place it's worn
   if (!SLOTS[Hub.slot]) Hub.slot = ITEMS[Hub.item].slot;
   const TABS = { weapon: ['WEAPONS', 92], armour: ['ARMOUR', 82], charm: ['CHARMS', 82] };
   let tx = x + 30;
   Object.keys(SLOTS).forEach(slot => {
-    const ready = Object.keys(ITEMS).some(id => ITEMS[id].slot === slot && canForge(s, id)), [label, tw] = TABS[slot] || [SLOTS[slot], 86];
-    if (btn(tx, y + 64, tw - 3, 28, label, { active: Hub.slot === slot, size: 10, gap: 1 })) { Hub.slot = slot; Hub.item = Object.keys(ITEMS).find(id => ITEMS[id].slot === slot && canForge(s, id)) || Object.keys(ITEMS).find(id => ITEMS[id].slot === slot); Hub.tryOn = Hub.item; }
+    const ready = known.some(id => ITEMS[id].slot === slot && canForge(s, id)), [label, tw] = TABS[slot] || [SLOTS[slot], 86];
+    if (btn(tx, y + 64, tw - 3, 28, label, { active: Hub.slot === slot, size: 10, gap: 1 }) && known.some(id => ITEMS[id].slot === slot)) { Hub.slot = slot; Hub.item = known.find(id => ITEMS[id].slot === slot && canForge(s, id)) || known.find(id => ITEMS[id].slot === slot); Hub.tryOn = Hub.item; }
     if (ready && Hub.slot !== slot) diamond(tx + tw - 11, y + 69, 3, Math.floor(G.time * 2) % 2 ? '#fff0b0' : '#ffd75a');
     tx += tw;
   });
   // each item a row, its icon inside it
   let yy = y + 102;
-  for (const id in ITEMS) {
+  for (const id of known) {
     const it = ITEMS[id];
     if (it.slot !== Hub.slot) continue;
     const own = ownsItem(s, id), on = Hub.item === id, worn = s.worn[it.slot] === id, ready = canForge(s, id);

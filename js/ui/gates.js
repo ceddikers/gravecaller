@@ -12,14 +12,19 @@ const GatePicker = {
   close() { this.on = false; },
 
   // the cards, in order: each rank's gates, then the exam that leads out of that rank
+  // Only what he may know of is shown (no spoilers, the user 2026-12-05): gates he can enter or has beaten, and the
+  // exam waiting for his rank. Locked gates, and how many there are, stay hidden until they open.
   list() {
-    if (this.cards) return this.cards;
-    const out = [];
-    for (const r of [0, 1, 2]) {
-      Object.keys(GATES).filter(id => gateRank(id) === r).forEach(id => out.push({ kind: 'gate', id, rank: r, boss: GATES[id].boss }));
-      Object.keys(EXAMS).filter(k => EXAMS[k].rank === r + 1).forEach(k => out.push({ kind: 'exam', id: k, rank: r, boss: EXAMS[k].boss }));
+    if (!this.cards) {
+      const out = [];
+      for (const r of [0, 1, 2]) {
+        Object.keys(GATES).filter(id => gateRank(id) === r).forEach(id => out.push({ kind: 'gate', id, rank: r, boss: GATES[id].boss }));
+        Object.keys(EXAMS).filter(k => EXAMS[k].rank === r + 1).forEach(k => out.push({ kind: 'exam', id: k, rank: r, boss: EXAMS[k].boss }));
+      }
+      this.cards = out;
     }
-    return (this.cards = out);
+    const s = G.save;
+    return this.cards.filter(c => this.can(c) || bossRec(s, c.boss).clears > 0 || (c.kind === 'exam' && EXAMS[c.id].rank === (s.rank || 0) + 1));
   },
   // whether he can go through it now
   can(c) {
@@ -57,7 +62,7 @@ const GatePicker = {
     box(0, 0, VW, VH, 'rgba(2,3,12,0.72)');
     txt('THE GATES', VW / 2, 52, 30, '#e4f2ff', 'center', 800, 5);
     txt(`${rankOf(s)}-RANK HUNTER   LEVEL ${s.level}`, VW / 2, 76, 12, '#a4bce4', 'center', 600, 3, 'line');
-    ['E-RANK', 'D-RANK', 'C-RANK'].forEach((r, k) => txt(r, X0 + k * (CW + 20) + CW / 2, Y0 - 12, 12, '#8fb4e8', 'center', 700, 3));
+    ['E-RANK', 'D-RANK', 'C-RANK'].forEach((r, k) => { if (L.some(c => c.rank === k)) txt(r, X0 + k * (CW + 20) + CW / 2, Y0 - 12, 12, '#8fb4e8', 'center', 700, 3); });
     const row = {};
     for (const c of L) {
       const k = (row[c.rank] = (row[c.rank] || 0) + 1) - 1, x = X0 + c.rank * (CW + 20), y = Y0 + k * (CH + 8);
@@ -98,7 +103,7 @@ const GatePicker = {
       const E = EXAMS[c.id], past = examPast(s, c.id);
       txt(E.place, tx, y + 26, 15, can ? '#ffe8a8' : '#7886a8', 'left', 700, 2);
       if (past || can) txt(past ? (E.done || 'PASSED') : E.name, tx, y + 44, 10, past ? '#8fd0a0' : '#ffd75a', 'left', 600, 1);
-      else sub2((c.id === 'D' ? 'Beat Ashfang to take it' : 'Beat Thole to take it').toUpperCase(), '#ffd75a');
+      else sub2((c.id === 'D' ? 'Beat Ashfang to take it' : 'Beat the last D-rank gate to take it').toUpperCase(), '#ffd75a');
       if (can && !past) diamond(x + w - 14, y + 14, 3, Math.floor(G.time * 2) % 2 ? '#fff0b0' : '#ffd75a');
     }
     // what he has done there
