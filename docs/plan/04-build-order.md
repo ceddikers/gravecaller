@@ -496,6 +496,11 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
+- **As built (v0.45.0, "Omens"): build 4 of `11-systems-before-bosses.md`.** Not pushed. `js/world/omens.js` wraps
+  Run.fresh, spawnWolf, Run.populate, RedGate.marked/step/over, enterRoom, gainXp, gainMat, startRun, the gate picker and
+  Loading.gate. Picks live in `G.settings.omens[gate]`; the run keeps them in `run.omens` (RUN_KEEP).
+  After the user asked for bigger effects, the numbers went up (60% health, 50% damage, +3 per pack, 50% boss health)
+  and marked enemies got two of five powers (omenMark, POWERS) and come back once (r.omenRise, REVIVE).
 - **As built (v0.44.0, "Finds"): build 3 of `11-systems-before-bosses.md`, and a loading screen.** Not pushed. See plan 11
   for what's in it. `js/world/finds.js` wraps Run.populate, RedGate.marked/step/over, Run.dealMems and
   FallenHunter.done; `js/ui/loading.js` holds Loading.go/step/draw, used by the gate picker, RUN AGAIN and resume.

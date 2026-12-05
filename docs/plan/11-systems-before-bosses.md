@@ -48,6 +48,27 @@ these appear in a Red Gate. Each is decided from the run's seed, so closing the 
 Checks: `tools/finds-test.html` (30 ok), `tools/gate-click.html`, `tools/load-time2.html` (run through Chrome's
 debugging port for real times), `tools/loading-shot.html`.
 
+**Build 4 · v0.45.0 "Omens"** (built 2026-12-05 after "Start build 4", not pushed), in `js/world/omens.js`. For a gate
+whose boss is beaten, an OMENS button above ENTER GATE opens a window of six rules to pick any of. Each makes the run
+harder and adds to its XP and Grave Salt; the picks stay with the settings for that gate.
+
+| Omen | What it does | Pay |
+|---|---|---|
+| Thick Hides | Enemies on the floors have 60% more health | +30% |
+| Heavy Hands | Enemies on the floors hit 50% harder | +30% |
+| Crowded Halls | Every pack has three more enemies, and halls bring twice the waves | +30% |
+| Marked Halls | Every hall has a marked enemy with two powers; it comes back once at 60% health | +35% |
+| Alone | No fallen hunters and no Undertaker on the floors | +20% |
+| Wrath | The boss has 50% more health | +35% |
+
+All six is +115%. They never hide a warning, and don't apply in Red Gates, exams, the yard or FIGHT AGAIN. The loading
+card and a toast at the start say which are on. Checks: `tools/omens-test.html` (23 ok).
+
+The user asked for bigger effects (2026-12-05), and for marked enemies to get powers like PoE2's monster modifiers. The
+powers (two at random) are SWIFT (attacks far more often), MENDING (heals when left alone), VOLATILE (burning ground where
+it falls), RALLYING (enemies near it hit 30% harder) and PLATED (only heavy attacks hit it fully; light hits do 60%). Its
+name, powers and RETURNS ONCE show above it. All six together pay +180%.
+
 ## The rest, in a suggested order
 
 Each item is one build. The order puts what makes every run better first, and the biggest unknowns last.
