@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<!-- The whole score on real instruments: every song in js/music, played by core/score.js (the game's own engine).
+     PLAY a song; on a boss, PHASE 2 plays the epic rise into its second phase as the game does when the boss's
+     act changes. Open it from the local server (http://localhost:8142/tools/area-music/), or double-click it
+     (it then reads samples-bundle.js). ?check renders every section and rise offline and lists their levels. -->
+<html><head><meta charset="utf-8"><title>Gravecaller · the score</title>
+<style>
+  body { background: #07081a; color: #d7e0f4; font: 14px/1.5 monospace; margin: 0; padding: 24px; }
+  h1 { font-size: 18px; letter-spacing: 3px; margin: 0 0 4px; color: #e4f2ff; }
+  h3 { margin: 22px 0 8px; color: #8f9bc0; letter-spacing: 3px; font-size: 13px; }
+  .sub { color: #7f8db0; margin-bottom: 14px; max-width: 780px; }
+  .card { border: 2px solid #2f4a8a; background: #0d1030; padding: 10px 14px; margin: 0 0 10px; max-width: 780px; box-shadow: 4px 4px 0 #03030c; }
+  .card.on { border-color: #7cc0ff; }
+  .card b { letter-spacing: 2px; } .card .info { color: #8f9bc0; font-size: 12px; }
+  button { font: 13px monospace; background: #16204a; color: #dfeaff; border: 2px solid #3a5cb0; padding: 4px 10px; margin: 6px 4px 0 0; cursor: pointer; }
+  button:hover { background: #22306a; } button:disabled { opacity: 0.4; cursor: default; }
+  button.p2 { border-color: #c04050; }
+  .secs { display: inline-flex; gap: 3px; margin-left: 8px; flex-wrap: wrap; vertical-align: middle; }
+  .secs span { padding: 0 6px; border: 1px solid #2a3360; color: #6c78a0; font-size: 12px; }
+  .secs span.now { background: #2f66cc; color: #fff; border-color: #7cc0ff; }
+  #load { color: #c0d070; margin-bottom: 8px; } pre { color: #8fd0a0; }
+  .credit { color: #5a6688; font-size: 12px; margin-top: 20px; }
+</style></head><body>
+<h1>GRAVECALLER · THE SCORE</h1>
+<div class="sub">Composed note by note on recorded instruments. Headphones help. On a boss, PHASE 2 plays the transition into its second phase.</div>
+<div id="load">loading…</div>
+<button id="stop">STOP</button>
+<div id="cards"></div>
+<pre id="out"></pre>
+<div class="credit">Instrument samples: VSCO 2 Community Edition by Versilian Studios (CC0); koto, shamisen, shakuhachi, taiko and woodblock from the Fluid R3 GM SoundFont by Frank Wen (CC-BY 3.0).</div>
+<script>
+// opened straight from the folder, the samples come from a script (browsers refuse fetch there)
+const fromFile = location.protocol === 'file:';
+const FILES = ['areas', 'front', 'kennel', 'chapel', 'silk', 'hall', 'stair', 'garden', 'grove', 'exams'];
+function load(src) { return new Promise(ok => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { console.warn('missing', src); ok(); }; document.head.appendChild(s); }); }
+(async () => {
+  await load('../../js/core/score.js');
+  SCORE.root = '../../music/samples/';
+  for (const f of FILES) await load(`../../js/music/${f}.js`);
+  if (fromFile) await load('samples-bundle.js');
+  start();
+})();
+
+function start() {
+  const AC = new AudioContext(), cards = {}, ids = Object.keys(SONGS);
+  const groups = [['PLACES', id => !id.startsWith('gate-') && !id.startsWith('boss-')], ['GATE FLOORS', id => id.startsWith('gate-')], ['BOSSES', id => id.startsWith('boss-') && !/-2$/.test(id)]];
+  const box = document.getElementById('cards');
+  for (const [name, f] of groups) {
+    const h = document.createElement('h3'); h.textContent = name; box.appendChild(h);
+    for (const id of ids.filter(f)) {
+      const S = SONGS[id], C = Score.compiled(id), d = document.createElement('div'); d.className = 'card';
+      const secs = (C.total * 60 / S.bpm / 4).toFixed(0);
+      d.innerHTML = `<b>${S.title || id}</b> · “${S.name || ''}” <span class="info">${id} · ${secs} s</span><div class="info">${S.info || ''}</div>`;
+      const play = document.createElement('button'); play.textContent = '▶ PLAY'; play.onclick = () => go(id);
+      d.appendChild(play);
+      if (S.p2 && SONGS[S.p2]) { const b = document.createElement('button'); b.textContent = '⚔ PHASE 2'; b.className = 'p2'; b.title = 'plays the rise into phase 2 (start phase 1 first)'; b.onclick = () => go(S.p2); d.appendChild(b); }
+      const sl = document.createElement('span'); sl.className = 'secs';
+      for (const sec of S.sections) { const sp = document.createElement('span'); sp.textContent = sec.name; sl.appendChild(sp); }
+      d.appendChild(sl); box.appendChild(d); cards[id] = { d, sl };
+      if (S.p2 && SONGS[S.p2]) cards[S.p2] = { d, sl: null, p2: true };
+    }
+  }
+  let want = null;
+  async function go(id) {
+    AC.resume(); want = id;
+    if (!Score.ready(id)) { document.getElementById('load').textContent = 'loading ' + id + '…'; await Score.need(id, (a, b) => document.getElementById('load').textContent = `loading ${id}… ${a} / ${b}`); document.getElementById('load').textContent = 'ready'; }
+  }
+  document.getElementById('stop').onclick = () => { want = null; };
+  setInterval(() => { Score.want(want, AC, AC.destination); Score.update(); }, 40);
+  (function draw() {
+    const cur = Score.cur, p = Score.pos();
+    for (const id in cards) {
+      const c = cards[id], on = cur && cur.id === id; if (c.p2) { if (on) c.d.classList.add('on'); continue; }
+      c.d.classList.toggle('on', !!on || !!(cur && SONGS[id].p2 === cur.id));
+      if (c.sl) { const st = Score.compiled(id).starts; [...c.sl.children].forEach((sp, i) => sp.classList.toggle('now', !!on && p >= st[i] && (i === st.length - 1 || p < st[i + 1]))); }
+    }
+    requestAnimationFrame(draw);
+  })();
+  document.getElementById('load').textContent = 'ready · ' + ids.length + ' songs';
+  if (new URLSearchParams(location.search).has('check')) check(new URLSearchParams(location.search).get('check'));
+}
+// every section (and rise) rendered offline: its length, loudest moment and average level
+async function check(only) {
+  const out = document.getElementById('out'), lines = [];
+  for (const id of Object.keys(SONGS)) {
+    if (only && !id.startsWith(only)) continue;
+    await Score.need(id);
+    const S = SONGS[id], parts = S.sections.map((s, i) => ['song', i, s.name]); if (S.rise) parts.push(['rise', 0, 'RISE']);
+    for (const [part, i, name] of parts) {
+      const b = await Score.render(id, i, i + 1, 2, part), x = b.getChannelData(0), y = b.getChannelData(1);
+      let pk = 0, q = 0, bad = 0; for (let j = 0; j < x.length; j++) { if (!isFinite(x[j])) bad++; pk = Math.max(pk, Math.abs(x[j]), Math.abs(y[j])); q += x[j] * x[j]; }
+      lines.push(`${id} ${name}: ${b.duration.toFixed(1)} s, peak ${pk.toFixed(2)}, rms ${Math.sqrt(q / x.length).toFixed(3)}${bad ? ', BAD ' + bad : ''}`);
+      out.textContent = lines.join('\n');
+    }
+    Score.release([]);
+  }
+  out.textContent += '\ndone';
+}
+</script></body></html>

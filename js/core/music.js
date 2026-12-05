@@ -4,6 +4,11 @@
 // A theme is data: a tempo, a key, a scale, a chord for each bar, and layers of notes over them. Changing place fades
 // one theme out and the next in. Nothing here makes a sound before the player has touched a key (core/audio.js).
 // The user will bring their own tracks later; docs/plan/12-own-music.md is how they replace these, place by place.
+//
+// Since 2026-12-05 the score is played on real instruments by core/score.js (songs in js/music/*.js): each place
+// and each boss has its own song, and a boss's second phase its own more dire song, reached through an epic rise.
+// These code-made themes stay as the fallback when the samples can't load (or haven't yet).
+SCORE.level = 0.28;  // the sampled score sits at about the loudness the code-made themes had
 
 // Scales, as semitones over the key
 const SCALES = {
@@ -171,6 +176,36 @@ const Music = {
     if (G.room.def && G.room.def.boss) return null;
     return 'gate';
   },
+  // The song on real instruments for a place, if there is one: the yard has its own; each gate its own floors; each
+  // boss its own, and its phase 2 once it reaches its second act (or its health crosses the line that starts it);
+  // a Red boss plays its phase 2 from the start.
+  scoreId(id) {
+    const has = k => SONGS[k] ? k : null;
+    if (id === 'home') return G.yard ? has('yard') || has('home') : has('home');
+    if (id === 'gate') {
+      // the floors are quiet (their hush) until enemies close in, then the fight theme swells in; it ebbs back a few
+      // seconds after the last one near him falls (Elden Ring's legacy dungeons)
+      const fight = has('gate-' + G.gate) || has('gate-kennel'), hush = fight && has(fight + '-hush'), p = G.player, now = performance.now();
+      if (!hush) return fight;
+      if (p && G.enemies && G.enemies.some(e => !e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 640)) this.fightUntil = now + 3500;
+      return now < (this.fightUntil || 0) ? fight : hush;
+    }
+    if (id === 'boss' || id === 'red') {
+      const b = G.boss, k = 'boss-' + (b && b.type);
+      const two = id === 'red' || (b.act || 1) >= 2 || (b.toAct || 0) >= 2 || (b.acts && b.acts[0] && b.acts[0].gate && b.hp / b.maxHp <= b.acts[0].gate);
+      return two && has(k + '-2') ? k + '-2' : has(k);
+    }
+    return has(id);
+  },
+  // Songs worth loading before they're needed: from home, the chosen gate's floors and its boss
+  next(id) {
+    const g = typeof GATES !== 'undefined' && GATES[G.gate];
+    if (id === 'title') return ['home'];
+    if (id === 'home' || id === 'yard') return ['gate-' + G.gate + '-hush', 'gate-' + G.gate, g && 'boss-' + g.boss];
+    if (id && id.startsWith('gate-')) return [id.replace(/-hush$/, ''), id.replace(/-hush$/, '') + '-hush', g && 'boss-' + g.boss, 'won'];
+    if (id && id.startsWith('boss-')) return ['won', 'home'];
+    return ['home'];
+  },
   // The key a theme plays in here
   keyOf(T) { return (T.key === 'gate' ? GATE_KEY[G.gate] || 45 : T.key) + (T.shift || 0); },
 
@@ -180,6 +215,22 @@ const Music = {
     let id = this.pick();
     if (id === 'won' && this.done.won) id = null;
     if (id !== 'won') this.done.won = false;
+    // the score on real instruments, when this place has a song and its samples can load
+    const sid = id && !Score.failed ? this.scoreId(id) : null;
+    // its samples load in the background; the code-made theme plays until they're in
+    if (sid && !Score.ready(sid) && !Score.loading) { Score.loading = sid; Score.need(sid).catch(e => { console.warn('score:', e.message); Score.failed = true; }).finally(() => { Score.loading = null; }); }
+    if (sid && (Score.ready(sid) || Score.cur || !this.cur)) {
+      if (this.cur) this.start(D, null);
+      Score.want(sid, D.ac, D.out); Score.update();
+      if (sid === 'won' && Score.finished('won')) this.done.won = true;
+      // load what's likely next, and let go of what isn't
+      if (Score.ready(sid) && !Score.loading && !this.preloading) {
+        const more = this.next(sid).filter(k => k && SONGS[k] && !Score.ready(k));
+        if (more.length) { this.preloading = true; Score.need(more[0]).catch(() => {}).finally(() => { this.preloading = false; Score.release([sid, ...this.next(sid)]); }); }
+      }
+      return;
+    }
+    if (Score.cur || Score.old.length) { Score.want(null, D.ac, D.out); Score.update(); }
     const key = id && this.keyOf(THEMES[id]);
     if (!this.cur ? id : (this.cur.id !== id || this.cur.key !== key)) this.start(D, id, key);
     if (this.cur) this.schedule(D);

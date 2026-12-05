@@ -53,6 +53,8 @@ const Options = {
       vol('amb', 'AMBIENCE', 'The low drone under every gate, and the water rising in a flooded room.'),
       vol('ui', 'INTERFACE', 'Menu clicks, and the sounds of choosing, learning and levelling up.'),
       { ...pickRow('MUTE WHEN THE GAME ISN\'T IN FRONT', 'muteAway', ON_OFF, 'Silence while you are in another window or tab.', true), after: () => Sfx.volumes() },
+      { kind: 'note', label: 'MUSIC PLAYED ON VSCO 2 CE SAMPLES BY VERSILIAN STUDIOS' },
+      { kind: 'note', label: 'AND THE FLUID R3 GM SOUNDFONT BY FRANK WEN (CC-BY 3.0)' },
     ];
   },
   display() {

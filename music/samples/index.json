@@ -1,0 +1,4423 @@
+{
+ "vln": {
+  "kind": "sus",
+  "notes": [
+   {
+    "m": 55,
+    "f": "vln/55.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "VlnEns_susVib_G2_v2.wav"
+   },
+   {
+    "m": 57,
+    "f": "vln/57.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "VlnEns_susVib_A2_v2.wav"
+   },
+   {
+    "m": 59,
+    "f": "vln/59.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "VlnEns_susVib_B2_v2.wav"
+   },
+   {
+    "m": 62,
+    "f": "vln/62.m4a",
+    "tune": -2,
+    "len": 4.5,
+    "src": "VlnEns_susVib_D3_v2.wav"
+   },
+   {
+    "m": 66,
+    "f": "vln/66.m4a",
+    "tune": -14,
+    "len": 4.5,
+    "src": "VlnEns_susVib_F#3_v2.wav"
+   },
+   {
+    "m": 69,
+    "f": "vln/69.m4a",
+    "tune": 4,
+    "len": 4.5,
+    "src": "VlnEns_susVib_A3_v2.wav"
+   },
+   {
+    "m": 72,
+    "f": "vln/72.m4a",
+    "tune": 3,
+    "len": 4.5,
+    "src": "VlnEns_susVib_C4_v2.wav"
+   },
+   {
+    "m": 76,
+    "f": "vln/76.m4a",
+    "tune": -4,
+    "len": 4.5,
+    "src": "VlnEns_susVib_E4_v2.wav"
+   },
+   {
+    "m": 79,
+    "f": "vln/79.m4a",
+    "tune": 10,
+    "len": 4.5,
+    "src": "VlnEns_susVib_G4_v2.wav"
+   },
+   {
+    "m": 83,
+    "f": "vln/83.m4a",
+    "tune": 5,
+    "len": 4.5,
+    "src": "VlnEns_susVib_B4_v2.wav"
+   },
+   {
+    "m": 86,
+    "f": "vln/86.m4a",
+    "tune": 11,
+    "len": 4.5,
+    "src": "VlnEns_susVib_D5_v2.wav"
+   }
+  ]
+ },
+ "vla": {
+  "kind": "sus",
+  "notes": [
+   {
+    "m": 48,
+    "f": "vla/48.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "ViolaEns_susvib_C2_v2_1.wav"
+   },
+   {
+    "m": 50,
+    "f": "vla/50.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "ViolaEns_susvib_D2_v2_1.wav"
+   },
+   {
+    "m": 52,
+    "f": "vla/52.m4a",
+    "tune": 4,
+    "len": 4.5,
+    "src": "ViolaEns_susvib_E2_v2_1.wav"
+   },
+   {
+    "m": 55,
+    "f": "vla/55.m4a",
+    "tune": 1,
+    "len": 4.5,
+    "src": "ViolaEns_susvib_G2_v2_1.wav"
+   },
+   {
+    "m": 59,
+    "f": "vla/59.m4a",
+    "tune": 2,
+    "len": 4.5,
+    "src": "ViolaEns_susvib_B2_v2_1.wav"
+   },
+   {
+    "m": 62,
+    "f": "vla/62.m4a",
+    "tune": -8,
+    "len": 4.5,
+    "src": "ViolaEns_susvib_D3_v2_1.wav"
+   },
+   {
+    "m": 65,
+    "f": "vla/65.m4a",
+    "tune": 3,
+    "len": 4.5,
+    "src": "ViolaEns_susvib_F3_v2_1.wav"
+   },
+   {
+    "m": 69,
+    "f": "vla/69.m4a",
+    "tune": 2,
+    "len": 4.5,
+    "src": "ViolaEns_susvib_A3_v2_1.wav"
+   },
+   {
+    "m": 72,
+    "f": "vla/72.m4a",
+    "tune": 5,
+    "len": 4.5,
+    "src": "ViolaEns_susvib_C4_v2_1.wav"
+   },
+   {
+    "m": 76,
+    "f": "vla/76.m4a",
+    "tune": 7,
+    "len": 4.5,
+    "src": "ViolaEns_susvib_E4_v2_1.wav"
+   },
+   {
+    "m": 79,
+    "f": "vla/79.m4a",
+    "tune": 4,
+    "len": 4.5,
+    "src": "ViolaEns_susvib_G4_v2_1.wav"
+   },
+   {
+    "m": 83,
+    "f": "vla/83.m4a",
+    "tune": -6,
+    "len": 4.5,
+    "src": "ViolaEns_susvib_B4_v2_1.wav"
+   },
+   {
+    "m": 86,
+    "f": "vla/86.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "ViolaEns_susvib_D5_v2_1.wav"
+   }
+  ]
+ },
+ "vc": {
+  "kind": "sus",
+  "notes": [
+   {
+    "m": 36,
+    "f": "vc/36.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "susvib_C1_v1_1.wav"
+   },
+   {
+    "m": 40,
+    "f": "vc/40.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "susvib_E1_v1_1.wav"
+   },
+   {
+    "m": 43,
+    "f": "vc/43.m4a",
+    "tune": -8,
+    "len": 4.5,
+    "src": "susvib_G1_v1_1.wav"
+   },
+   {
+    "m": 47,
+    "f": "vc/47.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "susvib_B1_v1_1.wav"
+   },
+   {
+    "m": 50,
+    "f": "vc/50.m4a",
+    "tune": 6,
+    "len": 4.5,
+    "src": "susvib_D2_v1_1.wav"
+   },
+   {
+    "m": 53,
+    "f": "vc/53.m4a",
+    "tune": 10,
+    "len": 4.5,
+    "src": "susvib_F2_v1_1.wav"
+   },
+   {
+    "m": 57,
+    "f": "vc/57.m4a",
+    "tune": 3,
+    "len": 4.5,
+    "src": "susvib_A2_v1_1.wav"
+   },
+   {
+    "m": 60,
+    "f": "vc/60.m4a",
+    "tune": -1,
+    "len": 4.5,
+    "src": "susvib_C3_v1_1.wav"
+   },
+   {
+    "m": 64,
+    "f": "vc/64.m4a",
+    "tune": 2,
+    "len": 4.5,
+    "src": "susvib_E3_v1_1.wav"
+   },
+   {
+    "m": 67,
+    "f": "vc/67.m4a",
+    "tune": 4,
+    "len": 4.5,
+    "src": "susvib_G3_v1_1.wav"
+   },
+   {
+    "m": 71,
+    "f": "vc/71.m4a",
+    "tune": -2,
+    "len": 4.5,
+    "src": "susvib_B3_v1_1.wav"
+   },
+   {
+    "m": 74,
+    "f": "vc/74.m4a",
+    "tune": -7,
+    "len": 4.5,
+    "src": "susvib_D4_v1_1.wav"
+   },
+   {
+    "m": 77,
+    "f": "vc/77.m4a",
+    "tune": 1,
+    "len": 4.5,
+    "src": "susvib_F4_v1_1.wav"
+   }
+  ]
+ },
+ "vctrem": {
+  "kind": "sus",
+  "notes": [
+   {
+    "m": 40,
+    "f": "vctrem/40.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "trem_E1_v1_1.wav"
+   },
+   {
+    "m": 43,
+    "f": "vctrem/43.m4a",
+    "tune": -14,
+    "len": 4.5,
+    "src": "trem_G1_v1_1.wav"
+   },
+   {
+    "m": 47,
+    "f": "vctrem/47.m4a",
+    "tune": -5,
+    "len": 4.5,
+    "src": "trem_B1_v1_1.wav"
+   },
+   {
+    "m": 50,
+    "f": "vctrem/50.m4a",
+    "tune": 6,
+    "len": 4.5,
+    "src": "trem_D2_v1_1.wav"
+   },
+   {
+    "m": 53,
+    "f": "vctrem/53.m4a",
+    "tune": -17,
+    "len": 4.5,
+    "src": "trem_F2_v1_1.wav"
+   },
+   {
+    "m": 57,
+    "f": "vctrem/57.m4a",
+    "tune": -10,
+    "len": 4.5,
+    "src": "trem_A2_v1_1.wav"
+   },
+   {
+    "m": 60,
+    "f": "vctrem/60.m4a",
+    "tune": -6,
+    "len": 4.5,
+    "src": "trem_C3_v1_1.wav"
+   },
+   {
+    "m": 64,
+    "f": "vctrem/64.m4a",
+    "tune": 9,
+    "len": 4.5,
+    "src": "trem_E3_v1_1.wav"
+   },
+   {
+    "m": 67,
+    "f": "vctrem/67.m4a",
+    "tune": -12,
+    "len": 4.5,
+    "src": "trem_G3_v1_1.wav"
+   },
+   {
+    "m": 71,
+    "f": "vctrem/71.m4a",
+    "tune": -1,
+    "len": 4.5,
+    "src": "trem_B3_v1_1.wav"
+   },
+   {
+    "m": 74,
+    "f": "vctrem/74.m4a",
+    "tune": 23,
+    "len": 4.5,
+    "src": "trem_D4_v1_1.wav"
+   },
+   {
+    "m": 77,
+    "f": "vctrem/77.m4a",
+    "tune": 2,
+    "len": 4.5,
+    "src": "trem_F4_v1_1.wav"
+   }
+  ]
+ },
+ "vcpizz": {
+  "kind": "hit",
+  "notes": [
+   {
+    "m": 36,
+    "f": "vcpizz/36.m4a",
+    "tune": 0,
+    "len": 2.5,
+    "src": "pizzT_C1_v2_RR1.wav"
+   },
+   {
+    "m": 40,
+    "f": "vcpizz/40.m4a",
+    "tune": 8,
+    "len": 2.5,
+    "src": "pizzT_E1_v2_RR1.wav"
+   },
+   {
+    "m": 43,
+    "f": "vcpizz/43.m4a",
+    "tune": -2,
+    "len": 2.5,
+    "src": "pizzT_G1_v2_RR1.wav"
+   },
+   {
+    "m": 47,
+    "f": "vcpizz/47.m4a",
+    "tune": 0,
+    "len": 2.5,
+    "src": "pizzT_B1_v2_RR1.wav"
+   },
+   {
+    "m": 50,
+    "f": "vcpizz/50.m4a",
+    "tune": 10,
+    "len": 2.5,
+    "src": "pizzT_D2_v2_RR1.wav"
+   },
+   {
+    "m": 53,
+    "f": "vcpizz/53.m4a",
+    "tune": 3,
+    "len": 1.81,
+    "src": "pizzT_F2_v2_RR1.wav"
+   },
+   {
+    "m": 57,
+    "f": "vcpizz/57.m4a",
+    "tune": 0,
+    "len": 2.5,
+    "src": "pizzT_A2_v2_RR1.wav"
+   },
+   {
+    "m": 60,
+    "f": "vcpizz/60.m4a",
+    "tune": 10,
+    "len": 2.5,
+    "src": "pizzT_C3_v2_RR1.wav"
+   },
+   {
+    "m": 64,
+    "f": "vcpizz/64.m4a",
+    "tune": 4,
+    "len": 2.32,
+    "src": "pizzT_E3_v2_RR1.wav"
+   },
+   {
+    "m": 67,
+    "f": "vcpizz/67.m4a",
+    "tune": -2,
+    "len": 2.5,
+    "src": "pizzT_G3_v2_RR1.wav"
+   },
+   {
+    "m": 71,
+    "f": "vcpizz/71.m4a",
+    "tune": 0,
+    "len": 2.0,
+    "src": "pizzT_B3_v2_RR1.wav"
+   },
+   {
+    "m": 74,
+    "f": "vcpizz/74.m4a",
+    "tune": 0,
+    "len": 1.31,
+    "src": "pizzT_D4_v2_RR1.wav"
+   },
+   {
+    "m": 77,
+    "f": "vcpizz/77.m4a",
+    "tune": 0,
+    "len": 1.01,
+    "src": "pizzT_F4_v2_RR1.wav"
+   }
+  ]
+ },
+ "cb": {
+  "kind": "sus",
+  "notes": [
+   {
+    "m": 28,
+    "f": "cb/28.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "BKCtbss_SusNV_E0_v1_rr1.wav"
+   },
+   {
+    "m": 30,
+    "f": "cb/30.m4a",
+    "tune": -6,
+    "len": 4.5,
+    "src": "BKCtbss_SusNV_F#0_v1_rr1.wav"
+   },
+   {
+    "m": 31,
+    "f": "cb/31.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "BKCtbss_SusNV_G0_v1_rr1.wav"
+   },
+   {
+    "m": 34,
+    "f": "cb/34.m4a",
+    "tune": -2,
+    "len": 4.5,
+    "src": "BKCtbss_SusNV_A#0_v1_rr1.wav"
+   },
+   {
+    "m": 36,
+    "f": "cb/36.m4a",
+    "tune": 5,
+    "len": 4.5,
+    "src": "BKCtbss_SusNV_C1_v1_rr1.wav"
+   },
+   {
+    "m": 38,
+    "f": "cb/38.m4a",
+    "tune": -2,
+    "len": 4.5,
+    "src": "BKCtbss_SusNV_D1_v1_rr1.wav"
+   },
+   {
+    "m": 40,
+    "f": "cb/40.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "BKCtbss_SusNV_E1_v1_rr1.wav"
+   },
+   {
+    "m": 42,
+    "f": "cb/42.m4a",
+    "tune": 1,
+    "len": 4.5,
+    "src": "BKCtbss_SusNV_F#1_v1_rr1.wav"
+   },
+   {
+    "m": 44,
+    "f": "cb/44.m4a",
+    "tune": 2,
+    "len": 4.5,
+    "src": "BKCtbss_SusNV_G#1_v1_rr1.wav"
+   },
+   {
+    "m": 45,
+    "f": "cb/45.m4a",
+    "tune": 6,
+    "len": 4.5,
+    "src": "BKCtbss_SusNV_A1_v1_rr1.wav"
+   },
+   {
+    "m": 49,
+    "f": "cb/49.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "BKCtbss_SusNV_C#2_v1_rr1.wav"
+   },
+   {
+    "m": 52,
+    "f": "cb/52.m4a",
+    "tune": 1,
+    "len": 4.5,
+    "src": "BKCtbss_SusNV_E2_v1_rr1.wav"
+   },
+   {
+    "m": 56,
+    "f": "cb/56.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "BKCtbss_SusNV_G#2_v1_rr1.wav"
+   },
+   {
+    "m": 59,
+    "f": "cb/59.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "BKCtbss_SusNV_B2_v1_rr1.wav"
+   }
+  ]
+ },
+ "harp": {
+  "kind": "hit",
+  "notes": [
+   {
+    "m": 28,
+    "f": "harp/28.m4a",
+    "tune": 0,
+    "len": 4.0,
+    "src": "KSHarp_E1_f.wav"
+   },
+   {
+    "m": 31,
+    "f": "harp/31.m4a",
+    "tune": 0,
+    "len": 4.0,
+    "src": "KSHarp_G1_mp.wav"
+   },
+   {
+    "m": 35,
+    "f": "harp/35.m4a",
+    "tune": 0,
+    "len": 4.0,
+    "src": "KSHarp_B1_mf.wav"
+   },
+   {
+    "m": 38,
+    "f": "harp/38.m4a",
+    "tune": 0,
+    "len": 4.0,
+    "src": "KSHarp_D2_mf.wav"
+   },
+   {
+    "m": 41,
+    "f": "harp/41.m4a",
+    "tune": -10,
+    "len": 4.0,
+    "src": "KSHarp_F2_mf.wav"
+   },
+   {
+    "m": 45,
+    "f": "harp/45.m4a",
+    "tune": -5,
+    "len": 4.0,
+    "src": "KSHarp_A2_mf.wav"
+   },
+   {
+    "m": 48,
+    "f": "harp/48.m4a",
+    "tune": -4,
+    "len": 4.0,
+    "src": "KSHarp_C3_mf.wav"
+   },
+   {
+    "m": 52,
+    "f": "harp/52.m4a",
+    "tune": -7,
+    "len": 4.0,
+    "src": "KSHarp_E3_mf.wav"
+   },
+   {
+    "m": 55,
+    "f": "harp/55.m4a",
+    "tune": -8,
+    "len": 4.0,
+    "src": "KSHarp_G3_mf.wav"
+   },
+   {
+    "m": 59,
+    "f": "harp/59.m4a",
+    "tune": -9,
+    "len": 4.0,
+    "src": "KSHarp_B3_mf.wav"
+   },
+   {
+    "m": 62,
+    "f": "harp/62.m4a",
+    "tune": -14,
+    "len": 4.0,
+    "src": "KSHarp_D4_mf.wav"
+   },
+   {
+    "m": 65,
+    "f": "harp/65.m4a",
+    "tune": -2,
+    "len": 4.0,
+    "src": "KSHarp_F4_mf.wav"
+   },
+   {
+    "m": 69,
+    "f": "harp/69.m4a",
+    "tune": -10,
+    "len": 4.0,
+    "src": "KSHarp_A4_mf.wav"
+   },
+   {
+    "m": 72,
+    "f": "harp/72.m4a",
+    "tune": -10,
+    "len": 4.0,
+    "src": "KSHarp_C5_mf.wav"
+   },
+   {
+    "m": 76,
+    "f": "harp/76.m4a",
+    "tune": -13,
+    "len": 4.0,
+    "src": "KSHarp_E5_mf.wav"
+   },
+   {
+    "m": 79,
+    "f": "harp/79.m4a",
+    "tune": -6,
+    "len": 4.0,
+    "src": "KSHarp_G5_mf.wav"
+   },
+   {
+    "m": 83,
+    "f": "harp/83.m4a",
+    "tune": -9,
+    "len": 4.0,
+    "src": "KSHarp_B5_mf.wav"
+   },
+   {
+    "m": 86,
+    "f": "harp/86.m4a",
+    "tune": -4,
+    "len": 3.9,
+    "src": "KSHarp_D6_mf.wav"
+   },
+   {
+    "m": 89,
+    "f": "harp/89.m4a",
+    "tune": -6,
+    "len": 2.34,
+    "src": "KSHarp_F6_mf.wav"
+   },
+   {
+    "m": 93,
+    "f": "harp/93.m4a",
+    "tune": -18,
+    "len": 3.61,
+    "src": "KSHarp_A6_mf.wav"
+   },
+   {
+    "m": 95,
+    "f": "harp/95.m4a",
+    "tune": 0,
+    "len": 2.74,
+    "src": "KSHarp_B6_mf.wav"
+   },
+   {
+    "m": 98,
+    "f": "harp/98.m4a",
+    "tune": 0,
+    "len": 2.2,
+    "src": "KSHarp_D7_f.wav"
+   },
+   {
+    "m": 101,
+    "f": "harp/101.m4a",
+    "tune": 0,
+    "len": 1.86,
+    "src": "KSHarp_F7_f.wav"
+   }
+  ]
+ },
+ "piano": {
+  "kind": "hit",
+  "notes": [
+   {
+    "m": 21,
+    "f": "piano/21.m4a",
+    "tune": 0,
+    "len": 4.0,
+    "src": "Player_dyn1_rr1_000.wav"
+   },
+   {
+    "m": 25,
+    "f": "piano/25.m4a",
+    "tune": 0,
+    "len": 4.0,
+    "src": "Player_dyn1_rr1_002.wav"
+   },
+   {
+    "m": 29,
+    "f": "piano/29.m4a",
+    "tune": 0,
+    "len": 4.0,
+    "src": "Player_dyn1_rr1_004.wav"
+   },
+   {
+    "m": 33,
+    "f": "piano/33.m4a",
+    "tune": 0,
+    "len": 4.0,
+    "src": "Player_dyn1_rr1_006.wav"
+   },
+   {
+    "m": 37,
+    "f": "piano/37.m4a",
+    "tune": 0,
+    "len": 4.0,
+    "src": "Player_dyn1_rr1_008.wav"
+   },
+   {
+    "m": 41,
+    "f": "piano/41.m4a",
+    "tune": 0,
+    "len": 4.0,
+    "src": "Player_dyn1_rr1_010.wav"
+   },
+   {
+    "m": 45,
+    "f": "piano/45.m4a",
+    "tune": 0,
+    "len": 4.0,
+    "src": "Player_dyn1_rr1_012.wav"
+   },
+   {
+    "m": 49,
+    "f": "piano/49.m4a",
+    "tune": 0,
+    "len": 4.0,
+    "src": "Player_dyn1_rr1_014.wav"
+   },
+   {
+    "m": 53,
+    "f": "piano/53.m4a",
+    "tune": 0,
+    "len": 4.0,
+    "src": "Player_dyn1_rr1_016.wav"
+   },
+   {
+    "m": 57,
+    "f": "piano/57.m4a",
+    "tune": 0,
+    "len": 4.0,
+    "src": "Player_dyn1_rr1_018.wav"
+   },
+   {
+    "m": 61,
+    "f": "piano/61.m4a",
+    "tune": 0,
+    "len": 4.0,
+    "src": "Player_dyn1_rr1_020.wav"
+   },
+   {
+    "m": 65,
+    "f": "piano/65.m4a",
+    "tune": 0,
+    "len": 4.0,
+    "src": "Player_dyn1_rr1_022.wav"
+   },
+   {
+    "m": 69,
+    "f": "piano/69.m4a",
+    "tune": 0,
+    "len": 4.0,
+    "src": "Player_dyn1_rr1_024.wav"
+   },
+   {
+    "m": 73,
+    "f": "piano/73.m4a",
+    "tune": 0,
+    "len": 4.0,
+    "src": "Player_dyn1_rr1_026.wav"
+   },
+   {
+    "m": 77,
+    "f": "piano/77.m4a",
+    "tune": 0,
+    "len": 4.0,
+    "src": "Player_dyn1_rr1_028.wav"
+   },
+   {
+    "m": 81,
+    "f": "piano/81.m4a",
+    "tune": 0,
+    "len": 4.0,
+    "src": "Player_dyn1_rr1_030.wav"
+   },
+   {
+    "m": 85,
+    "f": "piano/85.m4a",
+    "tune": 0,
+    "len": 4.0,
+    "src": "Player_dyn1_rr1_032.wav"
+   },
+   {
+    "m": 89,
+    "f": "piano/89.m4a",
+    "tune": 0,
+    "len": 4.0,
+    "src": "Player_dyn1_rr1_034.wav"
+   },
+   {
+    "m": 93,
+    "f": "piano/93.m4a",
+    "tune": 0,
+    "len": 4.0,
+    "src": "Player_dyn1_rr1_036.wav"
+   },
+   {
+    "m": 97,
+    "f": "piano/97.m4a",
+    "tune": 0,
+    "len": 3.46,
+    "src": "Player_dyn1_rr1_038.wav"
+   },
+   {
+    "m": 101,
+    "f": "piano/101.m4a",
+    "tune": 0,
+    "len": 2.43,
+    "src": "Player_dyn1_rr1_040.wav"
+   },
+   {
+    "m": 105,
+    "f": "piano/105.m4a",
+    "tune": 0,
+    "len": 2.16,
+    "src": "Player_dyn1_rr1_042.wav"
+   },
+   {
+    "m": 109,
+    "f": "piano/109.m4a",
+    "tune": 0,
+    "len": 1.42,
+    "src": "Player_dyn1_rr1_044.wav"
+   }
+  ]
+ },
+ "flute": {
+  "kind": "sus",
+  "notes": [
+   {
+    "m": 60,
+    "f": "flute/60.m4a",
+    "tune": 1,
+    "len": 4.5,
+    "src": "LDFlute_susvib_C3_v1_1.wav"
+   },
+   {
+    "m": 64,
+    "f": "flute/64.m4a",
+    "tune": -3,
+    "len": 4.5,
+    "src": "LDFlute_susvib_E3_v1_1.wav"
+   },
+   {
+    "m": 69,
+    "f": "flute/69.m4a",
+    "tune": 10,
+    "len": 4.5,
+    "src": "LDFlute_susvib_A3_v1_1.wav"
+   },
+   {
+    "m": 72,
+    "f": "flute/72.m4a",
+    "tune": -1,
+    "len": 4.5,
+    "src": "LDFlute_susvib_C4_v1_1.wav"
+   },
+   {
+    "m": 76,
+    "f": "flute/76.m4a",
+    "tune": 3,
+    "len": 4.5,
+    "src": "LDFlute_susvib_E4_v1_1.wav"
+   },
+   {
+    "m": 81,
+    "f": "flute/81.m4a",
+    "tune": 10,
+    "len": 4.5,
+    "src": "LDFlute_susvib_A4_v1_1.wav"
+   },
+   {
+    "m": 84,
+    "f": "flute/84.m4a",
+    "tune": 9,
+    "len": 4.5,
+    "src": "LDFlute_susvib_C5_v1_1.wav"
+   },
+   {
+    "m": 88,
+    "f": "flute/88.m4a",
+    "tune": 5,
+    "len": 4.5,
+    "src": "LDFlute_susvib_E5_v1_1.wav"
+   },
+   {
+    "m": 93,
+    "f": "flute/93.m4a",
+    "tune": 3,
+    "len": 4.5,
+    "src": "LDFlute_susvib_A5_v1_1.wav"
+   },
+   {
+    "m": 96,
+    "f": "flute/96.m4a",
+    "tune": 1,
+    "len": 4.5,
+    "src": "LDFlute_susvib_C6_v1_1.wav"
+   }
+  ]
+ },
+ "oboe": {
+  "kind": "sus",
+  "notes": [
+   {
+    "m": 58,
+    "f": "oboe/58.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Oboe_Vib_A#2_v1_Main.wav"
+   },
+   {
+    "m": 62,
+    "f": "oboe/62.m4a",
+    "tune": -2,
+    "len": 4.5,
+    "src": "Oboe_Vib_D3_v1_Main.wav"
+   },
+   {
+    "m": 65,
+    "f": "oboe/65.m4a",
+    "tune": -3,
+    "len": 4.5,
+    "src": "Oboe_Vib_F3_v1_Main.wav"
+   },
+   {
+    "m": 70,
+    "f": "oboe/70.m4a",
+    "tune": -3,
+    "len": 4.5,
+    "src": "Oboe_Vib_A#3_v1_Main.wav"
+   },
+   {
+    "m": 74,
+    "f": "oboe/74.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Oboe_Vib_D4_v1_Main.wav"
+   },
+   {
+    "m": 77,
+    "f": "oboe/77.m4a",
+    "tune": 1,
+    "len": 4.5,
+    "src": "Oboe_Vib_F4_v1_Main.wav"
+   },
+   {
+    "m": 82,
+    "f": "oboe/82.m4a",
+    "tune": 1,
+    "len": 4.5,
+    "src": "Oboe_Vib_A#4_v1_Main.wav"
+   },
+   {
+    "m": 86,
+    "f": "oboe/86.m4a",
+    "tune": 2,
+    "len": 4.5,
+    "src": "Oboe_Vib_D5_v1_Main.wav"
+   },
+   {
+    "m": 89,
+    "f": "oboe/89.m4a",
+    "tune": -5,
+    "len": 4.5,
+    "src": "Oboe_Vib_F5_v1_Main.wav"
+   }
+  ]
+ },
+ "clar": {
+  "kind": "sus",
+  "notes": [
+   {
+    "m": 50,
+    "f": "clar/50.m4a",
+    "tune": 2,
+    "len": 4.5,
+    "src": "DCClar_susLong_D2_v2_rr1_sum.wav"
+   },
+   {
+    "m": 53,
+    "f": "clar/53.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "DCClar_susLong_F2_v2_rr1_sum.wav"
+   },
+   {
+    "m": 58,
+    "f": "clar/58.m4a",
+    "tune": 1,
+    "len": 4.5,
+    "src": "DCClar_susLong_A#2_v2_rr1_sum.wav"
+   },
+   {
+    "m": 62,
+    "f": "clar/62.m4a",
+    "tune": 4,
+    "len": 4.5,
+    "src": "DCClar_susLong_D3_v2_rr1_sum.wav"
+   },
+   {
+    "m": 65,
+    "f": "clar/65.m4a",
+    "tune": 7,
+    "len": 4.5,
+    "src": "DCClar_susLong_F3_v2_rr1_sum.wav"
+   },
+   {
+    "m": 70,
+    "f": "clar/70.m4a",
+    "tune": 3,
+    "len": 4.5,
+    "src": "DCClar_susLong_A#3_v2_rr1_sum.wav"
+   },
+   {
+    "m": 74,
+    "f": "clar/74.m4a",
+    "tune": 3,
+    "len": 4.5,
+    "src": "DCClar_susLong_D4_v2_rr1_sum.wav"
+   },
+   {
+    "m": 77,
+    "f": "clar/77.m4a",
+    "tune": 6,
+    "len": 4.5,
+    "src": "DCClar_susLong_F4_v2_rr1_sum.wav"
+   },
+   {
+    "m": 82,
+    "f": "clar/82.m4a",
+    "tune": 5,
+    "len": 4.5,
+    "src": "DCClar_susLong_A#4_v2_rr1_sum.wav"
+   },
+   {
+    "m": 86,
+    "f": "clar/86.m4a",
+    "tune": 6,
+    "len": 4.5,
+    "src": "DCClar_susLong_D5_v2_rr1_sum.wav"
+   },
+   {
+    "m": 89,
+    "f": "clar/89.m4a",
+    "tune": 3,
+    "len": 4.5,
+    "src": "DCClar_susLong_F#5_v2_rr1_sum.wav"
+   }
+  ]
+ },
+ "horn": {
+  "kind": "sus",
+  "notes": [
+   {
+    "m": 33,
+    "f": "horn/33.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "MOHorn_sus_A0_v1_1.wav"
+   },
+   {
+    "m": 36,
+    "f": "horn/36.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "MOHorn_sus_C1_v1_1.wav"
+   },
+   {
+    "m": 39,
+    "f": "horn/39.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "MOHorn_sus_D#1_v1_1.wav"
+   },
+   {
+    "m": 43,
+    "f": "horn/43.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "MOHorn_sus_G1_v1_1.wav"
+   },
+   {
+    "m": 46,
+    "f": "horn/46.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "MOHorn_sus_A#1_v1_1.wav"
+   },
+   {
+    "m": 50,
+    "f": "horn/50.m4a",
+    "tune": 2,
+    "len": 4.5,
+    "src": "MOHorn_sus_D2_v1_1.wav"
+   },
+   {
+    "m": 53,
+    "f": "horn/53.m4a",
+    "tune": -3,
+    "len": 4.5,
+    "src": "MOHorn_sus_F2_v1_1.wav"
+   },
+   {
+    "m": 57,
+    "f": "horn/57.m4a",
+    "tune": -8,
+    "len": 4.5,
+    "src": "MOHorn_sus_A2_v1_1.wav"
+   },
+   {
+    "m": 60,
+    "f": "horn/60.m4a",
+    "tune": -1,
+    "len": 4.5,
+    "src": "MOHorn_sus_C3_v1_1.wav"
+   },
+   {
+    "m": 74,
+    "f": "horn/74.m4a",
+    "tune": 6,
+    "len": 4.5,
+    "src": "MOHorn_sus_D4_v1_1.wav"
+   },
+   {
+    "m": 77,
+    "f": "horn/77.m4a",
+    "tune": 2,
+    "len": 4.5,
+    "src": "MOHorn_sus_F4_v1_1.wav"
+   }
+  ]
+ },
+ "glock": {
+  "kind": "hit",
+  "notes": [
+   {
+    "m": 79,
+    "f": "glock/79.m4a",
+    "tune": 28,
+    "len": 4.0,
+    "src": "glock_medium_G4.wav"
+   },
+   {
+    "m": 84,
+    "f": "glock/84.m4a",
+    "tune": 5,
+    "len": 4.0,
+    "src": "glock_medium_C5.wav"
+   },
+   {
+    "m": 91,
+    "f": "glock/91.m4a",
+    "tune": 12,
+    "len": 4.0,
+    "src": "glock_medium_G5.wav"
+   },
+   {
+    "m": 96,
+    "f": "glock/96.m4a",
+    "tune": 15,
+    "len": 4.0,
+    "src": "glock_medium_C6.wav"
+   },
+   {
+    "m": 103,
+    "f": "glock/103.m4a",
+    "tune": 15,
+    "len": 4.0,
+    "src": "glock_medium_G6.wav"
+   },
+   {
+    "m": 108,
+    "f": "glock/108.m4a",
+    "tune": 0,
+    "len": 2.79,
+    "src": "glock_medium_C7.wav"
+   }
+  ]
+ },
+ "timp": {
+  "kind": "drum",
+  "notes": [
+   {
+    "m": null,
+    "f": "timp/0.m4a",
+    "tune": 0,
+    "len": 5.0,
+    "src": "Timpani1_Hit_v3_rr1_Sum.wav"
+   },
+   {
+    "m": null,
+    "f": "timp/1.m4a",
+    "tune": 0,
+    "len": 5.0,
+    "src": "Timpani2_Hit_v3_rr1_Sum.wav"
+   },
+   {
+    "m": null,
+    "f": "timp/2.m4a",
+    "tune": 0,
+    "len": 5.0,
+    "src": "Timpani3_Hit_v3_rr1_Sum.wav"
+   },
+   {
+    "m": null,
+    "f": "timp/3.m4a",
+    "tune": 0,
+    "len": 5.0,
+    "src": "Timpani4_Hit_v3_rr1_Sum.wav"
+   },
+   {
+    "m": null,
+    "f": "timp/4.m4a",
+    "tune": 0,
+    "len": 5.0,
+    "src": "Timpani5_Hit_v3_rr1_Sum.wav"
+   }
+  ]
+ },
+ "timproll": {
+  "kind": "drum",
+  "notes": [
+   {
+    "m": null,
+    "f": "timproll/0.m4a",
+    "tune": 0,
+    "len": 8.0,
+    "src": "Timpani2_Roll_v3_rr1_Sum.wav"
+   },
+   {
+    "m": null,
+    "f": "timproll/1.m4a",
+    "tune": 0,
+    "len": 8.0,
+    "src": "Timpani4_Roll_v3_rr1_Sum.wav"
+   }
+  ]
+ },
+ "gong": {
+  "kind": "drum",
+  "notes": [
+   {
+    "m": null,
+    "f": "gong/0.m4a",
+    "tune": 0,
+    "len": 10.0,
+    "src": "gong_hit_mf.wav"
+   },
+   {
+    "m": null,
+    "f": "gong/1.m4a",
+    "tune": 0,
+    "len": 10.0,
+    "src": "gong_hit_p.wav"
+   }
+  ]
+ },
+ "cym": {
+  "kind": "drum",
+  "notes": [
+   {
+    "m": null,
+    "f": "cym/0.m4a",
+    "tune": 0,
+    "len": 5.68,
+    "src": "susp_hit_softmall_p.wav"
+   },
+   {
+    "m": null,
+    "f": "cym/1.m4a",
+    "tune": 0,
+    "len": 9.0,
+    "src": "susp_hit_softmall_roll2_cresc.wav"
+   },
+   {
+    "m": null,
+    "f": "cym/2.m4a",
+    "tune": 0,
+    "len": 9.0,
+    "src": "susp_hit_softmall_roll5_long_p.wav"
+   }
+  ]
+ },
+ "shaku": {
+  "kind": "sus",
+  "notes": [
+   {
+    "m": 60,
+    "f": "shaku/60.m4a",
+    "tune": -6,
+    "len": 4.5,
+    "src": "LDFlute_susNV_C3_v1_1.wav"
+   },
+   {
+    "m": 64,
+    "f": "shaku/64.m4a",
+    "tune": -1,
+    "len": 4.5,
+    "src": "LDFlute_susNV_E3_v1_1.wav"
+   },
+   {
+    "m": 69,
+    "f": "shaku/69.m4a",
+    "tune": -2,
+    "len": 4.5,
+    "src": "LDFlute_susNV_A3_v1_1.wav"
+   },
+   {
+    "m": 72,
+    "f": "shaku/72.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "LDFlute_susNV_C4_v1_1.wav"
+   },
+   {
+    "m": 76,
+    "f": "shaku/76.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "LDFlute_susNV_E4_v1_1.wav"
+   },
+   {
+    "m": 81,
+    "f": "shaku/81.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "LDFlute_susNV_A4_v1_1.wav"
+   },
+   {
+    "m": 84,
+    "f": "shaku/84.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "LDFlute_susNV_C5_v1_1.wav"
+   },
+   {
+    "m": 88,
+    "f": "shaku/88.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "LDFlute_susNV_E5_v1_1.wav"
+   },
+   {
+    "m": 93,
+    "f": "shaku/93.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "LDFlute_susNV_A5_v1_1.wav"
+   },
+   {
+    "m": 96,
+    "f": "shaku/96.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "LDFlute_susNV_C6_v1_1.wav"
+   }
+  ]
+ },
+ "sham": {
+  "kind": "hit",
+  "notes": [
+   {
+    "m": 55,
+    "f": "sham/55.m4a",
+    "tune": -8,
+    "len": 1.6,
+    "src": "LLVln_Pizz_G3_f_RR1.wav"
+   },
+   {
+    "m": 57,
+    "f": "sham/57.m4a",
+    "tune": 0,
+    "len": 1.6,
+    "src": "LLVln_Pizz_A3_f_RR1.wav"
+   },
+   {
+    "m": 60,
+    "f": "sham/60.m4a",
+    "tune": -15,
+    "len": 1.51,
+    "src": "LLVln_Pizz_C4_f_RR1.wav"
+   },
+   {
+    "m": 64,
+    "f": "sham/64.m4a",
+    "tune": -12,
+    "len": 1.6,
+    "src": "LLVln_Pizz_E4_f_RR1.wav"
+   },
+   {
+    "m": 67,
+    "f": "sham/67.m4a",
+    "tune": -11,
+    "len": 1.3,
+    "src": "LLVln_Pizz_G4_f_RR1.wav"
+   },
+   {
+    "m": 69,
+    "f": "sham/69.m4a",
+    "tune": -2,
+    "len": 1.6,
+    "src": "LLVln_Pizz_A4_f_RR1.wav"
+   },
+   {
+    "m": 72,
+    "f": "sham/72.m4a",
+    "tune": -2,
+    "len": 1.6,
+    "src": "LLVln_Pizz_C5_f_RR1.wav"
+   },
+   {
+    "m": 76,
+    "f": "sham/76.m4a",
+    "tune": 5,
+    "len": 1.6,
+    "src": "LLVln_Pizz_E5_f_RR1.wav"
+   },
+   {
+    "m": 79,
+    "f": "sham/79.m4a",
+    "tune": 0,
+    "len": 1.19,
+    "src": "LLVln_Pizz_G5_f_RR1.wav"
+   },
+   {
+    "m": 81,
+    "f": "sham/81.m4a",
+    "tune": -6,
+    "len": 1.6,
+    "src": "LLVln_Pizz_A5_f_RR1.wav"
+   },
+   {
+    "m": 88,
+    "f": "sham/88.m4a",
+    "tune": 0,
+    "len": 1.26,
+    "src": "LLVln_Pizz_E6_f_RR1.wav"
+   },
+   {
+    "m": 93,
+    "f": "sham/93.m4a",
+    "tune": 0,
+    "len": 0.9,
+    "src": "LLVln_Pizz_A6_f_RR1.wav"
+   }
+  ]
+ },
+ "odaiko": {
+  "kind": "drum",
+  "notes": [
+   {
+    "m": null,
+    "f": "odaiko/0.m4a",
+    "tune": 0,
+    "len": 1.51,
+    "src": "EthnicLargeMallet_hit_f_1.wav"
+   },
+   {
+    "m": null,
+    "f": "odaiko/1.m4a",
+    "tune": 0,
+    "len": 1.48,
+    "src": "EthnicLargeMallet_hit_ff_1.wav"
+   },
+   {
+    "m": null,
+    "f": "odaiko/2.m4a",
+    "tune": 0,
+    "len": 1.39,
+    "src": "EthnicLargeMallet_hit_mf_1.wav"
+   },
+   {
+    "m": null,
+    "f": "odaiko/3.m4a",
+    "tune": 0,
+    "len": 0.97,
+    "src": "EthnicLargeMallet_hit_pp_1.wav"
+   }
+  ]
+ },
+ "taiko": {
+  "kind": "drum",
+  "notes": [
+   {
+    "m": null,
+    "f": "taiko/0.m4a",
+    "tune": 0,
+    "len": 1.5,
+    "src": "EthnicLargeSticks_hit_f_1.wav"
+   },
+   {
+    "m": null,
+    "f": "taiko/1.m4a",
+    "tune": 0,
+    "len": 1.5,
+    "src": "EthnicLargeSticks_hit_fff_1.wav"
+   },
+   {
+    "m": null,
+    "f": "taiko/2.m4a",
+    "tune": 0,
+    "len": 1.19,
+    "src": "EthnicLargeSticks_hit_mf_1.wav"
+   },
+   {
+    "m": null,
+    "f": "taiko/3.m4a",
+    "tune": 0,
+    "len": 1.12,
+    "src": "EthnicLargeSticks_hit_p_1.wav"
+   }
+  ]
+ },
+ "bdrum": {
+  "kind": "drum",
+  "notes": [
+   {
+    "m": null,
+    "f": "bdrum/0.m4a",
+    "tune": 0,
+    "len": 5.0,
+    "src": "bdrum_f_1.wav"
+   },
+   {
+    "m": null,
+    "f": "bdrum/1.m4a",
+    "tune": 0,
+    "len": 5.0,
+    "src": "bdrum_mp_1.wav"
+   },
+   {
+    "m": null,
+    "f": "bdrum/2.m4a",
+    "tune": 0,
+    "len": 5.0,
+    "src": "bdrum_roll1.wav"
+   },
+   {
+    "m": null,
+    "f": "bdrum/3.m4a",
+    "tune": 0,
+    "len": 5.0,
+    "src": "bdrum_roll_short_1.wav"
+   }
+  ]
+ },
+ "shime": {
+  "kind": "drum",
+  "notes": [
+   {
+    "m": null,
+    "f": "shime/0.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "tenor_f_1.wav"
+   },
+   {
+    "m": null,
+    "f": "shime/1.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "tenor_ff_1.wav"
+   },
+   {
+    "m": null,
+    "f": "shime/2.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "tenor_mf_1.wav"
+   },
+   {
+    "m": null,
+    "f": "shime/3.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "tenor_pp_1.wav"
+   }
+  ]
+ },
+ "wood": {
+  "kind": "drum",
+  "notes": [
+   {
+    "m": null,
+    "f": "wood/0.m4a",
+    "tune": 0,
+    "len": 0.38,
+    "src": "slitdrum0_ff_1.wav"
+   },
+   {
+    "m": null,
+    "f": "wood/1.m4a",
+    "tune": 0,
+    "len": 0.32,
+    "src": "slitdrum0_mp_1.wav"
+   },
+   {
+    "m": null,
+    "f": "wood/2.m4a",
+    "tune": 0,
+    "len": 0.42,
+    "src": "slitdrum3_ff_1.wav"
+   },
+   {
+    "m": null,
+    "f": "wood/3.m4a",
+    "tune": 0,
+    "len": 0.34,
+    "src": "slitdrum3_mp_1.wav"
+   }
+  ]
+ },
+ "rin": {
+  "kind": "drum",
+  "notes": [
+   {
+    "m": null,
+    "f": "rin/0.m4a",
+    "tune": 0,
+    "len": 2.18,
+    "src": "fx1_short_r01_main.wav"
+   },
+   {
+    "m": null,
+    "f": "rin/1.m4a",
+    "tune": 0,
+    "len": 3.32,
+    "src": "fx1_short_r05_main.wav"
+   },
+   {
+    "m": null,
+    "f": "rin/2.m4a",
+    "tune": 0,
+    "len": 3.09,
+    "src": "fx2_short_r04_main.wav"
+   },
+   {
+    "m": null,
+    "f": "rin/3.m4a",
+    "tune": 0,
+    "len": 6.0,
+    "src": "fx_med_main.wav"
+   }
+  ]
+ },
+ "chime": {
+  "kind": "drum",
+  "notes": [
+   {
+    "m": null,
+    "f": "chime/0.m4a",
+    "tune": 0,
+    "len": 6.0,
+    "src": "Fing_Cymb.wav"
+   },
+   {
+    "m": null,
+    "f": "chime/1.m4a",
+    "tune": 0,
+    "len": 6.0,
+    "src": "windchimes_slowDesc1.wav"
+   }
+  ]
+ },
+ "vlnspic": {
+  "kind": "hit",
+  "notes": [
+   {
+    "m": 55,
+    "f": "vlnspic/55.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "VlnEns_Spic_G2_v2_rr1.wav"
+   },
+   {
+    "m": 55,
+    "f": "vlnspic/55_2.m4a",
+    "tune": 4,
+    "len": 1.2,
+    "src": "VlnEns_Spic_G2_v2_rr2.wav"
+   },
+   {
+    "m": 57,
+    "f": "vlnspic/57.m4a",
+    "tune": -2,
+    "len": 1.2,
+    "src": "VlnEns_Spic_A2_v2_rr1.wav"
+   },
+   {
+    "m": 57,
+    "f": "vlnspic/57_2.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "VlnEns_Spic_A2_v2_rr2.wav"
+   },
+   {
+    "m": 59,
+    "f": "vlnspic/59.m4a",
+    "tune": 5,
+    "len": 0.91,
+    "src": "VlnEns_Spic_B2_v2_rr1.wav"
+   },
+   {
+    "m": 59,
+    "f": "vlnspic/59_2.m4a",
+    "tune": -2,
+    "len": 0.98,
+    "src": "VlnEns_Spic_B2_v2_rr2.wav"
+   },
+   {
+    "m": 62,
+    "f": "vlnspic/62.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "VlnEns_Spic_D3_v2_rr1.wav"
+   },
+   {
+    "m": 62,
+    "f": "vlnspic/62_2.m4a",
+    "tune": 4,
+    "len": 1.2,
+    "src": "VlnEns_Spic_D3_v2_rr2.wav"
+   },
+   {
+    "m": 66,
+    "f": "vlnspic/66.m4a",
+    "tune": 10,
+    "len": 0.95,
+    "src": "VlnEns_Spic_F#3_v2_rr1.wav"
+   },
+   {
+    "m": 66,
+    "f": "vlnspic/66_2.m4a",
+    "tune": 8,
+    "len": 1.09,
+    "src": "VlnEns_Spic_F#3_v2_rr2.wav"
+   },
+   {
+    "m": 69,
+    "f": "vlnspic/69.m4a",
+    "tune": 4,
+    "len": 1.2,
+    "src": "VlnEns_Spic_A3_v2_rr1.wav"
+   },
+   {
+    "m": 69,
+    "f": "vlnspic/69_2.m4a",
+    "tune": 15,
+    "len": 1.2,
+    "src": "VlnEns_Spic_A3_v2_rr2.wav"
+   },
+   {
+    "m": 72,
+    "f": "vlnspic/72.m4a",
+    "tune": 4,
+    "len": 0.95,
+    "src": "VlnEns_Spic_C4_v2_rr1.wav"
+   },
+   {
+    "m": 72,
+    "f": "vlnspic/72_2.m4a",
+    "tune": 8,
+    "len": 0.71,
+    "src": "VlnEns_Spic_C4_v2_rr2.wav"
+   },
+   {
+    "m": 76,
+    "f": "vlnspic/76.m4a",
+    "tune": -12,
+    "len": 0.6,
+    "src": "VlnEns_Spic_E4_v2_rr1.wav"
+   },
+   {
+    "m": 76,
+    "f": "vlnspic/76_2.m4a",
+    "tune": 1,
+    "len": 0.76,
+    "src": "VlnEns_Spic_E4_v2_rr2.wav"
+   },
+   {
+    "m": 79,
+    "f": "vlnspic/79.m4a",
+    "tune": 0,
+    "len": 0.92,
+    "src": "VlnEns_Spic_G4_v2_rr1.wav"
+   },
+   {
+    "m": 79,
+    "f": "vlnspic/79_2.m4a",
+    "tune": -3,
+    "len": 0.87,
+    "src": "VlnEns_Spic_G4_v2_rr2.wav"
+   },
+   {
+    "m": 83,
+    "f": "vlnspic/83.m4a",
+    "tune": -2,
+    "len": 1.13,
+    "src": "VlnEns_Spic_B4_v2_rr1.wav"
+   },
+   {
+    "m": 83,
+    "f": "vlnspic/83_2.m4a",
+    "tune": -2,
+    "len": 0.96,
+    "src": "VlnEns_Spic_B4_v2_rr2.wav"
+   },
+   {
+    "m": 86,
+    "f": "vlnspic/86.m4a",
+    "tune": 2,
+    "len": 0.77,
+    "src": "VlnEns_Spic_D5_v2_rr1.wav"
+   },
+   {
+    "m": 86,
+    "f": "vlnspic/86_2.m4a",
+    "tune": -8,
+    "len": 0.71,
+    "src": "VlnEns_Spic_D5_v2_rr2.wav"
+   }
+  ]
+ },
+ "vlaspic": {
+  "kind": "hit",
+  "notes": [
+   {
+    "m": 48,
+    "f": "vlaspic/48.m4a",
+    "tune": 1,
+    "len": 1.2,
+    "src": "Violas_spic_C2_v2_rr1.wav"
+   },
+   {
+    "m": 48,
+    "f": "vlaspic/48_2.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "Violas_spic_C2_v2_rr2.wav"
+   },
+   {
+    "m": 52,
+    "f": "vlaspic/52.m4a",
+    "tune": -17,
+    "len": 1.2,
+    "src": "Violas_spic_E2_v2_rr1.wav"
+   },
+   {
+    "m": 52,
+    "f": "vlaspic/52_2.m4a",
+    "tune": 11,
+    "len": 1.2,
+    "src": "Violas_spic_E2_v2_rr2.wav"
+   },
+   {
+    "m": 55,
+    "f": "vlaspic/55.m4a",
+    "tune": 13,
+    "len": 1.2,
+    "src": "Violas_spic_G2_v2_rr1.wav"
+   },
+   {
+    "m": 55,
+    "f": "vlaspic/55_2.m4a",
+    "tune": 16,
+    "len": 1.2,
+    "src": "Violas_spic_G2_v2_rr2.wav"
+   },
+   {
+    "m": 59,
+    "f": "vlaspic/59.m4a",
+    "tune": -2,
+    "len": 1.2,
+    "src": "Violas_spic_B2_v2_rr1.wav"
+   },
+   {
+    "m": 59,
+    "f": "vlaspic/59_2.m4a",
+    "tune": -2,
+    "len": 1.2,
+    "src": "Violas_spic_B2_v2_rr2.wav"
+   },
+   {
+    "m": 62,
+    "f": "vlaspic/62.m4a",
+    "tune": 4,
+    "len": 1.2,
+    "src": "Violas_spic_D3_v2_rr1.wav"
+   },
+   {
+    "m": 62,
+    "f": "vlaspic/62_2.m4a",
+    "tune": 2,
+    "len": 1.2,
+    "src": "Violas_spic_D3_v2_rr2.wav"
+   },
+   {
+    "m": 65,
+    "f": "vlaspic/65.m4a",
+    "tune": 8,
+    "len": 0.89,
+    "src": "Violas_spic_F3_v2_rr1.wav"
+   },
+   {
+    "m": 65,
+    "f": "vlaspic/65_2.m4a",
+    "tune": 8,
+    "len": 0.79,
+    "src": "Violas_spic_F3_v2_rr2.wav"
+   },
+   {
+    "m": 69,
+    "f": "vlaspic/69.m4a",
+    "tune": 3,
+    "len": 1.2,
+    "src": "Violas_spic_A3_v2_rr1.wav"
+   },
+   {
+    "m": 69,
+    "f": "vlaspic/69_2.m4a",
+    "tune": 2,
+    "len": 1.14,
+    "src": "Violas_spic_A3_v2_rr2.wav"
+   },
+   {
+    "m": 72,
+    "f": "vlaspic/72.m4a",
+    "tune": 8,
+    "len": 1.18,
+    "src": "Violas_spic_C4_v2_rr1.wav"
+   },
+   {
+    "m": 72,
+    "f": "vlaspic/72_2.m4a",
+    "tune": 3,
+    "len": 1.18,
+    "src": "Violas_spic_C4_v2_rr2.wav"
+   },
+   {
+    "m": 76,
+    "f": "vlaspic/76.m4a",
+    "tune": -3,
+    "len": 1.2,
+    "src": "Violas_spic_E4_v2_rr1.wav"
+   },
+   {
+    "m": 76,
+    "f": "vlaspic/76_2.m4a",
+    "tune": 3,
+    "len": 1.2,
+    "src": "Violas_spic_E4_v2_rr2.wav"
+   },
+   {
+    "m": 79,
+    "f": "vlaspic/79.m4a",
+    "tune": 7,
+    "len": 0.77,
+    "src": "Violas_spic_G4_v2_rr1.wav"
+   },
+   {
+    "m": 79,
+    "f": "vlaspic/79_2.m4a",
+    "tune": -1,
+    "len": 0.79,
+    "src": "Violas_spic_G4_v2_rr2.wav"
+   },
+   {
+    "m": 83,
+    "f": "vlaspic/83.m4a",
+    "tune": -2,
+    "len": 1.1,
+    "src": "Violas_spic_B4_v2_rr1.wav"
+   },
+   {
+    "m": 83,
+    "f": "vlaspic/83_2.m4a",
+    "tune": 0,
+    "len": 1.05,
+    "src": "Violas_spic_B4_v2_rr2.wav"
+   },
+   {
+    "m": 86,
+    "f": "vlaspic/86.m4a",
+    "tune": -8,
+    "len": 0.63,
+    "src": "Violas_spic_D5_v2_rr1.wav"
+   },
+   {
+    "m": 86,
+    "f": "vlaspic/86_2.m4a",
+    "tune": -7,
+    "len": 0.6,
+    "src": "Violas_spic_D5_v2_rr2.wav"
+   }
+  ]
+ },
+ "vcspic": {
+  "kind": "hit",
+  "notes": [
+   {
+    "m": 36,
+    "f": "vcspic/36.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "spic_C1_v2_RR1.wav"
+   },
+   {
+    "m": 36,
+    "f": "vcspic/36_2.m4a",
+    "tune": -4,
+    "len": 1.2,
+    "src": "spic_C1_v2_RR2.wav"
+   },
+   {
+    "m": 40,
+    "f": "vcspic/40.m4a",
+    "tune": 1,
+    "len": 1.2,
+    "src": "spic_E1_v2_RR1.wav"
+   },
+   {
+    "m": 40,
+    "f": "vcspic/40_2.m4a",
+    "tune": -7,
+    "len": 1.2,
+    "src": "spic_E1_v2_RR2.wav"
+   },
+   {
+    "m": 43,
+    "f": "vcspic/43.m4a",
+    "tune": -2,
+    "len": 1.2,
+    "src": "spic_G1_v2_RR1.wav"
+   },
+   {
+    "m": 43,
+    "f": "vcspic/43_2.m4a",
+    "tune": -2,
+    "len": 1.2,
+    "src": "spic_G1_v2_RR2.wav"
+   },
+   {
+    "m": 47,
+    "f": "vcspic/47.m4a",
+    "tune": 5,
+    "len": 1.2,
+    "src": "spic_B1_v2_RR1.wav"
+   },
+   {
+    "m": 47,
+    "f": "vcspic/47_2.m4a",
+    "tune": 5,
+    "len": 1.2,
+    "src": "spic_B1_v2_RR2.wav"
+   },
+   {
+    "m": 50,
+    "f": "vcspic/50.m4a",
+    "tune": -6,
+    "len": 1.2,
+    "src": "spic_D2_v2_RR1.wav"
+   },
+   {
+    "m": 50,
+    "f": "vcspic/50_2.m4a",
+    "tune": -2,
+    "len": 1.2,
+    "src": "spic_D2_v2_RR2.wav"
+   },
+   {
+    "m": 53,
+    "f": "vcspic/53.m4a",
+    "tune": 7,
+    "len": 1.2,
+    "src": "spic_F2_v2_RR1.wav"
+   },
+   {
+    "m": 53,
+    "f": "vcspic/53_2.m4a",
+    "tune": 7,
+    "len": 1.2,
+    "src": "spic_F2_v2_RR2.wav"
+   },
+   {
+    "m": 57,
+    "f": "vcspic/57.m4a",
+    "tune": -2,
+    "len": 1.2,
+    "src": "spic_A2_v2_RR1.wav"
+   },
+   {
+    "m": 57,
+    "f": "vcspic/57_2.m4a",
+    "tune": 3,
+    "len": 1.2,
+    "src": "spic_A2_v2_RR2.wav"
+   },
+   {
+    "m": 60,
+    "f": "vcspic/60.m4a",
+    "tune": -1,
+    "len": 1.2,
+    "src": "spic_C3_v2_RR1.wav"
+   },
+   {
+    "m": 60,
+    "f": "vcspic/60_2.m4a",
+    "tune": 5,
+    "len": 1.2,
+    "src": "spic_C3_v2_RR2.wav"
+   },
+   {
+    "m": 64,
+    "f": "vcspic/64.m4a",
+    "tune": 1,
+    "len": 1.2,
+    "src": "spic_E3_v2_RR1.wav"
+   },
+   {
+    "m": 64,
+    "f": "vcspic/64_2.m4a",
+    "tune": -1,
+    "len": 1.2,
+    "src": "spic_E3_v2_RR2.wav"
+   },
+   {
+    "m": 67,
+    "f": "vcspic/67.m4a",
+    "tune": -15,
+    "len": 1.2,
+    "src": "spic_G3_v2_RR1.wav"
+   },
+   {
+    "m": 67,
+    "f": "vcspic/67_2.m4a",
+    "tune": 4,
+    "len": 1.2,
+    "src": "spic_G3_v2_RR2.wav"
+   },
+   {
+    "m": 71,
+    "f": "vcspic/71.m4a",
+    "tune": -2,
+    "len": 1.2,
+    "src": "spic_B3_v2_RR1.wav"
+   },
+   {
+    "m": 71,
+    "f": "vcspic/71_2.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "spic_B3_v2_RR2.wav"
+   },
+   {
+    "m": 74,
+    "f": "vcspic/74.m4a",
+    "tune": -5,
+    "len": 1.2,
+    "src": "spic_D4_v2_RR1.wav"
+   },
+   {
+    "m": 74,
+    "f": "vcspic/74_2.m4a",
+    "tune": 1,
+    "len": 1.2,
+    "src": "spic_D4_v2_RR2.wav"
+   },
+   {
+    "m": 77,
+    "f": "vcspic/77.m4a",
+    "tune": -2,
+    "len": 0.77,
+    "src": "spic_F4_v2_RR1.wav"
+   },
+   {
+    "m": 77,
+    "f": "vcspic/77_2.m4a",
+    "tune": 8,
+    "len": 1.2,
+    "src": "spic_F4_v2_RR2.wav"
+   }
+  ]
+ },
+ "cbspic": {
+  "kind": "hit",
+  "notes": [
+   {
+    "m": 28,
+    "f": "cbspic/28.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_E0_v1_rr1.wav"
+   },
+   {
+    "m": 28,
+    "f": "cbspic/28_2.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_E0_v1_rr2.wav"
+   },
+   {
+    "m": 30,
+    "f": "cbspic/30.m4a",
+    "tune": -18,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_F#0_v1_rr1.wav"
+   },
+   {
+    "m": 30,
+    "f": "cbspic/30_2.m4a",
+    "tune": -6,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_F#0_v1_rr2.wav"
+   },
+   {
+    "m": 31,
+    "f": "cbspic/31.m4a",
+    "tune": 4,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_G0_v1_rr1.wav"
+   },
+   {
+    "m": 31,
+    "f": "cbspic/31_2.m4a",
+    "tune": 4,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_G0_v1_rr2.wav"
+   },
+   {
+    "m": 34,
+    "f": "cbspic/34.m4a",
+    "tune": 8,
+    "len": 1.1,
+    "src": "BKCtbss_Spic_A#0_v1_rr1.wav"
+   },
+   {
+    "m": 34,
+    "f": "cbspic/34_2.m4a",
+    "tune": 18,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_A#0_v1_rr2.wav"
+   },
+   {
+    "m": 36,
+    "f": "cbspic/36.m4a",
+    "tune": 5,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_C1_v1_rr1.wav"
+   },
+   {
+    "m": 36,
+    "f": "cbspic/36_2.m4a",
+    "tune": 14,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_C1_v1_rr2.wav"
+   },
+   {
+    "m": 38,
+    "f": "cbspic/38.m4a",
+    "tune": 14,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_D1_v1_rr1.wav"
+   },
+   {
+    "m": 38,
+    "f": "cbspic/38_2.m4a",
+    "tune": 14,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_D1_v1_rr2.wav"
+   },
+   {
+    "m": 40,
+    "f": "cbspic/40.m4a",
+    "tune": -7,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_E1_v1_rr1.wav"
+   },
+   {
+    "m": 40,
+    "f": "cbspic/40_2.m4a",
+    "tune": 8,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_E1_v1_rr2.wav"
+   },
+   {
+    "m": 42,
+    "f": "cbspic/42.m4a",
+    "tune": 1,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_F#1_v1_rr1.wav"
+   },
+   {
+    "m": 42,
+    "f": "cbspic/42_2.m4a",
+    "tune": 1,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_F#1_v1_rr2.wav"
+   },
+   {
+    "m": 44,
+    "f": "cbspic/44.m4a",
+    "tune": 13,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_G#1_v1_rr1.wav"
+   },
+   {
+    "m": 44,
+    "f": "cbspic/44_2.m4a",
+    "tune": 19,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_G#1_v1_rr2.wav"
+   },
+   {
+    "m": 45,
+    "f": "cbspic/45.m4a",
+    "tune": 6,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_A1_v1_rr1.wav"
+   },
+   {
+    "m": 45,
+    "f": "cbspic/45_2.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_A1_v1_rr2.wav"
+   },
+   {
+    "m": 49,
+    "f": "cbspic/49.m4a",
+    "tune": 21,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_C#2_v1_rr1.wav"
+   },
+   {
+    "m": 49,
+    "f": "cbspic/49_2.m4a",
+    "tune": 21,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_C#2_v1_rr2.wav"
+   },
+   {
+    "m": 52,
+    "f": "cbspic/52.m4a",
+    "tune": 15,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_E2_v1_rr1.wav"
+   },
+   {
+    "m": 52,
+    "f": "cbspic/52_2.m4a",
+    "tune": 18,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_E2_v1_rr2.wav"
+   },
+   {
+    "m": 56,
+    "f": "cbspic/56.m4a",
+    "tune": 5,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_G#2_v1_rr1.wav"
+   },
+   {
+    "m": 56,
+    "f": "cbspic/56_2.m4a",
+    "tune": 5,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_G#2_v1_rr2.wav"
+   },
+   {
+    "m": 59,
+    "f": "cbspic/59.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_B2_v1_rr1.wav"
+   },
+   {
+    "m": 59,
+    "f": "cbspic/59_2.m4a",
+    "tune": 14,
+    "len": 1.2,
+    "src": "BKCtbss_Spic_B2_v1_rr2.wav"
+   }
+  ]
+ },
+ "tbn": {
+  "kind": "sus",
+  "notes": [
+   {
+    "m": 39,
+    "f": "tbn/39.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "tenortbn_sus_D#1_v3_1.wav"
+   },
+   {
+    "m": 41,
+    "f": "tbn/41.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "tenortbn_sus_F1_v3_1.wav"
+   },
+   {
+    "m": 46,
+    "f": "tbn/46.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "tenortbn_sus_A#1_v3_1.wav"
+   },
+   {
+    "m": 50,
+    "f": "tbn/50.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "tenortbn_sus_D2_v3_1.wav"
+   },
+   {
+    "m": 53,
+    "f": "tbn/53.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "tenortbn_sus_F2_v3_1.wav"
+   },
+   {
+    "m": 60,
+    "f": "tbn/60.m4a",
+    "tune": -1,
+    "len": 4.5,
+    "src": "tenortbn_sus_C3_v3_1.wav"
+   },
+   {
+    "m": 61,
+    "f": "tbn/61.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "tenortbn_sus_C#3_v3_1.wav"
+   },
+   {
+    "m": 63,
+    "f": "tbn/63.m4a",
+    "tune": 1,
+    "len": 4.5,
+    "src": "tenortbn_sus_D#3_v3_1.wav"
+   },
+   {
+    "m": 65,
+    "f": "tbn/65.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "tenortbn_sus_F3_v3_1.wav"
+   }
+  ]
+ },
+ "tbnstac": {
+  "kind": "hit",
+  "notes": [
+   {
+    "m": 34,
+    "f": "tbnstac/34.m4a",
+    "tune": -22,
+    "len": 0.97,
+    "src": "tenortbn_stac_A#0_v3_rr1.wav"
+   },
+   {
+    "m": 41,
+    "f": "tbnstac/41.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "tenortbn_stac_F1_v3_rr1.wav"
+   },
+   {
+    "m": 46,
+    "f": "tbnstac/46.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "tenortbn_stac_A#1_v3_rr1.wav"
+   },
+   {
+    "m": 53,
+    "f": "tbnstac/53.m4a",
+    "tune": 13,
+    "len": 1.0,
+    "src": "tenortbn_stac_F2_v3_rr1.wav"
+   },
+   {
+    "m": 58,
+    "f": "tbnstac/58.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "tenortbn_stac_A#2_v3_rr1.wav"
+   },
+   {
+    "m": 62,
+    "f": "tbnstac/62.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "tenortbn_stac_D3_v3_rr1.wav"
+   },
+   {
+    "m": 65,
+    "f": "tbnstac/65.m4a",
+    "tune": 0,
+    "len": 1.13,
+    "src": "tenortbn_stac_F3_v3_rr1.wav"
+   }
+  ]
+ },
+ "hornstac": {
+  "kind": "hit",
+  "notes": [
+   {
+    "m": 36,
+    "f": "hornstac/36.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "MOHorn_stac_C1_v2_rr1.wav"
+   },
+   {
+    "m": 39,
+    "f": "hornstac/39.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "MOHorn_stac_D#1_v2_rr1.wav"
+   },
+   {
+    "m": 43,
+    "f": "hornstac/43.m4a",
+    "tune": 0,
+    "len": 1.15,
+    "src": "MOHorn_stac_G1_v2_rr1.wav"
+   },
+   {
+    "m": 46,
+    "f": "hornstac/46.m4a",
+    "tune": 0,
+    "len": 0.96,
+    "src": "MOHorn_stac_A#1_v2_rr1.wav"
+   },
+   {
+    "m": 50,
+    "f": "hornstac/50.m4a",
+    "tune": 10,
+    "len": 1.2,
+    "src": "MOHorn_stac_D2_v2_rr1.wav"
+   },
+   {
+    "m": 53,
+    "f": "hornstac/53.m4a",
+    "tune": 3,
+    "len": 1.16,
+    "src": "MOHorn_stac_F2_v2_rr1.wav"
+   },
+   {
+    "m": 57,
+    "f": "hornstac/57.m4a",
+    "tune": -2,
+    "len": 1.2,
+    "src": "MOHorn_stac_A2_v2_rr1.wav"
+   },
+   {
+    "m": 60,
+    "f": "hornstac/60.m4a",
+    "tune": -26,
+    "len": 0.66,
+    "src": "MOHorn_stac_C3_v2_rr1.wav"
+   },
+   {
+    "m": 74,
+    "f": "hornstac/74.m4a",
+    "tune": 1,
+    "len": 1.2,
+    "src": "MOHorn_stac_D4_v2_rr1.wav"
+   },
+   {
+    "m": 77,
+    "f": "hornstac/77.m4a",
+    "tune": -6,
+    "len": 0.88,
+    "src": "MOHorn_stac_F4_v2_rr1.wav"
+   }
+  ]
+ },
+ "tpt": {
+  "kind": "sus",
+  "notes": [
+   {
+    "m": 53,
+    "f": "tpt/53.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Sum_SHTrumpet_sus_F2_v3_rr1.wav"
+   },
+   {
+    "m": 57,
+    "f": "tpt/57.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Sum_SHTrumpet_sus_A2_v3_rr1.wav"
+   },
+   {
+    "m": 60,
+    "f": "tpt/60.m4a",
+    "tune": 1,
+    "len": 4.5,
+    "src": "Sum_SHTrumpet_sus_C3_v3_rr1.wav"
+   },
+   {
+    "m": 63,
+    "f": "tpt/63.m4a",
+    "tune": 1,
+    "len": 4.5,
+    "src": "Sum_SHTrumpet_sus_D#3_v3_rr1.wav"
+   },
+   {
+    "m": 67,
+    "f": "tpt/67.m4a",
+    "tune": 7,
+    "len": 4.5,
+    "src": "Sum_SHTrumpet_sus_G3_v3_rr1.wav"
+   },
+   {
+    "m": 70,
+    "f": "tpt/70.m4a",
+    "tune": 4,
+    "len": 4.5,
+    "src": "Sum_SHTrumpet_sus_A#3_v3_rr1.wav"
+   },
+   {
+    "m": 74,
+    "f": "tpt/74.m4a",
+    "tune": 10,
+    "len": 4.5,
+    "src": "Sum_SHTrumpet_sus_D4_v3_rr1.wav"
+   },
+   {
+    "m": 77,
+    "f": "tpt/77.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Sum_SHTrumpet_sus_F4_v3_rr1.wav"
+   },
+   {
+    "m": 81,
+    "f": "tpt/81.m4a",
+    "tune": 6,
+    "len": 4.5,
+    "src": "Sum_SHTrumpet_sus_A4_v3_rr1.wav"
+   },
+   {
+    "m": 84,
+    "f": "tpt/84.m4a",
+    "tune": 2,
+    "len": 4.5,
+    "src": "Sum_SHTrumpet_sus_C5_v3_rr1.wav"
+   }
+  ]
+ },
+ "tptstac": {
+  "kind": "hit",
+  "notes": [
+   {
+    "m": 53,
+    "f": "tptstac/53.m4a",
+    "tune": 7,
+    "len": 1.07,
+    "src": "Sum_SHTrumpet_stac_F2_v3_rr1.wav"
+   },
+   {
+    "m": 57,
+    "f": "tptstac/57.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "Sum_SHTrumpet_stac_A2_v3_rr1.wav"
+   },
+   {
+    "m": 60,
+    "f": "tptstac/60.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "Sum_SHTrumpet_stac_C3_v3_rr1.wav"
+   },
+   {
+    "m": 63,
+    "f": "tptstac/63.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "Sum_SHTrumpet_stac_D#3_v3_rr1.wav"
+   },
+   {
+    "m": 65,
+    "f": "tptstac/65.m4a",
+    "tune": 0,
+    "len": 1.2,
+    "src": "Sum_SHTrumpet_stac_F3_v3_rr1.wav"
+   },
+   {
+    "m": 67,
+    "f": "tptstac/67.m4a",
+    "tune": 1,
+    "len": 1.2,
+    "src": "Sum_SHTrumpet_stac_G3_v3_rr1.wav"
+   },
+   {
+    "m": 70,
+    "f": "tptstac/70.m4a",
+    "tune": -1,
+    "len": 1.2,
+    "src": "Sum_SHTrumpet_stac_A#3_v3_rr1.wav"
+   },
+   {
+    "m": 74,
+    "f": "tptstac/74.m4a",
+    "tune": 10,
+    "len": 1.2,
+    "src": "Sum_SHTrumpet_stac_D4_v3_rr1.wav"
+   },
+   {
+    "m": 77,
+    "f": "tptstac/77.m4a",
+    "tune": 13,
+    "len": 1.2,
+    "src": "Sum_SHTrumpet_stac_F4_v3_rr1.wav"
+   },
+   {
+    "m": 81,
+    "f": "tptstac/81.m4a",
+    "tune": 15,
+    "len": 1.2,
+    "src": "Sum_SHTrumpet_stac_A4_v3_rr1.wav"
+   },
+   {
+    "m": 84,
+    "f": "tptstac/84.m4a",
+    "tune": -3,
+    "len": 1.2,
+    "src": "Sum_SHTrumpet_stac_C5_v3_rr1.wav"
+   }
+  ]
+ },
+ "tuba": {
+  "kind": "sus",
+  "notes": [
+   {
+    "m": 34,
+    "f": "tuba/34.m4a",
+    "tune": 0,
+    "len": 4.04,
+    "src": "Tuba3_sus_A#0_v3_rr1_Mid.wav"
+   },
+   {
+    "m": 39,
+    "f": "tuba/39.m4a",
+    "tune": 0,
+    "len": 3.45,
+    "src": "Tuba3_sus_D#1_v3_rr1_Mid.wav"
+   },
+   {
+    "m": 41,
+    "f": "tuba/41.m4a",
+    "tune": 3,
+    "len": 3.22,
+    "src": "Tuba3_sus_F1_v3_rr1_Mid.wav"
+   },
+   {
+    "m": 46,
+    "f": "tuba/46.m4a",
+    "tune": 3,
+    "len": 4.33,
+    "src": "Tuba3_sus_A#1_v3_rr1_Mid.wav"
+   },
+   {
+    "m": 50,
+    "f": "tuba/50.m4a",
+    "tune": -6,
+    "len": 4.5,
+    "src": "Tuba3_sus_D2_v3_rr1_Mid.wav"
+   },
+   {
+    "m": 53,
+    "f": "tuba/53.m4a",
+    "tune": -3,
+    "len": 3.63,
+    "src": "Tuba3_sus_F2_v3_rr1_Mid.wav"
+   },
+   {
+    "m": 58,
+    "f": "tuba/58.m4a",
+    "tune": 3,
+    "len": 4.5,
+    "src": "Tuba3_sus_A#2_v3_rr1_Mid.wav"
+   }
+  ]
+ },
+ "tubastac": {
+  "kind": "hit",
+  "notes": [
+   {
+    "m": 34,
+    "f": "tubastac/34.m4a",
+    "tune": 0,
+    "len": 0.86,
+    "src": "Tuba3_stac_A#0_v2_rr1_Sum.wav"
+   },
+   {
+    "m": 39,
+    "f": "tubastac/39.m4a",
+    "tune": -9,
+    "len": 1.2,
+    "src": "Tuba3_stac_D#1_v2_rr1_Sum.wav"
+   },
+   {
+    "m": 41,
+    "f": "tubastac/41.m4a",
+    "tune": 3,
+    "len": 0.96,
+    "src": "Tuba3_stac_F1_v2_rr1_Sum.wav"
+   },
+   {
+    "m": 46,
+    "f": "tubastac/46.m4a",
+    "tune": -7,
+    "len": 0.95,
+    "src": "Tuba3_stac_A#1_v2_rr1_Sum.wav"
+   },
+   {
+    "m": 50,
+    "f": "tubastac/50.m4a",
+    "tune": 0,
+    "len": 0.71,
+    "src": "Tuba3_stac_D2_v2_rr1_Sum.wav"
+   },
+   {
+    "m": 53,
+    "f": "tubastac/53.m4a",
+    "tune": 0,
+    "len": 0.99,
+    "src": "Tuba3_stac_F2_v2_rr1_Sum.wav"
+   },
+   {
+    "m": 58,
+    "f": "tubastac/58.m4a",
+    "tune": 1,
+    "len": 0.78,
+    "src": "Tuba3_stac_A#2_v2_rr1_Sum.wav"
+   },
+   {
+    "m": 62,
+    "f": "tubastac/62.m4a",
+    "tune": -4,
+    "len": 0.93,
+    "src": "Tuba3_stac_D3_v2_rr1_Sum.wav"
+   }
+  ]
+ },
+ "snare": {
+  "kind": "drum",
+  "notes": [
+   {
+    "m": null,
+    "f": "snare/0.m4a",
+    "tune": 0,
+    "len": 0.7,
+    "src": "snare1_f_1.wav"
+   },
+   {
+    "m": null,
+    "f": "snare/1.m4a",
+    "tune": 0,
+    "len": 0.58,
+    "src": "snare1_ff_1.wav"
+   },
+   {
+    "m": null,
+    "f": "snare/2.m4a",
+    "tune": 0,
+    "len": 0.49,
+    "src": "snare1_mp_1.wav"
+   },
+   {
+    "m": null,
+    "f": "snare/3.m4a",
+    "tune": 0,
+    "len": 0.55,
+    "src": "snare1_rimshot_f.wav"
+   }
+  ]
+ },
+ "crash": {
+  "kind": "drum",
+  "notes": [
+   {
+    "m": null,
+    "f": "crash/0.m4a",
+    "tune": 0,
+    "len": 5.0,
+    "src": "crash_hit_ff_loose.wav"
+   },
+   {
+    "m": null,
+    "f": "crash/1.m4a",
+    "tune": 0,
+    "len": 5.0,
+    "src": "crash_hit_fff_loose.wav"
+   }
+  ]
+ },
+ "organ": {
+  "kind": "sus",
+  "notes": [
+   {
+    "m": 48,
+    "f": "organ/48.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Man3Open_01.wav"
+   },
+   {
+    "m": 51,
+    "f": "organ/51.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Man3Open_04.wav"
+   },
+   {
+    "m": 54,
+    "f": "organ/54.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Man3Open_07.wav"
+   },
+   {
+    "m": 57,
+    "f": "organ/57.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Man3Open_10.wav"
+   },
+   {
+    "m": 60,
+    "f": "organ/60.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Man3Open_13.wav"
+   },
+   {
+    "m": 63,
+    "f": "organ/63.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Man3Open_16.wav"
+   },
+   {
+    "m": 66,
+    "f": "organ/66.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Man3Open_19.wav"
+   },
+   {
+    "m": 69,
+    "f": "organ/69.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Man3Open_22.wav"
+   },
+   {
+    "m": 72,
+    "f": "organ/72.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Man3Open_25.wav"
+   },
+   {
+    "m": 75,
+    "f": "organ/75.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Man3Open_28.wav"
+   },
+   {
+    "m": 78,
+    "f": "organ/78.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Man3Open_31.wav"
+   },
+   {
+    "m": 81,
+    "f": "organ/81.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Man3Open_34.wav"
+   },
+   {
+    "m": 84,
+    "f": "organ/84.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Man3Open_37.wav"
+   },
+   {
+    "m": 87,
+    "f": "organ/87.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Man3Open_40.wav"
+   },
+   {
+    "m": 90,
+    "f": "organ/90.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Man3Open_43.wav"
+   },
+   {
+    "m": 93,
+    "f": "organ/93.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Man3Open_46.wav"
+   },
+   {
+    "m": 96,
+    "f": "organ/96.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Man3Open_49.wav"
+   },
+   {
+    "m": 99,
+    "f": "organ/99.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Man3Open_52.wav"
+   },
+   {
+    "m": 102,
+    "f": "organ/102.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Man3Open_55.wav"
+   },
+   {
+    "m": 105,
+    "f": "organ/105.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Man3Open_58.wav"
+   },
+   {
+    "m": 108,
+    "f": "organ/108.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Man3Open_61.wav"
+   }
+  ]
+ },
+ "organped": {
+  "kind": "sus",
+  "notes": [
+   {
+    "m": 24,
+    "f": "organped/24.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Pedal_01.wav"
+   },
+   {
+    "m": 27,
+    "f": "organped/27.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Pedal_04.wav"
+   },
+   {
+    "m": 30,
+    "f": "organped/30.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Pedal_07.wav"
+   },
+   {
+    "m": 33,
+    "f": "organped/33.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Pedal_10.wav"
+   },
+   {
+    "m": 36,
+    "f": "organped/36.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Pedal_13.wav"
+   },
+   {
+    "m": 39,
+    "f": "organped/39.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Pedal_16.wav"
+   },
+   {
+    "m": 42,
+    "f": "organped/42.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Pedal_19.wav"
+   },
+   {
+    "m": 45,
+    "f": "organped/45.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Pedal_22.wav"
+   },
+   {
+    "m": 48,
+    "f": "organped/48.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Pedal_25.wav"
+   },
+   {
+    "m": 51,
+    "f": "organped/51.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Pedal_28.wav"
+   },
+   {
+    "m": 54,
+    "f": "organped/54.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "Rode_Pedal_31.wav"
+   }
+  ]
+ },
+ "marimba": {
+  "kind": "hit",
+  "notes": [
+   {
+    "m": 41,
+    "f": "marimba/41.m4a",
+    "tune": 0,
+    "len": 3.0,
+    "src": "Marimba_hit_Outrigger_F1_loud_01.wav"
+   },
+   {
+    "m": 48,
+    "f": "marimba/48.m4a",
+    "tune": 0,
+    "len": 3.0,
+    "src": "Marimba_hit_Outrigger_C2_loud_01.wav"
+   },
+   {
+    "m": 55,
+    "f": "marimba/55.m4a",
+    "tune": -2,
+    "len": 3.0,
+    "src": "Marimba_hit_Outrigger_G2_loud_01.wav"
+   },
+   {
+    "m": 59,
+    "f": "marimba/59.m4a",
+    "tune": 2,
+    "len": 3.0,
+    "src": "Marimba_hit_Outrigger_B2_loud_01.wav"
+   },
+   {
+    "m": 65,
+    "f": "marimba/65.m4a",
+    "tune": -2,
+    "len": 3.0,
+    "src": "Marimba_hit_Outrigger_F3_loud_01.wav"
+   },
+   {
+    "m": 72,
+    "f": "marimba/72.m4a",
+    "tune": 4,
+    "len": 3.0,
+    "src": "Marimba_hit_Outrigger_C4_loud_01.wav"
+   },
+   {
+    "m": 79,
+    "f": "marimba/79.m4a",
+    "tune": -3,
+    "len": 3.0,
+    "src": "Marimba_hit_Outrigger_G4_loud_01.wav"
+   },
+   {
+    "m": 83,
+    "f": "marimba/83.m4a",
+    "tune": 0,
+    "len": 2.62,
+    "src": "Marimba_hit_Outrigger_B4_loud_01.wav"
+   },
+   {
+    "m": 89,
+    "f": "marimba/89.m4a",
+    "tune": 0,
+    "len": 2.08,
+    "src": "Marimba_hit_Outrigger_F5_loud_01.wav"
+   },
+   {
+    "m": 96,
+    "f": "marimba/96.m4a",
+    "tune": 0,
+    "len": 1.78,
+    "src": "Marimba_hit_Outrigger_C6_loud_01.wav"
+   }
+  ]
+ },
+ "bassoon": {
+  "kind": "sus",
+  "notes": [
+   {
+    "m": 34,
+    "f": "bassoon/34.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "PSBassoon_A#0_v2_1.wav"
+   },
+   {
+    "m": 37,
+    "f": "bassoon/37.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "PSBassoon_C#1_v2_1.wav"
+   },
+   {
+    "m": 41,
+    "f": "bassoon/41.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "PSBassoon_F1_v2_1.wav"
+   },
+   {
+    "m": 45,
+    "f": "bassoon/45.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "PSBassoon_A1_v2_1.wav"
+   },
+   {
+    "m": 46,
+    "f": "bassoon/46.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "PSBassoon_A#1_v2_1.wav"
+   },
+   {
+    "m": 48,
+    "f": "bassoon/48.m4a",
+    "tune": 1,
+    "len": 4.5,
+    "src": "PSBassoon_C2_v2_1.wav"
+   },
+   {
+    "m": 55,
+    "f": "bassoon/55.m4a",
+    "tune": 1,
+    "len": 4.5,
+    "src": "PSBassoon_G2_v2_1.wav"
+   },
+   {
+    "m": 60,
+    "f": "bassoon/60.m4a",
+    "tune": 1,
+    "len": 4.5,
+    "src": "PSBassoon_C3_v2_1.wav"
+   },
+   {
+    "m": 63,
+    "f": "bassoon/63.m4a",
+    "tune": 1,
+    "len": 4.5,
+    "src": "PSBassoon_D#3_v2_1.wav"
+   },
+   {
+    "m": 68,
+    "f": "bassoon/68.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "PSBassoon_G#3_v2_1.wav"
+   },
+   {
+    "m": 69,
+    "f": "bassoon/69.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "PSBassoon_A3_v2_1.wav"
+   },
+   {
+    "m": 72,
+    "f": "bassoon/72.m4a",
+    "tune": 0,
+    "len": 4.5,
+    "src": "PSBassoon_C4_v2_1.wav"
+   },
+   {
+    "m": 75,
+    "f": "bassoon/75.m4a",
+    "tune": 1,
+    "len": 4.5,
+    "src": "PSBassoon_D#4_v2_1.wav"
+   }
+  ]
+ },
+ "gmkoto": {
+  "kind": "hit",
+  "notes": [
+   {
+    "m": 48,
+    "f": "gmkoto/48.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM koto C3.mp3"
+   },
+   {
+    "m": 51,
+    "f": "gmkoto/51.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM koto Eb3.mp3"
+   },
+   {
+    "m": 54,
+    "f": "gmkoto/54.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM koto Gb3.mp3"
+   },
+   {
+    "m": 57,
+    "f": "gmkoto/57.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM koto A3.mp3"
+   },
+   {
+    "m": 60,
+    "f": "gmkoto/60.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM koto C4.mp3"
+   },
+   {
+    "m": 63,
+    "f": "gmkoto/63.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM koto Eb4.mp3"
+   },
+   {
+    "m": 66,
+    "f": "gmkoto/66.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM koto Gb4.mp3"
+   },
+   {
+    "m": 69,
+    "f": "gmkoto/69.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM koto A4.mp3"
+   },
+   {
+    "m": 72,
+    "f": "gmkoto/72.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM koto C5.mp3"
+   },
+   {
+    "m": 75,
+    "f": "gmkoto/75.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM koto Eb5.mp3"
+   },
+   {
+    "m": 78,
+    "f": "gmkoto/78.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM koto Gb5.mp3"
+   },
+   {
+    "m": 81,
+    "f": "gmkoto/81.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM koto A5.mp3"
+   },
+   {
+    "m": 84,
+    "f": "gmkoto/84.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM koto C6.mp3"
+   },
+   {
+    "m": 87,
+    "f": "gmkoto/87.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM koto Eb6.mp3"
+   },
+   {
+    "m": 90,
+    "f": "gmkoto/90.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM koto Gb6.mp3"
+   },
+   {
+    "m": 93,
+    "f": "gmkoto/93.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM koto A6.mp3"
+   },
+   {
+    "m": 96,
+    "f": "gmkoto/96.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM koto C7.mp3"
+   }
+  ]
+ },
+ "gmsham": {
+  "kind": "hit",
+  "notes": [
+   {
+    "m": 45,
+    "f": "gmsham/45.m4a",
+    "tune": 0,
+    "len": 2.0,
+    "src": "FluidR3_GM shamisen A2.mp3"
+   },
+   {
+    "m": 48,
+    "f": "gmsham/48.m4a",
+    "tune": 0,
+    "len": 2.0,
+    "src": "FluidR3_GM shamisen C3.mp3"
+   },
+   {
+    "m": 51,
+    "f": "gmsham/51.m4a",
+    "tune": 0,
+    "len": 2.0,
+    "src": "FluidR3_GM shamisen Eb3.mp3"
+   },
+   {
+    "m": 54,
+    "f": "gmsham/54.m4a",
+    "tune": 0,
+    "len": 2.0,
+    "src": "FluidR3_GM shamisen Gb3.mp3"
+   },
+   {
+    "m": 57,
+    "f": "gmsham/57.m4a",
+    "tune": 0,
+    "len": 2.0,
+    "src": "FluidR3_GM shamisen A3.mp3"
+   },
+   {
+    "m": 60,
+    "f": "gmsham/60.m4a",
+    "tune": 0,
+    "len": 2.0,
+    "src": "FluidR3_GM shamisen C4.mp3"
+   },
+   {
+    "m": 63,
+    "f": "gmsham/63.m4a",
+    "tune": 0,
+    "len": 2.0,
+    "src": "FluidR3_GM shamisen Eb4.mp3"
+   },
+   {
+    "m": 66,
+    "f": "gmsham/66.m4a",
+    "tune": 0,
+    "len": 2.0,
+    "src": "FluidR3_GM shamisen Gb4.mp3"
+   },
+   {
+    "m": 69,
+    "f": "gmsham/69.m4a",
+    "tune": 0,
+    "len": 2.0,
+    "src": "FluidR3_GM shamisen A4.mp3"
+   },
+   {
+    "m": 72,
+    "f": "gmsham/72.m4a",
+    "tune": 0,
+    "len": 2.0,
+    "src": "FluidR3_GM shamisen C5.mp3"
+   },
+   {
+    "m": 75,
+    "f": "gmsham/75.m4a",
+    "tune": 0,
+    "len": 2.0,
+    "src": "FluidR3_GM shamisen Eb5.mp3"
+   },
+   {
+    "m": 78,
+    "f": "gmsham/78.m4a",
+    "tune": 0,
+    "len": 2.0,
+    "src": "FluidR3_GM shamisen Gb5.mp3"
+   },
+   {
+    "m": 81,
+    "f": "gmsham/81.m4a",
+    "tune": 0,
+    "len": 2.0,
+    "src": "FluidR3_GM shamisen A5.mp3"
+   },
+   {
+    "m": 84,
+    "f": "gmsham/84.m4a",
+    "tune": 0,
+    "len": 2.0,
+    "src": "FluidR3_GM shamisen C6.mp3"
+   }
+  ]
+ },
+ "gmshaku": {
+  "kind": "sus",
+  "notes": [
+   {
+    "m": 60,
+    "f": "gmshaku/60.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM shakuhachi C4.mp3"
+   },
+   {
+    "m": 63,
+    "f": "gmshaku/63.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM shakuhachi Eb4.mp3"
+   },
+   {
+    "m": 66,
+    "f": "gmshaku/66.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM shakuhachi Gb4.mp3"
+   },
+   {
+    "m": 69,
+    "f": "gmshaku/69.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM shakuhachi A4.mp3"
+   },
+   {
+    "m": 72,
+    "f": "gmshaku/72.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM shakuhachi C5.mp3"
+   },
+   {
+    "m": 75,
+    "f": "gmshaku/75.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM shakuhachi Eb5.mp3"
+   },
+   {
+    "m": 78,
+    "f": "gmshaku/78.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM shakuhachi Gb5.mp3"
+   },
+   {
+    "m": 81,
+    "f": "gmshaku/81.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM shakuhachi A5.mp3"
+   },
+   {
+    "m": 84,
+    "f": "gmshaku/84.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM shakuhachi C6.mp3"
+   },
+   {
+    "m": 87,
+    "f": "gmshaku/87.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM shakuhachi Eb6.mp3"
+   },
+   {
+    "m": 90,
+    "f": "gmshaku/90.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM shakuhachi Gb6.mp3"
+   },
+   {
+    "m": 93,
+    "f": "gmshaku/93.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM shakuhachi A6.mp3"
+   },
+   {
+    "m": 96,
+    "f": "gmshaku/96.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM shakuhachi C7.mp3"
+   }
+  ]
+ },
+ "gmtaiko": {
+  "kind": "hit",
+  "notes": [
+   {
+    "m": 36,
+    "f": "gmtaiko/36.m4a",
+    "tune": 0,
+    "len": 2.5,
+    "src": "FluidR3_GM taiko_drum C2.mp3"
+   },
+   {
+    "m": 42,
+    "f": "gmtaiko/42.m4a",
+    "tune": 0,
+    "len": 2.5,
+    "src": "FluidR3_GM taiko_drum Gb2.mp3"
+   },
+   {
+    "m": 48,
+    "f": "gmtaiko/48.m4a",
+    "tune": 0,
+    "len": 2.5,
+    "src": "FluidR3_GM taiko_drum C3.mp3"
+   },
+   {
+    "m": 54,
+    "f": "gmtaiko/54.m4a",
+    "tune": 0,
+    "len": 2.5,
+    "src": "FluidR3_GM taiko_drum Gb3.mp3"
+   },
+   {
+    "m": 60,
+    "f": "gmtaiko/60.m4a",
+    "tune": 0,
+    "len": 2.5,
+    "src": "FluidR3_GM taiko_drum C4.mp3"
+   }
+  ]
+ },
+ "gmwood": {
+  "kind": "hit",
+  "notes": [
+   {
+    "m": 72,
+    "f": "gmwood/72.m4a",
+    "tune": 0,
+    "len": 0.6,
+    "src": "FluidR3_GM woodblock C5.mp3"
+   },
+   {
+    "m": 84,
+    "f": "gmwood/84.m4a",
+    "tune": 0,
+    "len": 0.6,
+    "src": "FluidR3_GM woodblock C6.mp3"
+   }
+  ]
+ },
+ "gmchoir": {
+  "kind": "sus",
+  "notes": [
+   {
+    "m": 45,
+    "f": "gmchoir/45.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM choir_aahs A2.mp3"
+   },
+   {
+    "m": 48,
+    "f": "gmchoir/48.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM choir_aahs C3.mp3"
+   },
+   {
+    "m": 51,
+    "f": "gmchoir/51.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM choir_aahs Eb3.mp3"
+   },
+   {
+    "m": 54,
+    "f": "gmchoir/54.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM choir_aahs Gb3.mp3"
+   },
+   {
+    "m": 57,
+    "f": "gmchoir/57.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM choir_aahs A3.mp3"
+   },
+   {
+    "m": 60,
+    "f": "gmchoir/60.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM choir_aahs C4.mp3"
+   },
+   {
+    "m": 63,
+    "f": "gmchoir/63.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM choir_aahs Eb4.mp3"
+   },
+   {
+    "m": 66,
+    "f": "gmchoir/66.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM choir_aahs Gb4.mp3"
+   },
+   {
+    "m": 69,
+    "f": "gmchoir/69.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM choir_aahs A4.mp3"
+   },
+   {
+    "m": 72,
+    "f": "gmchoir/72.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM choir_aahs C5.mp3"
+   },
+   {
+    "m": 75,
+    "f": "gmchoir/75.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM choir_aahs Eb5.mp3"
+   },
+   {
+    "m": 78,
+    "f": "gmchoir/78.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM choir_aahs Gb5.mp3"
+   },
+   {
+    "m": 81,
+    "f": "gmchoir/81.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM choir_aahs A5.mp3"
+   },
+   {
+    "m": 84,
+    "f": "gmchoir/84.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM choir_aahs C6.mp3"
+   }
+  ]
+ },
+ "gmoohs": {
+  "kind": "sus",
+  "notes": [
+   {
+    "m": 48,
+    "f": "gmoohs/48.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM voice_oohs C3.mp3"
+   },
+   {
+    "m": 51,
+    "f": "gmoohs/51.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM voice_oohs Eb3.mp3"
+   },
+   {
+    "m": 54,
+    "f": "gmoohs/54.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM voice_oohs Gb3.mp3"
+   },
+   {
+    "m": 57,
+    "f": "gmoohs/57.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM voice_oohs A3.mp3"
+   },
+   {
+    "m": 60,
+    "f": "gmoohs/60.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM voice_oohs C4.mp3"
+   },
+   {
+    "m": 63,
+    "f": "gmoohs/63.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM voice_oohs Eb4.mp3"
+   },
+   {
+    "m": 66,
+    "f": "gmoohs/66.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM voice_oohs Gb4.mp3"
+   },
+   {
+    "m": 69,
+    "f": "gmoohs/69.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM voice_oohs A4.mp3"
+   },
+   {
+    "m": 72,
+    "f": "gmoohs/72.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM voice_oohs C5.mp3"
+   },
+   {
+    "m": 75,
+    "f": "gmoohs/75.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM voice_oohs Eb5.mp3"
+   },
+   {
+    "m": 78,
+    "f": "gmoohs/78.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM voice_oohs Gb5.mp3"
+   },
+   {
+    "m": 81,
+    "f": "gmoohs/81.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM voice_oohs A5.mp3"
+   },
+   {
+    "m": 84,
+    "f": "gmoohs/84.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM voice_oohs C6.mp3"
+   },
+   {
+    "m": 87,
+    "f": "gmoohs/87.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM voice_oohs Eb6.mp3"
+   }
+  ]
+ },
+ "gmtubes": {
+  "kind": "hit",
+  "notes": [
+   {
+    "m": 55,
+    "f": "gmtubes/55.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tubular_bells G3.mp3"
+   },
+   {
+    "m": 58,
+    "f": "gmtubes/58.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tubular_bells Bb3.mp3"
+   },
+   {
+    "m": 61,
+    "f": "gmtubes/61.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tubular_bells Db4.mp3"
+   },
+   {
+    "m": 64,
+    "f": "gmtubes/64.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tubular_bells E4.mp3"
+   },
+   {
+    "m": 67,
+    "f": "gmtubes/67.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tubular_bells G4.mp3"
+   },
+   {
+    "m": 70,
+    "f": "gmtubes/70.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tubular_bells Bb4.mp3"
+   },
+   {
+    "m": 73,
+    "f": "gmtubes/73.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tubular_bells Db5.mp3"
+   },
+   {
+    "m": 76,
+    "f": "gmtubes/76.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tubular_bells E5.mp3"
+   },
+   {
+    "m": 79,
+    "f": "gmtubes/79.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tubular_bells G5.mp3"
+   },
+   {
+    "m": 82,
+    "f": "gmtubes/82.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tubular_bells Bb5.mp3"
+   },
+   {
+    "m": 85,
+    "f": "gmtubes/85.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tubular_bells Db6.mp3"
+   }
+  ]
+ },
+ "gmharpsi": {
+  "kind": "hit",
+  "notes": [
+   {
+    "m": 36,
+    "f": "gmharpsi/36.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM harpsichord C2.mp3"
+   },
+   {
+    "m": 39,
+    "f": "gmharpsi/39.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM harpsichord Eb2.mp3"
+   },
+   {
+    "m": 42,
+    "f": "gmharpsi/42.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM harpsichord Gb2.mp3"
+   },
+   {
+    "m": 45,
+    "f": "gmharpsi/45.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM harpsichord A2.mp3"
+   },
+   {
+    "m": 48,
+    "f": "gmharpsi/48.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM harpsichord C3.mp3"
+   },
+   {
+    "m": 51,
+    "f": "gmharpsi/51.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM harpsichord Eb3.mp3"
+   },
+   {
+    "m": 54,
+    "f": "gmharpsi/54.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM harpsichord Gb3.mp3"
+   },
+   {
+    "m": 57,
+    "f": "gmharpsi/57.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM harpsichord A3.mp3"
+   },
+   {
+    "m": 60,
+    "f": "gmharpsi/60.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM harpsichord C4.mp3"
+   },
+   {
+    "m": 63,
+    "f": "gmharpsi/63.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM harpsichord Eb4.mp3"
+   },
+   {
+    "m": 66,
+    "f": "gmharpsi/66.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM harpsichord Gb4.mp3"
+   },
+   {
+    "m": 69,
+    "f": "gmharpsi/69.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM harpsichord A4.mp3"
+   },
+   {
+    "m": 72,
+    "f": "gmharpsi/72.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM harpsichord C5.mp3"
+   },
+   {
+    "m": 75,
+    "f": "gmharpsi/75.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM harpsichord Eb5.mp3"
+   },
+   {
+    "m": 78,
+    "f": "gmharpsi/78.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM harpsichord Gb5.mp3"
+   },
+   {
+    "m": 81,
+    "f": "gmharpsi/81.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM harpsichord A5.mp3"
+   },
+   {
+    "m": 84,
+    "f": "gmharpsi/84.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM harpsichord C6.mp3"
+   },
+   {
+    "m": 87,
+    "f": "gmharpsi/87.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM harpsichord Eb6.mp3"
+   },
+   {
+    "m": 90,
+    "f": "gmharpsi/90.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM harpsichord Gb6.mp3"
+   },
+   {
+    "m": 93,
+    "f": "gmharpsi/93.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM harpsichord A6.mp3"
+   },
+   {
+    "m": 96,
+    "f": "gmharpsi/96.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM harpsichord C7.mp3"
+   }
+  ]
+ },
+ "gmtrem": {
+  "kind": "sus",
+  "notes": [
+   {
+    "m": 43,
+    "f": "gmtrem/43.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tremolo_strings G2.mp3"
+   },
+   {
+    "m": 46,
+    "f": "gmtrem/46.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tremolo_strings Bb2.mp3"
+   },
+   {
+    "m": 49,
+    "f": "gmtrem/49.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tremolo_strings Db3.mp3"
+   },
+   {
+    "m": 52,
+    "f": "gmtrem/52.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tremolo_strings E3.mp3"
+   },
+   {
+    "m": 55,
+    "f": "gmtrem/55.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tremolo_strings G3.mp3"
+   },
+   {
+    "m": 58,
+    "f": "gmtrem/58.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tremolo_strings Bb3.mp3"
+   },
+   {
+    "m": 61,
+    "f": "gmtrem/61.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tremolo_strings Db4.mp3"
+   },
+   {
+    "m": 64,
+    "f": "gmtrem/64.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tremolo_strings E4.mp3"
+   },
+   {
+    "m": 67,
+    "f": "gmtrem/67.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tremolo_strings G4.mp3"
+   },
+   {
+    "m": 70,
+    "f": "gmtrem/70.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tremolo_strings Bb4.mp3"
+   },
+   {
+    "m": 73,
+    "f": "gmtrem/73.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tremolo_strings Db5.mp3"
+   },
+   {
+    "m": 76,
+    "f": "gmtrem/76.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tremolo_strings E5.mp3"
+   },
+   {
+    "m": 79,
+    "f": "gmtrem/79.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tremolo_strings G5.mp3"
+   },
+   {
+    "m": 82,
+    "f": "gmtrem/82.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tremolo_strings Bb5.mp3"
+   },
+   {
+    "m": 85,
+    "f": "gmtrem/85.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tremolo_strings Db6.mp3"
+   },
+   {
+    "m": 88,
+    "f": "gmtrem/88.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tremolo_strings E6.mp3"
+   },
+   {
+    "m": 91,
+    "f": "gmtrem/91.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM tremolo_strings G6.mp3"
+   }
+  ]
+ },
+ "gmmbox": {
+  "kind": "hit",
+  "notes": [
+   {
+    "m": 60,
+    "f": "gmmbox/60.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM music_box C4.mp3"
+   },
+   {
+    "m": 63,
+    "f": "gmmbox/63.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM music_box Eb4.mp3"
+   },
+   {
+    "m": 66,
+    "f": "gmmbox/66.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM music_box Gb4.mp3"
+   },
+   {
+    "m": 69,
+    "f": "gmmbox/69.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM music_box A4.mp3"
+   },
+   {
+    "m": 72,
+    "f": "gmmbox/72.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM music_box C5.mp3"
+   },
+   {
+    "m": 75,
+    "f": "gmmbox/75.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM music_box Eb5.mp3"
+   },
+   {
+    "m": 78,
+    "f": "gmmbox/78.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM music_box Gb5.mp3"
+   },
+   {
+    "m": 81,
+    "f": "gmmbox/81.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM music_box A5.mp3"
+   },
+   {
+    "m": 84,
+    "f": "gmmbox/84.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM music_box C6.mp3"
+   },
+   {
+    "m": 87,
+    "f": "gmmbox/87.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM music_box Eb6.mp3"
+   },
+   {
+    "m": 90,
+    "f": "gmmbox/90.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM music_box Gb6.mp3"
+   },
+   {
+    "m": 93,
+    "f": "gmmbox/93.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM music_box A6.mp3"
+   },
+   {
+    "m": 96,
+    "f": "gmmbox/96.m4a",
+    "tune": 0,
+    "len": 3.1,
+    "src": "FluidR3_GM music_box C7.mp3"
+   }
+  ]
+ }
+}

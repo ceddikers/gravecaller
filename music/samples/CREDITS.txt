@@ -1,0 +1,8 @@
+Instrument samples: VSCO 2 Community Edition by Versilian Studios (https://github.com/sgossner/VSCO-2-CE),
+released under CC0 1.0. Trimmed, levelled and converted to AAC for this game; the source file of each sample is
+listed in index.json ("src"). Thank you, Versilian Studios.
+
+Koto, shamisen, shakuhachi, taiko and woodblock (gm* folders): Fluid R3 GM SoundFont by Frank Wen, released under
+Creative Commons Attribution 3.0, as rendered note by note by gleitz/midi-js-soundfonts (MIT). Trimmed and converted.
+Choir (ahs and oohs), tubular bells, harpsichord, string tremolo and music box (gmchoir, gmoohs, gmtubes, gmharpsi,
+gmtrem, gmmbox) come from the same Fluid R3 GM SoundFont by Frank Wen (CC-BY 3.0), via gleitz/midi-js-soundfonts.

@@ -496,6 +496,13 @@ Each milestone is one boss, its gate and one system. From M9 on, each also inclu
   - *Known.* Without gear, the sword still crosses his face for a few frames. The user said "Leave it as is".
   - *Not checked.* Nobody has heard its sounds or played with any item. How long crafting takes a person isn't known.
 
+- **As built (v0.47.0, "The Score"): plan 13 (`13-score.md`).** The music is played on recorded instruments.
+  - Samples are in `music/samples`: VSCO 2 CE, which is CC0, and the Fluid R3 GM soundfont, which is CC-BY. The credit is shown in Options › Sound.
+  - The engine is `js/core/score.js`. The songs are in `js/music/*.js`.
+  - `core/music.js` picks the song for each place, gate and boss. It switches to the boss's phase 2 at act 2.
+  - Each gate floor plays a quiet `-hush` piece. Its fight theme swells in when enemies are near.
+  - The old synth themes are kept as a fallback.
+  - The style follows Dark Souls, Bloodborne and Elden Ring (`music-research/`).
 - **As built (v0.46.0, "Spare Parts"): build 5 of `11-systems-before-bosses.md`.** Not pushed. Tripline and Stair
   Lantern charms (data/gear.js, player/gear.js `Tripline`), Rourke's Dead Man's Draw (`deadDraw`, Spent Brass), trading spares in ui/chest.js (`TRADE`, `spareOf`, `tradeMat`).
 - **As built (v0.45.0, "Omens"): build 4 of `11-systems-before-bosses.md`.** Not pushed. `js/world/omens.js` wraps

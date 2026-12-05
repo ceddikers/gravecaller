@@ -1,0 +1,54 @@
+vln: sus, G3-D6
+vla: sus, C3-D6
+vc: sus, C2-F5
+vctrem: sus, E2-F5
+vcpizz: hit, C2-F5
+cb: sus, E1-B3
+harp: hit, E1-F7
+piano: hit, A0-C#8
+flute: sus, C4-C7
+oboe: sus, A#3-F6
+clar: sus, D3-F6
+horn: sus, A1-F5
+glock: hit, G5-C8
+timp: drum, 5 hits: 0=Timpani1_Hit_v3_rr1_Sum, 1=Timpani2_Hit_v3_rr1_Sum, 2=Timpani3_Hit_v3_rr1_Sum, 3=Timpani4_Hit_v3_rr1_Sum, 4=Timpani5_Hit_v3_rr1_Sum
+timproll: drum, 2 hits: 0=Timpani2_Roll_v3_rr1_Sum, 1=Timpani4_Roll_v3_rr1_Sum
+gong: drum, 2 hits: 0=gong_hit_mf, 1=gong_hit_p
+cym: drum, 3 hits: 0=susp_hit_softmall_p, 1=susp_hit_softmall_roll2_cresc, 2=susp_hit_softmall_roll5_long_p
+shaku: sus, C4-C7
+sham: hit, G3-A6
+odaiko: drum, 4 hits: 0=EthnicLargeMallet_hit_f_1, 1=EthnicLargeMallet_hit_ff_1, 2=EthnicLargeMallet_hit_mf_1, 3=EthnicLargeMallet_hit_pp_1
+taiko: drum, 4 hits: 0=EthnicLargeSticks_hit_f_1, 1=EthnicLargeSticks_hit_fff_1, 2=EthnicLargeSticks_hit_mf_1, 3=EthnicLargeSticks_hit_p_1
+bdrum: drum, 4 hits: 0=bdrum_f_1, 1=bdrum_mp_1, 2=bdrum_roll1, 3=bdrum_roll_short_1
+shime: drum, 4 hits: 0=tenor_f_1, 1=tenor_ff_1, 2=tenor_mf_1, 3=tenor_pp_1
+wood: drum, 4 hits: 0=slitdrum0_ff_1, 1=slitdrum0_mp_1, 2=slitdrum3_ff_1, 3=slitdrum3_mp_1
+rin: drum, 4 hits: 0=fx1_short_r01_main, 1=fx1_short_r05_main, 2=fx2_short_r04_main, 3=fx_med_main
+chime: drum, 2 hits: 0=Fing_Cymb, 1=windchimes_slowDesc1
+vlnspic: hit, G3-D6
+vlaspic: hit, C3-D6
+vcspic: hit, C2-F5
+cbspic: hit, E1-B3
+tbn: sus, D#2-F4
+tbnstac: hit, A#1-F4
+hornstac: hit, C2-F5
+tpt: sus, F3-C6
+tptstac: hit, F3-C6
+tuba: sus, A#1-A#3
+tubastac: hit, A#1-D4
+snare: drum, 4 hits: 0=snare1_f_1, 1=snare1_ff_1, 2=snare1_mp_1, 3=snare1_rimshot_f
+crash: drum, 2 hits: 0=crash_hit_ff_loose, 1=crash_hit_fff_loose
+organ: sus, C3-C8
+organped: sus, C1-F#3
+marimba: hit, F2-C7
+bassoon: sus, A#1-D#5
+gmkoto: hit, C3-C7
+gmsham: hit, A2-C6
+gmshaku: sus, C4-C7
+gmtaiko: hit, C2-C4
+gmwood: hit, C5-C6
+gmchoir: sus, A2-C6
+gmoohs: sus, C3-D#6
+gmtubes: hit, G3-C#6
+gmharpsi: hit, C2-C7
+gmtrem: sus, G2-G6
+gmmbox: hit, C4-C7
