@@ -22,12 +22,12 @@ const TN = {
   predator: { hits: 5, gap: 4, time: 3, rest: 6 },
   tempo: { k: 0.05, most: 5 },
   after: { hits: 3, k: 0.5, life: 10, reach: 420, lag: 0.14 },
-  // by the shadow's grade
+  // by the shadow's grade: Common to Marshal (Marshal only from a Red Gate)
   wolf: { k: [0.4, 0.5, 0.6, 0.75, 0.9], speed: 1250, reach: 440 },
-  mirror: { k: [0.4, 0.5, 0.6, 0.75], delay: 0.17 },
-  silk: { slow: [0.7, 0.64, 0.58, 0.5], stagger: [3, 4, 5, 6], r: 125, life: 4 },
-  hold: [0.4, 0.6, 0.8, 1],
-  res: { every: 4, stagger: [10, 13, 16, 20], mult: 0.6, r: 300, speed: 760, kb: 120, tier: 2 },
+  mirror: { k: [0.4, 0.5, 0.6, 0.75, 0.9], delay: 0.17 },
+  silk: { slow: [0.7, 0.64, 0.58, 0.5, 0.42], stagger: [3, 4, 5, 6, 7], r: 125, life: 4 },
+  hold: [0.4, 0.6, 0.8, 1, 1.25],
+  res: { every: 4, stagger: [10, 13, 16, 20, 25], mult: 0.6, r: 300, speed: 760, kb: 120, tier: 2 },
 };
 
 // The second version of a skill changes it; it never just makes the numbers bigger.
@@ -127,13 +127,13 @@ const BRANCHES = {
     T_('moving', 'Moving Edge', 0, () => `You move at ${TN.moving * 100}% speed during light attacks, up from 60%.`),
     S_('sRend', 'rend', 'Umbral Rend', 0),
     T_('launcher', 'Launcher', 1, () => `Rising Fang can launch armoured enemies, though not the largest. Your light attacks hold up anything in the air for longer and deal +${Math.round((TN.launcher.dmg - 1) * 100)}% damage to it.`),
-    T_('roll', 'Rolling Edge', 1, () => `You can follow any heavy attack with a light attack much sooner. That light attack starts at ${TN.roll.pips} pips.`),
+    T_('roll', 'Rolling Edge', 1, () => `You can follow any heavy attack with a light attack much sooner. That light attack is the ${['first', 'second', 'third', 'fourth'][TN.roll.pips]} of a chain, so you are at ${TN.roll.pips + 1} pips after it.`),
     S_('sCyclone', 'cyclone', 'Cyclone Cut', 1),
     T_('fifth', 'Fifth Strike', 2, p => `Your chain gains a fifth light attack. At five pips your heavy attack is Severance, a dash that cuts everything in its path a moment later: ${p.atkP} attack × ${SEVER.mult} = ${Math.round(p.atkP * SEVER.mult)}, ${SEVER.stagger} Stagger. You can't be hit during the dash.`),
     T_('aftercut', 'Aftercut', 2, () => `After a heavy attack at four pips or more lands, the same cut strikes again ${TN.aftercut.delay} s later for ${TN.aftercut.k * 100}% damage.`),
     T_('reach', 'Reaper\'s Reach', 2, p => `When a heavy attack kills, a crescent flies on from the body: ${p.atkP} attack × ${TN.reach.mult} = ${Math.round(p.atkP * TN.reach.mult)} to everything in its path.`),
     S_('sCuts', 'cuts', 'Thousand Cuts', 2),
-    T_('rhythm', 'Heavy Rhythm', 3, () => `Land ${TN.rhythm} different heavy attacks in a row to ready a Flourish. With fewer than four pips, your next heavy attack becomes the four-pip Gravebreaker and spends none. A Flourish doesn't count towards the next one.`),
+    T_('rhythm', 'Heavy Rhythm', 3, () => `Land ${TN.rhythm} different heavy attacks in a row to ready a Flourish. With fewer than four pips, your next heavy attack becomes your four-pip heavy attack and spends none. A Flourish doesn't count towards the next one.`),
     T_('unbroken', 'Unbroken Chain', 4, () => `Dashing no longer clears your pips, and they don't fade while an enemy is within ${TN.unbroken} units.`),
   ] },
 };

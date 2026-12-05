@@ -93,7 +93,7 @@ function drawAgainRow(x, y, w, type) {
   if (!Again.can(s, type)) { txt('BEAT IT ONCE, AND YOU CAN FIGHT IT AGAIN FROM HERE', x + 50, y + 26, 11, 'rgba(160,180,210,0.6)', 'left', 700, 1); return; }
   const canRed = Again.canRed(s, type), red = Again.red && canRed, acts = AGAIN_ACTS[type].length, act = Math.min(Again.act, acts), b = Again.best(s, type, red);
   if (btn(x + 40, y, 190, 40, 'FIGHT AGAIN', { size: 14, active: true })) { Hub.win = false; Again.start(type, red, act); return; }
-  tipFor(x + 40, y, 190, 40, () => [['Fight again', 'title'], ['Straight into its arena, with your own build and shadows and three potions.'], ['It pays nothing: no XP, salt, materials, feats, Arise or grades.'], ['It keeps a best time and a best Dominance. A fight from Act II or III keeps neither.', 'num']]);
+  tipFor(x + 40, y, 190, 40, () => [['Fight again', 'title'], ['Straight into its arena, with your own build and shadows and three potions.'], ['It pays nothing: no XP, salt, materials, challenges, Arise, shadow grades or fight grades.'], ['It keeps a best time and a best Dominance. A fight from Act II or III keeps neither.', 'num']]);
   let bx = x + 244;
   if (canRed) { for (const [v, l] of [[false, 'NORMAL'], [true, 'RED']]) { if (btn(bx, y + 4, 70, 32, l, { size: 11, active: red === v })) Again.red = v; bx += 74; } bx += 8; }
   for (let a = 1; a <= acts; a++) {

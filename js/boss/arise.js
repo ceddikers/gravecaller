@@ -15,10 +15,11 @@ function ariseOdds(s, type, dom) {
   const parts = [
     ['WILL', BOSSES[type].will],
     ['DOMINANCE', Math.round(dom * ARISE.dom)],
-    ['FEATS', featsOf(type).filter(f => s.feats[f.id]).length * ARISE.feat],
+    ['CHALLENGES', featsOf(type).filter(f => s.feats[f.id]).length * ARISE.feat],
     ['GRUDGE', (s.grudge[type] || 0) * ARISE.grudge],
     ...(wears('candle') ? [['CANDLE', GEAR.candle.arise]] : []),
     ...(lightsAll() ? [['GRAVE LIGHTS', LIGHTS.arise]] : []),   // all three of this run's lit (world/run.js)
+    ...(FGRADE.arise[fightGrade(dom)] ? [[`GRADE ${FGRADE.names[fightGrade(dom)]}`, FGRADE.arise[fightGrade(dom)]]] : []),   // S or better (boss/grade.js)
   ];
   return { parts, total: Math.min(100, parts.reduce((a, p) => a + p[1], 0)) };
 }
@@ -508,12 +509,13 @@ function drawArisePrompt() {
     txt(`THE SHADOW OF ${name}`, VW / 2, y + 36, 16, '#cfeaff', 'center', 700, 3);
     txt(`${O.total}%`, x + 112, y + 112, 46, O.total >= 70 ? '#8ff0ff' : O.total >= 40 ? '#ffffff' : '#ffb48a', 'center', 800, 2);
     txt('CHANCE', x + 112, y + 138, 11, 'rgba(180,210,255,0.8)', 'center', 700, 3);
+    const n = O.parts.length, step = n > 6 ? 24 : n > 4 ? 29 : 36, top = n > 4 ? 72 : 82, under = Math.max(n > 4 ? 160 : 148, top + (Math.ceil(n / 2) - 1) * step + 26);
     O.parts.forEach((q, i) => {
-      const cx = x + 222 + (i % 2) * 212, cy = y + (O.parts.length > 4 ? 72 : 82) + Math.floor(i / 2) * (O.parts.length > 4 ? 29 : 36);
+      const cx = x + 222 + (i % 2) * 212, cy = y + top + Math.floor(i / 2) * step;
       txt(q[0], cx, cy, 12, q[1] ? '#cfe2ff' : 'rgba(160,180,210,0.5)', 'left', 700, 2);
       txt(`+${q[1]}`, cx + 186, cy, 16, q[1] ? '#ffffff' : 'rgba(160,180,210,0.5)', 'right', 800, 1);
     });
-    txt(`${GRADES[res.dom.grade].toUpperCase()} GRADE IF IT RISES`, x + 222, y + (O.parts.length > 4 ? 160 : 148), 12, GRADE_COL[res.dom.grade], 'left', 700, 2);
+    txt(`${GRADES[res.dom.grade].toUpperCase()} GRADE IF IT RISES`, x + 222, y + under, 12, GRADE_COL[res.dom.grade], 'left', 700, 2);
     txt(`IF IT RESISTS, PRESS [${Bind.label('command')}] AS IT LANDS TO HOLD THE LINE:  +${ARISE.hold}% EACH`, VW / 2, y - 14, 12, '#b49cff', 'center', 700, 2, '#03040f');
   }
   txt(`${Bind.holdWord()}  [${Bind.label('command')}]`, VW / 2, 586, 24, '#ffffff', 'center', 800, 8);

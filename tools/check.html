@@ -369,6 +369,31 @@ const FULL_SAVE = `(() => {
     r = ev("(() => { const s = G.save, j = s.job; s.job = null; const a = HunterCard.facts(s).some(f => f[0] === 'PATH'); s.job = 'mourn'; const b = HunterCard.facts(s).some(f => f[0] === 'PATH'); s.job = j; return [a, b].join(); })()");
     check('the card shows no path until one is chosen', r === 'false,true', r);
     ev('HunterCard.close(); Hub.win = false; Title.enter();');
+
+    // ------------------------------------------------------------ 12
+    head('12. Fight grades and challenges (v0.54.0)');
+    r = ev('[79, 80, 89, 90, 96, 97, 100].map(fightGrade).join()');
+    check('Dominance gives the grade letters at the right marks', r === '3,4,4,5,5,6,6', r);
+    ev(FULL_SAVE); ev("G.save.job = 'gloam'; G.save.grades = { bell: 4, ashfang: 2 }; G.gate = 'silk'; startRun(); enterRoom(gateNow().rooms.length - 1);");
+    sim(6, { bot: false, until: '!Loading.on' }); ev('Tut.on = null; G.settings.tut = false; G.player.recalc();');
+    r = ev(`(() => { const hp = G.player.maxHp, k1 = gradeK(); Object.assign(G.run, { perfects: 6, counters: 2, staggers: 2, parts: 2, time: 60, potions: 0, hits: 0, stone: 3 });
+      onBossDead(); const R = G.results; return [k1, R.grade, R.gradeKeep.more, G.save.grades.matron, gradeK(), G.player.maxHp > hp, (R.odds ? R.odds.parts : []).some(p => p[0] === 'GRADE SSS' && p[1] === 15), keepGrade(G.save, 'matron', 4).up, G.save.grades.matron].join(); })()`);
+    check('a best grade adds to all stats once per boss, and S or better adds to the chance to rise', r === '1.01,6,3,6,1.04,true,true,false,6', r);
+    ev("G.enemies = G.enemies.filter(e => e !== G.boss); G.player.iframes = 99; G.sub = 'results';");
+    a = all(sim(1.2, { bot: false })); ev('frame(1 / 60, true)'); a = a.concat(all(null));
+    check('the results draw with the fight grade', !a.length && ev('G.results.gt > 0'), short(a));
+    ev("Hub.enter('feats'); Hub.open('feats'); Hub.boss = 'matron'; Tut.on = null;");
+    a = all(sim(0.3, { bot: false })); ev('frame(1 / 60, true)'); a = a.concat(all(null));
+    check('MASTERY draws with the best grade', !a.length, short(a));
+    r = ev(`(() => { const s = readSave(JSON.stringify(Object.assign(newSave(), { grades: { bell: 5, matron: 9, vael: 'x' } }))); return JSON.stringify(s.grades); })()`);
+    check('a save keeps only real grades', r === '{"bell":5}', r);
+    r = ev(`(() => { const bad = []; const keep = G.save.shadows; for (let g = 0; g < GRADES.length; g++) {
+      G.save.shadows = ['ashfang', 'bell', 'matron', 'vael', 'thole'].map(t => ({ type: t, grade: g, level: 10, xp: 0, deployed: false }));
+      for (const id in TALENTS) { if (!TALENTS[id].say) continue; let t = ''; try { t = TALENTS[id].say(G.player); } catch (e) { t = 'THROWN ' + e.message; } if (/undefined|NaN|THROWN/.test(t)) bad.push(id + '@' + g); }
+      for (const v of [holdFast, () => TN.mirror.k[g], () => TN.silk.slow[g], () => TN.silk.stagger[g], () => TN.res.stagger[g], () => TN.wolf.k[g]]) { G.save.talents.rHold = true; if (!Number.isFinite(v())) bad.push('number@' + g); delete G.save.talents.rHold; } }
+      G.save.shadows = keep; return bad.join(', '); })()`);
+    check('every talent says real numbers at every shadow grade, Marshal too', !r, r);
+    ev('Hub.win = false; Title.enter();');
   } catch (e) {
     check('the check itself ran to the end', false, e.message + ' ' + String(e.stack || '').split('\n')[1]);
   }

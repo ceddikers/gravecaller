@@ -110,7 +110,7 @@ const GatePicker = {
     // what he has done there
     if (beat) {
       const R = bossRec(s, c.boss), feats = featsOf(c.boss), got = feats.filter(f => s.feats[f.id]).length, sh = s.shadows.find(q => q.type === c.boss);
-      const bits = [R.best ? `BEST ${fmtTime(R.best)}` : 'BEATEN', feats.length ? `FEATS ${got}/${feats.length}` : null, ].filter(Boolean);
+      const bits = [R.best ? `BEST ${fmtTime(R.best)}` : 'BEATEN', feats.length ? `CHALLENGES ${got}/${feats.length}` : null, bestGrade(s, c.boss) >= 0 ? `GRADE ${FGRADE.names[bestGrade(s, c.boss)]}` : null].filter(Boolean);
       txt(bits.join('   '), tx, y + 66, 10, '#c8b4ff', 'left', 600, 0);
       // his shadow of it, and its grade, in the corner
       if (sh) { const gr = GRADES[sh.grade].toUpperCase(); txt(gr, x + w - 12, y + 66, 10, '#b89cff', 'right', 700, 0); diamond(x + w - 26 - txtWidth(gr, 10, 0), y + 62, 3, '#8a5cff'); }

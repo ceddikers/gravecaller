@@ -39,8 +39,9 @@ Object.assign(Player.prototype, {
     this.gainAuth(AUTH.smash[this.spent]);
     if (tal('rResonance')) this.resonate();
     if (!tal('rhythm') || this.freeSwing) return;
-    if (this.rhythm.includes(a.id)) this.rhythm = [];
-    this.rhythm.push(a.id);
+    const key = `${a.id}/${a.mult}`;   // (the three- and four-pip Gravebreakers share an id, not a strength)
+    if (this.rhythm.includes(key)) this.rhythm = [];
+    this.rhythm.push(key);
     if (this.rhythm.length < TN.rhythm) return;
     this.rhythm = []; this.flourish = true;
     Sfx.play('flourish');
@@ -109,7 +110,7 @@ Object.assign(Player.prototype, {
 
   // Called as he dashes: what he goes past, and what he cuts.
   dashPast() {
-    if (tal('blink') && this.lightHeld && !this.cutting && this.dashT < 0.07) {
+    if (tal('blink') && this.lightDown && !this.cutting && this.dashT < 0.07) {
       this.cutting = true; this.kind = 'light';
       FX.slash({ src: this, ang: this.dashAng, z: 24, ...slashCols(), r: 92, a0: 2.3, a1: -2.3, tilt: -0.12, w: 30, sweep: DASH.dur * 0.8, life: 0.2 });
       Sfx.play('blinkCut');

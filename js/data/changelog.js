@@ -5,6 +5,13 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.54.0', name: 'Graded', lines: [
+    'Fight grades: every boss kill gets a grade from D to SSS, from its Dominance (S at 80, SS at 90, SSS at 97). It shows beside the results.',
+    'Your best grade with each boss adds to all your stats: S +1%, SS +2%, SSS +3%. Each boss counts once, so beat it better to raise it. Your stats window and hunter card show the total.',
+    'An S or better kill also adds to the chance of the boss rising: S +5%, SS +10%, SSS +15%.',
+    'Feats are called challenges now. They work as before: five for each boss, a stat point each and a talent point for all five.',
+    'Your best grade with each boss shows in MASTERY and on the gate picker.',
+  ] },
   { v: '0.53.0', name: 'Gilded', lines: [
     'Gilded memories: now and then one memory on offer is GILDED, in a gold frame, with its numbers half as strong again. More often in a Red Gate.',
     'If you already hold a memory that can be gilded, the gold card may be yours: taking it makes the one you have stronger.',

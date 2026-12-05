@@ -265,16 +265,18 @@ function drawResults() {
   const fy = ty + (res.fed ? 90 : 76);
   if (res.newFeats.length) {
     // one under another, or in two columns when there are too many for that
-    const L = res.newFeats.map(f => `FEAT: ${f.name.toUpperCase()}   ${FEAT_SAYS}`);
+    // (in two columns there is no room to say CHALLENGE on each)
+    const two = res.newFeats.length + (res.mastered ? 1 : 0) + (res.titles || []).length > 3;
+    const L = res.newFeats.map(f => `${two ? '' : 'CHALLENGE: '}${f.name.toUpperCase()}   ${FEAT_SAYS}`);
     if (res.mastered) L.push('ALL FIVE   +1 TALENT POINT');
     for (const t of res.titles || []) L.push(`TITLE EARNED: ${t.toUpperCase()}`);
-    const two = L.length > 3;
     L.forEach((l, i) => txt(l, VW / 2 + (two ? (i % 2 ? 150 : -150) : 0), fy + (two ? Math.floor(i / 2) : i) * 22, two ? 11 : 13, '#ffd75a', 'center', 700, two ? 1 : 2));
   } else {
-    txt(`FEATS ${mine.filter(f => s.feats[f.id]).length} / ${mine.length}  -  THE DESK AT HOME SHOWS WHAT IS LEFT`, VW / 2, fy, 12, 'rgba(200,220,255,0.6)', 'center', 600, 2);
+    txt(`CHALLENGES ${mine.filter(f => s.feats[f.id]).length} / ${mine.length}  -  THE DESK AT HOME SHOWS WHAT IS LEFT`, VW / 2, fy, 12, 'rgba(200,220,255,0.6)', 'center', 600, 2);
   }
   if (btn(x + 60, y + h - 70, 250, 46, 'RETURN HOME')) Hub.enter(res.woke ? 'throne' : s.points > 0 ? 'status' : talentsLeft(s) > 0 ? 'throne' : anyForge(s) ? 'forge' : 'shadows');
   drawSpoils(res.spoils, x + w + 16, y, 270);
+  drawGradeCard(res, x - 196, y);   // (boss/grade.js)
   if (btn(x + w - 310, y + h - 70, 250, 46, res.red ? 'RED GATE AGAIN' : 'RUN AGAIN')) Loading.go(Loading.gate(G.gate, res.red), () => { if (res.red) RedGate.start(); else startRun(); });
 }
 
@@ -394,11 +396,12 @@ function statTip(st, p, n) {
 }
 function derivedTip(name, p, n) {
   const N = STATS, L = G.save.level;
+  const gr = gradeK() > 1 ? [[`Fight grades: +${gradePct()}% (the best grade with each boss, S or better)`, 'num']] : [];
   return {
-    HEALTH: () => [['Health', 'title'], [`${N.hp} + ${n.vit} Vitality × ${N.vitHp}${G.save.worn.armour ? ` + ${GEAR.hp} armour` : ''} = ${p.maxHp}`, 'num']],
-    MANA: () => [['Mana', 'title'], [`${N.mp} + ${n.int} Intellect × ${N.intMp} = ${p.maxMp}`, 'num'], ['Back each second: 2. Light attack hit: 3. Heavy attack hit: 6. Perfect dodge: 10.']],
-    ATTACK: () => [['Attack', 'title'], [`${N.atk} + ${(L - 1) * N.lvlAtk} levels + ${n.str * N.strAtk} Strength${G.save.worn.weapon ? ` + ${GEAR.atk} weapon` : ''} = ${Math.round(p.atkP)}`, 'num'], [`Each level gives ${N.lvlAtk} attack, whatever you spend points on.`], ['Every hit is attack × the move\'s own number, give or take 7%.']],
-    CRIT: () => [['Crit chance', 'title'], [`${pc(N.crit)} + ${n.agi} Agility × ${pc(N.agiCrit)} = ${pc(p.crit)}`, 'num'], [`A crit deals × ${CRIT} damage. From behind, the chance is ${BACK.crit * 100}% higher.`]],
+    HEALTH: () => [['Health', 'title'], [`${N.hp} + ${n.vit} Vitality × ${N.vitHp}${G.save.worn.armour ? ` + ${GEAR.hp} armour` : ''}${gr.length ? ` + ${gradePct()}%` : ''} = ${p.maxHp}`, 'num'], ...gr],
+    MANA: () => [['Mana', 'title'], [`${N.mp} + ${n.int} Intellect × ${N.intMp}${gr.length ? ` + ${gradePct()}%` : ''} = ${p.maxMp}`, 'num'], ...gr, ['Back each second: 2. Light attack hit: 3. Heavy attack hit: 6. Perfect dodge: 10.']],
+    ATTACK: () => [['Attack', 'title'], [`${N.atk} + ${(L - 1) * N.lvlAtk} levels + ${n.str * N.strAtk} Strength${G.save.worn.weapon ? ` + ${GEAR.atk} weapon` : ''}${gr.length ? ` + ${gradePct()}%` : ''} = ${Math.round(p.atkP)}`, 'num'], ...gr, [`Each level gives ${N.lvlAtk} attack, whatever you spend points on.`], ['Every hit is attack × the move\'s own number, give or take 7%.']],
+    CRIT: () => [['Crit chance', 'title'], [`${pc(N.crit)} + ${n.agi} Agility × ${pc(N.agiCrit)}${gr.length ? ` + ${gradePct()}%` : ''} = ${pc(p.crit)}`, 'num'], ...gr, [`A crit deals × ${CRIT} damage. From behind, the chance is ${BACK.crit * 100}% higher.`]],
     SPEED: () => [['Attack speed', 'title'], [`100% + ${n.agi} Agility × ${pc(N.agiSpd)}, up to ${pc(1 + N.spdMax)} = ${pc(p.aspd)}`, 'num']],
   }[name]();
 }
@@ -417,10 +420,24 @@ function drawFeatsPanel(x, y, w, h) {
       bx -= 8;
     }
   }
-  txt(`CLEARS  ${R.clears}`, x + 50, y + 116, 13, 'rgba(200,220,255,0.8)', 'left', 600, 3);
-  txt(`BEST TIME  ${R.best === null ? '-' : fmtTime(R.best)}`, x + 220, y + 116, 13, 'rgba(200,220,255,0.8)', 'left', 600, 3);
+  { // clears, best time, its shadow and his best fight grade (boss/grade.js), spread along one line
+    const sh = s.shadows.find(v => v.type === type), bg = bestGrade(s, type);
+    const items = [
+      ['CLEARS', String(R.clears), '#ffffff'],
+      ['BEST TIME', R.best === null ? '-' : fmtTime(R.best), '#ffffff'],
+      ['SHADOW', sh ? GRADES[sh.grade].toUpperCase() : 'NOT RAISED', sh ? GRADE_COL[sh.grade] : 'rgba(200,220,255,0.5)'],
+      ['GRADE', bg >= 0 ? FGRADE.names[bg] : '-', bg >= 0 ? FGRADE.col[bg] : 'rgba(200,220,255,0.5)'],
+    ].map(([a, b, c]) => ({ a, b, c, wa: txtWidth(a, 12, 2), wb: txtWidth(b, 13, 2) }));
+    const total = items.reduce((n, q) => n + q.wa + 10 + q.wb, 0), gap = Math.floor((w - 100 - total) / (items.length - 1));
+    let ix = x + 50;
+    for (const q of items) {
+      txt(q.a, ix, y + 116, 12, 'rgba(200,220,255,0.7)', 'left', 600, 2);
+      txt(q.b, ix + q.wa + 10, y + 116, 13, q.c, 'left', 800, 2);
+      if (q.a === 'GRADE') tipFor(ix - 4, y + 100, q.wa + q.wb + 18, 24, () => gradeTip(s, type));
+      ix += q.wa + 10 + q.wb + gap;
+    }
+  }
   const sh = s.shadows.find(v => v.type === type);
-  txt(`SHADOW  ${sh ? GRADES[sh.grade].toUpperCase() : 'NOT RAISED'}`, x + 450, y + 116, 13, sh ? GRADE_COL[sh.grade] : 'rgba(200,220,255,0.5)', 'left', 700, 3);
   list.forEach((f, i) => {
     const yy = y + 134 + i * 52, done = !!s.feats[f.id];
     rowPlate(x + 40, yy, w - 80, 44, done ? 'gold' : 'blue');
@@ -445,9 +462,9 @@ function drawFeatsPanel(x, y, w, h) {
     txt(say, x + 50, gy + 54, 12, '#b49cff', 'left', 700, 0.5);
     // a scar for each time it has refused
     drawScars(type, n, x + 70 + txtWidth(say, 12, 0.5) + n * 10, gy + 34);
-    tipFor(x + 46, gy + 34, w - 100, 30, () => [['Chance to rise', 'title'], [`${BOSSES[type].name}'s will: ${O.parts[0][1]}%`, 'num'], [`Feats: ${O.parts[2][1]}%  (${ARISE.feat}% each)`, 'num'], [`Grudge: ${O.parts[3][1]}%  (${ARISE.grudge}% each time it refuses)`, 'num'], ...(wears('candle') ? [[`Toller's Candle: ${GEAR.candle.arise}%`, 'num']] : []), [`Dominance: up to ${top.parts[1][1]}%  (${ARISE.dom}% a point)`, 'num'], ['Once it is yours, raising its grade never fails.']]);
+    tipFor(x + 46, gy + 34, w - 100, 30, () => [['Chance to rise', 'title'], [`${BOSSES[type].name}'s will: ${O.parts[0][1]}%`, 'num'], [`Challenges: ${O.parts[2][1]}%  (${ARISE.feat}% each)`, 'num'], [`Grudge: ${O.parts[3][1]}%  (${ARISE.grudge}% each time it refuses)`, 'num'], ...(wears('candle') ? [[`Toller's Candle: ${GEAR.candle.arise}%`, 'num']] : []), [`Dominance: up to ${top.parts[1][1]}%  (${ARISE.dom}% a point)`, 'num'], [`Fight grade S or better: +${FGRADE.arise[4]}% to +${FGRADE.arise[6]}%`, 'num'], ['Once it is yours, raising its grade never fails.']]);
   }
-  txt(allFeats(s, type) ? 'All five feats are done: that earned a talent point.' : 'Finish all five feats to earn a talent point.', x + 50, gy + 78, 12, '#ffe08a', 'left', 600, 0.5);
+  txt(allFeats(s, type) ? 'All five challenges are done: that earned a talent point.' : 'Finish all five challenges to earn a talent point.', x + 50, gy + 78, 12, '#ffe08a', 'left', 600, 0.5);
   drawAgainRow(x, y + h - 64, w, type);   // FIGHT AGAIN (world/again.js)
   drawRollRow(x + 40, y + h + 10, w - 80);   // THE ROLL, under the panel (world/roll.js)
 }

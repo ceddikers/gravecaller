@@ -277,7 +277,7 @@ function drawTalentCard(id, x, y, w, h) {
   if (btn(x + w - 150, y + 8, 134, 28, armed ? 'SURE? CLICK AGAIN' : 'TAKE ALL BACK', { size: 10, gap: 0, disabled: !talentsSpent(s) })) {
     if (armed) { s.talents = {}; T.armed = 0; talentChanged(); Sfx.play('unlearn'); } else T.armed = G.time + 3;
   }
-  tipFor(x + 10, y + 8, w - 170, 30, () => [['Points', 'title'], [`${talentsSpent(s)} of ${talentPoints(s)} spent`, 'num'], [`${s.level - 1} from your level`, 'num'], [`${talentPoints(s) - s.level + 1} from bosses whose five feats are all done`, 'num'], ['Every talent costs one. Taking them back is free.']]);
+  tipFor(x + 10, y + 8, w - 170, 30, () => [['Points', 'title'], [`${talentsSpent(s)} of ${talentPoints(s)} spent`, 'num'], [`${s.level - 1} from your level`, 'num'], [`${talentPoints(s) - s.level + 1} from bosses whose five challenges are all done`, 'num'], ['Every talent costs one. Taking them back is free.']]);
   box(x + 14, y + 42, w - 28, 2, '#2f66cc');
 
   const half = NODE_R[n.kind] * 2 + 6, ny = y + 78;

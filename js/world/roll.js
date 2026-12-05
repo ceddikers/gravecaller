@@ -35,7 +35,7 @@ const Titles = {
   // what each one is for, for its tip
   why(t) {
     const b = Object.keys(BOSS_TITLES).find(k => BOSS_TITLES[k] === t);
-    if (b) return `All five of ${BOSSES[b].name}'s feats`;
+    if (b) return `All five of ${BOSSES[b].name}'s challenges`;
     const f = RED_FEATS.find(q => q.title === t);
     if (f) return f.desc;
     const g = Object.keys(LOST).find(k => LOST[k].title === t);
@@ -228,7 +228,7 @@ function drawTitleRow(x, y, w) {
   const s = G.save, T = s.titles || [], sc = ['', ...(s.scarves || [])];
   txt('TITLE', x, y + 18, 11, 'rgba(180,210,255,0.7)', 'left', 600, 2);
   let bx = x + 64;
-  if (!T.length) txt('None yet. Feats, Red Gates, lost parties, the yard and the Roll give them.', bx, y + 18, 11, 'rgba(180,210,255,0.5)', 'left', 600, 0);
+  if (!T.length) txt('None yet. Challenges, Red Gates, lost parties, the yard and the Roll give them.', bx, y + 18, 11, 'rgba(180,210,255,0.5)', 'left', 600, 0);
   for (const [k, t] of T.entries()) {
     const bw = Math.ceil(txtWidth(t.toUpperCase(), 10, 1) / 2) * 2 + 18;
     if (bx + bw > x + w - (sc.length > 1 ? 170 : 0) - ((s.backs || []).length ? 30 * ((s.backs || []).length + 1) + 60 : 0) - (k < T.length - 1 ? 60 : 0)) { txt(`+${T.length - k} MORE`, bx, y + 18, 10, '#ffd88a', 'left', 700, 1); break; }

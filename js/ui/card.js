@@ -34,6 +34,7 @@ const HunterCard = {
     ];
     if (best) out.push(['STRONGEST SHADOW', `${(best.name || SHADOW_DEFS[best.type].name).toUpperCase()}   ${GRADES[best.grade].toUpperCase()}   LV ${best.level}`]);
     out.push(['MEMORIES FOUND', String((s.mems || []).length)]);
+    if (gradePct(s)) out.push(['FIGHT GRADES', `+${gradePct(s)}% ALL STATS`]);   // (boss/grade.js)
     if (red) out.push(['TITLES', String(red)]);
     return out;
   },
@@ -92,7 +93,7 @@ const HunterCard = {
       txt(label, tx, ry, 10, '#8aa0c8', 'left', 700, 2);
       txt(value, tx + 190, ry, 12, '#e4ecff', 'left', 700, 1);
       box(tx, ry + 8, w - (tx - x) - 190, 1, 'rgba(127,176,255,0.15)');
-      ry += 28;
+      ry += this.facts(s).length > 9 ? 25 : 28;
     }
     // his four stats along the foot
     const st = s.stats || {}, sx = tx, sy = y + h - 58;

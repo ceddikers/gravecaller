@@ -490,7 +490,7 @@ const Floor = {
       const m = Input.mouse;
       if (G.bigMap && G.room && G.room.floor) { if (m.lp) Floor.clicked = { x: m.x, y: m.y }; m.lp = m.rp = false; Floor.held = true; }
       const c = read();
-      if (Floor.held) { c.lightHeld = false; if (!m.l) Floor.held = false; }   // (and holding that click isn't a chain of light attacks)
+      if (Floor.held) { c.lightHeld = false; c.lightDown = false; if (!m.l) Floor.held = false; }   // (and holding that click isn't a chain of light attacks)
       return c;
     };
   },

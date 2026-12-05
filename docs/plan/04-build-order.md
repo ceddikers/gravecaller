@@ -1428,6 +1428,24 @@ The user (2026-12-05): "rarer memories and a hunter rank card could be cool, yea
 ---
 
 
+### As built (v0.54.0 "Graded")
+
+The user (2026-12-05): "Fight grade is cool, works nicely with the Arise chances - let's add a +1% to all stats for every
+S grade fight, +2% for SS, +3% for SSS ... feats but call them challenges ... a talent page (throne) check".
+
+- **Fight grade** (js/boss/grade.js, FGRADE): every gate-boss kill gets D to SSS from its Dominance (S 80, SS 90, SSS 97).
+  `s.grades[type]` keeps the best per boss. Each boss's best of S/SS/SSS gives +1/2/3% to health, mana, attack, skill
+  power and crit chance (Player.recalc, after gear), counted once per boss so it can't be farmed. This kill's grade
+  adds S +5 / SS +10 / SSS +15 to the Arise chance (a GRADE line in ariseOdds). FIGHT AGAIN and the exams give none.
+  Shown in a card left of the results, in MASTERY (spread row), on the gate picker, the hunter card and the stat tips.
+- **Challenges**: feats are called challenges in every player-facing line (ids and code keep `feats`).
+- **Throne audit** (a read-only pass, then checked in the code): fixed Marshal-grade sockets (Hold Fast, Silkstep, Mirror and
+  Resonance had no fifth value: NaN downs and damage after a Red kill), Aftercut on cone and spin four-pip heavy attacks
+  (it only fired on slams, so never for the Mourncaller's Reaping Order), Launcher on the job Rising moves (GH1, MH1),
+  Blink Strike with HOLD TO KEEP ATTACKING off (player.lightDown), Heavy Rhythm telling the two Gravebreakers apart,
+  clearer Rolling Edge and Heavy Rhythm text. Weak or overlapping talents (Keen, Whetted, Second Wind vs DEEP LUNGS,
+  name clashes) were reported to the user with replacements, not changed.
+
 ## 4. The later list
 
 Ideas that are good and not for now. Add to this instead of to the current milestone.

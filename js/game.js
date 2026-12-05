@@ -147,7 +147,7 @@ function readCtrl() {
   const held = B.down('light') && !G.wheel && !(G.keysClick && B.codes('light').includes('Mouse0'));
   const c = {
     mx: (B.down('right') ? 1 : 0) - (B.down('left') ? 1 : 0), my: (B.down('down') ? 1 : 0) - (B.down('up') ? 1 : 0),
-    aim: G.mouseWorld, light: B.pressed('light'), lightHeld: held && G.settings.holdChain !== false, smash: B.pressed('heavy'),
+    aim: G.mouseWorld, light: B.pressed('light'), lightHeld: held && G.settings.holdChain !== false, lightDown: held, smash: B.pressed('heavy'),
     dash: B.pressed('dash'), potion: B.pressed('potion'),
     held: SKILL_ACTS.map(a => B.down(a)),
   };
@@ -416,7 +416,9 @@ function onBossDead() {
   if (red) { redWon(s, type, run.time); RedGate.payOut(s); } else B.won(s, run.time);   // (a Red kill: its own record, and what it held is his now)
   const owned = s.shadows.find(x => x.type === type), prev = owned ? owned.grade : -1;
   const rise = settleArise(s, type, dom), left = spoils(s, G.boss);   // decided now, and saved
-  G.results = { dom, newFeats, red, titles: redFeats.map(f => f.title), time: run.time, xp: run.xp, firstKill, prev, spoils: [...left, ...runMats()], ...rise, mastered: newFeats.length > 0 && allFeats(s, type), woke: asleep && throneOpen(s) };
+  const grade = fightGrade(dom.total), gradeKeep = keepGrade(s, type, grade);   // (boss/grade.js)
+  if (gradeKeep.more && G.player) G.player.recalc();
+  G.results = { type, grade, gradeKeep, dom, newFeats, red, titles: redFeats.map(f => f.title), time: run.time, xp: run.xp, firstKill, prev, spoils: [...left, ...runMats()], ...rise, mastered: newFeats.length > 0 && allFeats(s, type), woke: asleep && throneOpen(s) };
   Run.clear();   // the run is over: nothing of it waits for him now
   writeSave();
   Sfx.intensity(false);

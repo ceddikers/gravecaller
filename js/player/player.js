@@ -76,6 +76,9 @@ class Player {
     this.skillP = 1 + Math.min(N.skillMax, s.int * N.intSkill);
     this.dashCdMax = Math.max(N.dashMin, DASH.cd - s.agi * N.agiDash);
     this.gearStats();                               // (player/gear.js)
+    // his best fight grade with each boss (boss/grade.js)
+    const gk = gradeK();
+    if (gk > 1) { this.maxHp = Math.round(this.maxHp * gk); this.maxMp = Math.round(this.maxMp * gk); this.atkP *= gk; this.skillP *= gk; this.crit = Math.min(1, this.crit * gk); }
     this.skillP *= this.sunK || 1;
     if (typeof applyBoons === 'function') applyBoons(this);   // what hazard rooms gave him this run (world/goals.js)
   }
@@ -86,6 +89,7 @@ class Player {
     this.mv.x = ctrl.mx; this.mv.y = ctrl.my;
     this.aimPt = ctrl.aim;
     this.lightHeld = !this.dead && !G.lockInput && !!(ctrl.lightHeld || ctrl.light);
+    this.lightDown = !this.dead && !G.lockInput && !!(ctrl.lightDown || ctrl.lightHeld || ctrl.light);   // (the button down, even with HOLD TO KEEP ATTACKING off: Blink Strike)
     if (this.dead || G.lockInput) { this.buf = null; return; }
     if (ctrl.potion) this.usePotion();
     if (this.wrap) { this.buf = null; if (ctrl.light || ctrl.smash || ctrl.dash || SLOT_KEYS.some(k => ctrl[k.toLowerCase()])) this.struggle(); return; }
@@ -521,7 +525,7 @@ class Player {
     for (const e of G.enemies) if (!e.dead && (e.z || 0) <= 70 && Shape.hits(shape, e) && hit(e)) hits.push(e);
     this.strikeRoom(shape, a, smash, this.kind !== 'light');
     if (a.wfin) this.wfinAfter(a, hits, shape, dmg);
-    if (first && smash) { this.landFinisher(a); this.bondFinisher(first, shape, dmg, a); }
+    if (first && smash) { this.landFinisher(a); this.aftercut(shape, dmg, a); this.bondFinisher(first, shape, dmg, a); }   // (Aftercut: cones and spins too, not only the big slams)
     if (first && this.kind === 'riposte' && tal('rMirror')) G.projectiles.push(new Echo(shape, dmg * TN.mirror.k[gradeOf('vael')], { id: 'ECHO', back: true, stagger: a.stagger * TN.mirror.k[gradeOf('vael')], kb: 120, tier: 3 }, TN.mirror.delay));
     if (first) feel(a.tier, first);
   }
@@ -555,7 +559,7 @@ class Player {
     const ang = angTo(this, e);
     const tier = a.tier || 1;
     const res = e.takeHit(dmg, this, {
-      ang, kb: a.kb || 110, crit, tier, launch: !!a.launch, armourToo: a.id === 'RISING' && tal('launcher'), hold: air ? TN.launcher.hold : 0, counter: !!a.counter, ctrAt: this.ctrAt, ctrOf: this.ctrOf, echo: !!a.echo, smash: fin ? a.id : null,
+      ang, kb: a.kb || 110, crit, tier, launch: !!a.launch, armourToo: ['RISING', 'GH1', 'MH1'].includes(a.id) && tal('launcher'), hold: air ? TN.launcher.hold : 0, counter: !!a.counter, ctrAt: this.ctrAt, ctrOf: this.ctrOf, echo: !!a.echo, smash: fin ? a.id : null,
       stagger: (a.stagger || 1.5) * (side === 'front' ? HEAD.stagger : 1) * (a.vital && back ? 2 : 1) * (isSkill ? 1 : this.gearStagger(e, a)) * this.memStagger(fin && !isSkill),
     });
     if (!res) return false;

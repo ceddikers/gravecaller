@@ -7,8 +7,8 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.53.0';
-const BUILD_NAME = 'Gilded';
+const GAME_VERSION = '0.54.0';
+const BUILD_NAME = 'Graded';
 
 // Marshal, the fifth, is only won in a Red Gate (world/red.js), and only by a boss's shadow
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander', 'Marshal'];
@@ -182,6 +182,7 @@ function newSave() {
     met: {},               // every kind he has killed, to call into the yard (world/yard.js)
     drills: {}, yard: 0,   // Brannoch's drills done, and how many times he has stepped into the ring
     tut: {},               // tutorial tips he has seen (ui/tutor.js)
+    grades: {},            // his best fight grade with each boss, 0 D to 6 SSS (boss/grade.js)
     again: {},             // FIGHT AGAIN's bests: { boss or 'boss.red': { best, dom, n } } (world/again.js)
     version: SAVE_VERSION,
   };
@@ -276,6 +277,8 @@ function readSave(raw) {
   while (s.version < SAVE_VERSION && MIGRATIONS[s.version]) s = MIGRATIONS[s.version](s);
   fixLoadout(s);
   if (!s.bosses || typeof s.bosses !== 'object') s.bosses = {};
+  if (!s.grades || typeof s.grades !== 'object' || Array.isArray(s.grades)) s.grades = {};
+  for (const t in s.grades) if (!(Number.isInteger(s.grades[t]) && s.grades[t] >= 0 && s.grades[t] < FGRADE.names.length)) delete s.grades[t];
   for (const sh of s.shadows) { sh.level = sh.level || 1; sh.xp = sh.xp || 0; gradeByLevel(sh); }
   fixAway(s);
   fixArise(s);
