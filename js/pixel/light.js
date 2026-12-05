@@ -13,9 +13,10 @@ const Light = {
     const k = 1 - dim * 0.93;
     this.amb = RedGate.amb(A.amb.map(v => v * k));   // (a Red Gate's light is red and black: world/red.js)
     this.floor = lerp(0.68, 0.06, dim);
-    const add = (x, y, z, r, col, a, cast = false) => { if (a > 0.01) L.push({ x, y, z, sx: scrX(x, y), sy: scrY(x, y, z), r, col, a, cast }); };
+    // (sa, sr: its strength and reach without the flicker, which pick the light a shadow falls from)
+    const add = (x, y, z, r, col, a, cast = false, sa = a, sr = r) => { if (a > 0.01) L.push({ x, y, z, sx: scrX(x, y), sy: scrY(x, y, z), r, col, a, cast, sa, sr }); };
     const v = room.floor && FloorArt.view(500);
-    for (const t of torchList(room)) if (!v || FloorArt.near(t.x, t.y, v)) add(t.x, t.y, t.z, (t.r || 460) * (0.94 + flicker(G.time, t.x + t.y) * 0.08), RedGate.torch(t.col || A.light), t.lit * flicker(G.time, t.x + t.y), true);
+    for (const t of torchList(room)) if (!v || FloorArt.near(t.x, t.y, v)) add(t.x, t.y, t.z, (t.r || 460) * (0.94 + flicker(G.time, t.x + t.y) * 0.08), RedGate.torch(t.col || A.light), t.lit * flicker(G.time, t.x + t.y), true, t.lit * 0.84, (t.r || 460) * 1.007);
     for (const s of shaftList(room)) add(s.x, s.y, 0, 300, hexRGB(A.shaft), 0.42 * s.a * k);
     if (room.portal) add(room.portal.x, room.portal.y, 60, 320, [90, 160, 255], 0.85, true);
     for (const d of room.doors || []) add(d.x, d.y, 60, 300, hexRGB(roadNow().glow), 0.8, true);
@@ -78,7 +79,7 @@ const Light = {
 
   // How a sprite standing at (x, y) is lit: shade 0..1, rims L and R, and the shadow it throws.
   at(x, y) {
-    let v = this.floor, L = 0, R = 0, best = null, bk = 0;
+    let v = this.floor, L = 0, R = 0, best = null, bk = 0, bs = 0;
     for (const l of this.list) {
       const dx = l.x - x, dy = l.y - y, d = Math.hypot(dx, dy), reach = l.r * (l.cast ? 1.25 : 1), k = 1 - d / reach;
       if (k <= 0) continue;
@@ -87,7 +88,10 @@ const Light = {
       if (l.cast) {
         const side = clamp(dx / 60, -1, 1);
         L += a * Math.max(0, -side); R += a * Math.max(0, side);
-        if (a > bk) { bk = a; best = l; }
+        // the shadow falls from the strongest light as it burns steadily, so two flickering lamps of about the
+        // same strength don't toss it from side to side (Quill, between his lantern and a pillar lamp)
+        const s = Math.max(0, 1 - d / (l.sr * 1.25)) * Math.min(1, l.sa);
+        if (s > bs) { bs = s; bk = a; best = l; }
       }
     }
     const out = { shade: clamp((1 - v) * 0.7, 0, 0.72), L: Math.min(0.5, L * 0.7), R: Math.min(0.5, R * 0.7), sx: 0, sy: 0, sh: 0 };
