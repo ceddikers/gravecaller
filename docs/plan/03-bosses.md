@@ -61,6 +61,10 @@ These come from the user's feedback on Chalice, Emberfall and The Seven Flames, 
       `docs/plan/music-research/` and the rules in `13-score.md`. No half-step bass in 3+3+2 and no roll into the loop.
     - **Arena:** a real place built into the architecture (see rule 12), with the one thing the boss uses and
       the change at the phase turn.
+18. **A target time and its own marks** (v0.52.0). Every boss has `par: [fast, slow]`: the soft enrage starts at the
+    slow one (the fast one in a Red Gate, `boss/enrage.js`). A buff it gives itself (a stance, a phase haste) shows in the
+    row under its bar through `BOSSES[type].status(b)`, and anything it puts on the hunter (poison, a snare) is pushed onto
+    `STATUS.you` (`ui/status.js`), each with a pixel mark and plain words for what it does.
 
 ---
 

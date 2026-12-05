@@ -167,7 +167,8 @@ function stepWorld(dt) {
   const slow = G.slowT > 0;
   const edt = dt * (slow ? 0.25 : 1);
   p.update(dt * (slow ? 0.85 : 1));
-  for (const e of G.enemies) e.update(e.webT > G.simTime ? edt * e.webK : edt);   // (slower on a web of his)
+  if (G.boss) Enrage.tick(G.boss, edt);
+  for (const e of G.enemies) e.update((e.webT > G.simTime ? edt * e.webK : edt) * (e === G.boss ? Enrage.k(e) : 1));   // (slower on a web of his; faster when enraged: boss/enrage.js)
   if (G.boss && edt > 0) Path.bossClear(G.boss, edt);
   for (const a of G.allies) a.update(edt);
   Grave.step(dt);

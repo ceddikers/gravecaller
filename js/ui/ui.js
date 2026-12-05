@@ -51,6 +51,7 @@ function drawHud() {
   // health, mana, experience
   const hx = 28, hy = VH - 74;
   txt('LV ' + s.level, hx, hy - 12, 16, '#ffffff', 'left', 800, 2);
+  drawHunterStatus(p, hx, hy);   // (buffs and debuffs over his health: ui/status.js)
   if (s.points > 0) txt(`${s.points} POINTS  [${Bind.label('status')}]`, hx + 70, hy - 12, 12, '#7fe0ff', 'left', 700, 2);
   bar(hx, hy, 280, 16, p.hp / p.maxHp, '#e0463c', p.hpLag / p.maxHp);
   txt(`${Math.ceil(p.hp)} / ${p.maxHp}`, hx + 274, hy + 14, 12, '#ffffff', 'right', 700);
@@ -142,6 +143,8 @@ function drawHud() {
       // (the one being hit shakes a little, and its gold drains as it wears down)
       diamond(VW / 2 + (i - (all.length - 1) / 2) * 28 + (pt.broken ? 0 : partShake(pt, 1)), by + 46, 4, '#ffd75a', pt.broken ? '#3c4258' : '#8a6630', pt.broken ? 0 : pt.hp / pt.max, pt.broken ? '#10131f' : '#2a2010');
     });
+    // buffs and debuffs, and the enrage diamond (ui/status.js)
+    drawBossStatus(b, bx, by, bw, by + (b.parts ? 60 : 36));
   }
 
   if (G.exam && G.exam.foe) drawMeasureBar(G.exam.foe);

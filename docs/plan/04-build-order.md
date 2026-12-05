@@ -1366,6 +1366,27 @@ much damage - part damage is ok but its actually braindead to hold down left cli
   end of `player/memories.js`.
 - The quick check has a section for all of this (91 checks, about 50 s).
 
+### As built (v0.52.0 "Short Fuse")
+
+The user (2026-12-05): "what do you think about timers on bosses for enrage? that way there's an actual threat to being
+slow", then "soft enrage is good - and i want a buff/debuff bar too assuming boss buffs itself or has a debuff from the
+player. buff/debuff for player too".
+
+- **Soft enrage** (`boss/enrage.js`). Never a wipe. Past the boss's slow target time (`par[1]`; `par[0]` in a Red Gate;
+  Eschar 380 s, Rourke 290 s) it is ENRAGED: 15% faster (its whole update runs faster) and 15% harder (every hit on the hunter
+  while it is enraged). It grows every 30 s, three times (45%). At twice the start it goes into a FRENZY: 65%, and at most
+  0.12 s rest between attacks. Each step has a line across the screen, a ring, a shake and embers that rise off it. The clock
+  stops through entrances, staged scenes, held moments and windows. Never in Ashfang's first fight, the lab, the yard, trials
+  or the bestiary. A diamond right of the boss bar fills toward it; the mouse over it says when.
+- **Buff and debuff rows** (`ui/status.js`). Under the boss bar and over the hunter's health: small pixel marks, gold edge for
+  a buff, red for a debuff, darkening from the top as time goes, the last second blinking, stacks as a number, and the mouse
+  over one says what it does and how long is left. Boss: Enraged, Wound Up (the old loop-by-loop +10%), and what the hunter put
+  on it (Weakened, Slowed, Bleeding, Poisoned, Doom Mark, Cracked, Cuts, Exposed, Slipstream, Tied). Hunter: Opening (after a
+  perfect dodge), Bloodrush, Adrenaline, Flurry, Momentum, Deadly Tempo, Howl, Poise, Blossom, and Poisoned (the serpent).
+  **New bosses**: their own buffs come from `BOSSES[type].status(b)`, and a new debuff on the hunter is pushed onto
+  `STATUS.you`.
+- The quick check has a section for both (101 checks, about 40 s).
+
 ---
 
 

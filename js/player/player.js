@@ -675,7 +675,7 @@ class Player {
     if (this.dashI > 0) return opts.hazard ? null : 'dodge';
     if (this.iframes > 0) return null;
     if (G.lab && G.lab.god) dmg = 0;
-    dmg *= this.memTaken(src);   // (Falter, Braced, Grudge: player/memories.js)
+    dmg *= this.memTaken(src) * Enrage.hurt(src);   // (Falter, Braced, Grudge: player/memories.js)
     const left = this.bondGuard(dmg, src, opts);
     if (left === null) return 'dodge';
     const kept = this.gearGuard(left, src, opts);

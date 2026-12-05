@@ -279,6 +279,41 @@ const FULL_SAVE = `(() => {
     ev("(() => { const b = G.boss; for (const k in b.parts || {}) { const pt = b.parts[k]; if (!pt.broken) { wearPart(b, k, pt.hp + 1); break; } } })()");
     a = a.concat(all(sim(10)));
     check('a boss fight and a part break with every memory', !a.length, short(a));
+
+    // ------------------------------------------------------------ 9
+    head('9. Enrage and the buff/debuff rows (v0.52.0)');
+    ev(FULL_SAVE); ev("G.gate = 'kennel'; startRun(); enterRoom(gateNow().rooms.length - 1); Tut.on = null;");
+    a = all(sim(25, { bot: false, until: '!Loading.on && !G.lockInput && G.boss && G.boss.state !== "intro" && G.sub === "play"' }));
+    ev("Tut.on = null; G.settings.tut = false; for (const id of ['falter', 'crack', 'cuts', 'rush', 'flurry', 'frenzy', 'poise', 'momentum']) Run.takeMem(id); G.player.recalc();");
+    a = a.concat(all(sim(0.5, { bot: false })));
+    check('a fresh boss fight', !a.length && ev('!!G.boss && G.boss.rageAt !== undefined'), short(a));
+    r = ev(`(() => { const b = G.boss, B = BOSSES[b.type], out = [Enrage.start(b) === B.par[1]];
+      G.lab = { god: true }; out.push(Enrage.start(b) === null); G.lab = null;
+      const red = G.run.red; G.run.red = true; out.push(Enrage.start(b) === (isRed() ? B.par[0] : B.par[1])); G.run.red = red;
+      return out.join(); })()`);
+    check('starts at the slow target time, sooner in a Red Gate, never in the lab', r === 'true,true,true', r);
+    r = ev(`(() => { const b = G.boss, c = b.rageClock; G.lockInput = true; for (let i = 0; i < 30; i++) frame(1 / 60, false); G.lockInput = false; return b.rageClock === c; })()`);
+    check('its clock stops while the fight is held', r === true);
+    r = ev(`(() => { const b = G.boss; b.rageClock = b.rageAt + 0.5; frame(1 / 60, false); return [b.rageStage, +Enrage.k(b).toFixed(2), +Enrage.hurt().toFixed(2), /ENRAGED/.test(G.toast && G.toast.text)].join(); })()`);
+    check('past it: enraged, 15% faster and harder, and said', r === '1,1.15,1.15,true', r);
+    r = ev(`(() => { const b = G.boss; b.rageClock = b.rageAt + ENRAGE.step * 5; frame(1 / 60, false); return [b.rageStage, +Enrage.k(b).toFixed(2)].join(); })()`);
+    check('it grows three times, no more', r === '3,1.45', r);
+    r = ev(`(() => { const b = G.boss; b.rageClock = b.rageAt * ENRAGE.frenzy; b.gapT = 2; frame(1 / 60, false); return [b.rageStage, +Enrage.k(b).toFixed(2), b.staged || b.gapT <= ENRAGE.gap].join(); })()`);
+    check('at twice the time: a frenzy with almost no rest', r === '4,1.65,true', r);
+    r = ev(`(() => { const b = G.boss, p = G.player, now = G.simTime;
+      Object.assign(b, { weakT: now + 3, crackT: now + 3, cuts: 4, cutsT: now + 3, webT: now + 2, webK: 0.8, slipT: now + 2, tieT: now + 2, pred: { spot: 'x', n: 5, at: now, till: now + 2 } });
+      Object.assign(p, { counterT: 1.5, rushT: now + 3, flurry2: [now + 3], frenzy: [now + 3], tempo: 2, howlT: now + 3, poised: true, dashes: [now] });
+      const foe = statusesOf('foe', b).map(s => s.id), you = statusesOf('you', p).map(s => s.id);
+      const art = [...STATUS.you, ...STATUS.foe].filter(s => !STATUS_ART[s.icon] || (s.col && !STATUS_COL[s.col])).map(s => s.id);
+      return JSON.stringify({ foe, you, art }); })()`);
+    const st = JSON.parse(r);
+    check('the boss row shows enrage and what the hunter put on it', ['enrage', 'fury', 'weak', 'crack', 'cuts', 'slow', 'exposed', 'slip', 'tied'].filter(id => id !== 'fury').every(id => st.foe.includes(id)), st.foe.join());
+    check('the hunter row shows his buffs', ['counter', 'rush', 'flurry', 'frenzy', 'howl', 'poise', 'momentum'].every(id => st.you.includes(id)), st.you.join());
+    check('every status has its mark', !st.art.length, st.art.join());
+    a = all(sim(1, { bot: false }));
+    ev('frame(1 / 60, true)');
+    a = a.concat(all(sim(6)));
+    check('the bot fights a boss in a frenzy, rows drawn', !a.length, short(a));
   } catch (e) {
     check('the check itself ran to the end', false, e.message + ' ' + String(e.stack || '').split('\n')[1]);
   }
