@@ -5,6 +5,11 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.67.0', name: 'Called Up', lines: [
+    ["Vorn can now be raised. He went down into his own shadow, so the hunter calls him back up out of the floor. Close, and he tries to pull himself back under.", s => !!s.bosses.demon],
+    ["VORN's shadow fights in his four-sword form: a quick cut in front, BEHIND YOU from level 10 (down into the floor and up at its mark's back), and FOUR CUTS as his signature, an X and then a cross through everything round him. Trait BLOOD ON THE BLADE: each hit he lands adds 6% to his damage, up to 30%, until he goes 4 s without landing one. Bond BEHIND YOU: a perfect dodge sends him up behind whoever attacked you, with a cut.", s => s.shadows.some(x => x.type === 'vorn')],
+    ["A new shadow socket on the Throne, CROSSED BLADES, opened by Vorn's shadow: when you counter a boss, it takes 12% more damage from you for 4 s, more at a higher grade. A boss it is on shows CROSSED.", s => !!s.bosses.demon],
+  ] },
   { v: '0.66.0', name: 'Moonless', lines: [
     ["Two new link skills. Break Vorn's sword tip to learn MOONLINE: you go through your shadow toward the cursor and come out on the far side, cutting everything on the way, and nothing can hurt you while you cross. Break one of his back arms to learn FOUR SWORDS: four shadow swords cut all the way round you, twice.", s => !!s.bosses.demon],
     ["Three new pieces at the Forge, made from his parts and the Moon Shard he drops.", s => !!s.bosses.demon],

@@ -29,6 +29,7 @@ const TN = {
   silk: { slow: [0.7, 0.64, 0.58, 0.5, 0.42], stagger: [3, 4, 5, 6, 7], r: 125, life: 4 },
   hold: [0.4, 0.6, 0.8, 1, 1.25],
   sentence: [1.5, 1.75, 2, 2.4, 2.8],
+  crossed: { k: [1.12, 1.15, 1.18, 1.22, 1.26], time: 4 },
   res: { every: 4, stagger: [10, 13, 16, 20, 25], mult: 0.6, r: 300, speed: 760, kb: 120, tier: 2 },
 };
 
@@ -165,6 +166,8 @@ const RING = [
   { id: 'rHold', boss: 'thole', name: 'Hold Fast', say: () => `Bosses you stagger stay down for ${TN.hold[gradeOf('thole')]} s longer, and so does anything you knock down. A higher grade adds more.` },
   // (one for the pair: either brother's shadow opens it, and the better grade of the two counts)
   { id: 'rSentence', boss: 'twins', shadows: ['twinHale', 'twinHollow'], need: 'Hale or Hollow', name: 'Sentence', say: () => `Your heavy attacks wear a boss's parts down ${Math.round((TN.sentence[gradeOfAny(['twinHale', 'twinHollow'])] - 1) * 100)}% faster while it is staggered. A higher grade adds more.` },
+  // (Vorn's shadow is kind 'vorn': KITS.demon is his own art)
+  { id: 'rCrossed', boss: 'demon', shadows: ['vorn'], need: 'Vorn', name: 'Crossed Blades', say: () => { const C = TN.crossed; return `When you counter a boss, it takes ${Math.round((C.k[gradeOf('vorn')] - 1) * 100)}% more damage from you for ${C.time} s. A higher grade adds more.`; } },
 ].map(n => ({ ring: 0, kind: 'shadow', ...n }));
 
 const TALENTS = {};

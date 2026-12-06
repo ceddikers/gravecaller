@@ -399,6 +399,8 @@ const DM_FACES = [
 ];
 const DM_EYE = 6;
 const DM_FACE = Object.fromEntries(Object.entries({ s: '#d4ccd0', d: '#8c8090', n: '#a89ca6', b: '#3a3040', e: '#0a0608', E: '#0a0608', g: '#e0a234', l: '#fff0b0', r: '#a8182a', m: '#6a5866', H: '#c8cad2' }).map(([k, v]) => [k, PK(dmDim(v, k === 'l' || k === 'g' ? 0.9 : 0.72))]));
+// (in shadow: the same face in black flame, the eyes lit)
+const DM_FACE_S = Object.fromEntries(Object.entries({ s: '#3a2290', d: '#22145a', n: '#2e1a74', b: '#14083a', e: '#05021a', E: '#05021a', g: '#e4d8ff', l: '#ffffff', r: '#7c5cff', m: '#1c1050', H: '#4a2aa8' }).map(([k, v]) => [k, PK(v)]));
 // the grin: the corners of his mouth pulled up and out
 const DM_GRIN = DM_FACES.map(G => G.map((row, r) => (r === DM_EYE + 3 ? row.replace(/smm/, 'mmm') : r === DM_EYE + 2 ? row.replace(/n(s+)d/, (x, y) => 'n' + y.slice(0, -1) + 'md') : row)));
 function DM_face(M, K, H, h, q) {
@@ -418,7 +420,7 @@ function DM_face(M, K, H, h, q) {
       if (t === 'H' && was === m.hair) continue;
       // the fringe casts a thin shadow on his forehead
       if (t === 's' && r < DM_EYE - 1 && SC.m[i - SW] === m.hair && SC.z[i - SW] > z) t = 'd';
-      PR.col[i] = DM_FACE[t]; PR.id[i] = PR.cur; SC.m[i] = t === 'H' ? m.hair : m.skin; SC.z[i] = z;
+      PR.col[i] = (K.shadow ? DM_FACE_S : DM_FACE)[t]; PR.id[i] = PR.cur; SC.m[i] = t === 'H' ? m.hair : m.skin; SC.z[i] = z;
     }
   });
   // his eyes catch a little light of their own from form 2 on

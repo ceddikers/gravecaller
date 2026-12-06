@@ -62,6 +62,8 @@ const STATUS = {
       say: () => 'Your hits on the exposed part are always critical hits. (PREDATOR)' },
     { id: 'slip', kind: 'debuff', icon: 'target', col: 'cyan', name: 'SLIPSTREAM', get: b => (b.slipT > G.simTime ? { left: b.slipT - G.simTime, max: TN.slip } : null),
       say: () => 'Your next hit on it counts as from behind, wherever you stand.' },
+    { id: 'crossed', kind: 'debuff', icon: 'slash', col: 'violet', name: 'CROSSED', get: b => (b.crossedT > G.simTime ? { left: b.crossedT - G.simTime, max: TN.crossed.time } : null),
+      say: () => `Countered: it takes ${pctOf(TN.crossed.k[gradeOf('vorn')] - 1)} more damage from you. (CROSSED BLADES)` },
     { id: 'tied', kind: 'debuff', icon: 'thread', col: 'white', name: 'TIED', get: b => (b.tieT > G.simTime ? { left: b.tieT - G.simTime, max: BONDS.matron.time } : null),
       say: () => 'A heavy attack on it is shared with everything it is tied to. (COMMON THREAD)' },
   ],

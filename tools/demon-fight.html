@@ -44,6 +44,24 @@ addEventListener('load', () => {
     }
     return false;
   };
+  // straight to his end, with the hunter beside him, and on to the screen after it
+  const toCorpse = (how) => {
+    start({ lab: false });
+    if (how === 'willing') G.save.shadows.push({ type: 'vorn', grade: 1, deployed: false, level: 1, xp: 0 });
+    b.labForm(3); P.place(b.x + 220, b.y + 80, Math.PI);
+    b.die();
+    go(14, () => (b.state === 'corpse' && G.sub !== 'play' ? 'stop' : 0));
+  };
+  // his shadow on the hunter's side, against three that can't die
+  const shadeFight = (level = 12) => {
+    start({ lab: false });
+    const sh = { type: 'vorn', grade: 2, deployed: true, level, xp: 0 };
+    G.save.shadows = [sh];
+    b.hp = 0; b.state = 'corpse'; G.enemies = G.enemies.filter(e => e !== b);
+    const w = makeMob('vorn', PIT.cx - 100, PIT.cy + 200, 'ally', 2); bindShadow(w, sh); G.allies.push(w);
+    const foes = [0, 1, 2].map(i => { const e = makeMob('thrall', PIT.cx + 40 + i * 60, PIT.cy + 200 + (i - 1) * 50, 'foe', 0); e.hp = e.maxHp = 1e6; G.enemies.push(e); return e; });
+    return { w, foes };
+  };
   const formOf = id => (['four', 'wheel', 'pillar', 'split', 'bind4', 'embrace', 'rain'].includes(id) ? 2 : ['stop', 'reflect', 'eyes', 'moon', 'every'].includes(id) ? 3 : 1);
   const shot = () => { G.fade = 0; G.impact = null; for (let i = 0; i < 150; i++) updateCamera(STEP, 1); const cx = (b.x + P.x) / 2, cy = (b.y + P.y) / 2; Cam.snap(scrX(cx, cy), scrY(cx, cy, 60)); render(1); log('SHOT ' + canvas.toDataURL('image/png')); };
 
@@ -52,6 +70,28 @@ addEventListener('load', () => {
     try {
       const id = Q.get('shot');
       if (id === 'intro') { start({ intro: true, lab: false }); P.place(b.x, b.y + 300, -Math.PI / 2); go(+Q.get('at') || 2); shot(); return; }
+      // ?shot=arise-won|lost|held|willing|knows&at=seconds into the scene
+      if (id.startsWith('arise')) {
+        const how = id.split('-')[1] || 'won';
+        toCorpse(how); const R = G.results;
+        R.roll = how === 'lost' || how === 'knows' ? 99.5 : how === 'held' ? R.need + 2 : 0; R.won = R.roll < R.need;
+        if (how === 'knows') R.grudge = 1;
+        if (how === 'willing') R.odds = null;
+        startCine(); const c = G.cine, at2 = [0, 1, 2].map(surgeLands);
+        for (let n = 0; n < (+Q.get('at') || 3) / STEP && G.sub === 'cine'; n++) { G.time += STEP; if (how === 'held') Bind.down = q => q === 'command' && at2.some(t => c.t >= t - 0.05 && c.t <= t + 0.05); updateCine(STEP); FX.update(STEP); }
+        G.fade = 0; render(1); log('STATE cine ' + c.kind + ' t ' + c.t.toFixed(2) + ' k ' + (c.k || 0).toFixed(2)); log('SHOT ' + canvas.toDataURL('image/png'));
+        return;
+      }
+      if (id.startsWith('shade')) {
+        const mv = id.split('-')[1];
+        shadeFight(); const w = G.allies[0], e = G.enemies[0];
+        w.x = e.x - 150; w.y = e.y + 10; w.rig.reset(w.x, w.y, 0);
+        if (mv === 'four') { P.auth = 99; w.sigNext = { target: e }; } else if (mv) w.begin(mv, e);
+        go(+Q.get('at') || 0.5);
+        const cx = (w.x + e.x) / 2, cy = (w.y + e.y) / 2; G.fade = 0; for (let i = 0; i < 150; i++) updateCamera(STEP, 1); Cam.snap(scrX(cx, cy), scrY(cx, cy, 60)); render(1);
+        log('STATE shade ' + w.state + ' ' + w.mv + ' ' + w.rig.b.id); log('SHOT ' + canvas.toDataURL('image/png'));
+        return;
+      }
       start({ lab: false }); b.labForm(+Q.get('form') || formOf(id));
       if (Q.has('gear')) { G.save.job = Q.get('gear') === 'base' ? null : Q.get('gear'); G.save.items = { moonless: true, vcoat: true, bloodmoon: true }; G.save.worn = { weapon: 'moonless', armour: 'vcoat', charm: 'bloodmoon' }; G.save.vornLine = G.save.vornFour = true; G.save.loadout = ['moonline', 'foursword', null, null]; if (P.recalc) P.recalc(); }
       if (Q.has('skill')) { P.place(b.x + (+Q.get('dx') || 0), b.y + (+Q.get('dy') || 260), -Math.PI / 2); P.cd = {}; P.mp = 999; P.aimPt = ctrl.aim = { x: b.x, y: b.y }; P.aim = angTo(P, P.aimPt); P.useSkill(+Q.get('skill'), false); go(+Q.get('at') || 0.3); log('STATE skill'); shot(); return; }
@@ -244,6 +284,85 @@ addEventListener('load', () => {
     want('the coat: skills are free after a perfect dodge', P.gearSkill(30) === 0);
     go(GEAR.vcoat.time + 0.2);
     want('and cost again after', P.gearSkill(30) > 0);
+  });
+
+  // Arise: he can be raised, and the scene plays to its end. how: 'won', 'lost', 'held' (a fight won by holding
+  // every surge), 'willing' (he is already the hunter's: it comes to him), 'knows' (refused before)
+  const arise = how => {
+    toCorpse(how);
+    const R = G.results;
+    // (willing: he is already the hunter's, so there's nothing to roll; the scene is played as if he had beaten his grade)
+    if (how === 'willing') { R.odds = null; R.won = true; } else want(`arise ${how}: he can be raised`, G.sub === 'arisePrompt' && R && R.kind === 'vorn' && R.odds && R.odds.total > 0, G.sub + ' ' + (R && R.kind));
+    if (!R) return;
+    if (how !== 'willing') { R.roll = how === 'lost' || how === 'knows' ? 99.5 : how === 'held' ? R.need + 2 : 0; R.won = R.roll < R.need; }
+    if (how === 'knows') R.grudge = 1;
+    if (R.won && how !== 'willing') G.save.owed.push({ type: 'vorn', grade: R.dom.grade }); else if (!R.won && how !== 'willing') G.save.grudge.vorn = 1;
+    startCine();
+    const c = G.cine;
+    let n = 0, up = 0;
+    for (; n < 2400 && G.sub === 'cine'; n++) {
+      G.time += STEP;
+      if (how === 'held') { const at = [0, 1, 2].map(surgeLands); Bind.down = k => k === 'command' && at.some(t => c.t >= t - 0.05 && c.t <= t + 0.05); }
+      updateCine(STEP); FX.update(STEP);
+      if (b.shade) up = Math.max(up, b.shade.up || 0);
+      if (n % 5 === 0) render(1);
+    }
+    Bind.down = () => false;
+    want(`arise ${how}: the scene ends`, G.sub === 'results', G.sub + ' after ' + (n * STEP).toFixed(1) + ' s, ' + c.kind);
+    const has = G.save.shadows.some(x => x.type === 'vorn');
+    want(`arise ${how}: ${how === 'lost' || how === 'knows' ? 'no shadow, a grudge' : 'his shadow is yours'}`, how === 'lost' || how === 'knows' ? !has && G.save.grudge.vorn > 0 : has, `holds ${c.holds} has ${has}`);
+    if (how === 'won' || how === 'willing') want(`arise ${how}: he comes all the way up and kneels`, up > 0.99 && b.shade.id === 'xkneel', up.toFixed(2) + ' ' + b.shade.id);
+    if (how === 'lost') want('arise lost: his shadow slides off to a pillar', b.away && dist(b.pool, b.away.to) < 5, b.pool && dist(b.pool, b.away.to));
+    want(`arise ${how}: no errors`, !errs.length, errs.join(' | '));
+  };
+  for (const how of ['won', 'lost', 'held', 'willing', 'knows']) test('arise ' + how, () => arise(how));
+
+  // his shadow on the hunter's side: it fights, goes behind from level 10, and its signature
+  test('shadow', () => {
+    const { w, foes } = shadeFight(12), moves = new Set();
+    go(14, () => { if (w.mv && w.state === 'strike') moves.add(w.mv); });
+    const hurt = foes.filter(e => e.hp < e.maxHp).length;
+    want('Vorn\'s shadow fights', hurt > 0 && !w.dead, `hurt ${hurt} moves ${[...moves]}`);
+    want('it goes behind at level 12', moves.has('behind'), [...moves].join());
+    want('it never picks its signature on its own', !moves.has('four'));
+    want('Blood on the Blade counts', (w.blood || 0) > 0 && w.traitK(foes[0]) > 1, (w.blood || 0) + ' ' + w.traitK(foes[0]).toFixed(2));
+    const tg = foes[1], hp = tg.hp; P.auth = 99; w.sigNext = { target: tg };
+    let sig = false;
+    go(5, () => { if (w.mv === 'four' && w.state === 'strike') sig = true; });
+    want('Four Cuts', sig && tg.hp < hp, `${w.mv} ${w.state} ${Math.round(hp - tg.hp)}`);
+    want('his bond is live', !!bondNow('vorn'));
+    const e = foes[2], hp2 = e.hp; P.bondAt = 0;
+    go(0.5, () => { if (w.state === 'chase') return 'stop'; });
+    P.bondDodge(e);
+    go(0.6);
+    want('Behind You: a perfect dodge puts him at its back, and it is cut', e.hp < hp2 && dist(w, e) < e.r + w.r + 90, Math.round(hp2 - e.hp) + ' at ' + Math.round(dist(w, e)));
+    want('shadow: no errors', !errs.length, errs.join(' | '));
+  });
+  test('shadow at level 3', () => {
+    const { w } = shadeFight(3), moves = new Set();
+    go(10, () => { if (w.mv && w.state === 'strike') moves.add(w.mv); });
+    want('below level 10, no Behind You', !moves.has('behind') && moves.has('cut'), [...moves].join());
+  });
+
+  test('crossed blades socket', () => {
+    start({ lab: false });
+    G.save.bosses.demon = { clears: 1, best: 400 }; G.save.clears = 3; G.save.level = 30;
+    want('the socket shows once he is beaten', ringShown().some(n => n.id === 'rCrossed'));
+    want('it needs his shadow', /Vorn/.test(talentBlock(G.save, 'rCrossed') || ''), talentBlock(G.save, 'rCrossed'));
+    G.save.shadows.push({ type: 'vorn', grade: 2, deployed: false, level: 1, xp: 0 });
+    want('his shadow opens it', !talentBlock(G.save, 'rCrossed'), talentBlock(G.save, 'rCrossed'));
+    G.save.talents.rCrossed = true;
+    want('its words', /more damage/.test(TALENTS.rCrossed.say(P)), TALENTS.rCrossed.say(P));
+    // a counter, then a plain hit
+    P.place(b.x, b.y + 120, -Math.PI / 2); b.ang = Math.PI / 2; b.body.ang = Math.PI / 2;
+    Object.defineProperty(b, 'blueNow', { get: () => true, configurable: true });
+    P.strike(b, 10, { id: 'X', counter: true }, false);
+    delete b.blueNow;
+    want('a counter crosses him', b.crossedT > G.simTime, (b.crossedT || 0) + ' ' + G.simTime);
+    want('it shows on him', statusesOf('foe', b).some(q => q.id === 'crossed'), statusesOf('foe', b).map(q => q.id).join());
+    const hp = b.hp; Math.random = () => 0.5; P.crit = 0; P.strike(b, 100, { id: 'Y' }, false); const crossed = hp - b.hp;
+    b.crossedT = 0; const hp2 = b.hp; P.strike(b, 100, { id: 'Y' }, false); const plain = hp2 - b.hp;
+    want('crossed: he takes more', crossed > plain * 1.1, crossed.toFixed(0) + ' vs ' + plain.toFixed(0));
   });
 
   log(`${bad ? 'FAILED' : 'ALL OK'}: ${ran} checks, ${bad} bad, errors ${errs.length}`);

@@ -152,7 +152,7 @@ class DmBody {
       if (n === 'k' || n === 'stand' || n === 'legs' || n === 'mood') continue;
       if (typeof b[n] === 'number' || (b[n] && b[n].f !== undefined)) P[n] = esCurve(z && z[n], a[n], b[n], c && c[n], z ? K[i].t - K[i - 1].t : 1, gap, c ? K[i + 2].t - K[i + 1].t : 1, q);
     }
-    P.stand = (q > 0 ? b : a).stand; P.legs = q > 0 ? b.legs : a.legs; P.mood = (q > 0.5 ? b : a).mood; P.k = 4;
+    P.stand = (q > 0 ? b : a).stand; P.legs = q > 0 ? b.legs : a.legs; P.gnd = (q > 0 ? b : a).gnd; P.mood = (q > 0.5 ? b : a).mood; P.k = 4;
     return P;
   }
   poseAt(t) {
