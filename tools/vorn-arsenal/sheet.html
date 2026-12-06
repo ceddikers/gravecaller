@@ -1,0 +1,93 @@
+<!doctype html>
+<meta charset="utf-8"><title>Vorn's arsenal</title>
+<style>body{margin:0;background:#07060a}canvas{display:block;image-rendering:pixelated}</style>
+<canvas id="c"></canvas>
+<script src="../../js/core/util.js"></script>
+<script src="../../js/fx/fx.js"></script>
+<script src="../../js/pixel/pix.js"></script>
+
+<script src="../../js/ui/pixui.js"></script>
+<script src="../../js/boss/demon-arsenal.js"></script>
+<script>
+// Vorn's thirty swords laid flat, one row per form, drawn as the game draws: whole pixels, hard ramps, only the light
+// soft. ?k=scale (default 3) ?only=id,id ?big (one row, larger, of ?only)
+const Q = new URLSearchParams(location.search), K = +(Q.get('k') || 2), Z = +(Q.get('z') || 2);
+const list = Q.has('only') ? VORN_SWORDS.filter(s => Q.get('only').split(',').includes(s.id)) : VORN_SWORDS;
+const CW = 58 * Z, TOPS = 16, LAB = 22;
+const rows = Q.has('only') ? [list] : [1, 2, 3].map(f => list.filter(s => s.form === f));
+const rowH = rows.map(r => (Math.max(...r.map(s => s.len)) + 30) * Z + LAB);
+const W = Math.max(...rows.map(r => r.length)) * CW + 20, H = rowH.reduce((a, b) => a + b, 0) + TOPS * rows.length + 24;
+const art = document.createElement('canvas'); art.width = W; art.height = H;
+const g = art.getContext('2d'), img = g.createImageData(W, H), px = img.data;
+const glowC = document.createElement('canvas'); glowC.width = W; glowC.height = H; const gg = glowC.getContext('2d');
+const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const put = (x, y, c) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const i = (y * W + x) * 4; px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; px[i + 3] = 255; };
+// the floor of the sheet: dark slate, a faint grid
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = (x % 8 === 0 || y % 8 === 0) ? 14 : 10 + ((x * 7 + y * 13) % 5 === 0 ? 2 : 0); put(x, y, [v, v - 2, v + 4]); }
+
+const inside = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
+// one sword, its hand at (hx, hy), the blade going up; flip: mirror across
+function drawSword(S, hx, hy, flip = 1) {
+  const parts = S.parts();
+  const to = ([t, s]) => [hx + s * flip * Z, hy - t * Z];
+  for (const P of parts) {
+    const ramp = (VA_MAT[P.m] || VA_MAT.steel).map(hex), light = VA_LIGHTS[P.m], dark = S.sealed;
+    if (P.pts) {
+      const pts = P.pts.map(to), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      const x0 = Math.floor(Math.min(...xs)), x1 = Math.ceil(Math.max(...xs)), y0 = Math.floor(Math.min(...ys)), y1 = Math.ceil(Math.max(...ys));
+      const inn = (x, y) => inside(pts, x + 0.5, y + 0.5);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        if (!inn(x, y)) continue;
+        if (dark) { put(x, y, inn(x - 1, y) && inn(x + 1, y) && inn(x, y - 1) && inn(x, y + 1) ? [12, 10, 16] : [60, 52, 70]); continue; }
+        if (light) { put(x, y, ramp[0]); gg.fillStyle = P.m === 'hot' ? '#ffb0a0' : '#ff2a3a'; gg.fillRect(x, y, 1, 1); continue; }
+        const n = ramp.length, edgeL = !inn(x - 1, y), edgeR = !inn(x + 1, y), edgeU = !inn(x, y - 1), edgeD = !inn(x, y + 1);
+        // light from the upper left: the left and top edges catch it, the right and bottom fall away
+        let v = (x - x0) / Math.max(1, x1 - x0);
+        let k = Math.round(lerp(n - 2, 1, v) + ((x + y) % 2 ? 0.25 : -0.25));
+        if (edgeR || edgeD) k = 0; else if (edgeL || edgeU) k = n - 1;
+        put(x, y, ramp[clamp(k, 0, n - 1)]);
+      }
+    } else if (P.line && !dark) {
+      const pts = P.line.map(to);
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [ax, ay] = pts[i], [bx, by] = pts[i + 1], n = Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay))) + 1;
+        for (let j = 0; j <= n; j++) {
+          const x = Math.floor(lerp(ax, bx, j / n)), y = Math.floor(lerp(ay, by, j / n));
+          if (light) { put(x, y, ramp[0]); gg.fillStyle = P.m === 'hot' ? '#ffb0a0' : '#ff2a3a'; gg.fillRect(x, y, 1, 1); }
+          else put(x, y, ramp[Math.max(0, ramp.length - 2)]);
+        }
+      }
+    }
+  }
+}
+let y = 10;
+const labels = [];
+rows.forEach((row, r) => {
+  y += TOPS;
+  labels.push({ text: ['FORM 1  ON FOOT, CALLED OUT OF RED TEARS', 'FORM 2  WINGS, FOUR ARMS, IN THE AIR', 'FORM 3  THE DOMAIN: THE ARSENAL IN THE SKY'][Q.has('only') ? 0 : r], x: 10, y: y - 4, head: true });
+  const base = y + rowH[r] - LAB - 18 * Z;
+  row.forEach((S, i) => {
+    const cx = 10 + i * CW + CW / 2, num = VORN_SWORDS.indexOf(S) + 1;
+    if (S.pair) { drawSword(S, Math.round(cx - 8 * Z), base, -1); drawSword(S, Math.round(cx + 8 * Z), base, 1); }
+    else drawSword(S, Math.round(cx), base);
+    labels.push({ text: num + ' ' + S.name.toUpperCase(), x: cx, y: base + 22 * Z, mid: true });
+  });
+  y += rowH[r];
+});
+g.putImageData(img, 0, 0);
+const out = document.getElementById('c'); out.width = W * K; out.height = H * K;
+const o = out.getContext('2d'); o.imageSmoothingEnabled = false;
+o.drawImage(art, 0, 0, W * K, H * K);
+// the light: soft, added over the pixels
+o.globalCompositeOperation = 'lighter';
+o.filter = `blur(${K * 2.2}px)`; o.globalAlpha = 0.9; o.drawImage(glowC, 0, 0, W * K, H * K);
+o.filter = `blur(${K * 0.8}px)`; o.globalAlpha = 0.6; o.drawImage(glowC, 0, 0, W * K, H * K);
+o.filter = 'none'; o.globalAlpha = 1; o.globalCompositeOperation = 'source-over';
+// the words, in the game's own pixel font
+for (const L of labels) {
+  const T = textArt(L.text, FONT_S, 1, 0, L.head ? '#c8b4ff' : '#a49cae'), s2 = K * (L.head ? 2 : 1);
+  const x = L.mid ? L.x * K - (T.w * s2) / 2 : L.x * K;
+  o.drawImage(T.c, Math.round(x + T.x * s2), Math.round(L.y * K + T.y * s2), T.c.width * s2, T.c.height * s2);
+}
+console.log('SHOWN ' + W * K + 'x' + H * K);
+</script>

@@ -5,6 +5,9 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.70.0', name: 'Arsenal', lines: [
+    ["Vorn pulls other swords out of tears in the air, each with its own move. The hilt comes out first, so once you know a sword, its hilt tells you what is coming. Spent swords come apart into feathers and ash.", s => gateOpen(s, 'moon')],
+  ] },
   { v: '0.69.0', name: 'Black Feathers', lines: [
     ["Vorn's wings are black feathers now, not skin: long splayed flight feathers, a few worn or missing, a cold sheen where the light catches them.", s => !!s.bosses.demon],
     ["Vorn has an aura: black flame with red edges, and every so often a red slash cuts through it. Once his wings are out, feathers fall off him and ash rises off his cracks.", s => gateOpen(s, 'moon')],
