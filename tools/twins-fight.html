@@ -43,6 +43,32 @@ addEventListener('load', () => {
     return false;
   };
 
+  // the last stand, quickly: the other brother brought down, then the scenes played out
+  const lastStand = who => {
+    b.act = 2; b.dmg = { hale: 0, hollow: 0 };
+    b.hurt(b[who === 'hale' ? 'hollow' : 'hale'], b.maxHp);
+    go(14, () => (b.act === 3 && b.state === 'idle' ? 'stop' : 0));
+    b.gapT = 999;
+  };
+  const snap = (cx, cy) => { G.fade = 0; Cam.snap(scrX(cx, cy), scrY(cx, cy, 40)); render(1); log('SHOT ' + canvas.toDataURL('image/png')); };
+  // ?seal=part&at=seconds: one frame of a staged part, drawn full size (for a screenshot; never shown)
+  if (Q.has('seal')) {
+    Object.assign(view, { s: 1, ox: 0, oy: 0 }); canvas.style.cssText = 'position:fixed;left:0;top:0;width:1280px;height:720px';
+    const k = Q.get('seal'), at = +Q.get('at') || 2;
+    try {
+      if (k === 'intro') { start({ intro: true, lab: false }); go(at); }
+      else if (k === 'descend') { start({ intro: true, lab: false }); go(7.5); b.aloftN = 2; b.queue = []; b.gapT = 0; go(0.2); go(at); }
+      else if (k === 'tie') { start({ lab: false }); P.place(PIT.cx + 200, PIT.cy + 160, Math.PI); b.hurt(b.hale, b.maxHp); b.gapT = 0; go(20, () => (b.state === 'turn' ? 'stop' : 0)); go(at); }
+      else if (k === 'fallO' || k === 'fallH') { start({ lab: false }); P.place(PIT.cx + 220, PIT.cy + 160, Math.PI); b.act = 2; b.hurt(k === 'fallO' ? b.hollow : b.hale, b.maxHp); go(at); }
+      else if (k.startsWith('last')) { start({ lab: false }); P.maxHp = P.hp = 1e6; const who = k.includes('hale') ? 'hale' : 'hollow'; lastStand(who); const T = b[who]; P.place(T.x + 260, T.y + 60, Math.PI); const id = Q.get('move'); if (id) { b.queue = []; b.startMove(id); } go(at); }
+      else if (k === 'endH' || k === 'endO') { start({ lab: false }); P.maxHp = P.hp = 1e6; lastStand(k === 'endH' ? 'hale' : 'hollow'); P.place(PIT.cx + 260, PIT.cy + 200, Math.PI); b.hurt(b[b.alone], b.maxHp); go(at); }
+      const T = b.alone ? b[b.alone] : b.hale, f = b.shot && b.shot.at;
+      log('STATE ' + b.state + ' act ' + b.act + ' t ' + b.t.toFixed(2) + ' H ' + b.hale.st + '/' + b.hale.id + ' O ' + b.hollow.st + '/' + b.hollow.id + ' Oz ' + b.hollow.z.toFixed(0));
+      const cx = Q.has('cx') ? PIT.cx + +Q.get('cx') : f ? f.x : (T.x + P.x) / 2, cy = Q.has('cy') ? PIT.cy + +Q.get('cy') : f ? f.y : (T.y + P.y) / 2;
+      G.impact = null; if (Q.has('cx') || Q.has('free')) snap(cx, cy); else { G.fade = 0; for (let i = 0; i < 150; i++) updateCamera(STEP, 1); render(1); log('SHOT ' + canvas.toDataURL('image/png')); }
+    } catch (e) { log('SHOTERR ' + e.stack); }
+    return;
+  }
   // ?shot=move&at=seconds: one frame of a move, drawn full size (for a screenshot)
   if (Q.has('shot')) {
     Object.assign(view, { s: 1, ox: 0, oy: 0 }); canvas.style.cssText = 'position:fixed;left:0;top:0;width:1280px;height:720px';
@@ -58,8 +84,20 @@ addEventListener('load', () => {
     start({ intro: true });
     want('the boss is the twins', b && b.type === 'twins');
     want('the room is round, its art the yard', G.room.pit && G.room.def.art === 'yard');
-    go(5);
+    log('START P ' + Math.round(P.x - PIT.cx) + ',' + Math.round(P.y - PIT.cy));
+    go(1);
+    want('Hollow waits on the gantry', b.hollow.st === 'aloft' && b.hollow.z > 100, b.hollow.st + ' ' + b.hollow.z.toFixed(0));
+    want('only Hale can be hit', b.segs.length === 1 && b.nearer(b.hollow) === b.hale);
+    go(7);
     want('the intro ends', b.state !== 'intro', b.state);
+    want('Hale fights alone at first', b.aloft && b.hollow.st === 'aloft', b.aloft + ' ' + b.hollow.st);
+    b.aloftN = 2; b.queue = []; b.abortScene(); b.gapT = 0;
+    go(0.1);
+    want('then Hollow comes down', b.state === 'descend', b.state);
+    let slow = 0;
+    go(8, () => { if (b.main.sc && b.main.sc.id === 'ohook') slow = b.main.sc.slow; if (b.state === 'idle' && slow) return 'stop'; });
+    want('down, and his first Hook is slow', !b.aloft && b.hollow.st !== 'aloft' && slow > 0 && slow < 1, b.state + ' ' + slow + ' ' + b.hollow.st);
+    want('both can be hit', b.segs.length === 2);
   });
 
   for (const id of BOSSES.twins.lab) test('move ' + id, () => {
@@ -117,16 +155,59 @@ addEventListener('load', () => {
     start({ lab: false }); P.maxHp = P.hp = 1e6;
     b.gapT = 0.1; b.hurt(b.hale, b.maxHp);
     want('stops at the act line', b.hp > 0 && b.act === 1);
-    go(7);
-    want('act two', b.act === 2, b.state);
+    let sent = false;
+    go(26, () => { if (b.main.sc && b.main.sc.id === 'sentence') sent = true; if (b.act === 2 && b.state === 'idle') return 'stop'; });
+    want('the Sentence comes first', sent);
+    want('act two', b.act === 2, b.state + ' t ' + b.t.toFixed(1));
+    want('the block is split', !!TW_BLOCK.split);
   });
 
   test('death', () => {
     start({ lab: false }); P.maxHp = P.hp = 1e6;
     b.act = 2; b.hurt(b.hollow, b.maxHp);
-    go(8, () => (b.state === 'corpse' ? 'stop' : 0));
+    want('Hollow falls, Hale stands alone', b.state === 'fallen' && b.alone === 'hale', b.state + ' ' + b.alone);
+    go(12, () => (b.act === 3 && b.state === 'idle' ? 'stop' : 0));
+    want('Hale carries him', b.act === 3 && b.carried && b.hollow.id.startsWith('xcarried') && b.hp === b.maxHp && b.maxHp < TW_FIGHT.hp / 5, b.state + ' ' + b.hollow.id + ' ' + b.hp);
+    want('only Hale can be hit now', b.segs.length === 1 && b.nearer(b.hollow) === b.hale);
+    want('his brother rides on his back', dist(b.hollow, b.hale) < 40 && b.hollow.id.startsWith('xcarried'), Math.round(dist(b.hollow, b.hale)) + ' z ' + b.hollow.z.toFixed(0));
+    b.hurt(b.hale, b.maxHp);
+    go(10, () => (b.state === 'corpse' ? 'stop' : 0));
     want('dead and results', b.state === 'corpse' && ['results', 'arisePrompt'].includes(G.sub), b.state + ' ' + G.sub + ' t ' + b.t.toFixed(2) + ' k ' + Enrage.k(b) + ' in ' + G.enemies.includes(b) + ' ' + G.state);
     want('no arise', G.sub === 'results');
+  });
+
+  test('hollow alone', () => {
+    start({ lab: false }); P.maxHp = P.hp = 1e6;
+    b.act = 2; b.hurt(b.hale, b.maxHp);
+    want('Hale falls', b.state === 'fallen' && b.alone === 'hollow');
+    go(14, () => (b.act === 3 && b.state === 'idle' ? 'stop' : 0));
+    want('Hollow hauls the axe', b.act === 3 && b.haul && b.haulRope.on && b.hale.rig.noAxe, b.state + ' ' + b.t.toFixed(1));
+    b.gapT = 999;
+    P.place(b.hollow.x + 300, b.hollow.y, Math.PI);
+    go(1.5);
+    want('it follows on its rope', dist(b.haul, b.hollow) <= TW_SEAL.rope + 60, Math.round(dist(b.haul, b.hollow)));
+    // three swings, then the axe sticks
+    let dead = false;
+    for (const id of ['udrag', 'uover', 'udrag']) { b.queue = [id]; b.gapT = 0; go(6, () => { if (b.main.sc && b.main.sc.id === 'udead') dead = true; if (b.state === 'idle' && b.t > 0.3 && !b.queue.length) return 'stop'; }); }
+    go(4, () => { if (b.main.sc && b.main.sc.id === 'udead') dead = true; if (dead && b.state === 'idle') return 'stop'; });
+    want('every third swing, Dead Weight', dead, 'swings ' + b.swings);
+    b.hurt(b.hollow, b.maxHp);
+    go(10, () => (b.state === 'corpse' ? 'stop' : 0));
+    want('he lies down beside him; results', b.state === 'corpse' && G.sub === 'results', b.state + ' ' + G.sub);
+  });
+
+  for (const [who, id, hurts] of [['hale', 'cgaff', true], ['hale', 'cwild', true], ['hale', 'cbury', true], ['hollow', 'udrag', true], ['hollow', 'uover', true], ['hollow', 'udead', false]]) test('last ' + id, () => {
+    start({ lab: false }); P.maxHp = P.hp = 1e6;
+    lastStand(who);
+    const T = b[who];
+    P.place(T.x + 230, T.y + 20, Math.PI);
+    const hp = P.hp;
+    b.queue = []; b.startMove(id);
+    if (Q.has('dbg')) { const O = b[who]; for (let i = 0; i < 8; i++) { log(`DBG ${i} ${b.state} ${O.st}/${O.id} x ${O.x} y ${O.y} ang ${O.ang} mid ${JSON.stringify(TwStage.mid)} rot ${TwStage.rot} F ${JSON.stringify(O.frame)}`); go(STEP); } }
+    let saw = false;
+    const ended = go(10, () => { if (b.state === 'move') saw = true; if (saw && b.state === 'idle') return 'stop'; });
+    want(id + ' played and ended', saw && ended, `state ${b.state} t ${b.t.toFixed(1)}`);
+    if (hurts) want(id + ' hurts one standing still', P.hp < hp, Math.round(hp - P.hp));
   });
 
   test('watch and again', () => {
@@ -138,7 +219,7 @@ addEventListener('load', () => {
     want('watch runs', !errs.length);
     endWatch();
     Again.start('twins', false, 2); b = G.boss; P = G.player;
-    go(6);
+    go(10);
     want('fight again from act two', b.act === 2 && b.hp < b.maxHp * 0.6, `act ${b.act} hp ${(b.hp / b.maxHp).toFixed(2)}`);
   });
 

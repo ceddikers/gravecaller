@@ -172,7 +172,8 @@ const Music = {
     if (G.sub === 'results' || G.sub === 'arisePrompt' || G.sub === 'cine' || G.sub === 'passed') return 'won';
     if (G.yard) return 'home';
     const b = G.boss;
-    if (b && !b.dead) return b.state === 'intro' ? null : (typeof isRed === 'function' && isRed() ? 'red' : 'boss');
+    // (a boss can ask for silence, or a song of its own for a part of its fight: songNow)
+    if (b && !b.dead) return b.state === 'intro' || b.songNow === null ? null : (typeof isRed === 'function' && isRed() ? 'red' : 'boss');
     if (G.room.def && G.room.def.boss) return null;
     return 'gate';
   },
@@ -192,6 +193,7 @@ const Music = {
     }
     if (id === 'boss' || id === 'red') {
       const b = G.boss, k = 'boss-' + (b && b.type);
+      if (b && b.songNow && has(b.songNow)) return b.songNow;
       const two = id === 'red' || (b.act || 1) >= 2 || (b.toAct || 0) >= 2 || (b.acts && b.acts[0] && b.acts[0].gate && b.hp / b.maxHp <= b.acts[0].gate);
       return two && has(k + '-2') ? k + '-2' : has(k);
     }

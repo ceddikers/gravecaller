@@ -268,7 +268,7 @@ class Twins {
   // One of a brother's own moves, by how far off the hunter is from him, not one he has just used
   sidePick(T) {
     const d = dist(T, this.target()), band = d < 250 ? 'close' : d < 480 ? 'mid' : 'far', L = this.side;
-    const ok = TW_SOLO[T.who].filter(id => (L.cool[id] || 0) <= G.simTime && this.main.sc?.id !== id);
+    const ok = TW_SOLO[T.who].filter(id => twWho(id) === T.who && (L.cool[id] || 0) <= G.simTime && this.main.sc?.id !== id);
     const fit = ok.filter(id => { const r = (RANGES.twins[id] || 'any').split(':')[0]; return r === band || r === 'any'; });
     const id = pick(fit.length ? fit : ok);
     if (id) L.cool[id] = G.simTime + TW_FIGHT.sideCool;

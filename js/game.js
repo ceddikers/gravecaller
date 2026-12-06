@@ -231,7 +231,7 @@ function updateCamera(rdt, alpha) {
   const px = lerp(p.px === undefined ? p.x : p.px, p.x, alpha), py = lerp(p.py === undefined ? p.y : p.py, p.y, alpha);
   let tx, ty, z = BASE_ZOOM;
   const at = (x, y, up) => { tx = scrX(x, y); ty = scrY(x, y, up); };
-  if (b && (b.state === 'intro' || b.gaze)) { const S = b.shot || { z: 1.15, k: 0.75, up: 70 }; at(lerp(px, b.x, S.k), lerp(py, b.y, S.k), S.up); z = BASE_ZOOM * S.z; }
+  if (b && (b.state === 'intro' || b.gaze)) { const S = b.shot || { z: 1.15, k: 0.75, up: 70 }, f = S.at || b; at(lerp(px, f.x, S.k), lerp(py, f.y, S.k), S.up); z = BASE_ZOOM * S.z; }
   else if (G.sub === 'arisePrompt') { const q = G.results.odds ? -75 : 0; at(lerp(px, b.x, 0.6), lerp(py, b.y, 0.6), q); z = BASE_ZOOM * 1.1; }   // above the window
   else {
     // lead the camera a little toward the cursor

@@ -5,6 +5,11 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.58.0', name: 'Staged', lines: [
+    ["Hale and Hollow's fight now has its full staging: how it opens, how it turns, how it ends, and something new when only one of them is left. No spoilers here.", s => !!s.bosses.twins],
+    "Fixed: while one twin did a move of his own, the other could try to start a move meant for both of them and stall.",
+    "FIGHT AGAIN from a later act skips the opening and starts with both of them in the yard.",
+  ] },
   { v: '0.57.1', name: 'Clean Edge', lines: [
     "Your weapon no longer disappears behind your body. Standing, running or sprinting with your back half-turned, it turns out to your side so you can see it, in all eight directions and for both jobs.",
     "Heavy attacks keep the blade in sight as they come down, even with your back to the camera.",
