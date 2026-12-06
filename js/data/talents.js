@@ -28,6 +28,7 @@ const TN = {
   mirror: { k: [0.4, 0.5, 0.6, 0.75, 0.9], delay: 0.17 },
   silk: { slow: [0.7, 0.64, 0.58, 0.5, 0.42], stagger: [3, 4, 5, 6, 7], r: 125, life: 4 },
   hold: [0.4, 0.6, 0.8, 1, 1.25],
+  sentence: [1.5, 1.75, 2, 2.4, 2.8],
   res: { every: 4, stagger: [10, 13, 16, 20, 25], mult: 0.6, r: 300, speed: 760, kb: 120, tier: 2 },
 };
 
@@ -151,6 +152,7 @@ const LINES = {
 // The ring of shadow sockets: one for each boss whose shadow has one. The rest stay unnamed until they are in the game.
 const owned_ = type => G.save.shadows.find(s => s.type === type);
 const gradeOf = type => (owned_(type) || { grade: 0 }).grade;
+const gradeOfAny = types => Math.max(...types.map(gradeOf));
 const RING = [
   { id: 'rWolf', boss: 'ashfang', name: 'Pack Hunter', say: () => { const k = TN.wolf.k[gradeOf('ashfang')]; return `Your dash sends a wolf of shade ahead, which bites the first enemy it reaches for ${Math.round(k * 100)}% of Ashfang's damage${owned_('ashfang') ? `: ${Math.round(wolfBite() * 10) / 10}` : ''}. A higher grade makes it stronger.`; } },
   { id: 'r0' },
@@ -161,6 +163,8 @@ const RING = [
   ...Array(3).fill(0).map((q, i) => ({ id: 'r' + (i + 5) })),
   // (the ten above are spoken for, so his is on its own: spot is where, in degrees and distance)
   { id: 'rHold', boss: 'thole', name: 'Hold Fast', say: () => `Bosses you stagger stay down for ${TN.hold[gradeOf('thole')]} s longer, and so does anything you knock down. A higher grade adds more.` },
+  // (one for the pair: either brother's shadow opens it, and the better grade of the two counts)
+  { id: 'rSentence', boss: 'twins', shadows: ['twinHale', 'twinHollow'], need: 'Hale or Hollow', name: 'Sentence', say: () => `Your heavy attacks wear a boss's parts down ${Math.round((TN.sentence[gradeOfAny(['twinHale', 'twinHollow'])] - 1) * 100)}% faster while it is staggered. A higher grade adds more.` },
 ].map(n => ({ ring: 0, kind: 'shadow', ...n }));
 
 const TALENTS = {};
@@ -188,6 +192,8 @@ const tal = id => G.save.talents[id] === true;
 const holdFast = (small) => (tal('rHold') ? TN.hold[gradeOf('thole')] : 0) + (typeof blockHold === 'function' ? blockHold(!small) : 0);   // (+ The Block, Hale's bond: boss/twins-shadow.js)
 // How much harder his hits are on a boss's parts.
 const sunderK = () => 1 + TN.sunder * LINES.sunder.nodes.filter(n => tal(n.id)).length;
+// Sentence: his heavy attacks on a staggered boss wear its parts down faster (player.js says when a heavy attack is landing)
+const sentenceK = (b, name) => (tal('rSentence') && G.player && G.player.finNow && (b.partDown ? b.partDown(name) : b.down) ? TN.sentence[gradeOfAny(['twinHale', 'twinHollow'])] : 1);
 // How much longer he can't be knocked down after getting up, from Sure Footing.
 const footingK = () => TN.footing * LINES.footing.nodes.filter(n => tal(n.id)).length;
 // Which version of a skill he uses: 'A', 'B' or '' for the plain one.
@@ -208,7 +214,7 @@ function talentBlock(s, id) {
   if (talentSealed(n)) return 'Not in the game yet';
   if (socketHidden(s, n)) return 'It opens once you know its skill';
   if (s.talents[id]) return 'Learned';
-  if (n.kind === 'shadow') { if (!s.shadows.some(q => q.type === n.boss)) return `Raise ${SHADOW_DEFS[n.boss].name} as a shadow first`; }
+  if (n.kind === 'shadow') { if (!s.shadows.some(q => (n.shadows || [n.boss]).includes(q.type))) return `Raise ${n.need || SHADOW_DEFS[n.boss].name} as a shadow first`; }
   else if (n.line) { const q = LINES[n.line].nodes[n.ring - 1]; if (q && !s.talents[q.id]) return `Learn ${q.name} first`; }
   else {
     const need = RING_NEED[n.ring], got = inBranch(s.talents, n.branch);

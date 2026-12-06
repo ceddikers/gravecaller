@@ -5,6 +5,9 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.60.0', name: 'Sentence', lines: [
+    ["A new shadow socket on the Throne: SENTENCE. Raise either Hale or Hollow to open it. Your heavy attacks wear a boss's parts down faster while it is staggered (50% faster at Common grade, up to 180%). The better grade of the two brothers counts.", s => !!s.bosses.twins],
+  ] },
   { v: '0.59.0', name: 'Cut Rope', lines: [
     ["Hale and Hollow can now be raised with Arise. Only the one left standing at the end can rise, so getting both takes a second win where the other one falls first.", s => !!s.bosses.twins],
     ["HALE's shadow hits hard up close: a wide Mow, a Haft Check from level 10, and HEADSMAN as his signature, a long axe drop that deals double to an enemy Hollow is holding. Trait SHARP: after 5 s without attacking, his next hit deals 50% more. Bond THE BLOCK: enemies you knock down stay down longer, and his blows on anything down deal triple.", s => s.shadows.some(x => x.type === 'twinHale')],

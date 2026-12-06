@@ -290,6 +290,22 @@ addEventListener('load', () => {
     want(kind + ' portrait', !!pic && pic.w > 10, pic ? pic.w + 'x' + pic.h : 'none');
   });
 
+  test('sentence socket', () => {
+    start({ lab: false });
+    G.save.bosses.twins = { clears: 1, best: 400 }; G.save.clears = 3; G.save.level = 30;
+    want('the socket shows once they are beaten', ringShown().some(n => n.id === 'rSentence'));
+    want('it needs one of their shadows', /Hale or Hollow/.test(talentBlock(G.save, 'rSentence') || ''), talentBlock(G.save, 'rSentence'));
+    G.save.shadows.push({ type: 'twinHollow', grade: 2, deployed: false, level: 1, xp: 0 });
+    want('either shadow opens it', !talentBlock(G.save, 'rSentence'), talentBlock(G.save, 'rSentence'));
+    G.save.talents.rSentence = true;
+    const part = () => b.parts.haft.hp, wear = () => { const h = part(); P.finNow = true; wearPart(b, 'haft', 100); P.finNow = false; return h - part(); };
+    const up = wear();
+    b.knockDown(b.hale, 3);
+    const down = wear();
+    want('heavy attacks wear parts faster on a staggered twin', down > up * 1.5, `${up.toFixed(0)} then ${down.toFixed(0)}`);
+    want('its words', /faster/.test(TALENTS.rSentence.say(P)), TALENTS.rSentence.say(P));
+  });
+
   test('watch and again', () => {
     start();
     G.save = { ...newSave(), level: 16, rank: 2, ariseUnlocked: true, command: 6 }; G.save.bosses.serpent = { clears: 1, best: 300 }; G.save.bosses.twins = { clears: 1, best: 400 };

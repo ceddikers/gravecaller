@@ -470,3 +470,5 @@ function twWound(ctx, q) {
   const db = Twins.prototype.drawBody;
   Twins.prototype.drawBody = function (ctx, T, lit) { if (T.alpha < 0.98 && T.alpha >= 0) { T.lit = lit; T.draw(ctx, { noAura: true }); return; } return db.call(this, ctx, T, lit); };
 }
+// Sentence asks whether the body a part is on is staggered (data/talents.js: sentenceK)
+Twins.prototype.partDown = function (name) { return this.down || (name === 'hook' ? this.hollow : this.hale).st === 'down'; };

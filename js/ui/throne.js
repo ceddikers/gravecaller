@@ -28,6 +28,7 @@ const GLYPHS = {
   rWolf: ['w.......w', 'ww.....ww', 'wcwwwwwcw', 'wwwwwwwww', 'wwcwwwcww', '.wwwwwww.', '..wwdww..', '..wdddw..', '...www...'],
   rMirror: ['w...w...w', '.w..w..w.', '..wcccw..', '..c.d.c..', 'wwcd.dcww', '..c.d.c..', '..wcccw..', '.w..w..w.', 'w...w...w'],
   rSilk: ['w...w...w', '.w..w..w.', '..wcwcw..', '..c.w.c..', 'wwwwcwwww', '..c.w.c..', '..wcwcw..', '.w..w..w.', 'w...w...w'],
+  rSentence: ['..ww.....', '.wwwc....', 'wwww.c...', '.ww...c..', '.......c.', 'dddddd..c', 'dccccd...', 'dccccd...', 'dddddd...'],
   rHold: ['..w.w.w..', '..w.w.w..', '.ww.w.ww.', '.wwwwwww.', '.wcwwwcw.', '..wwwww..', '...www...', '..dcccd..', '..ddddd..'],
   rResonance: ['....w....', '...www...', '..wwcww..', '..wccww..', '.wwcwwww.', 'wwwwwwwww', '....d....', 'c.ccccc.c', '.cc...cc.'],
   sunder1: ['.......ww', '......wwc', '...c.wwc.', '..cc.wc..', '.ccc.w...', 'cccc..c..', 'ccccc.cc.', '.ccc...c.', '..c......'],

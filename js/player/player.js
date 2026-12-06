@@ -576,10 +576,12 @@ class Player {
     dmg += owed;
     const ang = angTo(this, e);
     const tier = a.tier || 1;
+    this.finNow = fin && !isSkill;   // (for Sentence: data/talents.js)
     const res = e.takeHit(dmg, this, {
       ang, kb: a.kb || 110, crit, tier, launch: !!a.launch, armourToo: ['RISING', 'GH1', 'MH1'].includes(a.id) && tal('launcher'), hold: air ? TN.launcher.hold : 0, counter: !!a.counter, ctrAt: this.ctrAt, ctrOf: this.ctrOf, echo: !!a.echo, smash: fin ? a.id : null,
       stagger: (a.stagger || 1.5) * (side === 'front' ? HEAD.stagger : 1) * (a.vital && back ? 2 : 1) * (isSkill ? 1 : this.gearStagger(e, a)) * this.memStagger(fin && !isSkill),
     });
+    this.finNow = false;
     if (!res) return false;
     if (res === 'block') { FX.text(e.x, e.y, Math.round(dmg * 0.15), 'rgba(160,170,190,0.8)', 12, e.r * 1.8 + 40); return true; }
     // (where it was struck: a long body says which part of it was nearest)

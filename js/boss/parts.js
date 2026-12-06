@@ -42,7 +42,7 @@ function chipPart(b, name, v, echo) {
 }
 function wearPart(b, name, v) {
   const part = b.parts[name], p = b.partAt(name);
-  v *= sunderK() * (tutorialFight(b) ? PARTS.first : 1) * (hasMem('breaker') ? MEM.breaker.k : 1);   // (Bonebreaker)
+  v *= sunderK() * sentenceK(b, name) * (tutorialFight(b) ? PARTS.first : 1) * (hasMem('breaker') ? MEM.breaker.k : 1);   // (Bonebreaker; Sentence)
   part.hp -= v; part.lit = G.simTime + 0.16;
   if (part.hp <= 0) { b.breakPart(name); jarBoss(b); return; }
   // chips fly off it, and it rings
