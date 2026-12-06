@@ -385,10 +385,12 @@ function hunterFrame(st, J, P, f, opts) {
   };
 
   const toViewer = n > 0.3, away = n < -0.3;
+  bd = bladeInSight(st, f, bd, gl, { cx: x0 + bx, cg: (y0 + by) / TILT, hip, away, still: !rest && !twirl, Q });
   const wMid = add(gl, { x: bd.x * 0.5, g: bd.g * 0.5, u: bd.u * 0.5 });
   const wNear = wMid.g - (y0 + by) / TILT > (away ? 2 : -1);
   // the blade never covers the face
-  const overFace = (rest > 0 && c < -0.5) || segDist({ x: hx, y: headY + (helm ? 12 : 13) }, Q(gl), Q(add(gl, bd))) < (P.armour || P.blade ? 10 : 6.5) + (P.blade && P.blade.maul ? 1 : 0);
+  // (from behind there is no face to cover: there the blade goes over his head if it is nearer than he is)
+  const overFace = (rest > 0 && c < -0.5) || !away && segDist({ x: hx, y: headY + (helm ? 12 : 13) }, Q(gl), Q(add(gl, bd))) < (P.armour || P.blade ? 10 : 6.5) + (P.blade && P.blade.maul ? 1 : 0);
 
   gearWings(P, AB, Q, f, false, toViewer, away, st);
   if (toViewer) { cape(); scarf(); skirt(); }
@@ -480,6 +482,39 @@ function hunterFrame(st, J, P, f, opts) {
 // new one changes the frame at once), coil (winding up a heavy attack), dead, alpha, tint, ghost,
 // light (from Light.at), rim (its colour), rest (0..1, the sword on his shoulder), mem (where to keep the frame), fresh (always redraw)
 // roll (radians, + clockwise: the whole body tipped over, knocked down or falling; his lowest point stays on the floor)
+// The blade can hang behind him and vanish: his back half turned, standing; trailing behind as he runs toward you; or
+// a heavy attack chopping down in line with his body, seen from behind. Then it is turned out to his side, round the
+// upright, as far as it takes to show. It keeps its turn from frame to frame (st) and eases to a new one, so that it
+// never flips about as he runs. bd: the blade from the hand gl, in (x, g, u); o: cx, cg the body's middle on the
+// ground, hip, away (his back to us), still (not twirling it up onto his shoulder), Q the screen projection.
+// (Used by pixel/hunter.js and by the jobs' own drawing in jobs/look.js.)
+function bladeInSight(st, f, bd, gl, o) {
+  if (!((f.show || !f.hot) && o.still)) { st.wTurn = 0; return bd; }
+  const { cx, cg, Q } = o, top = Q({ x: cx, g: cg, u: o.hip + 21 }).y, foot = Q({ x: cx, g: cg, u: 0 }).y, wide = f.stance === 'stand' ? 10 : 14;
+  const at = (v, k) => ({ x: gl.x + v.x * k, g: gl.g + v.g * k, u: gl.u + v.u * k });
+  const behind = v => at(v, 0.5).g - cg <= (o.away ? 2 : -1);
+  const hid = v => { let k = 0; for (let i = 2; i <= 8; i++) { const q = Q(at(v, i / 8)); if (Math.abs(q.x - cx) < wide && q.y > top && q.y < foot) k++; } return k / 7; };
+  // how much of it shows: the length it has on screen, less the part behind him
+  const shows = v => { const q = Q(v); return Math.hypot(q.x, q.y) * (1 - hid(v)); };
+  const spin = (v, t) => ({ x: v.x * Math.cos(t) - v.g * Math.sin(t), g: v.x * Math.sin(t) + v.g * Math.cos(t), u: v.u });
+  const full = Math.hypot(bd.x, bd.g, bd.u), was = st.wDir === f.dB ? st.wTurn || 0 : null, held = was || 0;
+  let want = 0;
+  if (behind(bd) && shows(bd) < full * (held ? 0.85 : 0.62)) {
+    // (a small cost for each step it turns, and for leaving the turn it has, so that it settles and stays)
+    let bs = shows(bd) - Math.abs(held) * 2;
+    for (let i = 1; i <= 12; i++) for (const sd of [1, -1]) { const t = sd * i * 0.17, sc = shows(spin(bd, t)) - i * 0.3 - (sd < 0 ? 0.2 : 0) - Math.abs(t - held) * 2 - (held * t < 0 ? 12 : 0); if (sc > bs) { want = t; bs = sc; } }
+  }
+  // It keeps to the side it turned to (swinging across would pass the blade behind him). While he runs the same way it
+  // keeps the turn it has until the blade shows plainly without it. It lets go slowly, so one stride where the blade
+  // swings into sight doesn't send it back and forth, unless the turn it still has now hides the blade more than none.
+  if (want === 0 && f.stance === 'run' && held && shows(bd) < full * 0.9) want = held;
+  const rate = want === 0 && held && shows(spin(bd, held)) >= shows(bd) * 0.9 ? 0.05 : 0.3;
+  st.wDir = f.dB; st.wTurn = was === null ? want : held + clamp(want - held, -rate, rate);
+  return st.wTurn ? spin(bd, st.wTurn) : bd;
+}
+// moves whose blade, once it has come down, is kept in sight the same way: the heavy attacks (a chop seen from behind
+// would hide it behind him), The Verdict's drops and the Gallows Hook throw
+let SHOW_BLADE = /^(HEAVY|RISING|REAP|GRAVE|GH\d|MH\d|DROP|HEADSMAN|GF_DROP|GALLOWS)(wind|hold|active|rec)/;
 function pixBiped(g, J, styleKey, opts = {}) {
   const P = HUNTER_PAL[styleKey] || HUNTER_PAL.A;
   const rig = opts.rig, mem = opts.mem || (rig ? (rig.spr = rig.spr || {}) : (pixBiped.mem = pixBiped.mem || {}));
@@ -535,7 +570,7 @@ function pixBiped(g, J, styleKey, opts = {}) {
   const key = [mem.dS, mem.dB, dH, swing, mem.dL, opts.cue, stance, gait, back, rest, !!opts.act, tick, blink, tk, styleKey, opts.dead ? 1 : 0, Math.round((opts.roll || 0) * 18), opts.rim].join();
   if (mem.key !== key || opts.fresh) {
     mem.key = key;
-    hunterFrame(mem, J, P, { dS: mem.dS, dB: mem.dB, dH, swing, dL: mem.dL, look, stance, gait, back, rest, tap, hot: !!opts.act, tick: Math.floor(now * 10), blink, dead: opts.dead, roll: opts.roll || 0, vx: rig ? rig.vx : 0, vy: rig ? rig.vy : 0 },
+    hunterFrame(mem, J, P, { dS: mem.dS, dB: mem.dB, dH, swing, dL: mem.dL, look, stance, gait, back, rest, tap, hot: !!opts.act, show: SHOW_BLADE.test(opts.cue || ''), tick: Math.floor(now * 10), blink, dead: opts.dead, roll: opts.roll || 0, vx: rig ? rig.vx : 0, vy: rig ? rig.vy : 0 },
       { tint: tk ? { color: opts.tint.color, a: tk } : null, rim: opts.rim });
   }
   const x = scrX(J.root.x, J.root.y), y = scrY(J.root.x, J.root.y, J.z || 0);

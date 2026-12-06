@@ -5,6 +5,12 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.57.1', name: 'Clean Edge', lines: [
+    "Your weapon no longer disappears behind your body. Standing, running or sprinting with your back half-turned, it turns out to your side so you can see it, in all eight directions and for both jobs.",
+    "Heavy attacks keep the blade in sight as they come down, even with your back to the camera.",
+    ["THE VERDICT is now a solid steel blade. It looked hollow before.", s => !!s.items.verdict || matKnown(s, 'coin')],
+    ["THE DROP and HEADSMAN come down at an angle, so you can see the blade fall from every side. Your blade stays in view during GALLOWS HOOK too.", s => !!s.bosses.twins],
+  ] },
   { v: '0.57.0', name: 'The Verdict', lines: [
     ["Hale and Hollow's broken parts now do something. A split haft shortens Hale's long axe swings. A torn hood makes him slow to turn to his blind side, and a hit to his head from the front is always a critical hit. A bent hook only drags you halfway.", s => !!s.bosses.twins],
     ["Two new link skills. Break Hale's haft to learn HEADSMAN: a held overhead cleave down a long line that wears parts down much faster. Break Hollow's hook to learn GALLOWS HOOK: a thrown hook that pulls a small enemy to you, or pulls you to a big one.", s => !!s.bosses.twins],

@@ -915,9 +915,11 @@ function jobFrame(st, J, P, f, opts) {
   const shoulders = (front) => jobShoulders(P, AB, front, toViewer, away);
   const collar = under => jobCollar(P, AB, under);
 
+  bd = bladeInSight(st, f, bd, gl, { cx: x0 + bx, cg: (y0 + by) / TILT, hip, away, still: !rest && !twirl, Q });   // (pixel/hunter.js)
   const wMid = add(gl, { x: bd.x * 0.5, g: bd.g * 0.5, u: bd.u * 0.5 });
   const wNear = wMid.g - (y0 + by) / TILT > (away ? 2 : -1);
-  const overFace = (rest > 0 && c < -0.5) || segDist({ x: hx, y: headY + (P.helm ? 12 : 13) }, Q(gl), Q(add(gl, bd))) < (job === 'mourn' ? 9 : 8);
+  // (from behind there is no face to cover: there the blade goes over his head if it is nearer than he is)
+  const overFace = (rest > 0 && c < -0.5) || !away && segDist({ x: hx, y: headY + (P.helm ? 12 : 13) }, Q(gl), Q(add(gl, bd))) < (job === 'mourn' ? 9 : 8);
 
   gearWings(P, AB, Q, f, false, toViewer, away, st);
   if (toViewer) skirt();
