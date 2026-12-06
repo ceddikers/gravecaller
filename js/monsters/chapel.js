@@ -559,7 +559,7 @@ Object.assign(KITS.acolyte, {
         m.reach = out ? 440 * easeOut(k / 0.42) : m.caught ? Math.min(m.reach, Math.max(70, dist(m, m.caught))) : 440 * (1 - smooth((k - 0.42) / 0.58));
         const p = m.ahead(Math.max(34, m.reach)), h = m.rig.J.aR[2], low = out ? 22 + 26 * (1 - k / 0.42) : 12 + 20 * k;
         m.m.hook = { x: p.x, y: p.y, u: lerp(h.u, low, Math.min(1, m.reach / 90)) };
-        if (out && !m.caught) m.strike(Shape.lane(m.x, m.y, m.lungeAng, m.reach, 46), 1, { kb: 60, on: t => { m.caught = m.caught || t; Sfx.play('clang', 1.2); FX.cut(t.x, t.y, 30, rand(TAU), 90, 3, { c: m.hue[0], dark: m.hue[2], life: 0.2 }); } });
+        if (out && !m.caught) m.strike(Shape.lane(m.x, m.y, m.lungeAng, m.reach, 46), 1, { kb: 60, on: t => { if (t === G.player && t.coatSlip && t.coatSlip()) return; m.caught = m.caught || t; Sfx.play('clang', 1.2); FX.cut(t.x, t.y, 30, rand(TAU), 90, 3, { c: m.hue[0], dark: m.hue[2], life: 0.2 }); } });
         if (!out && m.caught && !m.caught.dead) {
           // hauled in, hand over hand
           const t = m.caught, d = dist(m, t), v = clamp((d - 85) * 7, 0, 950), a = angTo(t, m);

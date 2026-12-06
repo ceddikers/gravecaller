@@ -33,6 +33,8 @@ const LOST = {
   stair: { party: 'THE HOLLIS PARTY', mem: 'relief', title: 'Stairwalker', hunters: [{ name: 'HOLLIS BRENT' }, { name: 'AGNES MOOR' }, { name: 'DUNSTAN RYE' }, { name: 'PIP HOLLIS' }] },
   garden: { party: 'THE KAEDE PARTY', mem: 'petals', title: 'Gardenkeeper', hunters: [{ name: 'KAEDE' }, { name: 'HIRO TANABE' }, { name: 'MIO' }, { name: 'OLD SHUN' }] },
   grove: { party: 'THE REEDWATER PARTY', mem: 'undertow', title: 'Mirewalker', hunters: [{ name: 'TESS REEDWATER' }, { name: 'GULLY' }, { name: 'ORRIN FAY' }, { name: 'BIG HAL' }] },
+  // (v0.62.0: Reprieve is in world/finds.js)
+  gallows: { party: 'THE TOLLAND PARTY', mem: 'reprieve', title: 'Ropewalker', hunters: [{ name: 'EDRIC TOLLAND' }, { name: 'MAB TOLLAND' }, { name: 'SAUL KEMP' }, { name: 'ROOK' }] },
 };
 // what the boss left behind, and which of his parts it cracks (crack: how much of the part is gone)
 const WOUNDS = {

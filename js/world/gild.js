@@ -21,7 +21,7 @@ const GILD_OF = {
   lungs: { n: 'i' }, quick: { k: 'c', mp: 'x' }, after: { k: 'x' }, momentum: { per: 'x' }, falter: { k: 'c' }, beat: { k: 'b' },
   flurry: { per: 'x' }, cuts: { k: 'x' }, siphon: { mp: 'x', fin: 'x' }, crack: { k: 'b', part: 'b' }, reply: { k: 'b' },
   doom: { k: 'x' }, well: { k: 'x' }, braced: { k: 'c' }, edge: { k: 'b' }, grudge: { k: 'b' },
-  shard: { mp: 'x' }, glass: { k: 'b' }, reaper: { k: 'b' },
+  shard: { mp: 'x' }, glass: { k: 'b' }, reaper: { k: 'b' }, reprieve: { n: 'i' },
 };
 const GILD_WHOLE = ['mp', 'most', 'stagger', 'reach', 'n', 'every', 'fin'];   // (these stay whole numbers)
 const MEM_BASE = {};

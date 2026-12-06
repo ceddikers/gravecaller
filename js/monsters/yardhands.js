@@ -180,7 +180,7 @@ Object.assign(KITS.hookman, {
         m.reach = out ? 340 * easeOut(k / 0.34) : Math.min(m.reach, 340 * (1 - smooth((k - 0.34) / 0.66)));
         const p = m.ahead(Math.max(30, m.reach));
         m.m.hook = { x: p.x, y: p.y, u: lerp(h.u, out ? 14 : 4, Math.min(1, m.reach / 80)) };
-        if (out) m.strike(Shape.lane(m.x, m.y, m.lungeAng, m.reach, 44), 0.8, { kb: 40, on: v => { m.caught = m.caught || v; m.m.to = yardHeft(m); Sfx.play('twHookHale'); FX.cut(v.x, v.y, 30, rand(TAU), 90, 3, { c: m.hue[0], dark: m.hue[2], life: 0.2 }); } });
+        if (out) m.strike(Shape.lane(m.x, m.y, m.lungeAng, m.reach, 44), 0.8, { kb: 40, on: v => { if (v === G.player && v.coatSlip && v.coatSlip()) return; m.caught = m.caught || v; m.m.to = yardHeft(m); Sfx.play('twHookHale'); FX.cut(v.x, v.y, 30, rand(TAU), 90, 3, { c: m.hue[0], dark: m.hue[2], life: 0.2 }); } });
         else if (Math.random() < dt * 30) FX.dust(p.x, p.y, 1, m.lungeAng + Math.PI, { speed: 60, size: 4 });
         if (out && k + dt / this.dur >= 0.34 && !m.caught) Sfx.play('twHookStone');
       },

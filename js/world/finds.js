@@ -34,7 +34,7 @@ const runRoll = k => hash2((G.run && G.run.dseed) | 0, k, 77);
 
 // ---------------------------------------------------------------- the lost parties' memories
 
-Object.assign(MEM, { spool: { every: 5 }, undertow: { every: 2 } });
+Object.assign(MEM, { spool: { every: 5 }, undertow: { every: 2 }, reprieve: { n: 1 } });
 Object.assign(MEMS, {
   spool: { name: 'SPOOL', icon: 'mThread', on: 'light', party: 'silk', who: 'THE MERROW PARTY', line: '',
     say: () => `Every ${['', '', 'second', 'third', 'fourth', 'fifth'][MEM.spool.every]} light attack throws two shadow knives at the nearest enemies: ${pctOf(MEM.grip.mult)} of your attack each.` },
@@ -46,7 +46,33 @@ Object.assign(MEMS, {
     say: () => `A perfect dodge leaves black flame where you stood: enemies in it burn for ${pctOf(MEM.kindling.k)} of your attack every ${MEM.kindling.every} seconds.` },
   undertow: { name: 'UNDERTOW', icon: 'mScale', on: 'skill', party: 'grove', who: 'THE REEDWATER PARTY', line: '',
     say: () => `Every ${['', '', 'second', 'third'][MEM.undertow.every]} skill you use also throws a shadow knife at the nearest enemy.` },
+  reprieve: { name: 'REPRIEVE', icon: 'mThread', on: 'hurt', party: 'gallows', who: 'THE TOLLAND PARTY', line: '',
+    say: () => `On each floor, and in each boss fight, the first ${MEM.reprieve.n > 1 ? MEM.reprieve.n + ' grabs, snares or drags on you fail' : 'grab, snare or drag on you fails'}.` },
 });
+
+// Reprieve: whatever tries to take hold of him (anything the Hangman's Coat lets him slip) fails, the first time on
+// each floor. A floor is one room to the game, and so is a boss fight.
+function reprieve(p) {
+  if (!hasMem('reprieve') || p !== G.player || p.dead || G.state !== 'run' || !G.room) return false;
+  if ((G.room.reprieved || 0) >= MEM.reprieve.n) return false;
+  G.room.reprieved = (G.room.reprieved || 0) + 1;
+  p.iframes = Math.max(p.iframes || 0, 0.3);
+  FX.ring(p.x, p.y, 40, 24, '#e9e2d4', 0.35, 6);
+  FX.bitBurst(p.x, p.y, 40, 12, { speed: 230, up: 170, life: 0.6, cols: HANG.rope });
+  FX.text(p.x, p.y, 'REPRIEVE', '#e9e2d4', 14, 100);
+  Sfx.play('twCoat');
+  return true;
+}
+{
+  const P = Player.prototype, slip0 = P.coatSlip;
+  P.coatSlip = function () { return (slip0 ? slip0.call(this) : false) || reprieve(this); };
+  // a monster's grab that drags him in (a thrall's arms, a clutch's hand) can slip the same way
+  const pull0 = Monster.prototype.pull;
+  Monster.prototype.pull = function (t, gap) {
+    if (t === G.player && t.coatSlip()) { this.hits.add(t); return; }
+    pull0.call(this, t, gap);
+  };
+}
 
 {
   const P = Player.prototype, light0 = P.memLight, potion0 = P.memPotion, hurt0 = P.memHurt, dodge0 = P.gearDodge, skill0 = P.gearSkill, stay0 = P.bondStay, hit0 = P.takeHit;

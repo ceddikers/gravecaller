@@ -122,6 +122,26 @@ addEventListener('load', () => {
     for (const mv of ['hack', 'shove']) { start(); const m = add('prentice', 80, 0); hold(m); const hp = P.hp; m.begin(mv, P); go(1.5); want(mv + ' lands', P.hp < hp, (hp - P.hp).toFixed(1)); }
   });
 
+  // Reprieve, the Tolland party's memory: the first grab on each floor fails
+  test('reprieve', () => {
+    want('the Tolland party holds it', LOST.gallows && LOST.gallows.mem === 'reprieve' && LOST.gallows.hunters.length === 4 && !!MEMS.reprieve && Gild.can('reprieve'));
+    Gild.apply(['reprieve']); const gold = MEMS.reprieve.say(); Gild.apply([]);
+    want('gilded, it stops two', /first 2 grabs/.test(gold) && /first grab/.test(MEMS.reprieve.say()), gold);
+    start(); G.run.mems = ['reprieve'];
+    const h = add('hookman', 260, 0); hold(h);
+    h.begin('gaff', P); let caught = false; go(2.4, () => { if (h.caught === P) caught = true; });
+    want('the first gaff on the floor fails', !caught && G.room.reprieved === 1);
+    h.begin('gaff', P); caught = false; go(2.4, () => { if (h.caught === P) caught = true; });
+    want('the second one holds', caught);
+    start(); G.run.mems = ['reprieve'];
+    const t = add('thrall', 90, 0); hold(t);
+    t.begin('grab', P); let pulled = 0; go(1.2, () => { pulled = Math.max(pulled, P.kx); });   // (a pull is toward the thrall, at +x)
+    want('a thrall grab fails too', pulled < 50 && G.room.reprieved === 1, pulled.toFixed(0) + ' ' + G.room.reprieved);
+    start(); G.run.mems = [];
+    P.snagged(4); want('without it, a snare holds', !!P.wrap); P.freed();
+    G.run.mems = ['reprieve']; P.snagged(4); want('with it, the first snare fails', !P.wrap);
+  });
+
   // as shadows
   for (const kind of ['hookman', 'prentice']) test('shadow ' + kind, () => {
     start();

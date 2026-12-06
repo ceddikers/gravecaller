@@ -5,6 +5,11 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.62.0', name: 'Reprieve', lines: [
+    ["The Gallows Yard has a lost party of four, THE TOLLAND PARTY. Find two of them and their memory, REPRIEVE, can be offered: on each floor, and in each boss fight, the first grab, snare or drag on you fails. Find all four for a title.", s => gateOpen(s, 'gallows')],
+    ["Reprieve can be gilded: it then stops the first two.", s => gateOpen(s, 'gallows')],
+    ["The Hangman's Coat now also slips a monster's grab that drags you in, and the hooks thrown by the Chain Acolyte and the Hookman.", s => !!s.items.coat],
+  ] },
   { v: '0.61.0', name: 'Yard Hands', lines: [
     ['Two new monsters in the Gallows Yard. The HOOKMAN keeps his distance and throws a hook on a rope. It does little damage, but it drags you to the biggest enemy near him (or to him, if he is alone). Up close he rakes with the hook.', s => gateOpen(s, 'gallows')],
     ["The PRENTICE is slow and only has small attacks, until he lifts his chopper over his head. That chop hits hard and sticks in the floor for over a second, and while it is stuck he takes 35% more damage. He also shoulder-barges.", s => gateOpen(s, 'gallows')],
