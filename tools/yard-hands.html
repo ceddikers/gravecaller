@@ -1,0 +1,145 @@
+<!doctype html>
+<meta charset="utf-8"><title>The Hookman and the Prentice</title>
+<canvas id="game"></canvas>
+<pre id="out"></pre>
+<script>
+// The Gallows Yard's two hands in the real game: every move, as foes and as shadows. Nothing is stored.
+// ?only=word   just the tests whose name has it.   ?shot=hookman|prentice&mv=gaff&at=0.6&face=0..7   one frame, full size
+const Q = new URLSearchParams(location.search), ONLY = Q.get('only') || '';
+let sn = 11; Math.random = () => { sn = (sn + 0x6D2B79F5) | 0; let t = Math.imul(sn ^ (sn >>> 15), 1 | sn); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const STORE = {};
+Storage.prototype.setItem = (k, v) => { STORE[k] = v; };
+Storage.prototype.getItem = k => STORE[k] ?? null;
+Storage.prototype.removeItem = k => { delete STORE[k]; };
+const list = new XMLHttpRequest(); list.open('GET', '../index.html', false); list.send();
+for (const m of list.responseText.matchAll(/src="(js\/[^"?]+)/g)) document.write(`<script src="../${m[1]}?t=${Date.now()}"><\/script>`);
+window.errs = []; addEventListener('error', e => { errs.push(e.message); log('ERROR ' + e.message + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno); });
+const lines = []; function log(s) { lines.push(s); console.log(s); const o = document.getElementById('out'); if (o) o.textContent = lines.join('\n'); }
+</script>
+<script>
+addEventListener('load', () => {
+  Sfx.play = () => {}; Sfx.intensity = () => {}; frame = () => {};
+  let bad = 0, ran = 0, P, ctrl = {}, X, Y;
+  const want = (what, ok, more = '') => { ran++; if (!ok) bad++; log(`${ok ? 'ok ' : 'BAD'} ${what} ${more}`); };
+  const test = (name, fn) => { if (ONLY && !name.includes(ONLY)) return; try { fn(); } catch (e) { bad++; log(`BAD ${name} ERROR ${e.stack.split('\n').slice(0, 6).join(' | ')}`); } };
+  readCtrl = () => ({ mx: 0, my: 0, aim: { x: P.x + 100, y: P.y }, light: false, lightHeld: false, smash: false, dash: false, q: false, e: false, r: false, t: false, potion: false, held: [], ...ctrl });
+  canvas.width = 1280; canvas.height = 720;
+  // the yard, emptied: the twins taken away, and the hunter alone in the middle
+  const start = () => {
+    G.lab = null; G.trial = null; G.again = null; G.yard = null; G.save = { ...newSave(), level: 16, rank: 2, ariseUnlocked: true, command: 6 };
+    G.gate = 'gallows'; startRun(); enterRoom(gateNow().rooms.length - 1);
+    const b = G.boss; b.hp = 0; b.state = 'corpse'; b.hidden = true; G.enemies = []; G.allies = []; G.projectiles = [];
+    Stage.reset(); G.lockInput = false;
+    P = G.player; P.maxHp = P.hp = 1e6; P.mp = P.maxMp = 999; ctrl = {};
+    X = PIT.cx; Y = PIT.cy + 200; P.place(X, Y, 0);
+  };
+  const add = (type, dx, dy, team = 'foe', grade = 0) => { const m = makeMob(type, X + dx, Y + dy, team, grade); m.state = 'chase'; m.t = 0; (team === 'foe' ? G.enemies : G.allies).push(m); return m; };
+  const go = (t, each) => {
+    for (let i = 0, n = Math.round(t / STEP); i < n; i++) {
+      G.time += STEP; simStep(STEP); FX.update(STEP);
+      if (i % 6 === 0) render(1);
+      for (const m of [...G.enemies, ...G.allies]) if (!isFinite(m.x + m.y + m.ang)) throw new Error('not a number: ' + m.type + ' ' + m.state + ' ' + m.mv);
+      if (each && each(i) === 'stop') return true;
+    }
+    return false;
+  };
+  const hold = m => { m.wait = 99; m.flairCd = 99; m.atkCd = 99; };
+
+  if (Q.has('shot')) {
+    Object.assign(view, { s: 1, ox: 0, oy: 0 }); canvas.style.cssText = 'position:fixed;left:0;top:0;width:1280px;height:720px';
+    start(); const type = Q.get('shot'), face = +(Q.get('face') || 2);
+    P.place(X + 230, Y, Math.PI);
+    const m = add(type, 0, 0); m.ang = face * Math.PI / 4;
+    if (Q.get('mv')) { m.begin(Q.get('mv'), P); }
+    else hold(m);
+    go(+Q.get('at') || 0.5, () => { if (!Q.get('mv')) { m.ang = face * Math.PI / 4; m.state = Q.get('walk') ? 'chase' : 'chase'; } });
+    if (Q.has('lone')) P.place(X + 2000, Y, 0);
+    G.fade = 0; Cam.snap(scrX(m.x, m.y), scrY(m.x, m.y, 40), +(Q.get('zoom') || 3)); render(1);
+    log('STATE ' + m.state + ' ' + m.mv + ' t ' + m.t.toFixed(2)); log('SHOT ' + canvas.toDataURL('image/png'));
+    return;
+  }
+
+  test('they exist', () => {
+    for (const t of ['hookman', 'prentice']) {
+      want(t + ' has a kit, a shadow, a signature and a bestiary page', !!KITS[t] && !!SHADOW_DEFS[t] && !!SIGS[t] && BEASTS.some(q => q.id === t) && !!KITS[t].moves[SIGS[t].move]);
+      want(t + ' is in the yard\'s rooms', GALLOWS_ROOMS.some(r => (r.mixes || []).some(w => JSON.stringify(w).includes(t))));
+      want(t + ' is on the yard\'s road', ROADS.gallows.brood.includes(t) && ROADS.gallows.marked.some(q => q[0] === t));
+      const pic = portraitSprite(t);
+      want(t + ' portrait', !!pic && pic.w > 10, pic ? pic.w + 'x' + pic.h : 'none');
+    }
+  });
+
+  // every facing, standing, walking and in each move, drawn without a fault
+  test('drawn from every side', () => {
+    for (const t of ['hookman', 'prentice']) {
+      start(); P.place(X + 2000, Y, 0);
+      const m = add(t, 0, 0); hold(m);
+      for (let f = 0; f < 8; f++) { m.ang = f * Math.PI / 4; go(0.1); }
+      for (const mv of Object.keys(KITS[t].moves)) for (let f = 0; f < 8; f += 3) { P.place(X + Math.cos(f) * 150, Y + Math.sin(f) * 150, 0); m.begin(mv, P); go(2.6); }
+      want(t + ' drawn and moved with no error', !errs.length, errs.join(' / '));
+    }
+  });
+
+  test('gaff drags you to the biggest', () => {
+    start();
+    const h = add('hookman', 260, 0), w = add('warden', 140, -260); hold(w); hold(h); w.speed = 0;
+    const d0 = dist(P, w); let caught = false, minD = d0;
+    h.begin('gaff', P);
+    go(2.4, () => { if (h.caught === P) caught = true; minD = Math.min(minD, dist(P, w)); w.x = X + 140; w.y = Y - 260; });
+    want('the gaff catches the hunter', caught);
+    want('he is dragged toward the Warden, a short way', d0 - minD > 90 && d0 - minD < 260, `from ${d0.toFixed(0)} to ${minD.toFixed(0)}`);
+    want('the hit is small', 1e6 - P.hp < h.dmg * 1.2, (1e6 - P.hp).toFixed(1));
+  });
+  test('gaff alone drags you to him', () => {
+    start();
+    const h = add('hookman', 300, 0); hold(h);
+    const d0 = dist(P, h);
+    h.begin('gaff', P);
+    let minD = d0; go(2.4, () => { minD = Math.min(minD, dist(P, h)); });
+    want('alone, he drags you to himself', d0 - minD > 90, `${d0.toFixed(0)} -> ${minD.toFixed(0)}`);
+  });
+  test('rip', () => {
+    start();
+    const h = add('hookman', 90, 0); hold(h);
+    h.begin('rip', P); go(1.6);
+    want('rip lands close', P.hp < 1e6, (1e6 - P.hp).toFixed(1));
+  });
+
+  test('chop sticks', () => {
+    start();
+    const m = add('prentice', 120, 0); hold(m); m.ang = Math.PI;
+    m.begin('chop', P);
+    let stuckAt = -1, freeAt = -1, hp0 = P.hp;
+    go(4, () => { if (m.m.stuck && stuckAt < 0) stuckAt = G.time; if (stuckAt > 0 && !m.m.stuck && freeAt < 0) freeAt = G.time; });
+    want('the chop lands hard', hp0 - P.hp > m.dmg * 1.2, (hp0 - P.hp).toFixed(1));
+    want('then the chopper is stuck for over a second', stuckAt > 0 && freeAt - stuckAt > 1.1, `${(freeAt - stuckAt).toFixed(2)} s`);
+    // the same blow, stuck and not
+    const blow = stuck => { start(); const q = add('prentice', 120, 0); hold(q); q.hp = q.maxHp = 1e5; if (stuck) { q.begin('chop', P); go(1.6, () => (q.m.stuck ? 'stop' : 0)); } const a = q.hp; q.takeHit(100, P, { tier: 1 }); return a - q.hp; };
+    const free = blow(false), stuck = blow(true);
+    want('hits on him while it is stuck do more', stuck > free * 1.25, `${free.toFixed(1)} -> ${stuck.toFixed(1)}`);
+  });
+  test('hack and shove', () => {
+    for (const mv of ['hack', 'shove']) { start(); const m = add('prentice', 80, 0); hold(m); const hp = P.hp; m.begin(mv, P); go(1.5); want(mv + ' lands', P.hp < hp, (hp - P.hp).toFixed(1)); }
+  });
+
+  // as shadows
+  for (const kind of ['hookman', 'prentice']) test('shadow ' + kind, () => {
+    start();
+    const sh = { type: kind, grade: 2, deployed: true, level: 12, xp: 0 };
+    G.save.shadows = [sh];
+    const w = makeMob(kind, X - 100, Y, 'ally', 2); bindShadow(w, sh); G.allies.push(w);
+    const foes = [0, 1, 2].map(i => { const e = add('thrall', 140 + i * 60, (i - 1) * 50); e.hp = e.maxHp = 1e6; return e; });
+    const moves = new Set();
+    go(12, () => { if (w.mv && w.state === 'strike') moves.add(w.mv); });
+    want(kind + ' fights', foes.some(e => e.hp < e.maxHp) && !w.dead, [...moves].join());
+    const tg = foes[1], hp = tg.hp; P.auth = 99;
+    w.sigNext = { target: tg };
+    let sig = false;
+    go(5, () => { if (w.mv === SIGS[kind].move && w.state === 'strike') sig = true; });
+    want(kind + ' signature', sig && tg.hp < hp, `${w.mv} ${Math.round(hp - tg.hp)}`);
+  });
+
+  log(`\n${ran - bad}/${ran} ok${bad ? ', ' + bad + ' BAD' : ''}`);
+  if (errs.length) log('errors: ' + errs.join(' / '));
+});
+</script>

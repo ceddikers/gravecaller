@@ -7,8 +7,8 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.60.0';
-const BUILD_NAME = 'Sentence';
+const GAME_VERSION = '0.61.0';
+const BUILD_NAME = 'Yard Hands';
 
 // Marshal, the fifth, is only won in a Red Gate (world/red.js), and only by a boss's shadow
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander', 'Marshal'];
@@ -38,6 +38,8 @@ const SHADOW_DEFS = {
   watchman: { name: 'Watchman', cost: 2, field: 2 },
   bearer: { name: 'Bearer', cost: 2, field: 2 },
   clutch: { name: 'Clutch', cost: 2, field: 2 },
+  hookman: { name: 'Hookman', cost: 2, field: 2 },
+  prentice: { name: 'Prentice', cost: 2, field: 2 },
   // strays on the road, from gates that haven't opened yet
   spiderling: { name: 'Spiderling', cost: 1, field: 6 },
   leaper: { name: 'Leaper', cost: 3, field: 1, big: true },

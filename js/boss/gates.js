@@ -146,18 +146,23 @@ const GALLOWS_ROOMS = [
     [[['warden', 1], ['thrall', 2]], [['watchman', 2], ['toller', 1]]],
     [[['bearer', 1], ['oathlance', 2]], [['thrall', 3], ['weaver', 1]]],
     [[['oathblade', 2], ['watchman', 1]], [['golem', 1], ['thrall', 1]]],
+    [[['hookman', 1], ['watchman', 2]], [['prentice', 2], ['thrall', 1]]],
   ] },
   { art: 'gallows', xp: 414, picks: ['columns', 'run', 'pens', 'yard'], mixes: [
     [[['warden', 1], ['watchman', 2]], [['oathlance', 2], ['acolyte', 1]]],
     [[['bearer', 2], ['thrall', 1]], [['oathblade', 2], ['toller', 1]]],
     [[['watchman', 3], ['weaver', 1]], [['warden', 1], ['oathblade', 1]]],
     [[['golem', 1], ['watchman', 1]], [['thrall', 2], ['acolyte', 1]]],
+    [[['warden', 1], ['hookman', 1]], [['prentice', 2], ['watchman', 1]]],
+    [[['prentice', 1], ['thrall', 2]], [['hookman', 2], ['oathblade', 1]]],
   ] },
   { art: 'gallows', xp: 456, picks: ['run', 'broken', 'columns', 'yard'], mixes: [
     [[['warden', 2], ['thrall', 1]], [['bearer', 1], ['oathlance', 2]]],
     [[['oathblade', 2], ['toller', 1]], [['watchman', 2], ['golem', 1]]],
     [[['bearer', 2], ['acolyte', 1]], [['warden', 1], ['oathblade', 2]]],
     [[['watchman', 3], ['thrall', 2]], [['golem', 1], ['oathlance', 1]]],
+    [[['warden', 1], ['hookman', 2]], [['prentice', 2], ['bearer', 1]]],
+    [[['prentice', 2], ['hookman', 1]], [['warden', 1], ['hookman', 1]]],
   ] },
   { W: 1600, H: 1500, art: 'yard', boss: 'twins' },
 ];

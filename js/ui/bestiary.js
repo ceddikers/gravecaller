@@ -14,6 +14,8 @@ const BEASTS = [
   { id: 'leaper', line: "A big spider that jumps onto you from a distance.", waves: [[['leaper', 1]], [['leaper', 1], ['spiderling', 3]], [['leaper', 2]]] },
   { id: 'weaver', line: "Hangs back and throws nets. The webs stay on the floor for the others.", waves: [[['weaver', 1]], [['weaver', 2]], [['weaver', 1], ['spiderling', 4]]] },
   { id: 'warden', line: "A jailer from the Gallows Yard: shield, mace and heavy armour.", waves: [[['warden', 1]], [['warden', 2]]] },
+  { id: 'hookman', line: "A yard hand from the Gallows Yard. His hook drags you to the biggest enemy near him.", waves: [[['hookman', 1]], [['hookman', 1], ['warden', 1]], [['hookman', 2], ['prentice', 1]]] },
+  { id: 'prentice', line: "The headsman's apprentice. His big chop sticks in the floor; hit him then for extra damage.", waves: [[['prentice', 1]], [['prentice', 2]], [['prentice', 1], ['hookman', 1]]] },
   { id: 'oathblade', line: "Empty armour from Vael's order. Sword and shield, and it blocks a lot.", waves: [[['oathblade', 1]], [['oathblade', 2]], [['oathblade', 2], ['oathlance', 1]]] },
   { id: 'oathlance', line: "Empty armour from Vael's order with a long spear. It hits from further out.", waves: [[['oathlance', 1]], [['oathlance', 2]], [['oathlance', 2], ['oathblade', 1]]] },
   { id: 'watchman', line: "A guard of the Long Stair. Drilled attacks that stop dead after each blow.", waves: [[['watchman', 1]], [['watchman', 2]], [['watchman', 2], ['bearer', 1]]] },

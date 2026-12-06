@@ -5,6 +5,11 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.61.0', name: 'Yard Hands', lines: [
+    ['Two new monsters in the Gallows Yard. The HOOKMAN keeps his distance and throws a hook on a rope. It does little damage, but it drags you to the biggest enemy near him (or to him, if he is alone). Up close he rakes with the hook.', s => gateOpen(s, 'gallows')],
+    ["The PRENTICE is slow and only has small attacks, until he lifts his chopper over his head. That chop hits hard and sticks in the floor for over a second, and while it is stuck he takes 35% more damage. He also shoulder-barges.", s => gateOpen(s, 'gallows')],
+    ["Both can be raised as shadows. The Hookman's signature is SHORT HAUL (his hook throw), the Prentice's is BITE DEEP (his big chop). Both have Bestiary pages.", s => gateOpen(s, 'gallows')],
+  ] },
   { v: '0.60.0', name: 'Sentence', lines: [
     ["A new shadow socket on the Throne: SENTENCE. Raise either Hale or Hollow to open it. Your heavy attacks wear a boss's parts down faster while it is staggered (50% faster at Common grade, up to 180%). The better grade of the two brothers counts.", s => !!s.bosses.twins],
   ] },

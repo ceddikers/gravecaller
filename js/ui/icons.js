@@ -429,7 +429,7 @@ function drawCrown(x, y, auth, pulse) {
 // A shadow's face, cut from its own sprite, seen from the front. 30 pixels square.
 // Where each face is on its sprite: across and down, 0 to 1.
 const PORTRAIT_AT = {
-  toller: [0.5, 0.34], fangling: [0.5, 0.42], ridgeback: [0.5, 0.4], ashfang: [0.5, 0.48], oathblade: [0.5, 0.3], oathlance: [0.5, 0.3], thrall: [0.5, 0.3], acolyte: [0.5, 0.26], warden: [0.5, 0.32],
+  toller: [0.5, 0.34], fangling: [0.5, 0.42], ridgeback: [0.5, 0.4], ashfang: [0.5, 0.48], oathblade: [0.5, 0.3], oathlance: [0.5, 0.3], thrall: [0.5, 0.3], acolyte: [0.5, 0.26], warden: [0.5, 0.32], hookman: [0.5, 0.26], prentice: [0.5, 0.34],
   thole: [0.5, 0.26], watchman: [0.6, 0.24], bearer: [0.5, 0.42], clutch: [0.5, 0.24],
   weaver: [0.5, 0.5], matron: [0.5, 0.67], spiderling: [0.5, 0.52], leaper: [0.5, 0.56], imp: [0.5, 0.48], golem: [0.5, 0.5], stormling: [0.5, 0.42], eel: [0.5, 0.3],
 };

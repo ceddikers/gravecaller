@@ -159,6 +159,8 @@ const SIGS = {
   watchman: { name: 'By the Numbers', move: 'drill' },
   bearer: { name: 'Shared Weight', move: 'send' },
   clutch: { name: 'Held Fast', move: 'grab' },
+  hookman: { name: 'Short Haul', move: 'gaff' },
+  prentice: { name: 'Bite Deep', move: 'chop' },
   oathblade: { name: 'Kept Word', move: 'fell' },
   oathlance: { name: 'Long Watch', move: 'charge' },
   thrall: { name: 'Last Rites', move: 'slam' },
