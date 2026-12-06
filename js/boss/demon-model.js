@@ -12,7 +12,7 @@
 //   2  cracks along his arms and chest show red light; longer horns curling forward; two more arms out of his back,
 //      each with its own shoulder joint, each holding a sword; the coat torn off his back
 //   3  a crown of horns, brighter cracks, a thin red halo behind his head
-//   Black bat-like wings come out with the transformation (form 2 on; the user's ask, 2026-12-07). m.wing: how far out
+//   Black feathered wings come out with the transformation (form 2 on; the user's ask, 2026-12-07). m.wing: how far out
 //   (defaults to grow), m.spread: 0 folded to 1 wide, m.flap: lift.
 // Other things paint() reads from opts.m: grow (0 to 1: how far the back arms are out, form 2 on), hot (0 to 1: the
 // cracks flaring as he attacks), mood ('calm', 'grin').
@@ -130,35 +130,74 @@ function DM_sword(M, hand, d, side, len, edges, drips) {
 
 // One wing. c: the chest's frame, C: a point in it. g: how far out it has grown (0 to 1). spread: 0 folded down his
 // back like a cloak, 1 opened wide. flap: lifts the whole wing (negative: down).
-// An arm of two long bones up and out, then four fingers fanned from the wrist; black skin between them, hanging in
-// scallops, torn at the trailing edge; a hooked thumb claw at the wrist.
+// Feathered (the user, 2026-12-07: "black feathers could be cooler"): a raven's wing, built as a bird's is. Three bones
+// (shoulder, elbow, wrist, hand); ten long primaries fanned from the hand, eleven secondaries hanging off the forearm,
+// four short tertials by the shoulder, and two rows of coverts laid over the roots. Black with a cold violet sheen on
+// the vanes and a dark red where the light comes through the tips; a few feathers short or missing, so it looks worn.
+function DM_feather(M, base, dir, side, len, w, z, sheen) {
+  const tip = M.add(base, dir, len), mid = M.add(base, dir, len * 0.62);
+  const pts = [M.add(base, side, -w * 0.45), M.add(mid, side, -w * 0.5), tip, M.add(mid, side, w * 0.55), M.add(base, side, w * 0.5)];
+  M.poly(pts, 'feather', { b: [-0.06, 0.02 + sheen, 0.1 + sheen, 0.06 + sheen, -0.04], z });
+  M.rod(M.add(base, dir, len * 0.1), M.add(base, dir, len * 0.8), 'quill', 0.3 + sheen, z + 0.3);
+  // the light catching one edge of the vane, so each feather stands apart from the one under it
+  M.rod(M.add(mid, side, w * 0.55), tip, 'feather', 0.42 + sheen, z + 0.2);
+  M.rod(M.add(base, side, w * 0.5), M.add(mid, side, w * 0.55), 'feather', 0.3 + sheen, z + 0.2);
+}
 function DM_wing(M, c, C, sd, g, spread, flap) {
   const S = { x: c.S.x * sd, y: c.S.y * sd, u: c.S.u * sd }, sp = clamp(spread, 0, 1.2), G = smooth(clamp(g, 0, 1));
   const d = (back, out, up) => M.norm(M.add(M.add(M.add({ x: 0, y: 0, u: 0 }, c.F, -back), S, out), c.U, up));
   const p0 = C(-6.4, sd * 2.6, 2.4);
-  const p1 = M.add(p0, d(0.7 - sp * 0.2, 0.35 + sp * 0.5, 1.1 + flap), 24 * G);
-  const p2 = M.add(p1, d(0.45 - sp * 0.15, 0.2 + sp * 0.95, lerp(0.5, -0.1, sp) + flap * 1.4), 25 * G);
-  // the fingers: from pointing up and out to pointing down; folded, all of them down along his back
-  const FG = [[34, 0.9], [44, 0.25], [40, -0.35], [32, -0.95]];
-  const tips = FG.map(([L, e], i) => {
-    const ee = lerp(-1.6 + i * 0.12, e, sp) + flap * 0.6, o = lerp(0.15, 1, sp), bk = lerp(0.55, 0.25, sp);
-    return M.add(p2, d(bk, o * Math.cos(ee), Math.sin(ee)), L * G * lerp(0.82, 1, sp));
+  const p1 = M.add(p0, d(0.7 - sp * 0.2, 0.35 + sp * 0.5, 1.1 + flap), 20 * G);
+  const p2 = M.add(p1, d(0.45 - sp * 0.15, 0.2 + sp * 0.95, lerp(0.5, -0.1, sp) + flap * 1.4), 22 * G);
+  const p3 = M.add(p2, d(0.4 - sp * 0.2, 0.15 + sp * 0.9, lerp(0.2, 0.25, sp) + flap * 1.6), 11 * G);
+  const lat = (a, b) => M.norm(M.sub(b, a)), K = lerp(0.8, 1, sp) * G;
+  // a feather's way: e from straight down (-1.57) to up and out; out: how much of it goes out from his side
+  const way = (e, o, bk) => d(bk, o * Math.cos(e), Math.sin(e));
+  const tips = [];
+  // the primaries: the long fan off the hand, leading one first
+  const PRI = 10, pri = [];
+  for (let i = 0; i < PRI; i++) {
+    const t = i / (PRI - 1), e = lerp(-1.62 + t * 0.06, lerp(0.62, -0.72, t), sp) + flap * 0.6, o = lerp(0.12, 1, sp);
+    const short = hash2(i, sd + 5, 31) < 0.12 ? 0.72 : 1;                       // (worn: one or two short ones)
+    pri.push({ base: M.mix(p3, p2, t * 0.9), dir: way(e, o, lerp(0.6, 0.22 + t * 0.1, sp)), len: lerp(50, 38, t) * short * (0.94 + hash2(i, sd, 7) * 0.1) * K });
+  }
+  // the secondaries: along the forearm, hanging down and a little back; then the tertials by the shoulder
+  const SEC = 11, sec = [];
+  for (let j = 0; j < SEC; j++) {
+    const t = j / (SEC - 1), e = lerp(-1.6, lerp(-0.95, -1.35, t), sp) + flap * 0.4, o = lerp(0.1, 0.55, sp);
+    if (hash2(j, sd + 9, 13) < 0.08) continue;                                    // (a gap where one has fallen)
+    sec.push({ base: M.mix(p2, p1, t), dir: way(e, o, lerp(0.62, 0.42, sp)), len: lerp(36, 32, t) * K * (0.95 + hash2(j, sd, 3) * 0.1) });
+  }
+  for (let j = 0; j < 4; j++) {
+    const t = j / 3, e = lerp(-1.55, lerp(-1.35, -1.5, t), sp) + flap * 0.3;
+    sec.push({ base: M.mix(p1, p0, 0.15 + t * 0.7), dir: way(e, lerp(0.08, 0.3, sp), 0.6), len: lerp(30, 20, t) * K });
+  }
+  // the inner ones first, so the leading edge lies on top; each one a hair nearer the viewer than the one before
+  const all = [...sec.slice().reverse(), ...pri.slice().reverse()];
+  all.forEach((F, n) => {
+    const a = all[Math.max(0, n - 1)].dir, b = all[Math.min(all.length - 1, n + 1)].dir;
+    let side = M.norm(M.sub(b, a)); if (!isFinite(side.x) || Math.hypot(side.x, side.y, side.u) < 0.5) side = lat(p1, p2);
+    DM_feather(M, F.base, F.dir, side, F.len, lerp(4.6, 5.6, sp) * G + 1, n * 0.02, ((n * 7) % 3) * 0.025);
   });
+  for (const F of pri.slice(0, 4)) tips.push(M.add(F.base, F.dir, F.len));
+  // the coverts: two rows of short feathers over the roots of the long ones
+  for (const [row, L, from, to] of [[0, 15, 0, 1], [1, 9, 0, 1]]) {
+    const n = row ? 9 : 12;
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1), base = t < 0.45 ? M.mix(p3, p2, t / 0.45) : M.mix(p2, p1, (t - 0.45) / 0.55);
+      const e = lerp(-1.6, lerp(row ? -0.6 : -0.3, -1.2, t), sp) + flap * 0.4;
+      const side = lat(p3, p1);
+      DM_feather(M, M.add(base, c.U, 0.6 + row), way(e, lerp(0.1, 0.7, sp), 0.4), side, L * K * (0.9 + hash2(i, row + sd * 3, 5) * 0.2), 4.4 * G + 0.6, 1.2 + row * 0.6 + i * 0.01, 0.05 + row * 0.03);
+    }
+  }
+  // where it joins his back: a fall of short feathers down to his waist
   const body = C(-4.6, sd * 3.6, -15);
-  // the skin: from the wrist to each pair of finger tips, its edge sagging in between and torn here and there
-  const sag = (a, b, k, i) => { const m = M.mix(a, b, 0.5); return M.mix(m, p2, 0.22 + hash2(i, sd + 3, 17) * 0.12 + k); };
-  const edge = [tips[0]];
-  for (let i = 0; i < 3; i++) edge.push(sag(tips[i], tips[i + 1], 0, i), tips[i + 1]);
-  for (let i = 0; i < edge.length - 1; i++) M.poly([p2, edge[i], edge[i + 1]], 'wing', { b: 0.04 * (i % 2) });
-  // the skin between the arm and the first finger, and from the last finger down to his waist
-  M.poly([p0, p1, p2, tips[0]].map((p, i) => (i === 3 ? M.mix(p, p1, 0.35) : p)), 'wing', { b: 0.06 });
-  M.poly([p0, p2, tips[3], sag(tips[3], body, 0.05, 9), body], 'wing', { b: -0.02 });
-  // the bones, and the claw at the wrist
-  M.mass(p0, p1, 2.4 * G + 0.4, 1.9 * G + 0.3, 'wbone', 1.2);
-  M.mass(p1, p2, 1.9 * G + 0.3, 1.3 * G + 0.3, 'wbone', 1.2);
-  M.ball(p1, 2.4 * G + 0.3, 'wbone', 1.2);
-  for (const t of tips) M.mass(p2, t, 1.1 * G + 0.2, 0.35, 'wbone', 1.2);
-  M.horn(p2, d(-0.2, 0.3, 1), c.F, 5 * G, 1, 'claw', 2, 1.4);
+  M.poly([p0, p1, M.mix(p1, body, 0.5), body], 'feather', { b: -0.04 });
+  // the bones under the leading edge, and a hooked claw at the wrist
+  M.mass(p0, p1, 2.2 * G + 0.4, 1.8 * G + 0.3, 'feather', 0.8);
+  M.mass(p1, p2, 1.8 * G + 0.3, 1.3 * G + 0.3, 'feather', 0.8);
+  M.mass(p2, p3, 1.3 * G + 0.3, 0.8 * G + 0.2, 'feather', 0.8);
+  M.horn(p2, d(-0.2, 0.3, 1), c.F, 4 * G, 1, 'claw', 2, 1.4);
   return tips;
 }
 
@@ -182,9 +221,9 @@ const DEMON = KITS.demon = {
     blade: [['#040306', '#09070c', '#110d14', '#1a141e', '#261d2a', '#3a2c3e', '#5a4860'], 'iron', 0],
     grip: [['#080507', '#120a0e', '#1c1014', '#28161c'], 'body', 1],
     cord: [['#2a060c', '#4c0c16', '#741622', '#9a2430'], 'veil', 0],
-    // the wings: black skin stretched over long bones, a little red where the light comes through
-    wing: [['#020103', '#060408', '#0c070c', '#140a10', '#1e0e16', '#2c121c', '#40182a'], 'veil', 4],
-    wbone: [['#030204', '#08060a', '#100c12', '#1a141c', '#282028', '#3c303c'], 'iron', 0],
+    // the wings: raven-black feathers, a cold violet sheen where the light catches the vanes
+    feather: [['#020103', '#050409', '#0a0812', '#110d1c', '#1b1530', '#2a2348', '#3e3866'], 'veil', 4],
+    quill: [['#08050a', '#140c12', '#24121a', '#3a1622'], 'iron', 0],
     void: [['#020103', '#040206', '#07040a'], 'body', 9],
     halo: [['#5a0614', '#a01224', '#e0303c', '#ff8a80'], 'fire', 9],
   },
@@ -285,7 +324,7 @@ const DEMON = KITS.demon = {
       }
     }
 
-    // ---- the wings (form 2 on, the user's ask): black, bat-like, from high between his shoulder blades
+    // ---- the wings (form 2 on, the user's ask): black feathers, from high between his shoulder blades
     const wg = form >= 2 ? (q.wing === undefined ? grow : q.wing) : 0;
     if (wg > 0.02) for (const sd of [-1, 1]) DM_wing(M, c, C, sd, wg, q.spread === undefined ? 0.55 : q.spread, (q.flap || 0) + Math.sin(f.tick * 0.05 + (sd > 0 ? 0 : 0.4)) * 0.04);
 

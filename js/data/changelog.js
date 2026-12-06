@@ -5,6 +5,10 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.69.0', name: 'Black Feathers', lines: [
+    ["Vorn's wings are black feathers now, not skin: long splayed flight feathers, a few worn or missing, a cold sheen where the light catches them.", s => !!s.bosses.demon],
+    ["Vorn has an aura: black flame with red edges, and every so often a red slash cuts through it. Once his wings are out, feathers fall off him and ash rises off his cracks.", s => gateOpen(s, 'moon')],
+  ] },
   { v: '0.68.0', name: 'No Moon', lines: [
     ["A lost party went into the Moon Hall before you: THE VANCE PARTY. Find all four to earn the memory NO MOON (after a kill, your next heavy attack within 3 s is a critical hit) and the title NIGHTWALKER.", s => gateOpen(s, 'moon')],
     ["The Moon Hall's floors can hold an old wound, A CHIPPED HORN: break it, and Vorn's horns start the fight cracked.", s => gateOpen(s, 'moon')],

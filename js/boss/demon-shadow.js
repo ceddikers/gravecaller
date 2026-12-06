@@ -30,7 +30,7 @@ let dmShadeActs = null;
 const dmQuietActs = () => dmShadeActs || (dmShadeActs = Object.fromEntries(Object.entries(DM_ACTS).map(([k, A]) => [k, A.ev ? { ...A, ev: null } : A])));
 function dmShadeBody(x, y, dir) {
   const B = new DmBody(x, y);
-  B.acts = dmQuietActs(); B.form = 2; B.home = { x, y };
+  B.acts = dmQuietActs(); B.form = 2; B.home = { x, y }; B.noAura = true;
   B.play('rest2', dir);
   return B;
 }
