@@ -79,8 +79,8 @@ const DROPS = { salt: 0.55, perXp: 0.4, basic: 0.2, cap: { salt: 50, basic: 3 },
 // The most salt one run through a gate can give, whatever is killed: about the price of one of its own pieces, so
 // that making everything takes about 16 runs (docs/plan/05 section 5). A floor gives at most 45% of it, so the whole
 // run has to be walked to get it all.
-const RUN_SALT = { kennel: 100, chapel: 120, silk: 130, hall: 140, stair: 160, garden: 180, grove: 200 };
-const GATE_BASIC = { kennel: 'pelt', chapel: 'silt', silk: 'thread', hall: 'rust', stair: 'glass', garden: 'petal', grove: 'scale' };
+const RUN_SALT = { kennel: 100, chapel: 120, silk: 130, hall: 140, stair: 160, garden: 180, grove: 200, gallows: 220 };
+const GATE_BASIC = { kennel: 'pelt', chapel: 'silt', silk: 'thread', hall: 'rust', stair: 'glass', garden: 'petal', grove: 'scale', gallows: 'hemp' };
 // A keepsake: 30% a win, and 10% more for every win without one.
 const KEEP = { base: 0.3, miss: 0.1 };
 
@@ -94,6 +94,7 @@ const MATS = {
   glass: { name: 'Lamp Glass', icon: 'mGlass', gate: 'stair' },
   petal: { name: 'Swept Petal', icon: 'mPetal', gate: 'garden' },
   scale: { name: 'Mire Scale', icon: 'mScale', gate: 'grove' },
+  hemp: { name: 'Tarred Hemp', icon: 'mThread', gate: 'gallows' },
   ember: { name: 'Kennel Ember', icon: 'mEmber', boss: 'ashfang' },
   bronze: { name: 'Drowned Bronze', icon: 'mBronze', boss: 'bell' },
   oath: { name: 'Broken Oath', icon: 'mOath', boss: 'vael' },

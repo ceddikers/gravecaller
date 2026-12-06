@@ -139,6 +139,28 @@ const GROVE_ROOMS = [
   ] },
   { W: 1600, H: 1500, art: 'grove', boss: 'serpent' },
 ];
+// The cell blocks round the Gallows Yard: pale stone, barred doors, and the yard's old guards still at their posts.
+const GALLOWS_ROOMS = [
+  { art: 'gallows', xp: 392, picks: ['yard', 'columns', 'pens'], mixes: [
+    [[['watchman', 2], ['thrall', 2]], [['oathblade', 2], ['acolyte', 1]]],
+    [[['warden', 1], ['thrall', 2]], [['watchman', 2], ['toller', 1]]],
+    [[['bearer', 1], ['oathlance', 2]], [['thrall', 3], ['weaver', 1]]],
+    [[['oathblade', 2], ['watchman', 1]], [['golem', 1], ['thrall', 1]]],
+  ] },
+  { art: 'gallows', xp: 414, picks: ['columns', 'run', 'pens', 'yard'], mixes: [
+    [[['warden', 1], ['watchman', 2]], [['oathlance', 2], ['acolyte', 1]]],
+    [[['bearer', 2], ['thrall', 1]], [['oathblade', 2], ['toller', 1]]],
+    [[['watchman', 3], ['weaver', 1]], [['warden', 1], ['oathblade', 1]]],
+    [[['golem', 1], ['watchman', 1]], [['thrall', 2], ['acolyte', 1]]],
+  ] },
+  { art: 'gallows', xp: 456, picks: ['run', 'broken', 'columns', 'yard'], mixes: [
+    [[['warden', 2], ['thrall', 1]], [['bearer', 1], ['oathlance', 2]]],
+    [[['oathblade', 2], ['toller', 1]], [['watchman', 2], ['golem', 1]]],
+    [[['bearer', 2], ['acolyte', 1]], [['warden', 1], ['oathblade', 2]]],
+    [[['watchman', 3], ['thrall', 2]], [['golem', 1], ['oathlance', 1]]],
+  ] },
+  { W: 1600, H: 1500, art: 'yard', boss: 'twins' },
+];
 
 const GATES = {
   kennel: { name: 'Ashen Kennel', rank: 'E-RANK GATE', boss: 'ashfang', rooms: ROOMS },
@@ -149,6 +171,7 @@ const GATES = {
   stair: { name: 'The Long Stair', rank: 'D-RANK GATE', boss: 'thole', rooms: STAIR_ROOMS, open: s => !!(s.bosses.vael && s.bosses.vael.clears), how: 'Beat Vael to open it', level: 9, glow: '#8fd024' },
   garden: { name: 'The Unswept Garden', rank: 'C-RANK GATE', boss: 'chiyo', rooms: GARDEN_ROOMS, open: s => s.rank > 1, how: 'Earn the C-rank promotion to open it', level: 12, glow: '#ff8fb4' },
   grove: { name: 'The Drowned Grove', rank: 'C-RANK GATE', boss: 'serpent', rooms: GROVE_ROOMS, open: s => !!(s.bosses.chiyo && s.bosses.chiyo.clears), how: 'Beat Chiyo to open it', level: 14, glow: '#b8e03c' },
+  gallows: { name: 'The Gallows Yard', rank: 'C-RANK GATE', boss: 'twins', rooms: GALLOWS_ROOMS, open: s => !!(s.bosses.serpent && s.bosses.serpent.clears), how: 'Beat the Living Sheath to open it', level: 16, glow: '#e9e2d4' },
 };
 const gateOpen = (s, id) => !GATES[id].open || GATES[id].open(s);
 const gateNow = () => GATES[G.gate] || GATES.kennel;

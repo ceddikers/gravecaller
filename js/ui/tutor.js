@@ -39,6 +39,8 @@ const TUT_FIGHT = {
     say: () => ['Heavy attacks, perfect dodges and counters fill the crown. A full piece pays for one shadow\'s signature.', `Hold ${Bind.label('command')}: time slows, pick a shadow, let go.`] },
   boss: { title: 'A BOSS', at: [280, 12, 720, 92], when: c => !!c.b && c.b.state !== 'intro' && !c.b.dead && !G.exam,
     say: () => ['Red is its health. The bar under it is STAGGER: your hits fill it, heavy attacks most of all, and a full bar knocks it down for a while.', 'The diamonds are three parts of it you can break.'] },
+  twins: { title: 'TWO BODIES, ONE LIFE', at: [280, 12, 720, 92], when: c => !!c.b && c.b.type === 'twins' && c.seen('boss') && c.b.state !== 'intro' && !c.b.dead && c.bossT > 4,
+    say: () => ['One bar for both. Hurting Hale burns it from the left, hurting Hollow from the right. Each has his own stagger bar under it.', 'Left alone, Hale sharpens his axe and Hollow ties a noose. Any hit stops them.'] },
   blue: { title: 'A BLUE FLASH', at: null, when: c => !!c.b && bossBlue(c.b) && dist(c.p, c.b) < 520,
     say: () => ['It flashed BLUE: this one attack can be COUNTERED.', 'One light attack, then a heavy attack, from in front, started while the blue shows. It knocks the boss flat.', 'The diamond on a key marks a move that can counter.'] },
   knocked: { title: 'KNOCKED DOWN', at: null, when: c => c.p.state === 'knock' && !!c.p.kn && c.p.kn.down,

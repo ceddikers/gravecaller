@@ -17,7 +17,7 @@ const SCALES = {
   dorian: [0, 2, 3, 5, 7, 9, 10],   // a minor with a lighter sixth, for home
 };
 // Each gate's key (a MIDI note: 45 is A2), so its floors and its boss share one
-const GATE_KEY = { kennel: 45, chapel: 47, silk: 44, hall: 43, stair: 46, garden: 49, grove: 42 };
+const GATE_KEY = { kennel: 45, chapel: 47, silk: 44, hall: 43, stair: 46, garden: 49, grove: 42, gallows: 41 };
 
 // The instruments. t: when, f: the pitch in Hz, d: how long in seconds, v: how loud
 const INST = {

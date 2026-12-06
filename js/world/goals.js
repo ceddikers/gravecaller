@@ -66,6 +66,11 @@ const ROADS = {
     marked: [['eel', 3.4, ['Old Mouth', 'The Drowned Bell']], ['leaper', 5, ['Reed Widow', 'Under the Water']], ['thrall', 6.4, ['The One Who Waded In']]],
     tide: ['#f4ffc8', '#c2e040', '#6c8a1c', '#1e2a08'], glow: '#b8e03c',
   },
+  gallows: {
+    stone: 640, cap: 3, every: 4.8, spike: 25, burn: 23, brood: ['watchman', 'thrall', 'oathblade', 'watchman'], traits: ['blood', 'pack', 'ward'],
+    marked: [['warden', 3.4, ['The Turnkey', 'Last on Watch']], ['bearer', 4.2, ["The Hangman's Mate", 'Old Rope']], ['oathblade', 6, ['The Condemned', 'Reprieve']]],
+    tide: ['#fffaf0', '#e9e2d4', '#8e867c', '#2a2724'], glow: '#e9e2d4',
+  },
 };
 const roadNow = () => ROADS[G.gate] || ROADS.kennel;
 

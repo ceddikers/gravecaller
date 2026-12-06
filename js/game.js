@@ -54,7 +54,7 @@ function bootGame() {
   Sfx.init();
   Title.enter();
   if (/[?&]run\b/.test(location.search)) startRun();
-  if (/[?&]lab\b/.test(location.search)) { G.lab = { god: true }; if (/[?&]red\b/.test(location.search)) G.redStart = true; if (/lab=vael/.test(location.search)) G.gate = 'hall'; if (/lab=bell/.test(location.search)) G.gate = 'chapel'; if (/lab=matron/.test(location.search)) G.gate = 'silk'; if (/lab=thole/.test(location.search)) G.gate = 'stair'; if (/lab=chiyo/.test(location.search)) G.gate = 'garden'; if (/lab=serpent/.test(location.search)) G.gate = 'grove'; if (/lab=eschar/.test(location.search)) startExam('C'); else if (/lab=rourke/.test(location.search)) startExam('D'); else { startRun(); enterRoom(gateNow().rooms.length - 1); } }
+  if (/[?&]lab\b/.test(location.search)) { G.lab = { god: true }; if (/[?&]red\b/.test(location.search)) G.redStart = true; if (/lab=vael/.test(location.search)) G.gate = 'hall'; if (/lab=bell/.test(location.search)) G.gate = 'chapel'; if (/lab=matron/.test(location.search)) G.gate = 'silk'; if (/lab=thole/.test(location.search)) G.gate = 'stair'; if (/lab=chiyo/.test(location.search)) G.gate = 'garden'; if (/lab=serpent/.test(location.search)) G.gate = 'grove'; if (/lab=twins/.test(location.search)) G.gate = 'gallows'; if (/lab=eschar/.test(location.search)) startExam('C'); else if (/lab=rourke/.test(location.search)) startExam('D'); else { startRun(); enterRoom(gateNow().rooms.length - 1); } }
 }
 
 function resize() {
@@ -415,7 +415,7 @@ function onBossDead() {
   gainXp(Math.round(bossXp(type, firstKill) * (red ? RED.pay : 1)));
   if (red) { redWon(s, type, run.time); RedGate.payOut(s); } else B.won(s, run.time);   // (a Red kill: its own record, and what it held is his now)
   const owned = s.shadows.find(x => x.type === type), prev = owned ? owned.grade : -1;
-  const rise = settleArise(s, type, dom), left = spoils(s, G.boss);   // decided now, and saved
+  const rise = B.noArise ? { odds: null, won: false } : settleArise(s, type, dom), left = spoils(s, G.boss);   // decided now, and saved
   const grade = fightGrade(dom.total), gradeKeep = keepGrade(s, type, grade);   // (boss/grade.js)
   if (gradeKeep.more && G.player) G.player.recalc();
   G.results = { type, grade, gradeKeep, dom, newFeats, red, titles: redFeats.map(f => f.title), time: run.time, xp: run.xp, firstKill, prev, spoils: [...left, ...runMats()], ...rise, mastered: newFeats.length > 0 && allFeats(s, type), woke: asleep && throneOpen(s) };

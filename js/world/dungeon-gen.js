@@ -40,6 +40,7 @@
     stair: { name: 'The Long Stair', rank: 'D', floors: [F('flights', 1, 2), F('landings', 2, 3), F('descent', 2, 3)], color: '#8fd024', picks: ['columns', 'run', 'broken', 'cross', 'yard'] },
     garden: { name: 'The Unswept Garden', rank: 'C', floors: [F('path', 2, 3), F('stones', 2, 3), F('ponds', 2, 3)], color: '#ff8fb4', picks: ['columns', 'cross', 'run', 'broken', 'yard'] },
     grove: { name: 'The Drowned Grove', rank: 'C', floors: [F('track', 2, 3), F('burrow', 2, 3), F('coil', 2, 3)], color: '#b8e03c', picks: ['yard', 'columns', 'run', 'pens', 'broken'] },
+    gallows: { name: 'The Gallows Yard', rank: 'C', floors: [F('cellblock', 2, 3), F('yardring', 2, 3), F('keyhole', 2, 3)], color: '#e9e2d4', picks: ['yard', 'columns', 'pens', 'run', 'broken'] },
   };
   const GOALS = ['fight', 'stones', 'hunt', 'hold', 'traps'];
   // Each floor has a memory, and one of these. The lost hunter is always on floor 1 or 2.
@@ -283,6 +284,24 @@
       for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) cells.push([c, r]);
       const [t, rest] = tree(cells.length, R.mix(near(cells)));
       return { cells, joins: [...t, ...R.mix(rest).slice(0, 3)], start: 6 + R.int(3) };
+    },
+    // THE GALLOWS YARD. cellblock: one long passage, with cells off it above and below
+    cellblock(R) {
+      const cells = [[0, 1], [1, 1], [2, 1], [3, 1]], joins = [[0, 1], [1, 2], [2, 3]];
+      // (a cell off every stretch of it, and one stretch with a cell on both sides)
+      const both = R.int(4);
+      for (let c = 0; c < 4; c++) for (const r of c === both ? [0, 2] : [R.int(2) ? 0 : 2]) { cells.push([c, r]); joins.push([c, cells.length - 1]); }
+      return { cells, joins, start: R.int(2) ? 0 : 3 };
+    },
+    // yardring: a ring of rooms round an empty middle, two ways round to the far side
+    yardring(R) {
+      const cells = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1]];
+      return { cells, joins: cells.map((_, i) => [i, (i + 1) % 8]), start: 5, portal: 1 };
+    },
+    // keyhole: a narrow way in, opening on a wide far end
+    keyhole(R) {
+      const cells = [[1, 2], [1, 1], [0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [3, 1], [2, 1]];
+      return { cells, joins: [[0, 1], [1, 3], [3, 2], [3, 4], [4, 5], [2, 6], [5, 7], [4, 8], [8, 7, 'cut'], [1, 6, 'cut']], start: 0, portal: R.pick([6, 7]) };
     },
   };
 

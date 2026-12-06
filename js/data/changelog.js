@@ -5,6 +5,13 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.56.0', name: 'The Gallows Yard', lines: [
+    ['A new C-rank gate, THE GALLOWS YARD: three floors of cell blocks with maps of their own, and its own monsters, music and material (Tarred Hemp).', s => gateOpen(s, 'gallows')],
+    ['Its boss is two brothers, HALE AND HOLLOW, sharing one health bar. Hurting Hale burns it from the left, hurting Hollow from the right, and each has his own stagger bar.', s => !!s.bosses.twins],
+    ['Left alone, Hale sharpens his axe (his next blow hits harder) and Hollow ties a noose. Any hit stops them. Their buffs show under the bar.', s => !!s.bosses.twins],
+    ['Caught in the Sentence, press any attack again and again to break the rope before the axe falls.', s => !!s.bosses.twins],
+    ['Five challenges for them, and three parts to break: the haft, the hood and the hook.', s => !!s.bosses.twins],
+  ] },
   { v: '0.55.0', name: 'Knocked Down', lines: [
     'Heavy hits now throw you. A hard hit makes you reel back a few steps. The biggest hits knock you off your feet: you go over in the air, land, bounce, slide and get back up. The hardest turn you right over first.',
     'Which way you fall depends on where the hit came from. Hit from behind, you land face down. Nothing can hit you while you are down.',

@@ -145,10 +145,13 @@ function drawHud() {
     const bw = 620, bx = VW / 2 - bw / 2, by = 44, B = BOSSES[b.type], [name, hp] = b.act >= 2 ? B.act2 : ['#ffffff', '#d8392f'];
     // name, health, stagger gauge and three part pips; no words for mechanics
     txt(b.barName || B.bar, VW / 2, by - 10, 15, name, 'center', 700, 5, 'line');
-    bar(bx, by, bw, 14, b.hp / b.maxHp, hp);
+    // (a boss can draw its own bar: Hale and Hollow share one, burned from both ends)
+    if (b.drawBar) b.drawBar(bx, by, bw, hp); else bar(bx, by, bw, 14, b.hp / b.maxHp, hp);
     for (const e of [-1, 1]) barEnd(VW / 2 + e * (bw / 2 + 4), by + 7, e, hp);
-    bar(bx + 110, by + 22, bw - 220, 6, b.stagger / PARTS.full, b.down ? '#ffffff' : '#ffd75a');
-    tipFor(bx + 110, by + 18, bw - 220, 14, () => [['STAGGER', 'title'], ['Your hits fill it, heavy attacks most of all. Full, it knocks the boss down for a while: free hits.'], [b.down ? 'DOWN NOW' : `${Math.round(b.stagger / PARTS.full * 100)}% full`, 'num']]);
+    if (!b.drawBar) {
+      bar(bx + 110, by + 22, bw - 220, 6, b.stagger / PARTS.full, b.down ? '#ffffff' : '#ffd75a');
+      tipFor(bx + 110, by + 18, bw - 220, 14, () => [['STAGGER', 'title'], ['Your hits fill it, heavy attacks most of all. Full, it knocks the boss down for a while: free hits.'], [b.down ? 'DOWN NOW' : `${Math.round(b.stagger / PARTS.full * 100)}% full`, 'num']]);
+    }
     if (b.parts) Object.entries(b.parts).filter(([k]) => !(b.partHidden && b.partHidden(k))).forEach(([k, pt], i, all) => {
       // (the one being hit shakes a little, and its gold drains as it wears down)
       const px = VW / 2 + (i - (all.length - 1) / 2) * 28;

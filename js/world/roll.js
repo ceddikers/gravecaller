@@ -20,7 +20,7 @@ const SCARVES = {
   ember: { name: 'EMBER', A: ['#120206', '#6a0a16', '#e0343e'], B: ['#200408', '#941626', '#ff7070'] },
 };
 // A title for each gate boss whose five feats are all done
-const BOSS_TITLES = { ashfang: 'Packbreaker', bell: 'Hourkeeper', matron: 'Silkcutter', vael: 'Oathtaker', thole: 'Stairwalker', chiyo: 'Petalfall', serpent: 'Sheathbreaker' };
+const BOSS_TITLES = { ashfang: 'Packbreaker', bell: 'Hourkeeper', matron: 'Silkcutter', vael: 'Oathtaker', thole: 'Stairwalker', chiyo: 'Petalfall', serpent: 'Sheathbreaker', twins: 'Gallowsbreaker' };
 
 const Titles = {
   give(s, t) { s.titles = s.titles || []; if (s.titles.includes(t)) return false; s.titles.push(t); return true; },

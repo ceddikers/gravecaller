@@ -26,7 +26,7 @@ const BEASTS = [
 ];
 const ACT_NAMES = { idle: 'IDLE', walk: 'MOVE', flair: 'TAUNT', spawn: 'ARRIVE', block: 'BLOCK', stagger: 'HIT', stumble: 'BIG HIT', launch: 'LAUNCHED', crumple: 'DEATH', thrown: 'DEATH, THROWN' };
 // The bosses, in the order he meets them (the exams between the gates)
-const BOSS_ORDER = ['ashfang', 'rourke', 'bell', 'matron', 'vael', 'thole', 'eschar', 'chiyo', 'serpent'];
+const BOSS_ORDER = ['ashfang', 'rourke', 'bell', 'matron', 'vael', 'thole', 'eschar', 'chiyo', 'serpent', 'twins'];
 const examOfBoss = t => Object.keys(EXAMS).find(k => EXAMS[k].boss === t);
 const bossWhere = t => { const g = gateOfBoss(t), e = examOfBoss(t); return g ? GATES[g].name : e ? EXAMS[e].place : ''; };
 
@@ -339,7 +339,7 @@ const WATCH_NAMES = {
 // what a move is called: the boss's own name for it where it has one, or its id made readable
 function watchName(type, id) {
   if (WATCH_NAMES[type] && WATCH_NAMES[type][id]) return WATCH_NAMES[type][id].toUpperCase();
-  const T = { chiyo: typeof CH_ACTS !== 'undefined' && CH_ACTS, eschar: typeof ES_ACTS !== 'undefined' && ES_ACTS, rourke: typeof RK_ACTS !== 'undefined' && RK_ACTS, serpent: typeof SP_ACTS !== 'undefined' && SP_ACTS, thole: typeof TH_ACTS !== 'undefined' && TH_ACTS }[type];
+  const T = { chiyo: typeof CH_ACTS !== 'undefined' && CH_ACTS, eschar: typeof ES_ACTS !== 'undefined' && ES_ACTS, rourke: typeof RK_ACTS !== 'undefined' && RK_ACTS, serpent: typeof SP_ACTS !== 'undefined' && SP_ACTS, twins: typeof TW_SCENES !== 'undefined' && TW_SCENES, thole: typeof TH_ACTS !== 'undefined' && TH_ACTS }[type];
   let n = T && T[id] && T[id].name;
   n = n ? n.replace(/^\d+\s+/, '').replace(/\s*\(.*\)$/, '') : id.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/(\D)(\d+)$/, '$1 $2');
   return n.toUpperCase();

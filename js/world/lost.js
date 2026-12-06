@@ -43,6 +43,7 @@ const WOUNDS = {
   stair: { part: 'shoulder', name: 'A CRACKED PAULDRON', say: 'Off his shoulder. Break it, and his shoulder starts the fight cracked' },
   garden: { part: 'sleeve', name: 'A TORN SLEEVE', say: 'Caught on a branch. Break it loose, and her sleeve starts the fight cracked' },
   grove: { part: 'tail', name: 'A SHED BARB', say: 'Left in the mud. Break it, and its tail starts the fight cracked' },
+  gallows: { part: 'haft', name: 'A SPLIT HAFT', say: 'A length of his axe handle, chopped off. Break it, and his haft starts the fight cracked' },
 };
 const WOUND = { crack: 0.5, hp: 5 };
 

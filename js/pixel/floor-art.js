@@ -443,6 +443,7 @@ function floorLook(gate, n) {
       const k = [0.25, 0.5, 0.85][n], A = own(ART.blossom, { petalK: k * 0.22, petalAir: Math.round(54 * k) });   // (the rest of the petals lie loose: Petals)
       return { art: () => A, main: A, lamps: 1, petals: k };
     },
+    gallows: () => ({ art: () => ART.gallows, main: ART.gallows, lamps: 1 }),
     grove: () => ({
       art: () => ART.mire, main: ART.mire, lamps: 1,
       paint: (K, q, r, A) => { gouges(K, q, A, n, r); skins(K, q, A, [1, 2, 2][n], [0.6, 1.2, 1.7][n], r, n === 2); },
