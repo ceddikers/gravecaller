@@ -172,8 +172,9 @@ const Music = {
     if (G.sub === 'results' || G.sub === 'arisePrompt' || G.sub === 'cine' || G.sub === 'passed') return 'won';
     if (G.yard) return 'home';
     const b = G.boss;
-    // (a boss can ask for silence, or a song of its own for a part of its fight: songNow)
-    if (b && !b.dead) return b.state === 'intro' || b.songNow === null ? null : (typeof isRed === 'function' && isRed() ? 'red' : 'boss');
+    // (a boss can ask for silence, or a song of its own for a part of its fight: songNow). Its song starts as its name
+    // comes up in the intro, not after it (the user, 2026-12-06: "can music for bosses play a bit sooner")
+    if (b && !b.dead) return (b.state === 'intro' && (b.t || 0) < (b.nameAt || 0)) || b.songNow === null ? null : (typeof isRed === 'function' && isRed() ? 'red' : 'boss');
     if (G.room.def && G.room.def.boss) return null;
     return 'gate';
   },

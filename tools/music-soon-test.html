@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8"><title>Boss music starts with the name</title>
+<canvas id="game"></canvas><pre id="out"></pre>
+<script>
+const STORE = {}; Storage.prototype.setItem = (k, v) => { STORE[k] = v; }; Storage.prototype.getItem = k => STORE[k] ?? null; Storage.prototype.removeItem = k => { delete STORE[k]; };
+const list = new XMLHttpRequest(); list.open('GET', '../index.html', false); list.send();
+for (const m of list.responseText.matchAll(/src="(js\/[^"?]+)/g)) document.write(`<script src="../${m[1]}?t=${Date.now()}"><\/script>`);
+window.errs = []; addEventListener('error', e => { errs.push(e.message); log('ERROR ' + e.message); });
+const lines = []; function log(s) { lines.push(s); console.log(s); document.getElementById('out').textContent = lines.join('\n'); }
+</script>
+<script>
+addEventListener('load', () => {
+  Sfx.play = () => {}; Sfx.intensity = () => {}; frame = () => {};
+  let bad = 0, ran = 0; const want = (w, ok, m = '') => { ran++; if (!ok) bad++; log(`${ok ? 'ok ' : 'BAD'} ${w} ${m}`); };
+  for (const gate of ['kennel', 'chapel', 'hall']) {
+    G.save = { ...newSave(), level: 20, rank: 3 }; G.gate = gate; G.state = 'run'; startRun(); enterRoom(gateNow().rooms.length - 1);
+    const b = G.boss; if (!b) { want(gate + ': a boss', false); continue; }
+    const at = [];
+    for (let i = 0; i < 60 * 12 && b.state === 'intro'; i++) { G.time += STEP; simStep(STEP); if (Music.pick() && at.on == null) at.on = b.t; }
+    log(gate + ' ' + b.type + ' nameAt ' + b.nameAt + ' music on at ' + at.on);
+    want(gate + ': music starts in the entrance, at the name', at.on != null && at.on <= (b.nameAt || 0) + 0.05);
+  }
+  log(`\n${ran - bad}/${ran} ok`);
+});
+</script>
