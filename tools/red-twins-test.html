@@ -1,0 +1,119 @@
+<!doctype html>
+<meta charset="utf-8"><title>Red Hale and Hollow</title>
+<canvas id="game"></canvas>
+<pre id="out"></pre>
+<script>
+// Red Hale and Hollow in the real game (what they gain: docs/plan/SPOILERS-red-gates.md only). Nothing is stored.
+// ?only=word   just the tests whose name has it.   ?shot=move&at=s   one frame of a Red move, full size (never shown)
+const Q = new URLSearchParams(location.search), ONLY = Q.get('only') || '';
+let sn = 5; Math.random = () => { sn = (sn + 0x6D2B79F5) | 0; let t = Math.imul(sn ^ (sn >>> 15), 1 | sn); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const STORE = {};
+Storage.prototype.setItem = (k, v) => { STORE[k] = v; };
+Storage.prototype.getItem = k => STORE[k] ?? null;
+Storage.prototype.removeItem = k => { delete STORE[k]; };
+const list = new XMLHttpRequest(); list.open('GET', '../index.html', false); list.send();
+for (const m of list.responseText.matchAll(/src="(js\/[^"?]+)/g)) document.write(`<script src="../${m[1]}?t=${Date.now()}"><\/script>`);
+window.errs = []; addEventListener('error', e => { errs.push(e.message); log('ERROR ' + e.message + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno); });
+const lines = []; function log(s) { lines.push(s); console.log(s); const o = document.getElementById('out'); if (o) o.textContent = lines.join('\n'); }
+</script>
+<script>
+addEventListener('load', () => {
+  Sfx.play = () => {}; Sfx.intensity = () => {}; frame = () => {};
+  let bad = 0, ran = 0, P, b, ctrl = {};
+  const want = (what, ok, more = '') => { ran++; if (!ok) bad++; log(`${ok ? 'ok ' : 'BAD'} ${what} ${more}`); };
+  const test = (name, fn) => { if (ONLY && !name.includes(ONLY)) return; try { fn(); } catch (e) { bad++; log(`BAD ${name} ERROR ${e.stack.split('\n').slice(0, 6).join(' | ')}`); } };
+  readCtrl = () => ({ mx: 0, my: 0, aim: { x: P.x + 100, y: P.y }, light: false, lightHeld: false, smash: false, dash: false, q: false, e: false, r: false, t: false, potion: false, held: [], ...ctrl });
+  canvas.width = 1280; canvas.height = 720;
+  const start = (red = true, act = 1) => {
+    G.lab = null; G.trial = null; G.again = null; G.yard = null; G.save = { ...newSave(), level: 20, rank: 6, ariseUnlocked: true, command: 6 };
+    G.save.bosses.twins = { clears: 1, best: 400 };
+    G.gate = 'gallows'; startRun(); G.run.red = red; enterRoom(gateNow().rooms.length - 1);
+    b = G.boss; P = G.player; ctrl = {};
+    b.go('idle'); b.gapT = 999; Stage.reset(); G.lockInput = false;
+    if (act > 1) { b.labForm(act); if (!TW_BLOCK.split) b.splitBlock(); }
+    P.maxHp = P.hp = 1e7; P.mp = P.maxMp = 999;
+    return b;
+  };
+  const go = (t, each) => {
+    for (let i = 0, n = Math.round(t / STEP); i < n; i++) {
+      G.time += STEP; Stage.update(STEP); simStep(STEP); FX.update(STEP);
+      if (i % 6 === 0) render(1);
+      for (const T of [b.hale, b.hollow]) if (!isFinite(T.x + T.y + T.ang)) throw new Error('not a number: ' + T.who + ' in ' + b.state);
+      if (P.hp < 1e6) P.hp = 1e7;
+      if (each && each(i) === 'stop') return true;
+    }
+    return false;
+  };
+  const lastStand = who => { b.act = 2; b.dmg = { hale: 0, hollow: 0 }; b.hurt(b[who === 'hale' ? 'hollow' : 'hale'], b.maxHp); go(14, () => (b.act === 3 && b.state === 'idle' ? 'stop' : 0)); b.gapT = 999; };
+
+  if (Q.has('shot')) {
+    Object.assign(view, { s: 1, ox: 0, oy: 0 }); canvas.style.cssText = 'position:fixed;left:0;top:0;width:1280px;height:720px';
+    start(true, 2); P.place(b.hale.x + 300, b.hale.y + 40, Math.PI);
+    b.queue = []; b.startMove(Q.get('shot')); go(+Q.get('at') || 1);
+    const T = Q.get('who') === 'hollow' ? b.hollow : b.hale;
+    G.fade = 0; Cam.snap(scrX(T.x, T.y), scrY(T.x, T.y, 40), +(Q.get('zoom') || 1.4)); render(1);
+    log('STATE ' + b.state + ' ' + (b.scene && b.scene.id)); log('SHOT ' + canvas.toDataURL('image/png'));
+    return;
+  }
+
+  test('red and normal', () => {
+    start(true);
+    want('red: more health, harder blows, its own name', b.red && b.maxHp === Math.round(TW_FIGHT.hp * RED.bossHp) && /RED ROPE/.test(b.barName), `${b.maxHp} ${b.barName}`);
+    const k = b.dmgMult; start(false);
+    want('normal: as it was', !b.red && b.maxHp === TW_FIGHT.hp && Math.abs(k / b.dmgMult - RED.bossDmg) < 1e-6 && !/RED/.test(b.barName), b.barName);
+    want('the Red Gallows Yard opens, with its feat', RED_BOSSES.includes('twins') && RED_FEATS.some(f => f.boss === 'twins') && GATES.gallows.boss === 'twins' && !!RED_EARNED.twins);
+  });
+  test('normal act 2 has no exchange', () => { start(false, 2); b.gapT = 0; go(10); want('normal: Hale keeps his axe', !b.exchanged && !b.hale.rig.noAxe && !b.haul); });
+
+  test('the exchange', () => {
+    start(true, 2);
+    want('the tools change hands', b.exchanged && b.hale.rig.noAxe && b.hollow.rig.noHook && !!b.haul);
+    const seen = new Set(), asked = []; let axe = 0; const sm = b.startMove; b.startMove = function (id) { asked.push(id); return sm.call(this, id); };
+    b.gapT = 0;
+    go(70, () => { for (const L of b.lanes) if (L.sc) seen.add(L.sc.id); if (!b.hale.rig.noAxe && !axe++) log('axe at ' + b.state + ' ' + b.act + ' ex ' + b.exchanged + ' ' + b.lanes.map(L => L.sc && L.sc.id + ':' + L.who).join());  });
+    want('Hale never holds the axe', axe === 0, axe);
+    log('asked: ' + asked.join(' ') + ' split ' + TW_BLOCK.split);
+    want('every Red move is used', ['rgaff', 'rlash', 'udrag', 'uover', 'rhalves'].every(id => seen.has(id)), [...seen].join());
+    want('nothing else is', [...seen].every(id => ['rgaff', 'rlash', 'udrag', 'uover', 'rhalves'].includes(id)), [...seen].join());
+    want('no errors', !errs.length, errs.slice(0, 3).join(' / '));
+  });
+  test('long gaff', () => {
+    start(true, 2);
+    P.place(b.hale.x + 280, b.hale.y, Math.PI); b.hollow.x = b.hale.x - 200; b.hollow.y = b.hale.y + 260;
+    b.queue = []; b.startMove('rgaff');
+    let caught = false, near = 1e9; G.run.twCaught = false;
+    go(4, () => { if (b.main.S.caught) caught = true; near = Math.min(near, dist(P, b.hollow)); });
+    want('it catches the hunter', caught);
+    want('and hauls him to Hollow', near < 170, near.toFixed(0));
+    want('the feat is lost', G.run.twCaught === true && !RED_EARNED.twins(G.run));
+  });
+  test('halves', () => {
+    start(true, 2);
+    b.hale.x = PIT.cx - 60; b.hale.y = PIT.cy; P.place(PIT.cx + 300, PIT.cy + 40, Math.PI);
+    b.queue = []; b.startMove('rhalves');
+    const hp = P.hp; let hit = false;
+    go(6, () => { if (P.hp < hp) hit = true; });
+    want('both halves go down their lanes and stay', b.halvesDone && (b.halvesAt || []).length === 2, JSON.stringify(b.halvesAt));
+    want('standing where they cross, he is hit', hit);
+    want('only once a fight', b.nextSet && [0, 1, 2, 3, 4, 5].every(() => !b.nextSet().includes('rhalves')));
+  });
+  test('the tie leads to it', () => {
+    start(true);
+    b.aloft = false; b.hollow.st = 'free'; b.hollow.x = PIT.cx + 140; b.hollow.y = PIT.cy + 60; b.hollow.z = 0; b.S.rope.off();
+    b.hurt(b.hale, b.maxHp); b.gapT = 0;
+    go(30, () => (b.act === 2 && b.state === 'idle' ? 'stop' : 0));
+    want('after the Tie, the tools change hands', b.act === 2 && b.exchanged, `act ${b.act} ${b.state}`);
+  });
+  for (const who of ['hale', 'hollow']) test('last stand ' + who, () => {
+    start(true, 2);
+    lastStand(who);
+    want(who + ' alone: the last stand as it always was', b.act === 3 && b.alone === who && !b.exchanged && (who === 'hale' ? !b.hale.rig.noAxe : !!b.haul), `act ${b.act} ${b.state} alone ${b.alone}`);
+    want('with Red health', b.maxHp === Math.round(TW_FIGHT.hp * TW_SEAL.stand * RED.bossHp), b.maxHp);
+    b.gapT = 0; go(20);
+    want('20 s of it, no errors', !errs.length, errs.slice(0, 3).join(' / '));
+  });
+
+  log(`\n${ran - bad}/${ran} ok${bad ? ', ' + bad + ' BAD' : ''}`);
+  if (errs.length) log('errors: ' + errs.join(' / '));
+});
+</script>

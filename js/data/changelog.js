@@ -5,6 +5,10 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.63.0', name: 'Red Rope', lines: [
+    ["The Gallows Yard has a Red Gate. Red Hale and Hollow have more health, hit harder and fight in new ways. You get 3 tries.", s => redOpen(s, 'gallows')],
+    ["Its feat, NEVER HANGED, is earned by beating them without once being caught. It gives the title THE UNHANGED.", s => redOpen(s, 'gallows')],
+  ] },
   { v: '0.62.0', name: 'Reprieve', lines: [
     ["The Gallows Yard has a lost party of four, THE TOLLAND PARTY. Find two of them and their memory, REPRIEVE, can be offered: on each floor, and in each boss fight, the first grab, snare or drag on you fails. Find all four for a title.", s => gateOpen(s, 'gallows')],
     ["Reprieve can be gilded: it then stops the first two.", s => gateOpen(s, 'gallows')],

@@ -468,7 +468,7 @@ class TwDragAxe {
     return base.land.call(this, L, m, B, full);
   };
   TP.splitBlock = function () {
-    TW_BLOCK.split = G.simTime;
+    TW_BLOCK.split = G.simTime || 1e-3;
     Sfx.play('twCrack'); Cam.shake(6, 0.4);
     FX.bitBurst(PIT.cx, PIT.cy, 14, 24, { cols: ['#3f2c1d', '#55402c', '#2b1e14'], speed: 260, up: 260, life: 0.8 });
     // the iron ring rolls away across the flags, rings, and settles
@@ -597,7 +597,7 @@ class TwDragAxe {
   };
   // the axe, between moves: it follows his hand on its rope, scraping
   TP.stepHaul = function (dt) {
-    const h = this.haul, O = this.hollow, L = this.main;
+    const h = this.haul, O = this.hollow, L = (this.laneOf && this.laneOf(O)) || this.main;   // (Red: he may haul it in the side lane)
     if (!h) return;
     const go = L.sc && L.S.axeGo ? twIn(L.T, () => L.S.axeGo(L.S, L.T.t, h)) : null;
     const x0 = h.x, y0 = h.y;
@@ -616,7 +616,7 @@ class TwDragAxe {
     if (v > 60 && h.u < 8 && Math.random() < 0.7) FX.spark(h.x, h.y, { z: 2, vx: rand(-60, 60), vy: rand(-50, 50), vz: rand(50, 130), life: 0.3, size: 3, color: '#ffd9a0', grav: 300 });
     if (v > 120 && h.u < 8 && (this.scrapeT = (this.scrapeT || 0) - dt) <= 0) { this.scrapeT = 0.28; Sfx.play('twDrag', 0.5); }
     // the dragged axe hurts what it runs over (only in a swing: walking, it trails harmlessly)
-    if (h.hurt && v > 140 && this.act === 3 && this.state === 'move') {
+    if (h.hurt && v > 140 && (this.act === 3 || this.exchanged) && (this.state === 'move' || (L.sc && L.st === 'move'))) {
       for (const q of hostilesOf('foe')) {
         if (q.dead || dist(q, h) > TW_SEAL.axeR + (q.r || 0)) continue;
         if ((h.hurtAt.get(q) || 0) > G.simTime) continue;
