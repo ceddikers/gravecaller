@@ -265,9 +265,9 @@ function drawResults() {
   txt('TOTAL', x + 70, ty + 4, 14, '#cfeaff', 'left', 700, 3);
   txt(`${res.dom.total}   ${GRADES[res.dom.grade].toUpperCase()}`, x + w - 50, ty + 4, 18, GRADE_COL[res.dom.grade], 'right', 800, 2);
 
-  const type = G.boss ? G.boss.type : gateNow().boss, sh = s.shadows.find(v => v.type === type), mine = featsOf(type);
-  const name = BOSSES[type].name.toUpperCase(), lost = res.odds && !res.won;
-  const line = lost ? `${name} REFUSED.  NEXT TIME: AT LEAST ${ariseOdds(s, type, 0).total}%`
+  const type = G.boss ? G.boss.type : gateNow().boss, kind = res.kind || type, sh = s.shadows.find(v => v.type === kind), mine = featsOf(type);
+  const name = shadeName(kind).toUpperCase(), lost = res.odds && !res.won;
+  const line = lost ? `${name} REFUSED.  NEXT TIME: AT LEAST ${ariseOdds(s, kind, 0).total}%`
     : res.odds ? `${name} RAISED AT ${GRADES[res.dom.grade].toUpperCase()} GRADE`
       : res.won ? `SHADOW GRADE UP: ${GRADES[res.prev].toUpperCase()} > ${GRADES[res.dom.grade].toUpperCase()}`
         : `SHADOW STAYS ${GRADES[sh ? sh.grade : 0].toUpperCase()} - BEAT THAT GRADE TO IMPROVE IT`;

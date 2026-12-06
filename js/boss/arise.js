@@ -8,14 +8,22 @@
 // dom: for each point of Dominance. feat: for each of the boss's feats. grudge: for each time it has
 // refused. (Each boss's own chance is its will, in BOSSES.) hold: added for each surge he holds through in the
 // scene. calm: won by at least this much, it comes willingly and doesn't fight him.
-const ARISE = { dom: 0.3, feat: 3, grudge: 15, hold: 4, calm: 15 };
+const ARISE = { dom: 0.3, feat: 3, grudge: 15, hold: 4, calm: 15, pair: 15 };
+
+// The shadow a dead boss gives: its own, or (Hale and Hollow) the one of them left standing. from: the boss a shadow
+// came from; pair: a shadow whose owner finds this one easier to raise (ARISE.pair)
+const ariseKind = (b = G.boss) => (b && b.ariseType) || (b ? b.type : gateNow().boss);
+const shadeFrom = type => (SHADOW_DEFS[type] && SHADOW_DEFS[type].from) || type;
+const shadeName = type => (SHADOW_DEFS[type] && SHADOW_DEFS[type].from ? SHADOW_DEFS[type].name : BOSSES[shadeFrom(type)].name);
 
 // The chance, and what it is made of.
 function ariseOdds(s, type, dom) {
+  const D = SHADOW_DEFS[type], from = shadeFrom(type);
   const parts = [
-    ['WILL', BOSSES[type].will],
+    ['WILL', BOSSES[from].will],
     ['DOMINANCE', Math.round(dom * ARISE.dom)],
-    ['CHALLENGES', featsOf(type).filter(f => s.feats[f.id]).length * ARISE.feat],
+    ['CHALLENGES', featsOf(from).filter(f => s.feats[f.id]).length * ARISE.feat],
+    ...(D && D.pair && s.shadows.some(x => x.type === D.pair) ? [['BROTHER', ARISE.pair]] : []),
     ['GRUDGE', (s.grudge[type] || 0) * ARISE.grudge],
     ...(wears('candle') ? [['CANDLE', GEAR.candle.arise]] : []),
     ...(lightsAll() ? [['GRAVE LIGHTS', LIGHTS.arise]] : []),   // all three of this run's lit (world/run.js)
@@ -137,7 +145,8 @@ const SHOT = { top: 192, bottom: 512, tall: 215, foot: 30 };
 
 function startCine() {
   const res = G.results, p = G.player, b = G.boss;
-  const mode = !res.odds ? 'sure' : res.need - res.roll >= ARISE.calm ? 'calm' : 'fight';
+  // (a boss can come willingly for its own reasons: ariseWilling)
+  const mode = !res.odds ? 'sure' : res.need - res.roll >= ARISE.calm || (res.won && b.ariseWilling && b.ariseWilling()) ? 'calm' : 'fight';
   G.sub = 'cine';
   G.cine = { t: 0, did: {}, acc: 0, mode, willing: mode !== 'fight', kind: mode === 'fight' ? 'fight' : mode === 'sure' ? 'sure' : 'won', tones: bossInfo().tones,
     holds: 0, surges: [...Array(SURGE.n)].map(() => ({})), lv: SURGE.start, aim: SURGE.start, fray: 0, snap: 0, sever: -1, fWas: true, grudge: res.grudge || 0 };
@@ -219,7 +228,7 @@ function updateCine(rdt) {
   // settled: the dice saved as it died, and every surge he held
   if (c.kind === 'fight' && c.t >= SURGE.turn) {
     const won = res.roll < res.need + c.holds * ARISE.hold;
-    if (won && !res.won) flipArise(s, res, b.type);
+    if (won && !res.won) flipArise(s, res, ariseKind(b));
     c.kind = won ? 'won' : 'lost';
   }
   const { k, pull } = ariseClock(c), f = c.willing ? -9 : c.t - SURGE.turn, [hot, pale] = c.tones;
@@ -296,7 +305,7 @@ function updateCine(rdt) {
     bossInfo().rise(b); Cam.shake(20, 0.6);
     FX.ring(o.x, o.y, 40, 700, '#8a6cff', 1, 14);
     FX.burst(o.x, o.y, 70, '#8a6cff', { speed: 700, life: 1.1, size: 14, up: 300 });
-    claimShadow(s, { type: b.type, grade: res.dom.grade });
+    claimShadow(s, { type: ariseKind(b), grade: res.dom.grade });
     writeSave();
   }
   if (k > T.end) G.sub = 'results';
@@ -399,7 +408,7 @@ const scarArt = (hot, pale) => uiArt(`scar${hot}${pale}`, 9, 15, (R, g) => {
   for (const [x, y, w] of line) { R(x, y, w, 1, hot); if (w > 2) R(x + 1, y, 1, 1, pale); }
 });
 function drawScars(type, n, cx, y, fresh = 0) {
-  const [hot, pale] = BOSSES[type].tones, art = scarArt(hot, pale), gap = 20, w = n * gap;
+  const [hot, pale] = BOSSES[shadeFrom(type)].tones, art = scarArt(hot, pale), gap = 20, w = n * gap;
   for (let i = 0; i < n; i++) {
     const a = ctx.globalAlpha;
     if (i === n - 1) ctx.globalAlpha = a * (1 - fresh);
@@ -473,14 +482,14 @@ function drawCine() {
   if (c.kind === 'lost') {
     if (f < 1.5 + late) return;
     ctx.globalAlpha = clamp((f - 1.5 - late) / 0.3, 0, 1);
-    const n = G.save.grudge[G.boss.type] || 1, wolf = res.gift && f > FIGHT.gift + 0.6 + late;
+    const n = G.save.grudge[ariseKind()] || 1, wolf = res.gift && f > FIGHT.gift + 0.6 + late;
     panel(VW / 2 - 290, 520, 580, 96);
     if (wolf) {
       txt(`A ${SHADOW_DEFS[res.gift].name.toUpperCase()} ANSWERS INSTEAD`, VW / 2, 558, 17, '#cfeaff', 'center', 700, 4);
       txt('YOU CAN NOW RAISE THE SOULS ENEMIES LEAVE', VW / 2, 590, 13, '#b49cff', 'center', 700, 2);
     } else {
-      txt(`${bossInfo().name.toUpperCase()} REFUSES TO RISE`, VW / 2, 556, 17, '#cfeaff', 'center', 700, 4);
-      const w = drawScars(G.boss.type, n, VW / 2 - 64, 572, 1 - clamp((f - 1.6 - late) / 0.25, 0, 1));
+      txt(`${shadeName(ariseKind()).toUpperCase()} REFUSES TO RISE`, VW / 2, 556, 17, '#cfeaff', 'center', 700, 4);
+      const w = drawScars(ariseKind(), n, VW / 2 - 64, 572, 1 - clamp((f - 1.6 - late) / 0.25, 0, 1));
       txt(`GRUDGE  +${n * ARISE.grudge}%`, VW / 2 - 50 + w / 2, 594, 14, c.tones[1], 'left', 800, 2);
     }
     ctx.globalAlpha = 1;
@@ -490,15 +499,15 @@ function drawCine() {
     const g = res.dom.grade;
     ctx.globalAlpha = clamp((k - T.howl - 0.5) / 0.4, 0, 1);
     panel(VW / 2 - 290, 520, 580, 96);
-    txt(`${bossInfo().name.toUpperCase()} HAS BECOME YOUR SHADOW`, VW / 2, 558, 17, '#cfeaff', 'center', 700, 4);
-    txt(`${GRADES[g].toUpperCase()} GRADE CHAMPION   -   BOND: ${BONDS[G.boss.type].name.toUpperCase()}`, VW / 2, 590, 14, GRADE_COL[g], 'center', 800, 3);
+    txt(`${shadeName(ariseKind()).toUpperCase()} HAS BECOME YOUR SHADOW`, VW / 2, 558, 17, '#cfeaff', 'center', 700, 4);
+    txt(`${GRADES[g].toUpperCase()} GRADE CHAMPION   -   BOND: ${BONDS[ariseKind()].name.toUpperCase()}`, VW / 2, 590, 14, GRADE_COL[g], 'center', 800, 3);
     ctx.globalAlpha = 1;
   }
 }
 
 // Before he tries: the chance and what makes it up, or that it is certain.
 function drawArisePrompt() {
-  const res = G.results, O = res.odds, name = bossInfo().name.toUpperCase();
+  const res = G.results, O = res.odds, name = shadeName(ariseKind()).toUpperCase();
   if (!O) {
     panel(VW / 2 - 300, 470, 600, 150);
     txt(`${name}'S SHADOW CAN RISE HIGHER`, VW / 2, 510, 16, '#cfeaff', 'center', 700, 3);

@@ -5,6 +5,12 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.59.0', name: 'Cut Rope', lines: [
+    ["Hale and Hollow can now be raised with Arise. Only the one left standing at the end can rise, so getting both takes a second win where the other one falls first.", s => !!s.bosses.twins],
+    ["HALE's shadow hits hard up close: a wide Mow, a Haft Check from level 10, and HEADSMAN as his signature, a long axe drop that deals double to an enemy Hollow is holding. Trait SHARP: after 5 s without attacking, his next hit deals 50% more. Bond THE BLOCK: enemies you knock down stay down longer, and his blows on anything down deal triple.", s => s.shadows.some(x => x.type === 'twinHale')],
+    ["HOLLOW's shadow keeps his distance: a long Lash, a Heel from level 10 for anything that gets close, and HOOK AND HOLD as his signature, which holds an enemy in place. Trait LONG REACH: enemies he hits move slower for 2 s. Bond SHORT ROPE: your heavy attacks get the enemy hooked and held.", s => s.shadows.some(x => x.type === 'twinHollow')],
+    ["New lines at home from Dagny, Pell and Quill once you have beaten Hale and Hollow.", s => !!s.bosses.twins],
+  ] },
   { v: '0.58.0', name: 'Staged', lines: [
     ["Hale and Hollow's fight now has its full staging: how it opens, how it turns, how it ends, and something new when only one of them is left. No spoilers here.", s => !!s.bosses.twins],
     "Fixed: while one twin did a move of his own, the other could try to start a move meant for both of them and stall.",

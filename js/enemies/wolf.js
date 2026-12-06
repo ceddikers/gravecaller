@@ -385,7 +385,7 @@ class Wolf {
 
   land() {
     this.z = 0;
-    this.state = 'down'; this.t = 0; this.downT = 0.55 + (this.team === 'foe' ? holdFast() : 0);
+    this.state = 'down'; this.t = 0; this.downT = 0.55 + (this.team === 'foe' ? holdFast(true) : 0);
     this.rig.squash(0.8); this.hop(11 * this.def.s);
     FX.bitBurst(this.x, this.y, 3, 8, { speed: 190, up: 200, cols: ['#b8a894', '#7a6c62', '#4a4048'] });
     Sfx.play('thud', this.def.s);

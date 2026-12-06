@@ -414,11 +414,11 @@ function onBossDead() {
   workDone();
   gainXp(Math.round(bossXp(type, firstKill) * (red ? RED.pay : 1)));
   if (red) { redWon(s, type, run.time); RedGate.payOut(s); } else B.won(s, run.time);   // (a Red kill: its own record, and what it held is his now)
-  const owned = s.shadows.find(x => x.type === type), prev = owned ? owned.grade : -1;
-  const rise = B.noArise ? { odds: null, won: false } : settleArise(s, type, dom), left = spoils(s, G.boss);   // decided now, and saved
+  const kind = ariseKind(G.boss), owned = s.shadows.find(x => x.type === kind), prev = owned ? owned.grade : -1;   // (kind: the shadow it gives, boss/arise.js)
+  const rise = B.noArise ? { odds: null, won: false } : settleArise(s, kind, dom), left = spoils(s, G.boss);   // decided now, and saved
   const grade = fightGrade(dom.total), gradeKeep = keepGrade(s, type, grade);   // (boss/grade.js)
   if (gradeKeep.more && G.player) G.player.recalc();
-  G.results = { type, grade, gradeKeep, dom, newFeats, red, titles: redFeats.map(f => f.title), time: run.time, xp: run.xp, firstKill, prev, spoils: [...left, ...runMats()], ...rise, mastered: newFeats.length > 0 && allFeats(s, type), woke: asleep && throneOpen(s) };
+  G.results = { type, kind, grade, gradeKeep, dom, newFeats, red, titles: redFeats.map(f => f.title), time: run.time, xp: run.xp, firstKill, prev, spoils: [...left, ...runMats()], ...rise, mastered: newFeats.length > 0 && allFeats(s, type), woke: asleep && throneOpen(s) };
   Run.clear();   // the run is over: nothing of it waits for him now
   writeSave();
   Sfx.intensity(false);

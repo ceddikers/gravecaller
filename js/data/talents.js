@@ -185,7 +185,7 @@ const inBranch = (have, b) => BRANCHES[b].nodes.filter(n => have[n.id]).length;
 // Whether he has a talent. Called many times a step, so it does almost nothing.
 const tal = id => G.save.talents[id] === true;
 // How much longer something stays down.
-const holdFast = () => (tal('rHold') ? TN.hold[gradeOf('thole')] : 0);
+const holdFast = (small) => (tal('rHold') ? TN.hold[gradeOf('thole')] : 0) + (typeof blockHold === 'function' ? blockHold(!small) : 0);   // (+ The Block, Hale's bond: boss/twins-shadow.js)
 // How much harder his hits are on a boss's parts.
 const sunderK = () => 1 + TN.sunder * LINES.sunder.nodes.filter(n => tal(n.id)).length;
 // How much longer he can't be knocked down after getting up, from Sure Footing.

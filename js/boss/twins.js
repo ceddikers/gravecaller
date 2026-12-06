@@ -824,7 +824,7 @@ BOSSES.twins = {
   name: 'Hale and Hollow', title: 'THE TWIN EXECUTIONERS', bar: 'HALE AND HOLLOW', size: 66, him: 'them',
   tones: ['#e9e2d4', '#ffffff', '#140e0a', '#c9b8a4'],
   act2: ['#ffffff', '#d8cbb4'],
-  xp: 1700, will: 9, par: [310, 400], noArise: true,
+  xp: 1700, will: 8, par: [310, 400],
   trick: run => ['Cut down', Math.min(10, (run.cut || 0) * 5 + (run.hookedHale || 0) * 3 + (run.counters || 0))],
   earned: run => ({ wNopot: run.potions === 0, wFast: run.time < 300, wParts: (run.parts || 0) >= 2, wNohit: run.hits === 0, wHook: (run.hookedHale || 0) >= 2 }),
   record: s => ({ clears: (s.bosses.twins || {}).clears || 0, best: (s.bosses.twins || {}).best || null }),

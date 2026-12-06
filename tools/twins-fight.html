@@ -62,6 +62,20 @@ addEventListener('load', () => {
       else if (k === 'fallO' || k === 'fallH') { start({ lab: false }); P.place(PIT.cx + 220, PIT.cy + 160, Math.PI); b.act = 2; b.hurt(k === 'fallO' ? b.hollow : b.hale, b.maxHp); go(at); }
       else if (k.startsWith('last')) { start({ lab: false }); P.maxHp = P.hp = 1e6; const who = k.includes('hale') ? 'hale' : 'hollow'; lastStand(who); const T = b[who]; P.place(T.x + 260, T.y + 60, Math.PI); const id = Q.get('move'); if (id) { b.queue = []; b.startMove(id); } go(at); }
       else if (k === 'endH' || k === 'endO') { start({ lab: false }); P.maxHp = P.hp = 1e6; lastStand(k === 'endH' ? 'hale' : 'hollow'); P.place(PIT.cx + 260, PIT.cy + 200, Math.PI); b.hurt(b[b.alone], b.maxHp); go(at); }
+      else if (k.startsWith('arise')) {
+        const [, who, how] = k.split('-');
+        start({ lab: false }); P.maxHp = P.hp = 1e6;
+        if (how === 'willing') G.save.shadows.push({ type: who === 'hale' ? 'twinHollow' : 'twinHale', grade: 1, deployed: false, level: 1, xp: 0 });
+        if (how === 'wound') G.save.grudge[who === 'hale' ? 'twinHale' : 'twinHollow'] = 1;
+        lastStand(who); P.place(b[who].x + 240, b[who].y + 60, Math.PI); b.hurt(b[who], b.maxHp);
+        go(12, () => (b.state === 'corpse' && G.sub !== 'play' ? 'stop' : 0));
+        const R = G.results; R.roll = how === 'won' || how === 'willing' ? 0 : how === 'held' ? R.need + 2 : 99.5; R.won = R.roll < R.need; if (how === 'wound') R.grudge = 1;
+        startCine(); const c = G.cine;
+        const at2 = [0, 1, 2].map(surgeLands);
+        for (let n = 0; n < at / STEP && G.sub === 'cine'; n++) { G.time += STEP; if (how === 'held') Bind.down = q => q === 'command' && at2.some(t => c.t >= t - 0.05 && c.t <= t + 0.05); updateCine(STEP); FX.update(STEP); }
+        G.fade = 0; render(1); log('STATE cine ' + c.kind + ' t ' + c.t.toFixed(2) + ' k ' + (c.k || 0).toFixed(2)); log('SHOT ' + canvas.toDataURL('image/png'));
+        return;
+      }
       const T = b.alone ? b[b.alone] : b.hale, f = b.shot && b.shot.at;
       log('STATE ' + b.state + ' act ' + b.act + ' t ' + b.t.toFixed(2) + ' H ' + b.hale.st + '/' + b.hale.id + ' O ' + b.hollow.st + '/' + b.hollow.id + ' Oz ' + b.hollow.z.toFixed(0));
       const cx = Q.has('cx') ? PIT.cx + +Q.get('cx') : f ? f.x : (T.x + P.x) / 2, cy = Q.has('cy') ? PIT.cy + +Q.get('cy') : f ? f.y : (T.y + P.y) / 2;
@@ -173,7 +187,7 @@ addEventListener('load', () => {
     b.hurt(b.hale, b.maxHp);
     go(10, () => (b.state === 'corpse' ? 'stop' : 0));
     want('dead and results', b.state === 'corpse' && ['results', 'arisePrompt'].includes(G.sub), b.state + ' ' + G.sub + ' t ' + b.t.toFixed(2) + ' k ' + Enrage.k(b) + ' in ' + G.enemies.includes(b) + ' ' + G.state);
-    want('no arise', G.sub === 'results');
+    want('Hale can be raised', G.sub === 'arisePrompt' && G.results.kind === 'twinHale' && G.results.odds && G.results.odds.total > 0, G.sub + ' ' + G.results.kind);
   });
 
   test('hollow alone', () => {
@@ -193,7 +207,7 @@ addEventListener('load', () => {
     want('every third swing, Dead Weight', dead, 'swings ' + b.swings);
     b.hurt(b.hollow, b.maxHp);
     go(10, () => (b.state === 'corpse' ? 'stop' : 0));
-    want('he lies down beside him; results', b.state === 'corpse' && G.sub === 'results', b.state + ' ' + G.sub);
+    want('he lies down beside him; Hollow can be raised', b.state === 'corpse' && G.sub === 'arisePrompt' && G.results.kind === 'twinHollow', b.state + ' ' + G.sub);
   });
 
   for (const [who, id, hurts] of [['hale', 'cgaff', true], ['hale', 'cwild', true], ['hale', 'cbury', true], ['hollow', 'udrag', true], ['hollow', 'uover', true], ['hollow', 'udead', false]]) test('last ' + id, () => {
@@ -208,6 +222,72 @@ addEventListener('load', () => {
     const ended = go(10, () => { if (b.state === 'move') saw = true; if (saw && b.state === 'idle') return 'stop'; });
     want(id + ' played and ended', saw && ended, `state ${b.state} t ${b.t.toFixed(1)}`);
     if (hurts) want(id + ' hurts one standing still', P.hp < hp, Math.round(hp - P.hp));
+  });
+
+  // Arise: the last one standing, raised (or not), and the scene played to its end. how: 'won', 'lost', 'held' (a fight
+  // won by holding every surge), 'willing' (he has the other brother already)
+  const arise = (who, how) => {
+    start({ lab: false }); P.maxHp = P.hp = 1e6;
+    if (how === 'willing') { G.save.shadows.push({ type: who === 'hale' ? 'twinHollow' : 'twinHale', grade: 1, deployed: false, level: 1, xp: 0 }); }
+    lastStand(who);
+    P.place(b[who].x + 240, b[who].y + 60, Math.PI);
+    b.hurt(b[who], b.maxHp);
+    go(12, () => (b.state === 'corpse' && G.sub !== 'play' ? 'stop' : 0));
+    const R = G.results, kind = who === 'hale' ? 'twinHale' : 'twinHollow';
+    if (!R || !R.odds) return want(`${who} ${how}: a chance`, false, G.sub);
+    if (how === 'willing') want('owning his brother adds to the chance', R.odds.parts.some(p => p[0] === 'BROTHER'));
+    // (the roll, as if thrown)
+    R.roll = how === 'lost' ? 99.5 : how === 'held' ? R.need + 2 : 0; R.won = R.roll < R.need;
+    if (R.won) G.save.owed.push({ type: kind, grade: R.dom.grade }); else G.save.grudge[kind] = 1;
+    startCine();
+    const c = G.cine;
+    want(`${who} ${how}: the scene starts the way it should`, how === 'willing' ? c.willing : how === 'won' ? true : c.kind === 'fight', c.mode + ' ' + c.kind);
+    let n = 0, held = 0;
+    for (; n < 2000 && G.sub === 'cine'; n++) {
+      G.time += STEP;
+      // F, pressed as each surge lands
+      if (how === 'held') { const at = [0, 1, 2].map(surgeLands); Bind.down = k => k === 'command' && at.some(t => c.t >= t - 0.05 && c.t <= t + 0.05); }
+      updateCine(STEP); FX.update(STEP);
+      if (n % 5 === 0) render(1);
+    }
+    Bind.down = () => false;
+    want(`${who} ${how}: the scene ends`, G.sub === 'results', G.sub + ' after ' + (n * STEP).toFixed(1) + ' s, kind ' + c.kind);
+    const has = G.save.shadows.some(x => x.type === kind);
+    want(`${who} ${how}: ${how === 'lost' ? 'no shadow, a grudge' : 'his shadow is yours'}`, how === 'lost' ? !has && G.save.grudge[kind] > 0 : has, `holds ${c.holds} has ${has}`);
+    if (how === 'willing') want('his brother\'s shadow came to tie the knot', !!b.shade2 && b.didKnot);
+  };
+  for (const [who, how] of [['hale', 'won'], ['hale', 'lost'], ['hollow', 'held'], ['hollow', 'willing'], ['hale', 'willing']]) test(`arise ${who} ${how}`, () => arise(who, how));
+
+  // their shadows on the hunter's side: each fights, uses its second move from level 10, and its signature
+  for (const kind of ['twinHale', 'twinHollow']) test('shadow ' + kind, () => {
+    start({ lab: false });
+    const sh = { type: kind, grade: 2, deployed: true, level: 12, xp: 0 };
+    G.save.shadows = [sh];
+    b.hp = 0; b.state = 'corpse'; G.enemies = G.enemies.filter(e => e !== b && !b.pair.includes(e));
+    const w = makeMob(kind, PIT.cx - 100, PIT.cy + 200, 'ally', 2); bindShadow(w, sh); G.allies.push(w);
+    const foes = [0, 1, 2].map(i => { const e = makeMob('thrall', PIT.cx + 40 + i * 60, PIT.cy + 200 + (i - 1) * 50, 'foe', 0); e.hp = e.maxHp = 1e6; G.enemies.push(e); return e; });
+    const moves = new Set();
+    go(12, () => { if (w.mv && w.state === 'strike') moves.add(w.mv); });
+    // (Hollow keeps his distance: something that comes close gets the Heel)
+    if (kind === 'twinHollow') { const e = foes[0]; e.place ? e.place(w.x + 50, w.y, 0) : Object.assign(e, { x: w.x + 50, y: w.y }); e.wait = 99; go(4, () => { if (w.mv && w.state === 'strike') moves.add(w.mv); e.x = w.x + 50; e.y = w.y; }); }
+    const hurt = foes.filter(e => e.hp < e.maxHp).length;
+    want(kind + ' fights', hurt > 0 && !w.dead, `hurt ${hurt} moves ${[...moves]}`);
+    want(kind + ' uses its second move at level 12', moves.has(kind === 'twinHale' ? 'haft' : 'heel') || moves.size > 1, [...moves].join());
+    want(kind + ' never picks its signature on its own', !moves.has(kind === 'twinHale' ? 'headsman' : 'hold'));
+    // its signature
+    const tg = foes[1], hp = tg.hp; P.auth = 99;
+    w.sigNext = { target: tg };
+    let sig = false;
+    go(5, () => { if (w.mv === (kind === 'twinHale' ? 'headsman' : 'hold') && w.state === 'strike') sig = true; });
+    want(kind + ' signature', sig && tg.hp < hp, `${w.mv} ${w.state} ${Math.round(hp - tg.hp)}`);
+    if (kind === 'twinHollow') want('Hook and Hold holds it', foes.some(e => e.hookT > 0), '');
+    // as lead: its bond
+    want(kind + ' bond is live', !!bondNow(kind), leadOf(G.save.shadows) && leadOf(G.save.shadows).type);
+    if (kind === 'twinHale') { const e = foes[0]; e.land(); want('The Block: a knocked-down enemy stays down longer', e.downT > 0.55 + 1.4, e.downT.toFixed(2)); }
+    else { const e = foes[2]; P.bondAt = 0; P.bondFinisher(e, Shape.circle(e.x, e.y, 30), 100, { stagger: 4 }); want('Short Rope: a heavy attack hooks it', G.projectiles.some(q => q instanceof TwHold && q.e === e), ''); }
+    // its portrait (the Army and Throne screens draw one)
+    const pic = portraitSprite(kind);
+    want(kind + ' portrait', !!pic && pic.w > 10, pic ? pic.w + 'x' + pic.h : 'none');
   });
 
   test('watch and again', () => {
