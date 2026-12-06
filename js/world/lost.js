@@ -35,6 +35,8 @@ const LOST = {
   grove: { party: 'THE REEDWATER PARTY', mem: 'undertow', title: 'Mirewalker', hunters: [{ name: 'TESS REEDWATER' }, { name: 'GULLY' }, { name: 'ORRIN FAY' }, { name: 'BIG HAL' }] },
   // (v0.62.0: Reprieve is in world/finds.js)
   gallows: { party: 'THE TOLLAND PARTY', mem: 'reprieve', title: 'Ropewalker', hunters: [{ name: 'EDRIC TOLLAND' }, { name: 'MAB TOLLAND' }, { name: 'SAUL KEMP' }, { name: 'ROOK' }] },
+  // (v0.68.0: No Moon is in world/finds.js)
+  moon: { party: 'THE VANCE PARTY', mem: 'nomoon', title: 'Nightwalker', hunters: [{ name: 'ROWAN VANCE' }, { name: 'ILSE MARR' }, { name: 'TEODOR KRAL' }, { name: 'NAN WHITLOCK' }] },
 };
 // what the boss left behind, and which of his parts it cracks (crack: how much of the part is gone)
 const WOUNDS = {
@@ -46,6 +48,7 @@ const WOUNDS = {
   garden: { part: 'sleeve', name: 'A TORN SLEEVE', say: 'Caught on a branch. Break it loose, and her sleeve starts the fight cracked' },
   grove: { part: 'tail', name: 'A SHED BARB', say: 'Left in the mud. Break it, and its tail starts the fight cracked' },
   gallows: { part: 'haft', name: 'A SPLIT HAFT', say: 'A length of his axe handle, chopped off. Break it, and his haft starts the fight cracked' },
+  moon: { part: 'horns', name: 'A CHIPPED HORN', say: 'Knocked off on a pillar. Break it, and his horns start the fight cracked' },
 };
 const WOUND = { crack: 0.5, hp: 5 };
 

@@ -5,6 +5,11 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.68.0', name: 'No Moon', lines: [
+    ["A lost party went into the Moon Hall before you: THE VANCE PARTY. Find all four to earn the memory NO MOON (after a kill, your next heavy attack within 3 s is a critical hit) and the title NIGHTWALKER.", s => gateOpen(s, 'moon')],
+    ["The Moon Hall's floors can hold an old wound, A CHIPPED HORN: break it, and Vorn's horns start the fight cracked.", s => gateOpen(s, 'moon')],
+    "The registry now has a lantern for every lost party; the eighth and ninth were missing.",
+  ] },
   { v: '0.67.0', name: 'Called Up', lines: [
     ["Vorn can now be raised. He went down into his own shadow, so the hunter calls him back up out of the floor. Close, and he tries to pull himself back under.", s => !!s.bosses.demon],
     ["VORN's shadow fights in his four-sword form: a quick cut in front, BEHIND YOU from level 10 (down into the floor and up at its mark's back), and FOUR CUTS as his signature, an X and then a cross through everything round him. Trait BLOOD ON THE BLADE: each hit he lands adds 6% to his damage, up to 30%, until he goes 4 s without landing one. Bond BEHIND YOU: a perfect dodge sends him up behind whoever attacked you, with a cut.", s => s.shadows.some(x => x.type === 'vorn')],

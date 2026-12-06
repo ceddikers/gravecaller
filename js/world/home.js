@@ -55,8 +55,8 @@ const HOME_RECESS = [
   { id: 'bunk', x0: 349, x1: 451, d: 38, open: 88, inset: 16, arch: 22 },
 ];
 // Where the lost parties' lanterns hang along the registry's top plate, as a share of its half width: one for each of
-// the seven gates' parties (world/lost.js)
-const LANTERN_AT = [...Array(7)].map((_, i) => -0.84 + i * 0.28);
+// the nine gates' parties (world/lost.js, which loads after this file, so the count is written here: raise it with a new party)
+const LANTERN_AT = [...Array(9)].map((_, i) => -0.84 + i * 0.21);
 const HOME_ROOMS = [
   { id: 'registry', yb: 404, yf: 520, bx0: 904, bx1: 1152, fx0: 858, fx1: 1198, H: 88, floor: 'planks' },
   { id: 'lodge', yb: 302, yf: 384, bx0: 42, bx1: 188, fx0: 6, fx1: 224, H: 78, floor: 'earth' },

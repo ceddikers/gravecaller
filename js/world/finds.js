@@ -34,7 +34,7 @@ const runRoll = k => hash2((G.run && G.run.dseed) | 0, k, 77);
 
 // ---------------------------------------------------------------- the lost parties' memories
 
-Object.assign(MEM, { spool: { every: 5 }, undertow: { every: 2 }, reprieve: { n: 1 } });
+Object.assign(MEM, { spool: { every: 5 }, undertow: { every: 2 }, reprieve: { n: 1 }, nomoon: { time: 3 } });
 Object.assign(MEMS, {
   spool: { name: 'SPOOL', icon: 'mThread', on: 'light', party: 'silk', who: 'THE MERROW PARTY', line: '',
     say: () => `Every ${['', '', 'second', 'third', 'fourth', 'fifth'][MEM.spool.every]} light attack throws two shadow knives at the nearest enemies: ${pctOf(MEM.grip.mult)} of your attack each.` },
@@ -48,6 +48,8 @@ Object.assign(MEMS, {
     say: () => `Every ${['', '', 'second', 'third'][MEM.undertow.every]} skill you use also throws a shadow knife at the nearest enemy.` },
   reprieve: { name: 'REPRIEVE', icon: 'mThread', on: 'hurt', party: 'gallows', who: 'THE TOLLAND PARTY', line: '',
     say: () => `On each floor, and in each boss fight, the first ${MEM.reprieve.n > 1 ? MEM.reprieve.n + ' grabs, snares or drags on you fail' : 'grab, snare or drag on you fails'}.` },
+  nomoon: { name: 'NO MOON', icon: 'mMoon', on: 'kill', party: 'moon', who: 'THE VANCE PARTY', line: '',
+    say: () => `After a kill, your next heavy attack within ${MEM.nomoon.time} s is a critical hit.` },
 });
 
 // Reprieve: whatever tries to take hold of him (anything the Hangman's Coat lets him slip) fails, the first time on
@@ -408,5 +410,22 @@ RUN_KEEP.push('den', 'denFor', 'root', 'rootOffer', 'wander');
     });
     // (the root waits if he leaves it; the Undertaker doesn't mind either)
     if (btn(VW / 2 - 90, y + h + 30, 180, 32, 'NOT NOW', { size: 11 })) this.close();
+  };
+}
+
+// No Moon: a kill leaves his next heavy attack sure to be a critical hit, for a few seconds
+{
+  const P = Player.prototype, kill0 = P.memKill, sure0 = P.memSure;
+  P.memKill = function (e) {
+    kill0.call(this, e);
+    if (!hasMem('nomoon') || this.dead || G.state !== 'run') return;
+    if (!(this.noMoonT > G.simTime)) FX.ring(this.x, this.y, 8, 50, '#9a6cff', 0.25, 4);
+    this.noMoonT = G.simTime + MEM.nomoon.time;
+  };
+  P.memSure = function (a) {
+    if (sure0.call(this, a)) return true;
+    if (!hasMem('nomoon') || a.echo || this.kind !== 'smash' || !(this.noMoonT > G.simTime)) return false;
+    this.noMoonT = 0;
+    return true;
   };
 }

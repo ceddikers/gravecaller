@@ -216,6 +216,11 @@ const ICONS = {
     '................', '......qq........', '.....qwwq.......', '.....qwqq..qq...', '..qq..qq..qwwq..', '.qwwq.yy.qqwq...', '.qwqqyYYyqqq....', '..qqqyYYy.......',
     '....qqyyqq......', '...qwq..qwq.....', '...qwwq.qwwq....', '....qq...qq.....', '..........E.....', '...........E....', '............EE..', '................',
   ],
+  // (No Moon: a crescent with its dark side eaten by shadow)
+  mMoon: [
+    '................', '......pppp......', '....ppwwkkVV....', '...pwwkkkkkVV...', '..pwwkkkkkkkkV..', '..pwkkkkkkkkkV..', '.pwwkkkkkkkkkkV.', '.pwkkkkkkkkkkkV.',
+    '.pwkkkkkkkkkkkV.', '.pwwkkkkkkkkkkV.', '..pwkkkkkkkkkV..', '..pwwkkkkkkkkV..', '...pwwkkkkkVV...', '....ppwwkkVV....', '......pppp......', '................',
+  ],
   mPetal: [
     '................', '................', '.....q..........', '....qwq.....q...', '....qqQ....qwq..', '.....Q.....qQ...', '................', '..qq......q.....',
     '.qwqq....qwq....', '.qqQQ...qwqQ....', '..QQ.....qQ.....', '.........Q......', '....q...........', '...qwQ.....qq...', '....Q.....qwQ...', '................',

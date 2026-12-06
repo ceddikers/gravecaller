@@ -365,6 +365,26 @@ addEventListener('load', () => {
     want('crossed: he takes more', crossed > plain * 1.1, crossed.toFixed(0) + ' vs ' + plain.toFixed(0));
   });
 
+  // the Moon Hall's lost party, their memory, and the wound he left on a floor
+  test('lost party', () => {
+    want('the Vance party holds No Moon', LOST.moon && LOST.moon.mem === 'nomoon' && LOST.moon.hunters.length === 4 && !!MEMS.nomoon && Gild.can('nomoon'));
+    Gild.apply(['nomoon']); const gold = MEMS.nomoon.say(); Gild.apply([]);
+    want('gilded, it lasts longer', /4.5 s/.test(gold) && /3 s/.test(MEMS.nomoon.say()), gold);
+    start({ lab: false }); G.run.mems = ['nomoon'];
+    P.kind = 'smash';
+    want('no kill, no sure crit', !P.memSure({ id: 'X' }));
+    P.memKill({ x: P.x, y: P.y, r: 20 });
+    want('after a kill, the next heavy attack is a sure crit', P.memSure({ id: 'X' }));
+    want('only the one', !P.memSure({ id: 'X' }));
+    P.memKill({ x: P.x, y: P.y, r: 20 }); go(MEM.nomoon.time + 0.2);
+    want('and not once it has passed', !P.memSure({ id: 'X' }));
+    P.kind = 'light'; P.memKill({ x: P.x, y: P.y, r: 20 });
+    want('a light attack does not use it', !P.memSure({ id: 'X' }));
+    want('a wound for him', WOUNDS.moon && WOUNDS.moon.part === 'horns');
+    G.run.wound = 'horns'; enterRoom(gateNow().rooms.length - 1); b = G.boss;
+    want('the chipped horn: his horns start the fight cracked', b.parts.horns.hp <= b.parts.horns.max * (1 - WOUND.crack) + 0.01, b.parts.horns.hp + ' / ' + b.parts.horns.max);
+  });
+
   log(`${bad ? 'FAILED' : 'ALL OK'}: ${ran} checks, ${bad} bad, errors ${errs.length}`);
 });
 </script>
