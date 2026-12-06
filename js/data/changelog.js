@@ -5,6 +5,15 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.57.0', name: 'The Verdict', lines: [
+    ["Hale and Hollow's broken parts now do something. A split haft shortens Hale's long axe swings. A torn hood makes him slow to turn to his blind side, and a hit to his head from the front is always a critical hit. A bent hook only drags you halfway.", s => !!s.bosses.twins],
+    ["Two new link skills. Break Hale's haft to learn HEADSMAN: a held overhead cleave down a long line that wears parts down much faster. Break Hollow's hook to learn GALLOWS HOOK: a thrown hook that pulls a small enemy to you, or pulls you to a big one.", s => !!s.bosses.twins],
+    ["Three new pieces at the Forge, made from their parts and the Headsman's Coin they drop.", s => !!s.bosses.twins],
+    ["THE VERDICT (weapon): heavy attacks deal more to enemies that are staggered, down, held or slowed. Its fourth heavy attack is THE DROP, which kills a small enemy under a quarter of its health outright. Each job swings it its own way.", s => !!s.items.verdict || matKnown(s, 'coin')],
+    ["HANGMAN'S COAT (armour): a grab, hold or drag fails on you, and you take only half of that hit. At most every 12 seconds.", s => !!s.items.coat || matKnown(s, 'coin')],
+    ["HANGMAN'S HOOK (charm): a heavy attack drags a small enemy to you, and your next hit on it deals more. Big enemies take Stagger instead.", s => !!s.items.gaff || matKnown(s, 'hookBent')],
+    ["Fixed: Hale and Hollow's challenges were mixed up with Thole's, so earning one could tick Thole's instead. One of their challenges is new: Hook the Headsman.", s => !!s.bosses.twins],
+  ] },
   { v: '0.56.1', name: 'Both at Once', lines: [
     ["Hale and Hollow both attack now. While one does a move of his own, the other comes at you with his own moves too, instead of only circling. They still wait for each other before a move they do together.", s => !!s.bosses.twins],
   ] },

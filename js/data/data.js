@@ -7,8 +7,8 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.56.1';
-const BUILD_NAME = 'The Gallows Yard';
+const GAME_VERSION = '0.57.0';
+const BUILD_NAME = 'The Verdict';
 
 // Marshal, the fifth, is only won in a Red Gate (world/red.js), and only by a boss's shadow
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander', 'Marshal'];
@@ -85,11 +85,12 @@ const FEATS = [
   { id: 'sParts', boss: 'serpent', name: 'Scales and Spade', desc: 'Break two of its hood, coil and tail in one fight' },
   { id: 'sNohit', boss: 'serpent', name: 'Never Bitten', desc: 'Defeat the Living Sheath without being hit' },
   { id: 'sSkin', boss: 'serpent', name: 'Skinned', desc: 'Stop it shedding its skin' },
-  { id: 'tNopot', boss: 'twins', name: 'Steady Hands', desc: 'Defeat Hale and Hollow without using a potion' },
-  { id: 'tFast', boss: 'twins', name: 'Short Sentence', desc: 'Defeat Hale and Hollow in under 5:00' },
-  { id: 'tParts', boss: 'twins', name: 'Tools of the Trade', desc: 'Break two of the haft, the hood and the hook in one fight' },
-  { id: 'tNohit', boss: 'twins', name: 'Untouched', desc: 'Defeat Hale and Hollow without being hit' },
-  { id: 'tCut', boss: 'twins', name: 'Cut Down', desc: 'Break free of the Sentence before the axe falls' },
+  // (v0.57.0: their own ids; the first five shared Thole's by mistake)
+  { id: 'wNopot', boss: 'twins', name: 'Steady Hands', desc: 'Defeat Hale and Hollow without using a potion' },
+  { id: 'wFast', boss: 'twins', name: 'Short Sentence', desc: 'Defeat Hale and Hollow in under 5:00' },
+  { id: 'wParts', boss: 'twins', name: 'Tools of the Trade', desc: 'Break two of the haft, the hood and the hook in one fight' },
+  { id: 'wNohit', boss: 'twins', name: 'Untouched', desc: 'Defeat Hale and Hollow without being hit' },
+  { id: 'wHook', boss: 'twins', name: 'Hook the Headsman', desc: "Make Hollow's hook catch Hale twice in one fight" },
 ];
 const featsOf = type => FEATS.filter(f => (f.boss || 'ashfang') === type);
 const FEAT_REWARD = 1; // stat points per feat

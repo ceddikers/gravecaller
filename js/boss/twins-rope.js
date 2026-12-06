@@ -218,6 +218,8 @@ function twShape(S, s) {
   if (o.k === 'lane' && o.to) { const dx = o.to[0] - (s.x || 0), dy = o.to[1] - (s.y || 0); o.ang = Math.atan2(dy, dx); o.len = Math.hypot(dx, dy); }
   if (o.ang !== undefined) o.ang = twAn(S, o.ang);
   if (o.k === 'circle' || o.k === 'band' && o.span >= TAU - 0.001) delete o.to;
+  // (a fight scene can fall short: Hale's split haft, twins.js begin)
+  if (S.game && S.short && o.k !== 'circle') { if (o.len) o.len *= S.short; else if (o.r) o.r *= S.short; }
   return o;
 }
 

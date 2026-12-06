@@ -188,14 +188,16 @@ class Twins {
     if (d < near) return true;
     if (T.id !== 'walk') { T.dir = T.ang; T.enter('walk', T.ang); }
     T.goSpeed = Math.min(TW_FIGHT.walk[T.who] * (this.act > 1 ? 1.1 : 1), d * 3 + 40);
-    T.dir += clamp(angDiff(T.dir, Math.atan2(y - T.y, x - T.x)), -6 * dt, 6 * dt);
+    T.dir += clamp(angDiff(T.dir, Math.atan2(y - T.y, x - T.x)), -6 * dt * this.blindK(T, Math.atan2(y - T.y, x - T.x)), 6 * dt);
     if (T.who === 'hale' && (T.stepT = (T.stepT || 0) - dt) <= 0) { T.stepT = 0.62; Sfx.play('twStep'); }
     return false;
   }
   stand(T, face, dt, rate = 2.4) {
     if (T.id !== 'rest') { T.dir = T.ang; T.enter('rest', T.ang); }
-    if (face !== undefined) T.dir += clamp(angDiff(T.dir, face), -rate * dt, rate * dt);
+    if (face !== undefined) T.dir += clamp(angDiff(T.dir, face), -rate * dt * this.blindK(T, face), rate * dt);
   }
+  // Hale without his hood turns slower toward his stitched side (his left)
+  blindK(T, to) { return T === this.hale && this.parts.hood.broken && angDiff(T.dir, to) < 0 ? 0.5 : 1; }
   keepIn(T) { const [x, y] = this.inPit(T.x, T.y, 34); T.x = x; T.y = y; }
   frame(L = this.main) { const S = L.S; return { ox: S.mid.x, oy: S.mid.y, hx: 0, hy: 0, rot: S.rot, keep: T => this.keepIn(T) }; }
 
@@ -351,6 +353,7 @@ class Twins {
       pl = { mid: { x: mx + dx, y: my + dy }, rot: pl.rot };
     }
     S.mid = pl.mid; S.rot = pl.rot; S.missAt = null; S.caught = false; S.scriptHits = !!M.script; S.nooseAt = null;
+    S.short = this.parts.haft.broken && (id === 'hdrop' || id === 'hdrag') ? 0.75 : 0;   // (the axe head sits loose on a split haft)
     const F = this.frame(L);
     L.who = this.needs(id);
     for (const T of L.who) { T.st = 'scene'; T.enter(id, T.ang, F); }
@@ -406,12 +409,15 @@ class Twins {
   // A catching blow has landed on the hunter (or missed him)
   caught(L, kind, hit, s) {
     const S = L.S, sc = L.sc, P = G.player;
+    // (Hangman's Coat: nothing holds him or drags him, and the hook comes back empty)
+    if (hit && ['hook', 'noose', 'grab', 'loop'].includes(kind) && P.coatSlip && P.coatSlip()) hit = false;
     if (kind === 'hook') {
       if (!hit) { const a = s.ang || 0, len = s.len || 0; S.missAt = { x: s.x + Math.cos(a) * len, y: s.y + Math.sin(a) * len }; return; }
       S.caught = true;
       G.run.hooked = (G.run.hooked || 0) + 1;
       // the plain Hook reels him in to Hollow's feet, for the Heel
-      if (sc.id === 'ohook') { const O = this.hollow, a = angTo(O, P); sc.pull = { t: 0, dur: 0.55, x0: P.x, y0: P.y, x1: O.x + Math.cos(a) * 74, y1: O.y + Math.sin(a) * 74 }; }
+      // (a bent tine bites only halfway)
+      if (sc.id === 'ohook') { const O = this.hollow, a = angTo(O, P), h = this.parts.hook.broken ? 0.5 : 1, x1 = O.x + Math.cos(a) * 74, y1 = O.y + Math.sin(a) * 74; sc.pull = { t: 0, dur: 0.55 * (h < 1 ? 0.7 : 1), x0: P.x, y0: P.y, x1: lerp(P.x, x1, h), y1: lerp(P.y, y1, h) }; }
       return;
     }
     if (!hit) return;
@@ -667,6 +673,10 @@ class Twins {
       return 'hit';
     }
     if (T.st === 'down') dmg *= 1.3;
+    // a bare stitched side: a blow to Hale's head from in front always lands as a crit
+    if (mine && T === this.hale && this.parts.hood.broken && !opts.crit && !opts.echo && Math.abs(angDiff(T.ang, angTo(T, P))) < HEAD.arc) {
+      dmg *= CRIT; FX.text(T.x, T.y, 'OPEN', '#ffd75a', 12, 150);
+    }
     if (mine) {
       this.struckAt = G.simTime;
       chipPart(this, this.partFor(P), dmg * partShare(this), opts.echo);
@@ -816,7 +826,7 @@ BOSSES.twins = {
   act2: ['#ffffff', '#d8cbb4'],
   xp: 1700, will: 9, par: [310, 400], noArise: true,
   trick: run => ['Cut down', Math.min(10, (run.cut || 0) * 5 + (run.hookedHale || 0) * 3 + (run.counters || 0))],
-  earned: run => ({ tNopot: run.potions === 0, tFast: run.time < 300, tParts: (run.parts || 0) >= 2, tNohit: run.hits === 0, tCut: (run.cut || 0) >= 1 }),
+  earned: run => ({ wNopot: run.potions === 0, wFast: run.time < 300, wParts: (run.parts || 0) >= 2, wNohit: run.hits === 0, wHook: (run.hookedHale || 0) >= 2 }),
   record: s => ({ clears: (s.bosses.twins || {}).clears || 0, best: (s.bosses.twins || {}).best || null }),
   won(s, time) { const r = this.record(s); s.bosses.twins = { clears: r.clears + 1, best: r.best === null || time < r.best ? time : r.best }; },
   place(room) {

@@ -756,6 +756,7 @@ class Chiyo {
 
   catch_(t) {
     const B = this.body, P = G.player;
+    if (t === P && P.coatSlip && P.coatSlip()) return;   // (Hangman's Coat: she can't take hold of him)
     this.partner = t; this.hits = 0;
     const q = new ChHeld(t, this, 2.8);   // (she lets go first)
     this.marks = []; this.fields = []; this.M = null; this.move = null;

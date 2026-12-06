@@ -25,7 +25,7 @@ addEventListener('load', () => {
   readCtrl = () => ({ mx: 0, my: 0, aim: { x: P.x + 100, y: P.y }, light: false, lightHeld: false, smash: false, dash: false, q: false, e: false, r: false, t: false, potion: false, held: [], ...ctrl });
   canvas.width = 1280; canvas.height = 720;
   const start = (o = {}) => {
-    G.lab = o.lab === false ? null : { god: true }; G.trial = null; G.save = { ...newSave(), level: 16, rank: 2, ariseUnlocked: true, command: 6 };
+    G.lab = o.lab === false ? null : { god: true }; G.trial = null; G.again = null; G.yard = null; G.save = { ...newSave(), level: 16, rank: 2, ariseUnlocked: true, command: 6 };
     G.save.bosses.serpent = { clears: 1, best: 300 };
     G.gate = 'gallows'; startRun(); enterRoom(gateNow().rooms.length - 1);
     b = G.boss; P = G.player; ctrl = {};
@@ -158,6 +158,127 @@ addEventListener('load', () => {
     go(90, i => { if (b.scene) seen.add(b.scene.id); if (b.side.sc) side.add(b.side.sc.id); if (b.main.sc && b.side.sc) both++; if (i % 30 === 0) { ctrl = { mx: Math.cos(i / 90), my: Math.sin(i / 90), light: i % 60 === 0, aim: { x: b.x, y: b.y } }; } });
     want('a long fight runs', true, [...seen].join(','));
     want('both attack at once', both > 60 && side.size >= 3, `${(both / 60).toFixed(1)} s together; own moves: ${[...side].join(',')}`);
+  });
+
+  // ---------------------------------------------------------------- what they give (v0.57.0)
+  const foe = (type = 'fangling', dx = 200) => spawnWolf(type, P.x + dx, P.y, 'foe');
+  const press = (slot, aim) => { if (aim) { P.aimPt = aim; ctrl.aim = aim; } P.aim = angTo(P, P.aimPt); P.useSkill(slot, false); };
+
+  test('gear data', () => {
+    start({ lab: false });
+    want('three items', ['verdict', 'coat', 'gaff'].every(id => ITEMS[id] && ITEMS[id].say(P)), ITEMS.verdict.fin(P));
+    want('materials say where from', ['coin', 'haftSplit', 'hoodStitch', 'hookBent'].every(id => matHow(id)), matHow('haftSplit') + ' | ' + matHow('coin'));
+    const s = { ...newSave(), mats: { 'twins.haft': 1, 'twins.hook': 2 } }; fixGear(s);
+    want('parts kept from v0.56 become materials', s.mats.haftSplit === 1 && s.mats.hookBent === 2, JSON.stringify(s.mats));
+    b.parts.haft.broken = b.parts.hood.broken = true; G.lab = null; G.yard = null;
+    const got = spoils(G.save, b); if (!got.length) log('  matsCount ' + [G.trial, G.lab, G.yard, G.again, G.state].join(','));
+    want('a win gives the broken parts', got.some(([m]) => m === 'haftSplit') && got.some(([m]) => m === 'hoodStitch'), JSON.stringify(got));
+    G.save.mats = { salt: 999, hemp: 20, coin: 2, haftSplit: 1, hoodStitch: 1, hookBent: 1 };
+    want('all three can be made', ['verdict', 'coat', 'gaff'].every(id => forgeItem(G.save, id)), JSON.stringify(G.save.worn));
+    want('five challenges of their own', featsOf('twins').length === 5 && !featsOf('twins').some(f => featsOf('thole').some(g => g.id === f.id)));
+    for (const id of ['iVerdict', 'iCoat', 'iGaff', 'mCoin', 'mHaft', 'mStitch', 'mGaff']) iconArt(id);
+    want('icons draw', !errs.length);
+  });
+
+  test('link skills', () => {
+    start(); P.maxHp = P.hp = 1e6;
+    b.gapT = 999; b.side.gap = 999;
+    b.breakPart('haft'); b.breakPart('hook');
+    want('the haft teaches Headsman, the hook Gallows Hook', G.save.haleSkill && G.save.hollowSkill && ownsSkill(G.save, 'headsman') && ownsSkill(G.save, 'gallows'));
+    G.save.loadout = ['headsman', 'gallows', null, null];
+    b.parts.hood.broken = false; b.parts.hood.hp = b.parts.hood.max;
+    P.place(b.hale.x + 150, b.hale.y, Math.PI); P.aimPt = { x: b.hale.x, y: b.hale.y };
+    const hp = b.hp; P.mp = 999; P.cd = {};
+    press(0); want('Headsman starts', P.atk === HEADSMAN, P.state);
+    ctrl.aim = { x: b.hale.x, y: b.hale.y }; go(1.4);
+    want('Headsman lands', b.hp < hp, Math.round(hp - b.hp));
+    // a small enemy is reeled in; a big one reels him in
+    const f = foe('fangling', 380); f.ai = () => {}; P.cd = {}; P.mp = 999;
+    const d0 = dist(P, f); press(1, { x: f.x, y: f.y }); go(0.9);
+    want('Gallows Hook pulls a small enemy in', dist(P, f) < d0 - 150 || f.dead, `${Math.round(d0)} -> ${Math.round(dist(P, f))}`);
+    G.enemies = G.enemies.filter(e => e === b);
+    const hx = b.hale.x, hy = b.hale.y; b.hollow.x = hx; b.hollow.y = hy; b.hale.y = hy + 260;
+    P.place(hx + 340, hy, Math.PI); P.cd = {}; P.mp = 999; go(0.05);
+    const p0 = { x: P.x, y: P.y }; let gl = null; press(1, { x: b.hollow.x, y: b.hollow.y }); go(1.2, () => { gl = gl || G.projectiles.find(q => q instanceof GallowsLine); });
+    want('and pulls him to a boss', dist(P, p0) > 150, `${Math.round(dist(P, p0))} moved; line ${gl && gl.st} si ${gl && gl.si} small ${gl && gl.small} d ${gl && Math.round(gl.d)} hale ${Math.round(dist(p0, b.hale))} hollow ${Math.round(dist(p0, b.hollow))} ang ${gl && gl.ang.toFixed(2)} state ${P.state}`);
+  });
+
+  test('the verdict', () => {
+    start({ lab: false }); P.maxHp = P.hp = 1e6;
+    G.save.items.verdict = true; G.save.worn.weapon = 'verdict';
+    const f = foe('fangling', 120);
+    P.kind = 'smash'; P.atk = LONGSWORD.smashes[1];
+    const k0 = P.gearDmg(f); f.webT = G.simTime + 2; const k1 = P.gearDmg(f);
+    want('heavy attacks hit harder on the slowed', Math.abs(k1 / k0 - GEAR.verdict.k) < 0.01, `${k0} ${k1}`);
+    want('its fourth heavy is The Drop', smashFor(4) === WFIN.verdict);
+    go(1.5); f.state = 'chase'; f.webT = 0; f.hp = f.maxHp * 0.2; f.x = P.x + 120; f.y = P.y; P.atkAng = 0; P.kind = 'smash'; P.atk = WFIN.verdict;
+    P.dropAfter(WFIN.verdict);
+    want('The Drop finishes a small enemy under a quarter', f.dead, `hp ${Math.round(f.hp)} of ${f.maxHp} state ${f.state} small ${hangSmall(f)} in ${Shape.hits(Shape.cone(P.x, P.y, 0, 0.44, 310), f)} team ${f.team}`);
+  });
+
+  test('the coat', () => {
+    start({ lab: false }); go(1); P.maxHp = P.hp = 1e6;
+    G.save.items.coat = true; G.save.worn.armour = 'coat'; P.resetGear();
+    P.takeHit(1000, { x: P.x + 50, y: P.y, r: 1 }, {}); const after = P.hp;
+    P.snagged(4);
+    want('a grab slips', !P.wrap, '');
+    want('and gives half that blow back', P.hp > after, `${Math.round(after)} -> ${Math.round(P.hp)}`);
+    P.snagged(4);
+    want('then not again for a while', !!P.wrap);
+    G.projectiles = G.projectiles.filter(q => !(q instanceof Snare)); P.wrap = null; P.coatAt = 0; P.iframes = 0; b.gapT = 999; b.side.gap = 999; if (b.side.sc) b.abortLane(b.side);
+    let pulled = false, seen = false; const trail = [];
+    const hookOnce = () => {
+      G.run.hooked = 0; pulled = false; seen = false; P.iframes = 0; P.wrap = null;
+      P.place(b.hollow.x + 240, b.hollow.y + 60, Math.PI); trail.push('placed ' + Math.round(P.x) + ',' + Math.round(P.y)); go(0.05);
+      b.queue = []; b.startMove('ohook');
+      go(8, i => { if (i % 15 === 0) trail.push(Math.round(P.x) + ',' + Math.round(P.y) + ' ' + P.state + ' ' + (b.main.sc && b.main.sc.id)); if (b.main.sc) seen = true; if (b.main.sc && b.main.sc.pull) pulled = true; if (seen && !b.main.sc) return 'stop'; });
+    };
+    // control: without the coat the Hook catches him
+    G.save.worn.armour = null; P.resetGear(); hookOnce();
+    want('(control: without it the Hook catches)', G.run.hooked > 0 && pulled, `hooked ${G.run.hooked} pulled ${pulled} P ${Math.round(P.x)},${Math.round(P.y)} O ${Math.round(b.hollow.x)},${Math.round(b.hollow.y)} ${trail.join(' | ')}`);
+    G.save.worn.armour = 'coat'; P.resetGear(); hookOnce();
+    want('the Hook comes back empty', !pulled && !G.run.hooked && P.coatAt > 0, `coatAt ${P.coatAt.toFixed(1)} hooked ${G.run.hooked}`);
+  });
+
+  test('the hook charm', () => {
+    start({ lab: false }); P.maxHp = P.hp = 1e6;
+    G.save.items.gaff = true; G.save.worn.charm = 'gaff';
+    const f = foe('fangling', 160); f.ai = () => {}; f.maxHp = f.hp = 1e5;
+    P.kind = 'smash'; P.atk = LONGSWORD.smashes[1];
+    P.gearHit(f, 10, P.atk, true, false);
+    want('a heavy hit marks it and drags it in', f.gaffT > G.simTime && Math.hypot(f.kx, f.ky) > 0, `${f.kx} ${f.ky}`);
+    P.kind = 'light';
+    const k = P.gearDmg(f);
+    want('the next hit on it deals more', Math.abs(k - GEAR.gaff.k) < 0.01 && !(f.gaffT > G.simTime), k);
+  });
+
+  test('broken parts', () => {
+    start({ lab: false }); P.maxHp = P.hp = 1e6;
+    b.parts.haft.broken = true; P.place(b.hale.x + 300, b.hale.y, Math.PI); b.queue = []; b.startMove('hdrop');
+    go(3, () => (b.main.sc ? 'stop' : 0));
+    want('a split haft: the Drop falls short', b.main.S.short === 0.75, b.main.sc && b.main.sc.id);
+    b.abortScene && b.abortScene();
+    start({ lab: false }); P.maxHp = P.hp = 1e6; b.parts.hook.broken = true;
+    P.place(b.hollow.x + 300, b.hollow.y, Math.PI);
+    b.queue = []; b.startMove('ohook');
+    let q = null; go(3, () => { if (b.main.sc && b.main.sc.pull) { q = b.main.sc.pull; return 'stop'; } });
+    want('a bent hook drags him only halfway', q && Math.hypot(q.x1 - q.x0, q.y1 - q.y0) < 160, q ? Math.round(Math.hypot(q.x1 - q.x0, q.y1 - q.y0)) : 'no pull');
+    start({ lab: false }); b.parts.hood.broken = true; b.hale.ang = 0; P.place(b.hale.x + 120, b.hale.y, Math.PI);
+    const hp = b.hp; b.takeHit(100, P, { ang: Math.PI }); want('a bare head: blows from in front crit', hp - b.hp > 150, Math.round(hp - b.hp));
+  });
+
+  test('looks', () => {
+    for (const job of [null, 'gloam', 'mourn']) {
+      start({ lab: false }); P.maxHp = P.hp = 1e6;
+      G.save.job = job; G.save.items = { verdict: true, coat: true, gaff: true }; G.save.worn = { weapon: 'verdict', armour: 'coat', charm: 'gaff' };
+      G.save.haleSkill = G.save.hollowSkill = true; G.save.loadout = ['headsman', 'gallows', null, null];
+      P.place(b.hale.x + 300, b.hale.y + 60, Math.PI);
+      for (let a = 0; a < 8; a++) { P.thU = a * Math.PI / 4; go(0.1); }
+      P.cd = {}; P.mp = 999; press(0, { x: b.hale.x, y: b.hale.y }); go(1.2);
+      P.cd = {}; P.mp = 999; press(1, { x: b.hale.x, y: b.hale.y }); go(0.8);
+      want(`${job || 'base'}: coat, Verdict and both skills draw`, !errs.length, gearStyle());
+    }
+    G.save.job = null;
   });
 
   log(`${bad ? 'FAILED' : 'ALL OK'}: ${ran} checks, ${bad} bad, errors ${errs.length}`);

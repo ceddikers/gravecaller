@@ -444,7 +444,7 @@ class Matron {
           if (t.dead || this.hits.has(t) || !Shape.hits(seg, t)) continue;
           const r = t.takeHit(S.dmg * this.dmgMult, this, { ang: L.ang, counterable: true, shove: 160, down: false });
           if (r) this.hits.add(t);
-          if (r === 'hit' && t === P && !P.dead) { P.snagged(4); this.caught = true; }
+          if (r === 'hit' && t === P && !P.dead) { P.snagged(4); this.caught = !!P.wrap; }
         }
         this.was = at;
         if (Math.random() < dt * 60) FX.dust(this.x, this.y, 1, L.ang + Math.PI, { speed: 200, size: 8 });
