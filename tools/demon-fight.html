@@ -377,6 +377,81 @@ addEventListener('load', () => {
     P.startDash(1, 0, true); go(1);
     want('far off, a dash is safe', !b.body.drew);
   });
+  // form 2's swords: each one's own rule (plan 16, section 5)
+  const two = (id, dy = 260) => { start({ lab: false }); b.labForm(2); P.place(b.x, b.y + dy, -Math.PI / 2); b.queue = []; b.startMove(id); return b.body; };
+  const lives = B => (B.fx.live || []);
+  test('sword spine', () => {
+    const B = two('spine'); go(2.0);
+    want('up out of reach', b.z > 200, Math.round(b.z));
+    go(1.15);
+    const rings = lives(B).filter(h => h.r !== undefined).length;
+    P.place(b.x + 330, b.y, Math.PI); const hp = P.hp; go(1.4);
+    want('rings roll out of the crater', rings >= 1, rings);
+    want('and reach you out at the walls', P.hp < hp, Math.round(hp - P.hp));
+  });
+  test('sword headsman', () => {
+    const B = two('headsman', 420); go(0.9);
+    const sent = lives(B).find(h => h.hp !== undefined);
+    want('a sentence round your neck', !!sent);
+    const hp = P.hp; P.takeHit(5, { x: b.x, y: b.y, isBoss: true }, { shove: 0 }); go(0.05); P.iframes = 0; P.place(P.x, P.y, P.thU); go(0.7);
+    want('hit while sentenced: the blade falls', sent && sent.fell && hp - P.hp > 40, Math.round(hp - P.hp));
+  });
+  test('sword reaper', () => {
+    two('reaper', 300);
+    for (let i = 0; i < 3; i++) { const a = makeMob('thrall', P.x + (i - 1) * 50, P.y + 40, 'ally', 0); a.hp = a.maxHp = 500; G.allies.push(a); }
+    go(1.6);
+    want('it reaps your shadows first', (b.body.reaped || 0) >= 2, b.body.reaped);
+    want('and they pay for it', G.allies.some(a => a.hp < a.maxHp));
+  });
+  test('sword plumage', () => {
+    const B = two('plumage', 360); go(1.3);
+    want('a swarm of feathers', lives(B).filter(h => h.f).length >= 10, lives(B).length);
+    const hp = P.hp; go(3);
+    want('they come after you', P.hp < hp, Math.round(hp - P.hp));
+  });
+  test('sword longreach', () => {
+    const B = two('lance', 200); P.place(PIT.cx + 300, PIT.cy, Math.PI); const hp = P.hp; go(7.2);
+    want('the hand sweeps round the floor and finds you', P.hp < hp, Math.round(hp - P.hp));
+  });
+  test('sword hooks', () => {
+    two('hooks', 380); const d0 = Math.hypot(P.x - b.x, P.y - b.y); go(1.5);
+    want('caught on a hook, dragged in', Math.hypot(P.x - b.x, P.y - b.y) < d0 - 120, Math.round(d0) + ' -> ' + Math.round(Math.hypot(P.x - b.x, P.y - b.y)));
+  });
+  test('sword thorn', () => {
+    const B = two('thorn', 420); go(3.6);
+    const th = lives(B).filter(h => h.thorn);
+    want('thorns stand after the move', th.length >= 12, th.length);
+    const q = th[0].p; P.place(q.x + 2, q.y, 0); go(0.1);
+    want('they hold you off like a wall', Math.hypot(P.x - q.x, P.y - q.y) >= DM2.thorn.r, Math.round(Math.hypot(P.x - q.x, P.y - q.y)));
+    P.thU = 0; ctrl = { light: true, aim: { x: q.x, y: q.y } }; go(0.3); ctrl = {};
+    want('a swing breaks one', th[0].dead);
+  });
+  test('sword mirror', () => {
+    const B = two('mirror', 300); go(1.2);
+    want('it stands, and is the mirror', !!B.fx.mirror);
+    go(0.35);
+    const cones = B.fx.marks.filter(k => k.blow === 'mirror').length;
+    want('every warning comes twice', cones === 2, cones);
+    const M = B.fx.mirror; P.place(M.x + 40, M.y, Math.PI); ctrl = { light: true, aim: { x: M.x, y: M.y } }; go(0.3); ctrl = {};
+    want('a swing breaks it', M.dead);
+  });
+  test('sword maw', () => {
+    const B = two('maw', 300); go(1.95);
+    const m = lives(B).find(h => h.p && !h.thorn);
+    want('the jaw is left open on the floor', !!m);
+    P.iframes = 0; P.place(m.p.x, m.p.y, 0); const hp = P.hp; go(0.4);
+    want('step in and it bites', m.dead && P.hp < hp, Math.round(hp - P.hp));
+  });
+  test('sword kris', () => {
+    start({ lab: false }); b.labForm(2);
+    const path = dmBounce({ x: PIT.cx, y: PIT.cy }, 0.3, 2, 1400);
+    want('a knife bounces off the walls', path.length >= 2 && Math.abs(angDiff(path[0].ang, path[1].ang)) > 0.3, path.length);
+  });
+  test('sword ribbon', () => {
+    const B = two('ribbon', 300); go(3.5);
+    const R = B.rib, a = R.pts[0], z = R.pts[R.pts.length - 1];
+    want('a loop drawn round you', R.pts.length > 20 && Math.hypot(a.x - z.x, a.y - z.y) < 140, R.pts.length + ' ' + Math.round(Math.hypot(a.x - z.x, a.y - z.y)));
+  });
   test('lost party', () => {
     want('the Vance party holds No Moon', LOST.moon && LOST.moon.mem === 'nomoon' && LOST.moon.hunters.length === 4 && !!MEMS.nomoon && Gild.can('nomoon'));
     Gild.apply(['nomoon']); const gold = MEMS.nomoon.say(); Gild.apply([]);

@@ -5,6 +5,9 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.72.0', name: 'Eleven More', lines: [
+    ["Once his wings are out, Vorn has eleven more swords, and each asks something different of you: rings to dash through, a sentence that punishes any hit, a swarm that follows you, a blade that sweeps the whole floor, hooks, thorn walls, a mirror that doubles his attacks, a jaw left on the floor, knives that bounce, and a loop to escape.", s => !!s.bosses.demon],
+  ] },
   { v: '0.71.0', name: 'Torn Air', lines: [
     ["The tears Vorn pulls his swords out of are far bigger and louder: the air cracks first, then rips open into a black void with burning lips, and slams shut after.", s => gateOpen(s, 'moon')],
     ["One of Vorn's swords comes out sheathed: while he waits with his hand on the hilt, attacking or dashing inside the pale ring draws him at once. Wait, and step off the line when he draws.", s => gateOpen(s, 'moon')],
