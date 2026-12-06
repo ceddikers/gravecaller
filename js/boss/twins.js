@@ -12,6 +12,13 @@ const TW_FIGHT = {
   prep: 6, sharp: 1.35, walk: { hale: 150, hollow: 230 }, setup: 3, lockSetup: 4.5, close: 2.5,
   down: 4, counterDown: 2.8, stagger: 1.25,   // (two stagger bars, each smaller than one boss's: they fill faster)
   check: { n: 15, broken: 10, most: 4.1 }, checkGap: 3,
+  // the brother who isn't in the main move fights on his own, with his own moves: the rest between them, each act
+  sideGap: [[1.1, 2.0], [0.7, 1.4]], sideCool: 6, teamWait: 3,
+};
+// each brother's own moves, for when he fights on his own beside the other
+const TW_SOLO = {
+  hale: ['hdrop', 'hmow', 'hhaft', 'hshoulder', 'hround', 'hbare', 'hdrag'],
+  hollow: ['ohook', 'olash', 'oheel', 'oswing', 'oloops', 'ogrit', 'ofeint', 'otrip', 'opossum', 'ocheap', 'otacks'],
 };
 
 // What each kind of blow does. who: whose blow it is (where it comes from, and who a counter knocks down).
@@ -126,14 +133,19 @@ class Twins {
     this.parts = bossParts({ haft: 2100, hood: 1800, hook: 1700 });
     this.parts.haft.name = 'axe haft'; this.parts.hood.name = 'hood'; this.parts.hook.name = 'hook';
     this.state = 'intro'; this.t = 0; this.did = {}; this.act = 1; this.setIdx = 0; this.queue = []; this.loops = 0; this.enrage = 0; this.gapT = 1;
-    this.flash = 0; this.stutter = 0; this.dead = false; this.tgt = null; this.log = []; this.marks = []; this.scene = null; this.fxT = 0;
+    this.flash = 0; this.stutter = 0; this.dead = false; this.tgt = null; this.log = []; this.marks = []; this.fxT = 0; this.waitT = 0;
     this.noose = false; this.sentAt = -99; this.blueNow = false; this.blueWho = null; this.streak = { who: null, n: 0, at: 0 };
     // Hollow is drawn as a thing of the room, so each brother is in front of or behind whatever he should be
     const me = this;
     this.proxy = { r: 22, isBoss: true, get x() { return me.hollow.x; }, get y() { return me.hollow.y; }, get z() { return me.hollow.z; }, get rig() { return me.hollow.rig; }, draw(ctx) { me.drawBody(ctx, me.hollow, this.lit); }, drawGround() {}, update() {} };
     room.things.push(this.proxy);
     room.goal = { marks: g => this.drawUnder(g), over: g => this.drawOver(g) };
-    S.onMarks = t => this.marksAt(t);
+    // the two lanes a scene can run in: the main one (the sets, the team moves) and the side one (the other brother's own
+    // moves). Each has its own scene player (twins-rope.js: twLane) and its own S, for where its scene is placed
+    const lane = (name, S) => ({ name, T: twLane(), S, sc: null, who: [], st: 'free', gap: 2.5, then: null, t: 0, cool: {}, blue: null, next: null });
+    this.main = lane('main', S); this.side = lane('side', Object.create(S));
+    this.lanes = [this.main, this.side];
+    for (const L of this.lanes) L.S.onMarks = t => this.marksAt(L, t);
     TwFX.start(S);
     this.sync(); this.px = this.x; this.py = this.y;
   }
@@ -155,6 +167,10 @@ class Twins {
   light() { const c = TW_AURA.hale.lamp; return { r: 230, col: [255, 214, 160].map((v, i) => Math.round(lerp(v, c[i], 0.65))), a: (0.26 + (this.hale.litOn ? 0.1 : 0)) * this.alpha }; }
   get rays() { const c = TW_AURA.hollow.lamp; return this.state === 'corpse' ? [] : [{ x: this.hollow.x, y: this.hollow.y, z: 16, light: [255, 214, 160].map((v, i) => Math.round(lerp(v, c[i], 0.65) * 0.3)) }]; }
   other(T) { return T === this.hale ? this.hollow : this.hale; }
+  get scene() { return this.main.sc; }
+  // the lane a brother is in (in its scene, or walking in for it)
+  laneOf(T) { return this.lanes.find(L => (L.sc || L.st === 'close') && L.who.includes(T)) || null; }
+  inSide(T) { return this.side.who.includes(T) && (this.side.st === 'move' || this.side.st === 'close'); }
   // the brother nearer a point
   nearer(q) { return dist(this.hale, q) - 30 <= dist(this.hollow, q) - 22 ? this.hale : this.hollow; }
   hitPt(src) {
@@ -181,7 +197,7 @@ class Twins {
     if (face !== undefined) T.dir += clamp(angDiff(T.dir, face), -rate * dt, rate * dt);
   }
   keepIn(T) { const [x, y] = this.inPit(T.x, T.y, 34); T.x = x; T.y = y; }
-  frame() { const S = this.S; return { ox: S.mid.x, oy: S.mid.y, hx: 0, hy: 0, rot: S.rot, keep: T => this.keepIn(T) }; }
+  frame(L = this.main) { const S = L.S; return { ox: S.mid.x, oy: S.mid.y, hx: 0, hy: 0, rot: S.rot, keep: T => this.keepIn(T) }; }
 
   // A brother on his own: he flanks the hunter, across from his brother; left alone long enough, he gets ready.
   own(T, dt) {
@@ -233,12 +249,53 @@ class Twins {
     if (!TW_SCENES[id] || !TWM[id]) return;
     // (one of them is down: the other fights on with his fast moves)
     if (!this.able(id)) { const up = this.pair.find(T => !['down', 'getup', 'reel'].includes(T.st)); if (!up) { this.gapT = 0.3; return; } id = pick(TW_ALONE[up.who]); }
+    // (a brother busy on his own is called off it)
+    if (this.needs(id).some(T => this.inSide(T))) this.abortLane(this.side);
     this.log.push({ m: id, t: G.run.time });
     if (this.log.length > 10) this.log.shift();
-    this.then = id;
+    this.then = id; this.main.who = this.needs(id); this.waitT = 0;
     for (const T of this.needs(id)) { this.stopPrep(T); T.st = 'close'; }
     if (twWho(id) === 'both') { this.plan = this.place(id); this.go('setup'); }
     else this.go('close');
+  }
+  // the main move given up before it began (a brother it needed was knocked down or called away)
+  cancelPlan() {
+    for (const T of this.main.who) if (T.st === 'close') { T.st = 'free'; T.dir = T.ang; T.enter('rest', T.ang); }
+    this.main.who = []; this.go('idle'); this.gapT = 0.3;
+  }
+  // One of a brother's own moves, by how far off the hunter is from him, not one he has just used
+  sidePick(T) {
+    const d = dist(T, this.target()), band = d < 250 ? 'close' : d < 480 ? 'mid' : 'far', L = this.side;
+    const ok = TW_SOLO[T.who].filter(id => (L.cool[id] || 0) <= G.simTime && this.main.sc?.id !== id);
+    const fit = ok.filter(id => { const r = (RANGES.twins[id] || 'any').split(':')[0]; return r === band || r === 'any'; });
+    const id = pick(fit.length ? fit : ok);
+    if (id) L.cool[id] = G.simTime + TW_FIGHT.sideCool;
+    return id;
+  }
+  // The side lane: whichever brother the main move leaves free goes after the hunter with his own moves
+  updateSide(dt) {
+    const L = this.side, P = this.target();
+    if (L.st === 'free') {
+      L.gap -= dt;
+      if (L.gap > 0 || this.staged || this.pendingTeam || !['idle', 'close', 'move'].includes(this.state)) return;
+      const mainId = this.main.sc ? this.main.sc.id : this.state === 'close' ? this.then : this.queue[0];
+      if (!mainId || twWho(mainId) === 'both') return;
+      const T = this.other(this[twWho(mainId)]);
+      if (T.st !== 'free' || this.canPrep(T)) return;
+      const id = L.next || this.sidePick(T);
+      L.next = null;
+      if (!id) return;
+      this.stopPrep(T); T.st = 'close';
+      Object.assign(L, { who: [T], then: id, st: 'close', t: 0 });
+      return;
+    }
+    if (L.st === 'close') {
+      const T = L.who[0];
+      L.t += dt;
+      if (T.st !== 'close') { L.who = []; L.st = 'free'; L.gap = 0.6; return; }
+      if (dist(T, P) <= this.reachOf(L.then) + 30 || L.t > TW_FIGHT.close) this.begin(L.then, L);
+      else this.walk(T, P.x, P.y, dt, 20);
+    }
   }
   // How far from the hunter the scene's brother starts, as it was filmed
   reachOf(id) {
@@ -281,8 +338,8 @@ class Twins {
   // where each brother starts a scene, in the world
   startOf(id, who, pl) { const k = twFulls(TW_ACTS[who][id])[0], c = Math.cos(pl.rot), n = Math.sin(pl.rot); return { x: pl.mid.x + k.x * c - k.y * n, y: pl.mid.y + k.x * n + k.y * c }; }
 
-  begin(id) {
-    const D = TW_SCENES[id], M = TWM[id], S = this.S, w = twWho(id);
+  begin(id, L = this.main) {
+    const D = TW_SCENES[id], M = TWM[id], S = L.S, w = twWho(id);
     let pl = w === 'both' ? this.plan || this.place(id) : this.place(id);
     // (both: slid toward where the brothers really got to, and a little toward the hunter, if it wasn't fixed)
     if (w === 'both' && !M.at) {
@@ -294,38 +351,40 @@ class Twins {
       pl = { mid: { x: mx + dx, y: my + dy }, rot: pl.rot };
     }
     S.mid = pl.mid; S.rot = pl.rot; S.missAt = null; S.caught = false; S.scriptHits = !!M.script; S.nooseAt = null;
-    const F = this.frame();
-    for (const T of this.needs(id)) { T.st = 'scene'; T.enter(id, T.ang, F); }
-    this.scene = { id, M, done: [], cool: new Map(), snag: false, freed: false };
+    const F = this.frame(L);
+    L.who = this.needs(id);
+    for (const T of L.who) { T.st = 'scene'; T.enter(id, T.ang, F); }
+    L.sc = { id, M, done: [], cool: new Map(), snag: false, freed: false };
     if (id === 'longswing') twPlanEdge('longswingcaught');
-    TwScene.start(S, D);
-    if (TwFX.S !== S) TwFX.start(S);
-    this.go('move');
+    twIn(L.T, () => L.T.start(S, D));
+    if (L === this.main) this.go('move'); else L.st = 'move';
   }
 
   // What a warning does when its time is up (called by the scene player before the scene's own events: twins-rope.js)
-  marksAt(t) {
-    const sc = this.scene, D = TwScene.def;
-    if (!sc || this.state !== 'move') return;
+  marksAt(L, t) {
+    const sc = L.sc, D = L.T.def;
+    if (!sc || !D) return;
     let blue = null;
     (D.marks || []).forEach((m, i) => {
       const blow = sc.M.hits[i];
       if (m.col === 'blue' && m.style !== 'next' && t >= m.t0 && t < m.t1) blue = blow ? TW_BLOWS[blow].who : 'hollow';
-      if (!blow || sc.done[i] || this.state !== 'move' || this.scene !== sc) return;
+      if (!blow || sc.done[i] || L.sc !== sc) return;
       const B = TW_BLOWS[blow];
-      if (m.full) { if (t < m.t0) return; if (t >= m.t1) { sc.done[i] = true; return; } this.land(i, m, B, true); return; }
+      if (m.full) { if (t < m.t0) return; if (t >= m.t1) { sc.done[i] = true; return; } this.land(L, m, B, true); return; }
       if (m.style === 'next' || t < m.t1) return;
       sc.done[i] = true;
-      this.land(i, m, B, false);
+      this.land(L, m, B, false);
     });
-    this.blueNow = !!blue; this.blueWho = blue;
+    L.blue = L.sc ? blue : null;
+    this.blues();
   }
-  land(i, m, B, full) {
-    const S = this.S, sc = this.scene, s = twShape(S, typeof m.s === 'function' ? m.s(S, TwScene) : m.s), owner = this[B.who], P = G.player;
+  blues() { this.blueWho = this.main.blue || this.side.blue || null; this.blueNow = !!this.blueWho; }
+  land(L, m, B, full) {
+    const S = L.S, sc = L.sc, s = twShape(S, typeof m.s === 'function' ? m.s(S, L.T) : m.s), owner = this[B.who], P = G.player;
     // the fight's own trick: Hale standing in the Hook's lane takes it instead
     if (B.catch === 'hook' && sc.id === 'ohook' && this.hale.st !== 'down' && Shape.hits(s, this.hale)) {
       const along = q => (q.x - s.x) * Math.cos(s.ang) + (q.y - s.y) * Math.sin(s.ang);
-      if (!Shape.hits(s, P) || along(this.hale) < along(P)) { this.hookedHale(s); return; }
+      if (!Shape.hits(s, P) || along(this.hale) < along(P)) { this.hookedHale(L); return; }
     }
     let caught = false;
     for (const q of hostilesOf('foe')) {
@@ -336,7 +395,7 @@ class Twins {
       const r = this.strike(q, B, owner, s);
       if (q === P && r === 'hit' && B.catch) caught = true;
     }
-    if (B.catch) this.caught(B.catch, caught, s);
+    if (B.catch) this.caught(L, B.catch, caught, s);
   }
   strike(q, B, owner, s) {
     let dmg = B.share ? q.maxHp * B.share : B.dmg * this.dmgMult;
@@ -345,8 +404,8 @@ class Twins {
     return q.takeHit(dmg, src, { ang: s.k === 'lane' ? s.ang : angTo(owner, q), shove: B.shove || 0, down: B.down, hazard: !!B.share && q === G.player });
   }
   // A catching blow has landed on the hunter (or missed him)
-  caught(kind, hit, s) {
-    const S = this.S, sc = this.scene, P = G.player;
+  caught(L, kind, hit, s) {
+    const S = L.S, sc = L.sc, P = G.player;
     if (kind === 'hook') {
       if (!hit) { const a = s.ang || 0, len = s.len || 0; S.missAt = { x: s.x + Math.cos(a) * len, y: s.y + Math.sin(a) * len }; return; }
       S.caught = true;
@@ -361,79 +420,96 @@ class Twins {
     if (kind === 'loop') { twSnag(P, 4, 1.2); return; }
     if (kind === 'grab' && sc.id === 'longswing') this.swapScene('longswingcaught');
   }
-  // The same scene, the way it goes when it has caught him (it keeps its time)
+  // The same scene, the way it goes when it has caught him (it keeps its time). Only team moves do this: the main lane
   swapScene(id) {
-    const S = this.S, D = TW_SCENES[id], t = TwScene.t, idx = list => { let i = 0; while (list && i < list.length && list[i][0] <= t) i++; return i; };
+    const L = this.main, S = L.S, P = L.T, D = TW_SCENES[id], t = P.t, idx = list => { let i = 0; while (list && i < list.length && list[i][0] <= t) i++; return i; };
     if (D.ev && !D.sorted) { D.ev.sort((a, b) => a[0] - b[0]); D.sorted = true; }
-    TwScene.def = D; TwScene.ei = idx(D.ev);
-    const H = D.hunter || []; TwScene.hi = Math.max(0, H.findIndex(k => k.carry));
+    P.def = D; P.ei = idx(D.ev);
+    const H = D.hunter || []; P.hi = Math.max(0, H.findIndex(k => k.carry));
     S.caught = true; S.scriptHits = true;
     for (const T of this.pair) { const A = T.acts[id]; if (A.ev && !A.sorted) { A.ev.sort((a, b) => a[0] - b[0]); A.sorted = true; } T.act = A; T.id = id; T.ei = idx(A.ev); }
-    this.scene = { ...this.scene, id, M: TWM[id] };
+    L.sc = { ...L.sc, id, M: TWM[id] };
   }
   // Hollow's Hook bit Hale's harness: he is jerked off his feet, and Hollow stands there a moment
-  hookedHale(s) {
+  hookedHale(L) {
     G.run.hookedHale = (G.run.hookedHale || 0) + 1;
     const H = this.hale;
     TwFX.bite({ x: H.x, y: H.y, u: 30 }); Sfx.play('twHookHale'); feel(4, H);
-    this.abortScene();
+    this.abortLane(L);
     this.knockDown(H, TW_FIGHT.counterDown);
     this.hollow.st = 'reel'; this.hollow.enter('reel', this.hollow.ang);
-    this.gapT = 1.5;
+    if (L === this.main) this.gapT = 1.5; else L.gap = 1.5;
   }
 
-  updateMove(dt) {
-    const sc = this.scene, D = TwScene.def, P = G.player;
-    if (!sc || !D) { this.endScene(); return; }
-    TwScene.step(dt);
-    if (this.state !== 'move' || this.scene !== sc) return;
+  // A lane's scene, a step on: its bodies, then the scene (both read as that lane: twIn)
+  updateLane(L, dt) {
+    const sc = L.sc, P = G.player;
+    if (!sc || !L.T.def) { this.endLane(L); return; }
+    twIn(L.T, () => { for (const T of L.who) T.update(dt); L.T.step(dt); });
+    if (L.sc !== sc) return;
+    const t = L.T.t;
     // reeled in on the Hook, for the Heel
     if (sc.pull) {
       const q = sc.pull; q.t += dt; const k = smooth(clamp(q.t / q.dur, 0, 1));
       P.x = lerp(q.x0, q.x1, k); P.y = lerp(q.y0, q.y1, k); P.kx = P.ky = P.vx = P.vy = 0;
-      if (q.t >= q.dur) { this.queue.unshift('oheel'); this.endScene(true); return; }
+      if (q.t >= q.dur) { if (L === this.main) this.queue.unshift('oheel'); else L.next = 'oheel'; this.endLane(L, true); return; }
     }
     // the Sentence: held at the block once he has been dragged there; broken free, the rope goes slack
     if (sc.id === 'sentence') {
-      const S = this.S;
-      if (S.caught && !sc.snag && TwScene.t >= 2.32) {
+      const S = L.S;
+      if (S.caught && !sc.snag && t >= 2.32) {
         sc.snag = true;
         const [x, y] = twXY(S, 34, 18);
         twSnag(P, this.parts.hook.broken ? TW_FIGHT.check.broken : TW_FIGHT.check.n, TW_FIGHT.check.most, { x, y });
       }
-      if (sc.snag && !sc.freed && !P.wrap && TwScene.t < 6.0) {
+      if (sc.snag && !sc.freed && !P.wrap && t < 6.0) {
         sc.freed = true; G.run.cut = (G.run.cut || 0) + 1;
         S.rope.litGo = 0; S.rope.set({ B: TwR.at(S, 40, 22, 1), noose: { r: 13, at: TwR.at(S, 40, 22, 1) }, slack: 0.3 });
         Sfx.play('twCrack'); TwFX.fibres(P.x, P.y, 14, 22); FX.ring(P.x, P.y, 8, 70, '#e9e2d4', 0.35, 3);
         G.player.gainAuth(AUTH.stagger);
       }
     }
-    if (TwScene.t >= D.dur) this.endScene();
+    if (t >= L.T.def.dur) this.endLane(L);
   }
-  // The scene is over: both go back to their own business. greed: whether it may be answered
-  endScene(quiet) {
-    const S = this.S, sc = this.scene;
-    this.cleanScene();
-    if (this.hale.sharpUsed) { this.hale.sharp = false; this.hale.sharpUsed = false; }
+  // A lane's scene is over. quiet: no greed answer
+  endLane(L, quiet) {
+    if (L !== this.main) { this.cleanLane(L); L.st = 'free'; L.gap = L.next ? 0.05 : rand(...TW_FIGHT.sideGap[this.act - 1]); return; }
+    const sc = L.sc;
+    this.cleanLane(L);
     if (sc && sc.id === 'sentence') this.sentAt = G.simTime;
     const answered = !quiet && !this.queue.length && this.greedy();
     this.gapT = this.queue.length ? 0.06 : rand(...TW_FIGHT.gap[this.act - 1]);
     if (answered) this.gapT = 0.06;
     this.go('idle');
   }
+  endScene(quiet) { this.endLane(this.main, quiet); }
   // anything a scene left behind: its ropes, its things, a held hunter
-  cleanScene() {
-    const S = this.S, P = G.player;
-    if (this.scene && this.scene.id === 'otacks') delete P.moveMult;
-    for (const T of this.pair) if (T.st === 'scene' || T.st === 'close') { T.st = 'free'; T.dir = T.ang; T.enter('rest', T.ang); }
-    S.rope.off(); S.rope2.off(); this.hale.rig.noAxe = false; this.hollow.rig.noHook = false;
-    G.room.things = G.room.things.filter(q => !q.twScene);
+  cleanLane(L) {
+    const S = L.S, P = G.player, who = L.who;
+    if (L.sc && L.sc.id === 'otacks') delete P.moveMult;
+    for (const T of who) if (T.st === 'scene' || T.st === 'close') { T.st = 'free'; T.dir = T.ang; T.enter('rest', T.ang); }
+    if (who.includes(this.hollow)) { S.rope.off(); this.hollow.rig.noHook = false; }
+    if (who.includes(this.hale)) { this.hale.rig.noAxe = false; if (this.hale.sharpUsed) { this.hale.sharp = false; this.hale.sharpUsed = false; } }
+    if (who.length > 1) S.rope2.off();
+    G.room.things = G.room.things.filter(q => q.twScene !== L.T);
     if (S.caught) { delete P.computePose; delete P.kdRoll; if (P.z > 0 && P.state !== 'knock') P.z = 0; }
-    S.caught = false; S.scriptHits = false; this.blueNow = false; this.blueWho = null;
-    TwScene.carry = null; TwScene.drag = null;
-    this.scene = null;
+    S.caught = false; S.scriptHits = false; L.blue = null; this.blues();
+    L.T.carry = null; L.T.drag = null;
+    L.sc = null; L.who = [];
   }
-  abortScene() { if (!this.scene) return; this.cleanScene(); this.queue = []; this.go('idle'); this.gapT = 0.4; }
+  cleanScene() { for (const L of this.lanes) { this.cleanLane(L); if (L !== this.main) L.st = 'free'; } }
+  // a lane's move broken off
+  abortLane(L) {
+    if (L === this.main) { this.abortScene(); return; }
+    this.cleanLane(L); L.st = 'free'; L.gap = 1; L.next = null;
+  }
+  abortScene() {
+    const L = this.main;
+    if (L.sc) this.cleanLane(L);
+    else if (this.state === 'close' || this.state === 'setup') { this.cancelPlan(); this.queue = []; return; }
+    else return;
+    this.queue = []; this.go('idle'); this.gapT = 0.4;
+  }
   // greed: someone still hitting them as a set ends gets one more
   greedy() {
     const P = G.player;
@@ -470,16 +546,27 @@ class Twins {
         this.gapT -= dt;
         if (this.gapT > 0) break;
         if (this.act === 1 && this.hp <= this.least + 1 && !this.noose) { this.tie(); break; }
-        // the Noose is ready: the Sentence
-        if (this.noose && this.able('sentence') && G.simTime - this.sentAt > TW_FIGHT.checkGap && !G.player.wrap) { this.noose = false; this.queue = []; this.startMove('sentence'); break; }
-        if (this.act === 1 && this.hp <= this.least + 1 && this.noose) { this.noose = false; this.startMove('sentence'); break; }
-        if (!this.queue.length) this.queue = this.nextSet();
-        if (this.queue.length) this.startMove(this.queue.shift());
+        // what comes next: the Sentence if the Noose is ready, else the next of the set
+        const sentence = this.noose && this.able('sentence') && !G.player.wrap && (G.simTime - this.sentAt > TW_FIGHT.checkGap || (this.act === 1 && this.hp <= this.least + 1));
+        if (!sentence && !this.queue.length) this.queue = this.nextSet();
+        const id = sentence ? 'sentence' : this.queue[0];
+        if (!id) break;
+        // the brother it needs is busy on his own: a team move waits for him (he finishes, or is called off); a move of
+        // his alone goes to his brother instead, who is free
+        const busy = this.needs(id).filter(T => this.inSide(T));
+        if (busy.length) {
+          if (twWho(id) === 'both') { this.pendingTeam = true; this.waitT += dt; if (this.waitT < TW_FIGHT.teamWait) break; }
+          else { const T = this.other(busy[0]), alt = T.st === 'free' && TW_SOLO[T.who].filter(m => this.able(m)); if (alt && alt.length) { this.startMove(this.sidePick(T) || pick(alt)); break; } this.gapT = 0.15; break; }
+        }
+        this.pendingTeam = false;
+        if (sentence) { this.noose = false; this.queue = []; this.startMove('sentence'); break; }
+        this.startMove(this.queue.shift());
         break;
       }
       // the brother whose move it is walks in until the hunter is about as far off as the film had him
       case 'close': {
         const id = this.then, T = this[twWho(id)], want = this.reachOf(id), d = dist(T, P);
+        if (T.st !== 'close') { this.cancelPlan(); break; }
         if (d <= want + 30 || this.t > TW_FIGHT.close) { this.begin(id); break; }
         this.walk(T, P.x, P.y, dt, 20);
         break;
@@ -487,6 +574,7 @@ class Twins {
       // both walk to where the scene starts them
       case 'setup': {
         const id = this.then, lock = TWM[id].at === 'lock';
+        if (this.pair.some(T => T.st !== 'close')) { this.cancelPlan(); break; }
         if (!lock && this.t > 0.6 && Math.floor(this.t * 2) !== Math.floor((this.t - dt) * 2)) this.plan = this.place(id);
         let there = true;
         for (const q of ['hale', 'hollow']) { const g = this.startOf(id, q, this.plan); if (!this.walk(this[q], g.x, g.y, dt, 40)) there = false; }
@@ -496,10 +584,13 @@ class Twins {
       case 'turn': this.updateTie(dt); break;
       case 'dying': this.updateDying(dt); break;
     }
+    this.updateSide(dt);
     for (const T of this.pair) this.own(T, dt);
-    const k = this.state === 'move' ? TW_FIGHT.tempo[this.act - 1] : 1;
-    for (const T of this.pair) T.update(dt * k);
-    if (this.state === 'move') this.updateMove(dt * k);
+    const k = TW_FIGHT.tempo[this.act - 1];
+    // (a brother in a scene is moved by it, in its lane; the rest by themselves)
+    for (const T of this.pair) if (!this.lanes.some(L => L.sc && L.who.includes(T))) T.update(dt);
+    if (this.state === 'move' && this.main.sc) this.updateLane(this.main, dt * k);
+    if (this.side.st === 'move' && this.side.sc) this.updateLane(this.side, dt * k);
     TwFX.step(dt, (this.fxT += dt));
     this.sync();
   }
@@ -516,7 +607,7 @@ class Twins {
     if (name === 'hood') { const h = H.rig.J && H.rig.J.head; return h ? { x: h.x, y: h.y, u: h.u, r: 26 } : { x: H.x, y: H.y, u: 120, r: 26 }; }
     if (name === 'haft') { const X = H.rig.J && H.rig.J.axe; if (X && !H.rig.noAxe) { const q = H.rig.axeAt(X.L / AU * 0.6); return { x: q.x, y: q.y, u: q.u, r: 30 }; } return { x: H.x, y: H.y, u: 60, r: 30 }; }
     // the hook: on the end of the rope if it is out, else in his hand
-    if (S.rope.on && S.rope.hook && this.scene && twWho(this.scene.id) !== 'hale') { const e = S.rope.P[S.rope.N - 1]; return { x: e.x, y: e.y, u: e.u, r: 28 }; }
+    if (S.rope.on && S.rope.hook && this.lanes.some(L => L.sc && L.who.includes(O))) { const e = S.rope.P[S.rope.N - 1]; return { x: e.x, y: e.y, u: e.u, r: 28 }; }
     const k = O.rig.hook && !O.rig.noHook ? O.rig.hook[O.rig.hook.length - 1] : O.rig.J && O.rig.J.aR[2];
     return k ? { x: k.x, y: k.y, u: k.u, r: 26 } : { x: O.x, y: O.y, u: 40, r: 26 };
   }
@@ -534,21 +625,21 @@ class Twins {
   // a broken part cuts off whatever they were doing; the one it was broken off reels
   jar() {
     if (this.staged) return false;
-    const T = this.nearer(G.player);
-    this.abortScene(); this.queue = [];
+    const T = this.nearer(G.player), L = this.laneOf(T);
+    if (L) this.abortLane(L);
+    if (L === this.main) { this.queue = []; this.gapT = PARTS.gap; }
     if (['down', 'getup'].includes(T.st)) return false;
     this.stopPrep(T); T.st = 'reel'; T.enter('reel', T.ang);
     Sfx.play(T.who === 'hale' ? 'twSnarl' : 'twCrack');
-    this.go('idle'); this.gapT = PARTS.gap;
     return true;
   }
   knockDown(T, sec) {
-    if (this.scene && this.needsScene(T)) this.abortScene();
+    const L = this.laneOf(T);
+    if (L) this.abortLane(L);
     this.stopPrep(T);
     T.st = 'down'; T.downT = sec; T.enter('down', T.ang);
     Sfx.play('twFall', 0.6); FX.dust(T.x, T.y, 14, null, { speed: 160, size: 10 });
   }
-  needsScene(T) { return this.scene && this.needs(this.scene.id).includes(T); }
   onPerfectDodged(o, T) { this.addStagger(T || this.nearer(G.player), 20); }
   addStagger(T, v) {
     if (T.st === 'down' || this.staged) return;
@@ -572,7 +663,7 @@ class Twins {
       FX.burst(W.x, W.y, 26, '#9fd0ff', { z: 90, speed: 480, life: 0.6 });
       P.gainAuth(AUTH.counter);
       this.hurt(W, dmg * 1.5);
-      if (this.state !== 'dying') { this.abortScene(); this.knockDown(W, TW_FIGHT.counterDown); }
+      if (this.state !== 'dying') this.knockDown(W, TW_FIGHT.counterDown);
       return 'hit';
     }
     if (T.st === 'down') dmg *= 1.3;
@@ -583,11 +674,11 @@ class Twins {
       const s = this.streak;
       if (s.who === T.who && G.simTime - s.at < 1.2) s.n++; else { s.who = T.who; s.n = 1; }
       s.at = G.simTime;
-      if (s.n >= 3 && T === this.hale && this.act > 1 && dist(P, T) < 170 && this.hollow.st === 'free' && !['down', 'getup'].includes(T.st) && dist(T, this.hollow) > 250 && dist(T, this.hollow) < 700 && moveCooling(this, 'haul') === 0 && (!this.scene || twWho(this.scene.id) === 'hale')) {
+      if (s.n >= 3 && T === this.hale && this.act > 1 && dist(P, T) < 170 && this.hollow.st === 'free' && !['down', 'getup'].includes(T.st) && dist(T, this.hollow) > 250 && dist(T, this.hollow) < 700 && moveCooling(this, 'haul') === 0 && (!this.main.sc || twWho(this.main.sc.id) === 'hale')) {
         s.n = 0; coolMove(this, 'haul', true);
-        this.abortScene(); this.queue = ['haul']; this.gapT = 0;
+        this.abortLane(this.side); this.abortScene(); this.queue = ['haul']; this.gapT = 0;
       }
-    } else if (P.wrap && T === this.hollow && this.scene && this.scene.id === 'sentence') P.struggle();   // (shadows on Hollow loosen the rope)
+    } else if (P.wrap && T === this.hollow && this.main.sc && this.main.sc.id === 'sentence') P.struggle();   // (shadows on Hollow loosen the rope)
     T.hitAt = G.simTime;
     this.stopPrep(T);
     this.flash = 0.07; T.flash = 0.07;
@@ -621,7 +712,7 @@ class Twins {
   }
   // The Tie: the turn to the second act
   tie() {
-    this.queue = []; this.abortScene();
+    this.queue = []; this.abortLane(this.side); this.abortScene(); this.pendingTeam = false;
     Stage.letterbox(true); Stage.darken(0.12);
     for (const q of G.projectiles) if (q.team === 'foe') q.dead = true;
     for (const T of this.pair) { this.stopPrep(T); if (T.st !== 'free') { T.st = 'free'; T.enter('rest', T.ang); } }
@@ -668,13 +759,13 @@ class Twins {
 
   drawUnder(g) {
     const S = this.S;
-    if (this.scene && TwScene.def) TwScene.marks(g);
-    else { TwFX.drawUnder(g); S.rope.draw(g, true); S.rope2.draw(g, true); }
+    for (const L of this.lanes) if (L.sc && L.T.def) twIn(L.T, () => L.T.marks(g));
+    TwFX.drawUnder(g); S.rope.draw(g, true); S.rope2.draw(g, true);
   }
   drawOver(g) {
     const S = this.S;
-    if (this.scene && TwScene.def) TwScene.over(g);
-    else { S.rope.draw(g, false); S.rope.drawHook(g); S.rope2.draw(g, false); TwFX.drawOver(g); }
+    S.rope.draw(g, false); S.rope.drawHook(g); S.rope2.draw(g, false); S.rope2.drawHook(g); TwFX.drawOver(g);
+    for (const L of this.lanes) if (L.sc && L.T.def) twIn(L.T, () => L.T.over(g));
   }
   drawBody(ctx, T, lit) {
     T.lit = lit;

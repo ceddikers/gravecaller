@@ -226,16 +226,18 @@ function twShape(S, s) {
 const TwScene = {
   S: null, def: null, t: 0,
   start(S, def) {
-    delete G.player.computePose; delete G.player.kdRoll;
-    this.S = S; this.def = def; this.t = 0; this.ei = 0; this.hi = 0; this.carry = null; this.aimAt = null; this.faceAt = null; this.hits = 0;
-    S.rope = S.rope || new TwRope(); S.rope.off(); S.rope2 = S.rope2 || new TwRope(); S.rope2.off();
-    for (const T of [S.hale, S.hollow]) { T.rig.noAxe = false; T.rig.noHook = false; }
+    if (!S.game) { delete G.player.computePose; delete G.player.kdRoll; }
+    this.S = S; this.def = def; this.t = 0; this.ei = 0; this.hi = 0; this.carry = null; this.drag = null; this.aimAt = null; this.faceAt = null; this.hits = 0;
+    S.rope = S.rope || new TwRope(); S.rope2 = S.rope2 || new TwRope();
+    // (in the game the other brother may be in a scene of his own: only what this scene's brothers hold is put back)
+    if (!S.game) { S.rope.off(); S.rope2.off(); for (const T of [S.hale, S.hollow]) { T.rig.noAxe = false; T.rig.noHook = false; } }
+    else { if (def.hale) S.hale.rig.noAxe = false; if (def.hollow) { S.rope.off(); S.hollow.rig.noHook = false; } if (def.hale && def.hollow) S.rope2.off(); }
     if (def.ev && !def.sorted) { def.ev.sort((a, b) => a[0] - b[0]); def.sorted = true; }
     const room = G.room;
     if (S.game) {
       // (the game keeps the block where it stands, and draws the warnings itself: twins.js)
       this.things = def.things ? def.things(S) : [];
-      room.things = (room.things || []).filter(q => !q.twScene).concat(this.things.map(q => Object.assign(q, { twScene: true, update: q.update || (() => {}) })));
+      room.things = (room.things || []).filter(q => q.twScene !== this).concat(this.things.map(q => Object.assign(q, { twScene: this, update: q.update || (() => {}) })));
       S.dragFx = false; S.caught = false;
       if (def.start) def.start(S);
       return;
@@ -334,19 +336,33 @@ const TwScene = {
       const s = twShape(S, typeof m.s === 'function' ? m.s(S, this) : m.s);
       Shape.draw(g, s, m.full ? 1 : (this.t - m.t0) / (m.t1 - m.t0), TW_COL[m.col || 'red'], m.style || 'solid');
     }
-    if (typeof TwFX !== 'undefined') TwFX.drawUnder(g);
-    S.rope.draw(g, true); S.rope2.draw(g, true);
+    // (in the game the ropes and effects are drawn once by twins.js, whatever scenes are running)
+    if (!S.game) { if (typeof TwFX !== 'undefined') TwFX.drawUnder(g); S.rope.draw(g, true); S.rope2.draw(g, true); }
     if (D.under) D.under(g, S, this);
   },
   // over them: rope in the air, the hook, the rings
   over(g) {
     const S = this.S, D = this.def;
     if (D.rings) twDrawRings(g, S, D.rings);
-    S.rope.draw(g, false); S.rope.drawHook(g); S.rope2.draw(g, false); S.rope2.drawHook(g);
-    if (typeof TwFX !== 'undefined') TwFX.drawOver(g);
+    if (!S.game) { S.rope.draw(g, false); S.rope.drawHook(g); S.rope2.draw(g, false); S.rope2.drawHook(g); if (typeof TwFX !== 'undefined') TwFX.drawOver(g); }
     if (D.over) D.over(g, S, this);
   },
 };
+// In the game two scenes can run at once, one for each brother: each is a lane, made from TwScene, with its own time and
+// state. The scenes read TwScene.t and TwScene.S, so while a lane runs or draws (twIn) the plain TwScene reads through
+// to it. (In the films there is only TwScene itself.)
+for (const k of ['S', 'def', 't', 'penned']) {
+  const v = TwScene[k];
+  Object.defineProperty(TwScene, k, {
+    get() { return (this === TwScene && TwScene.cur ? TwScene.cur : this)['_' + k]; },
+    set(x) { (this === TwScene && TwScene.cur ? TwScene.cur : this)['_' + k] = x; },
+    configurable: true,
+  });
+  TwScene['_' + k] = v;
+}
+TwScene.cur = null;
+const twLane = () => Object.assign(Object.create(TwScene), { _S: null, _def: null, _t: 0, _penned: false });
+function twIn(L, fn) { const was = TwScene.cur; TwScene.cur = L; try { return fn(); } finally { TwScene.cur = was; } }
 
 // The scenes are played by each body as an act of the same name, whose keys say where it is
 const TW_SCENES = {};

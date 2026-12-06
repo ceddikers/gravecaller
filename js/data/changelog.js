@@ -5,6 +5,9 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.56.1', name: 'Both at Once', lines: [
+    ["Hale and Hollow both attack now. While one does a move of his own, the other comes at you with his own moves too, instead of only circling. They still wait for each other before a move they do together.", s => !!s.bosses.twins],
+  ] },
   { v: '0.56.0', name: 'The Gallows Yard', lines: [
     ['A new C-rank gate, THE GALLOWS YARD: three floors of cell blocks with maps of their own, and its own monsters, music and material (Tarred Hemp).', s => gateOpen(s, 'gallows')],
     ['Its boss is two brothers, HALE AND HOLLOW, sharing one health bar. Hurting Hale burns it from the left, hurting Hollow from the right, and each has his own stagger bar.', s => !!s.bosses.twins],

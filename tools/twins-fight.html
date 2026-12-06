@@ -51,7 +51,7 @@ addEventListener('load', () => {
     if (['tohale', 'lift', 'relay', 'clothes', 'gate', 'stripes', 'backs', 'longswing', 'tripdrop', 'blind', 'lowmow', 'underarm', 'hauled', 'haul'].includes(id)) b.labForm(2);
     P.place(b.hale.x + (+Q.get('dx') || 260), b.hale.y + 80, Math.PI);
     if (id !== 'none') { b.queue = []; b.startMove(id); }
-    try { go(+Q.get('at') || 2); G.fade = 0; render(1); log('SHOT ' + canvas.toDataURL('image/png')); } catch (e) { log('SHOTERR ' + e.stack); }
+    try { go(+Q.get('at') || 2); G.fade = 0; Cam.snap(scrX((b.hale.x + b.hollow.x + P.x) / 3, (b.hale.y + b.hollow.y + P.y) / 3), scrY((b.hale.x + b.hollow.x + P.x) / 3, (b.hale.y + b.hollow.y + P.y) / 3, 40)); render(1); log('LANES ' + (b.main.sc && b.main.sc.id) + ' ' + (b.side.sc && b.side.sc.id)); log('SHOT ' + canvas.toDataURL('image/png')); } catch (e) { log('SHOTERR ' + e.stack); }
     return;
   }
   test('room', () => {
@@ -154,9 +154,10 @@ addEventListener('load', () => {
   test('fight', () => {
     start({ lab: false }); P.maxHp = P.hp = 1e6;
     b.gapT = 0.5;
-    const seen = new Set();
-    go(90, i => { if (b.scene) seen.add(b.scene.id); if (i % 30 === 0) { ctrl = { mx: Math.cos(i / 90), my: Math.sin(i / 90), light: i % 60 === 0, aim: { x: b.x, y: b.y } }; } });
+    const seen = new Set(), side = new Set(); let both = 0;
+    go(90, i => { if (b.scene) seen.add(b.scene.id); if (b.side.sc) side.add(b.side.sc.id); if (b.main.sc && b.side.sc) both++; if (i % 30 === 0) { ctrl = { mx: Math.cos(i / 90), my: Math.sin(i / 90), light: i % 60 === 0, aim: { x: b.x, y: b.y } }; } });
     want('a long fight runs', true, [...seen].join(','));
+    want('both attack at once', both > 60 && side.size >= 3, `${(both / 60).toFixed(1)} s together; own moves: ${[...side].join(',')}`);
   });
 
   log(`${bad ? 'FAILED' : 'ALL OK'}: ${ran} checks, ${bad} bad, errors ${errs.length}`);
