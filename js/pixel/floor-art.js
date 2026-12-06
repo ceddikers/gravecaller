@@ -444,6 +444,11 @@ function floorLook(gate, n) {
       return { art: () => A, main: A, lamps: 1, petals: k };
     },
     gallows: () => ({ art: () => ART.gallows, main: ART.gallows, lamps: 1 }),
+    // moon: the moonlight turns: cold and blue, then a red edge to it, then red, as his hall gets closer
+    moon: () => {
+      const A = own(ART.moonway, [{}, { amb: [0.56, 0.5, 0.66], light: [220, 170, 200] }, { amb: [0.62, 0.42, 0.5], light: [255, 130, 140], shaft: '#ffb0b8' }][n]);
+      return { art: () => A, main: A, lamps: [1, 0.7, 0.4][n] };
+    },
     grove: () => ({
       art: () => ART.mire, main: ART.mire, lamps: 1,
       paint: (K, q, r, A) => { gouges(K, q, A, n, r); skins(K, q, A, [1, 2, 2][n], [0.6, 1.2, 1.7][n], r, n === 2); },

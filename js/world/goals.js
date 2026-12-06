@@ -66,6 +66,11 @@ const ROADS = {
     marked: [['eel', 3.4, ['Old Mouth', 'The Drowned Bell']], ['leaper', 5, ['Reed Widow', 'Under the Water']], ['thrall', 6.4, ['The One Who Waded In']]],
     tide: ['#f4ffc8', '#c2e040', '#6c8a1c', '#1e2a08'], glow: '#b8e03c',
   },
+  moon: {
+    stone: 680, cap: 3, every: 4.6, spike: 26, burn: 24, brood: ['oathblade', 'watchman', 'hookman', 'leaper'], traits: ['blood', 'pack', 'ward'],
+    marked: [['oathblade', 6, ['The Last Guest', 'Black Coat']], ['warden', 3.4, ['The Doorkeeper']], ['leaper', 5, ['Moon Hound', 'Pale Runner']], ['prentice', 4.8, ['The Pillar Cutter']]],
+    tide: ['#ffe0e0', '#ff8a8a', '#a8202c', '#2a0408'], glow: '#ff3a4a',
+  },
   gallows: {
     stone: 640, cap: 3, every: 4.8, spike: 25, burn: 23, brood: ['watchman', 'thrall', 'prentice', 'hookman'], traits: ['blood', 'pack', 'ward'],
     marked: [['warden', 3.4, ['The Turnkey', 'Last on Watch']], ['bearer', 4.2, ["The Hangman's Mate", 'Old Rope']], ['oathblade', 6, ['The Condemned', 'Reprieve']], ['hookman', 4.6, ['Long Arms', 'The Haul']], ['prentice', 4.8, ['First Cut', 'Heavy Hand']]],

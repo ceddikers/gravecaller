@@ -40,6 +40,7 @@
     stair: { name: 'The Long Stair', rank: 'D', floors: [F('flights', 1, 2), F('landings', 2, 3), F('descent', 2, 3)], color: '#8fd024', picks: ['columns', 'run', 'broken', 'cross', 'yard'] },
     garden: { name: 'The Unswept Garden', rank: 'C', floors: [F('path', 2, 3), F('stones', 2, 3), F('ponds', 2, 3)], color: '#ff8fb4', picks: ['columns', 'cross', 'run', 'broken', 'yard'] },
     grove: { name: 'The Drowned Grove', rank: 'C', floors: [F('track', 2, 3), F('burrow', 2, 3), F('coil', 2, 3)], color: '#b8e03c', picks: ['yard', 'columns', 'run', 'pens', 'broken'] },
+    moon: { name: 'The Moon Hall', rank: 'C', floors: [F('galleries2', 2, 3), F('stairwell', 2, 3), F('approach', 2, 3)], color: '#ff3a4a', picks: ['columns', 'broken', 'cross', 'yard', 'run'] },
     gallows: { name: 'The Gallows Yard', rank: 'C', floors: [F('cellblock', 2, 3), F('yardring', 2, 3), F('keyhole', 2, 3)], color: '#e9e2d4', picks: ['yard', 'columns', 'pens', 'run', 'broken'] },
   };
   const GOALS = ['fight', 'stones', 'hunt', 'hold', 'traps'];
@@ -302,6 +303,23 @@
     keyhole(R) {
       const cells = [[1, 2], [1, 1], [0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [3, 1], [2, 1]];
       return { cells, joins: [[0, 1], [1, 3], [3, 2], [3, 4], [4, 5], [2, 6], [5, 7], [4, 8], [8, 7, 'cut'], [1, 6, 'cut']], start: 0, portal: R.pick([6, 7]) };
+    },
+    // THE MOON HALL. galleries2: two long galleries side by side, joined at both ends and once (by chance) between
+    galleries2(R) {
+      const cells = [[0, 0], [1, 0], [2, 0], [3, 0], [0, 2], [1, 2], [2, 2], [3, 2], [0, 1], [3, 1]];
+      const mid = R.int(2) ? 1 : 2, joins = [[0, 1], [1, 2], [2, 3], [4, 5], [5, 6], [6, 7], [0, 8], [8, 4], [3, 9], [9, 7]];
+      cells.push([mid, 1]); joins.push([mid, 10], [10, 4 + mid, 'cut']);
+      return { cells, joins, start: 4 + R.int(4), portal: R.int(4) };
+    },
+    // stairwell: a zigzag climbing from one corner to the other, landings off each turn, one way back cut through
+    stairwell(R) {
+      const flip = R.int(2), cells = [[0, 2], [1, 2], [1, 1], [2, 1], [2, 0], [3, 0], [0, 1], [3, 1], [0, 0], [3, 2]].map(([c, r]) => [flip ? 3 - c : c, r]);
+      return { cells, joins: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [0, 6], [6, 8], [5, 7], [7, 9], [3, 7, 'cut'], [2, 6, 'cut']], start: 0, portal: 5 };
+    },
+    // approach: two ways in that meet in a wide middle, and the hall's far end across the whole width
+    approach(R) {
+      const cells = [[1, 2], [2, 2], [1, 1], [2, 1], [0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [3, 1]];
+      return { cells, joins: [[0, 2], [1, 3], [2, 3], [2, 5], [3, 6], [5, 4], [6, 7], [4, 8], [7, 9], [5, 6, 'cut'], [8, 2, 'cut']], start: R.int(2), portal: R.pick([4, 7]) };
     },
   };
 
