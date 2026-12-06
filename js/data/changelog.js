@@ -5,6 +5,16 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.55.0', name: 'Knocked Down', lines: [
+    'Heavy hits now throw you. A hard hit makes you reel back a few steps. The biggest hits knock you off your feet: you go over in the air, land, bounce, slide and get back up. The hardest turn you right over first.',
+    'Which way you fall depends on where the hit came from. Hit from behind, you land face down. Nothing can hit you while you are down.',
+    'Knocked down, you get back up by yourself after a moment.',
+    'GET UP, on your action bar: knocked down, press SPACE to push yourself up on your hands (a push-up face down, sitting up on them on your back), get your feet under you and hop up onto them, the way you hold (or toward your cursor). Then it has a 15 second cooldown. Press it too soon and it says how long is left.',
+    "After you get up you can't be knocked down again for 3 seconds (the STEADY mark over your health bar). Hits still hurt and push you.",
+    'Every boss move was gone through: big slams, charges and leaps knock you down, heavy swings make you reel, and shots, ticking ground and grabs never knock you down.',
+    'New on the Throne: FOOTING, two talents any build can take. Each makes STEADY longer and GET UP come back sooner.',
+    "New boon at the Undertaker's fire: STEADY LEGS, STEADY twice as long and GET UP back twice as fast.",
+  ] },
   { v: '0.54.0', name: 'Graded', lines: [
     'Fight grades: every boss kill gets a grade from D to SSS, from its Dominance (S at 80, SS at 90, SSS at 97). It shows beside the results.',
     'Your best grade with each boss adds to all your stats: S +1%, SS +2%, SSS +3%. Each boss counts once, so beat it better to raise it. Your stats window and hunter card show the total.',

@@ -85,7 +85,7 @@ class FireCross {
     if (this.t < X.delay) return;
     this.dead = true;
     if (o.dead || o.hp <= 0) return;
-    for (const t of hostilesOf('foe')) if (!t.dead && S.some(s => Shape.hits(s, t))) t.takeHit(X.dmg * o.dmgMult, o, { ang: angTo(this, t) });
+    for (const t of hostilesOf('foe')) if (!t.dead && S.some(s => Shape.hits(s, t))) t.takeHit(X.dmg * o.dmgMult, o, { ang: angTo(this, t), shove: 500 });
     for (const s of S) for (let i = 1; i <= 7; i++) { const d = s.len * i / 7; FX.flame(this.x + Math.cos(s.ang) * d, this.y + Math.sin(s.ang) * d, { h: rand(34, 54), w: 12, life: rand(0.35, 0.55), ember: true, rise: 90 }); }
     FX.bitBurst(this.x, this.y, 20, 30, { speed: 460, up: 300, life: 0.7, cols: EMBER_BITS });
     Sfx.play('bellowsOut'); Cam.shake(9, 0.25);
@@ -124,7 +124,7 @@ class CarcassThrow {
     this.dead = true; c.z = 0; c.held = false;
     if (o.dead || o.hp <= 0) return;
     c.cover = true; c.ang = rand(TAU);
-    hitCircle(o, this.tx, this.ty, this.r, F.dmg * o.dmgMult, { ang: angTo(o, this), kb: 260 });
+    hitCircle(o, this.tx, this.ty, this.r, F.dmg * o.dmgMult, { ang: angTo(o, this), kb: 260, down: true, shove: 520 });
     FX.ring(this.tx, this.ty, 12, this.r * 1.1, '#ff4a3a', 0.4, 10);
     FX.dust(this.tx, this.ty, 20, null, { speed: 280, size: 13, up: 130, life: 0.9 });
     FX.burst(this.tx, this.ty, 22, '#6a1010', { z: 20, speed: 320, up: 220, grav: 900, life: 0.8 });
@@ -346,7 +346,7 @@ const AshRed = {
       for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + rand(-0.1, 0.1), d = mid + rand(-0.35, 0.35) * (s.r - s.r0); FX.flame(s.x + Math.cos(a) * d, s.y + Math.sin(a) * d, { h: rand(30, 52), w: rand(11, 16), life: rand(0.35, 0.55), ember: true, rise: 80 }); }
       FX.ring(s.x, s.y, s.r0, s.r * 1.03, '#ff4a3a', 0.45, 14);
       Sfx.play('bellowsOut'); Cam.shake(10, 0.3);
-      b.hitSet = null; b.strikeAll([s], X.dmg, b.ang);
+      b.hitSet = null; b.strikeAll([s], X.dmg, b.ang, { down: true, shove: 520 });
     }
     return b.t < B.tell + X.delay + 0.2;
   },
@@ -489,7 +489,7 @@ const AshRed = {
       b.ang = turnToward(b.ang, a, 30 * dt);
       if (Math.random() < dt * 50) FX.dust(b.x - Math.cos(a) * 40, b.y - Math.sin(a) * 40, 1, a + Math.PI, { speed: 160, size: 11 });
       if (Math.random() < dt * 40) FX.bit(b.x + rand(-30, 30), b.y + rand(-20, 20), { z: rand(4, 60), vz: rand(20, 140), vx: -Math.cos(a) * 120, vy: -Math.sin(a) * 120, n: 2, grav: 200, cols: RED_EMBER_BITS });
-      b.runInto(X.dmg, a, this.trailLane(b, i));
+      b.runInto(X.dmg, a, this.trailLane(b, i), { down: true, shove: 520 });
       if (b.trailI >= T.length - 1) { FX.dust(b.x, b.y, 12, a, { speed: 300, size: 12 }); Sfx.play('ashDig'); b.go('recover'); b.recoverT = b.rec(X.rest); }
       return null;
     }
@@ -509,7 +509,7 @@ const AshRed = {
       b.ang = turnToward(b.ang, b.leashAng, 20 * dt);
       if (b.t >= X.fall && b.once('slam')) {
         const s = this.leashShape(b);
-        b.strikeAll([s], X.dmg, b.leashAng);
+        b.strikeAll([s], X.dmg, b.leashAng, { down: true, shove: 520 });
         for (let d = 60; d < s.len; d += 58) {
           const q = { x: b.x + Math.cos(b.leashAng) * d, y: b.y + Math.sin(b.leashAng) * d };
           if (Math.hypot(q.x - PIT.cx, q.y - PIT.cy) > PIT.R - 30) break;
@@ -545,14 +545,14 @@ const AshRed = {
       const X = ASH_RX.pincer, K = b.pinc, k = clamp(b.t / X.dash, 0, 1);
       b.x = K.me.x + Math.cos(K.me.ang) * K.me.len * k; b.y = K.me.y + Math.sin(K.me.ang) * K.me.len * k;
       b.ang = turnToward(b.ang, K.me.ang, 30 * dt);
-      b.runInto(X.dmg, K.me.ang, b.lane);
+      b.runInto(X.dmg, K.me.ang, b.lane, { down: true, shove: 520 });
       const w = K.w;
       if (K.it && !w.dead) {
         w.x = K.it.x + Math.cos(K.it.ang) * K.it.len * k; w.y = K.it.y + Math.sin(K.it.ang) * K.it.len * k; w.ang = K.it.ang; w.kx = w.ky = 0; w.wait = 9;
         const lane = this.pincerLane(K.it, K.it.ang, K.it.len + w.r, X.w);
         for (const t of hostilesOf('foe')) {
           if (t.dead || K.set.has(t) || dist(w, t) > w.r + t.r + 24 || !Shape.hits(lane, t)) continue;
-          if (t.takeHit(X.twinDmg * RED.bossDmg, w, { ang: K.it.ang })) K.set.add(t);
+          if (t.takeHit(X.twinDmg * RED.bossDmg, w, { ang: K.it.ang, down: true, shove: 520 })) K.set.add(t);
         }
         if (Math.random() < dt * 40) FX.dust(w.x, w.y, 1, K.it.ang + Math.PI, { speed: 150, size: 10 });
       }
@@ -577,7 +577,7 @@ const AshRed = {
       const s = this.quakeLane(L);
       FX.slash({ x: L.x, y: L.y, ang: L.ang, z: 30, thrust: true, w: 26, len: L.len, sweep: 0.2, life: 0.3, cols: RED_EMBER });
       FX.bitBurst(L.x, L.y, 60, 16, { ang: L.ang, spread: 0.3, speed: 620, up: 160, life: 0.7, cols: ['#86747a', '#c9a27a', ...RED_EMBER_BITS] });
-      for (const t of hostilesOf('foe')) if (!t.dead && Shape.hits(s, t)) t.takeHit(X.dmg * b.dmgMult, b, { ang: L.ang });
+      for (const t of hostilesOf('foe')) if (!t.dead && Shape.hits(s, t)) t.takeHit(X.dmg * b.dmgMult, b, { ang: L.ang, down: false });
     }
   },
 

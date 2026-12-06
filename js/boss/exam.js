@@ -29,17 +29,18 @@ const MEAS = {
 };
 
 // a: which of his attacks it is. tell: the warning. dmg: a share of the hunter's health. step: how far
-// it comes forward as it strikes. rec: how long it is open afterwards. shape(m): the warning, and what it hits.
+// it comes forward as it strikes. rec: how long it is open afterwards. shove: how far it throws the hunter.
+// shape(m): the warning, and what it hits.
 const MEASURES = {
   cut1: { a: 0, tell: 0.56, dmg: 0.1, step: 70, rec: 0.1, shape: m => Shape.cone(m.x, m.y, m.atkAng, 1.9, 128) },
   cut2: { a: 1, tell: 0.46, dmg: 0.1, step: 70, rec: 0.1, shape: m => Shape.cone(m.x, m.y, m.atkAng, 1.9, 128) },
   cut3: { a: 2, tell: 0.5, dmg: 0.13, step: 80, rec: 0.3, shape: m => Shape.cone(m.x, m.y, m.atkAng, 2.5, 138) },
   stab: { a: 3, tell: 0.55, dmg: 0.15, step: 110, rec: 0.35, shape: m => Shape.lane(m.x, m.y, m.atkAng, 215, 54) },
-  heavy: { s: 0, tell: 0.7, dmg: 0.2, step: 90, rec: 0.75, blue: true, shape: m => Shape.cone(m.x, m.y, m.atkAng, 1.5, 178) },
+  heavy: { s: 0, tell: 0.7, dmg: 0.2, step: 90, rec: 0.75, blue: true, shove: 500, shape: m => Shape.cone(m.x, m.y, m.atkAng, 1.5, 178) },
   reap: { s: 2, tell: 0.66, dmg: 0.17, step: 0, rec: 0.55, shape: m => Shape.circle(m.x, m.y, 158) },
   rend: { rend: true, tell: 0.62, dmg: 0.14, step: 0, rec: 0.22, len: 620, w: 84, shape(m) { return Shape.lane(m.x, m.y, m.atkAng, this.len, this.w); } },
-  grave: { s: 4, tell: 1.25, dmg: 0.24, step: 0, rec: 0.9, r: 140, ring: 0.13, shape(m) { return Shape.circle(m.to.x, m.to.y, this.r); } },
-  sever: { sever: true, tell: 0.7, dmg: 0.2, step: 430, rec: 0.4, shape: m => Shape.lane(m.x, m.y, m.atkAng, 470, 88) },
+  grave: { s: 4, tell: 1.25, dmg: 0.24, step: 0, rec: 0.9, r: 140, ring: 0.13, shove: 500, shape(m) { return Shape.circle(m.to.x, m.to.y, this.r); } },
+  sever: { sever: true, tell: 0.7, dmg: 0.2, step: 430, rec: 0.4, shove: 500, shape: m => Shape.lane(m.x, m.y, m.atkAng, 470, 88) },
 };
 const MEASURE_SETS = [
   [['cut1', 'cut2'], ['heavy'], ['cut1', 'cut2', 'cut3'], ['reap']],
@@ -122,7 +123,7 @@ class Measure {
     let hurt = false;
     for (const t of [P, ...G.decoys]) {
       if (t.dead || this.hits.has(t) || !Shape.hits(shape, t)) continue;
-      const r = t.takeHit(P.maxHp * dmg * MEAS.hit, this, { ang: this.atkAng, kb: 200, counterable: !!this.move.blue, ...o });
+      const r = t.takeHit(P.maxHp * dmg * MEAS.hit, this, { ang: this.atkAng, kb: 200, counterable: !!this.move.blue, shove: this.move.shove, ...o });
       if (r) this.hits.add(t);
       if (r === 'hit') hurt = true;
     }

@@ -55,9 +55,9 @@ Object.assign(VAEL.swings, {
   rOverF: { look: 'over', tell: 0.8, next: 0.95, lock: 0.3, step: 150, rush: 0.16, turn: 1, dmg: 22, pip: 1, rec: 0.9, shapes: (v, x, y, a) => [Shape.circle(x + Math.cos(a) * 210, y + Math.sin(a) * 210, 105)] },
   rOverQ: { look: 'over', tell: 0.5, next: 0.5, lock: 0.22, step: 100, rush: 0.14, turn: 1.2, dmg: 22, pip: 1, rec: 0.9, shapes: (v, x, y, a) => [Shape.circle(x + Math.cos(a) * 130, y + Math.sin(a) * 130, 100)] },
   // the cut he holds, held longer still (and then the quick one comes after it)
-  rLate: { look: 'over', tell: 2, next: 2, lock: 0.3, step: 120, rush: 0.14, turn: 1.4, dmg: 25, pip: 1, rec: 0.9, shapes: (v, x, y, a) => [Shape.circle(x + Math.cos(a) * 130, y + Math.sin(a) * 130, 100)] },
+  rLate: { look: 'over', tell: 2, next: 2, lock: 0.3, step: 120, rush: 0.14, turn: 1.4, dmg: 25, pip: 1, rec: 0.9, shove: 500, shapes: (v, x, y, a) => [Shape.circle(x + Math.cos(a) * 130, y + Math.sin(a) * 130, 100)] },
   // the reap with a hole in it: hug him and it passes over
-  rReapW: { look: 'reap', tell: 1.2, next: 1.2, lock: 0.4, step: 0, rush: 0.1, spin: true, dmg: 26, rec: 1.2, shapes: (v, x, y) => [Shape.band(x, y, 0, TAU, 95, 255)] },
+  rReapW: { look: 'reap', tell: 1.2, next: 1.2, lock: 0.4, step: 0, rush: 0.1, spin: true, dmg: 26, rec: 1.2, shove: 500, shapes: (v, x, y) => [Shape.band(x, y, 0, TAU, 95, 255)] },
   // Arm's Length, drawn in: straight after the measured cut, one short and wide at whoever stood inside it
   rIn: { look: 'left', tell: 0.55, next: 0.55, lock: 0.22, step: 40, rush: 0.12, turn: 1, dmg: 20, rec: 0.9, shapes: (v, x, y, a) => [Shape.cone(x, y, a, 3.2, 150)] },
   // the Gallows again, turned on whichever side they went to

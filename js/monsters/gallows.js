@@ -1,6 +1,20 @@
 'use strict';
 // Gallows Yard: the Warden.
 
+// m.strike, but the hunter is thrown this far (Wolf.strike passes no shove): 420 and up makes him reel back
+function wardenStrike(m, shape, mult, o, shove) {
+  const P = G.player;
+  if (m.team !== 'foe' || P.dead || m.hits.has(P) || !Shape.hits(shape, P)) return m.strike(shape, mult, o);
+  m.hits.add(P);
+  const n = m.strike(shape, mult, o);
+  m.hits.delete(P);
+  const r = landBlow(false, P, m.dmg * mult * m.boost * (m.buffed ? 1.3 : 1) * m.traitK(P), m, { ang: o.ang === undefined ? angTo(m, P) : o.ang, kb: o.kb || 160, stagger: 0, tier: 1, shove });
+  if (!r) return n;
+  m.hits.add(P);
+  if (r === 'hit' && o.on) o.on(P);
+  return n + 1;
+}
+
 // A jailer grown into his armour: a barred cage of a helm with a fire burning in it, a coffin-shaped
 // shield with a barred window, a flanged mace, and the keys to every cell on his belt.
 KITS.warden = {
@@ -184,7 +198,7 @@ Object.assign(KITS.warden, {
       shape: m => Shape.lane(m.x, m.y, m.lungeAng, 175, 84),
       run(m, k, dt) {
         m.go(640 * (1 - k), dt);
-        m.strike(Shape.lane(m.sx, m.sy, m.lungeAng, 175 * Math.min(1, 0.4 + k * 0.9), 84), 0.8, { kb: 460, stagger: 2.5, on: () => { Sfx.play('clang', 0.8); Cam.shake(4, 0.15); } });
+        wardenStrike(m, Shape.lane(m.sx, m.sy, m.lungeAng, 175 * Math.min(1, 0.4 + k * 0.9), 84), 0.8, { kb: 460, stagger: 2.5, on: () => { Sfx.play('clang', 0.8); Cam.shake(4, 0.15); } }, 500);
         if (Math.random() < dt * 60) FX.dust(m.x, m.y, 1, m.lungeAng + Math.PI, { speed: 150, size: 7 });
       },
     },
@@ -196,7 +210,7 @@ Object.assign(KITS.warden, {
         if (k < 0.42 || m.did) return;
         m.did = true;
         const p = m.ahead(88);
-        m.strike(Shape.circle(p.x, p.y, 72), 1.4, { kb: 300, stagger: 3 });
+        wardenStrike(m, Shape.circle(p.x, p.y, 72), 1.4, { kb: 300, stagger: 3 }, 500);
         Sfx.play('thud', 1.9); Sfx.play('clang', 0.6); FX.crack(p.x, p.y, 70); Cam.shake(9, 0.25);
         FX.ring(p.x, p.y, 10, 86, m.team === 'ally' ? '#8a6cff' : '#ffb060', 0.3, 6); FX.dust(p.x, p.y, 10, null, { speed: 220, size: 8 });
         FX.bitBurst(p.x, p.y, 4, 16, { speed: 280, up: 300, life: 0.6, cols: ['#d8c8b0', '#8a7a6c', '#4a4048'] });
@@ -217,7 +231,7 @@ Object.assign(KITS.warden, {
         m.hits.clear();
         FX.slash({ x: m.x, y: m.y, ang: m.lungeAng, z: 34, r: s.r - 18, a0: way * 1.2, a1: -way * 1.2, tilt: way * 0.14, w: 17 + m.n * 4, sweep: 0.08, life: 0.16, cols: edgeCols(m, ['#1c0c0a', '#7a4620', '#e0a04a', '#fff0c0']) });
         if (m.n) Sfx.play('reap', 1.4);
-        m.strike(s, 0.8 + m.n * 0.2, { kb: 280 + m.n * 120, stagger: 2, ang: m.lungeAng - way * 0.9, on: () => Sfx.play('clang', 0.9) });
+        wardenStrike(m, s, 0.8 + m.n * 0.2, { kb: 280 + m.n * 120, stagger: 2, ang: m.lungeAng - way * 0.9, on: () => Sfx.play('clang', 0.9) }, m.n ? 500 : undefined);   // (the second swing throws him back)
         for (const q of [-0.8, 0, 0.8]) FX.dust(m.x + Math.cos(m.lungeAng + q) * 100, m.y + Math.sin(m.lungeAng + q) * 100, 1, m.lungeAng + q - way * Math.PI / 2, { speed: 180, size: 7, ...(al ? { color: 'rgba(90,70,170,0.45)' } : {}) });
         m.n++;
       },

@@ -97,7 +97,7 @@ class Cinder {
     if (Math.random() < dt * 40) FX.bit(this.x, this.y, { z: this.z, vx: rand(-30, 30), vy: rand(-30, 30), vz: rand(-20, 60), cols: EMBER_BITS });
     if (k < 1) return;
     this.dead = true;
-    hitCircle(this.owner, this.tx, this.ty, this.r, ASH.moves.shake.dmg * this.owner.dmgMult, { ang: angTo(this.owner, this) });
+    hitCircle(this.owner, this.tx, this.ty, this.r, ASH.moves.shake.dmg * this.owner.dmgMult, { ang: angTo(this.owner, this), down: false });
     FX.ring(this.x, this.y, 8, this.r * 1.15, '#ff7a2a', 0.35, 7);
     FX.bitBurst(this.x, this.y, 6, 14, { speed: 260, up: 320, life: 0.6, cols: EMBER_BITS });
     Sfx.play('slag');
@@ -378,7 +378,7 @@ class Ashfang {
         face = angTo(this.from, this.to);
         if (k >= 1) {
           this.z = 0;
-          hitShape(this, this.pounceShape(this), M.pounce.dmg * this.dmgMult, { ang: this.ang });
+          hitShape(this, this.pounceShape(this), M.pounce.dmg * this.dmgMult, { ang: this.ang, down: true, shove: 520 });
           FX.ring(this.x, this.y, 40, 215, '#ff7a3a', 0.5, 16);
           FX.crack(this.x, this.y, 120);
           FX.dust(this.x, this.y, 20, null, { speed: 300, size: 14, life: 0.8, up: 140 });
@@ -432,7 +432,7 @@ class Ashfang {
         face = this.cutAng;
         this.went += go; this.x += Math.cos(face) * go; this.y += Math.sin(face) * go;
         if (Math.random() < dt * 70) FX.bit(this.x + rand(-30, 30), this.y + rand(-20, 20), { z: rand(4, 80), vx: -Math.cos(face) * 160, vy: -Math.sin(face) * 160, vz: rand(20, 160), n: 2, grav: 200, cols: EMBER_BITS });
-        this.runInto(S.dmg, face, this.cutShape());
+        this.runInto(S.dmg, face, this.cutShape(), { down: true, shove: 520 });
         if (this.went >= this.cutTo - 0.5) { if (this.red && AshRed.recut(this, p)) break; this.cutTo = undefined; this.wheelAng = face + Math.PI; this.go('wheel'); Sfx.play('rear', ASH.size); FX.dust(this.x, this.y, 12, face, { speed: 300, size: 12 }); }
         break;
       }
@@ -491,7 +491,7 @@ class Ashfang {
         face = this.skidAng;
         if (k >= 1) {
           this.z = 0;
-          this.strikeAll([this.reboundShape(this)], S.dmg, face);
+          this.strikeAll([this.reboundShape(this)], S.dmg, face, { down: true, shove: 520 });
           this.skidTo = pitRay(this.x, this.y, face, this.r + 6); this.skidTo = Math.min(S.skid, this.skidTo);
           this.from = { x: this.x, y: this.y }; this.emberD = 60;
           this.landAt = this.rig.time;
@@ -509,7 +509,7 @@ class Ashfang {
         face = this.skidAng;
         this.x = this.from.x + Math.cos(face) * at; this.y = this.from.y + Math.sin(face) * at;
         if (Math.random() < dt * 70) FX.dust(this.x + Math.cos(face) * 60, this.y + Math.sin(face) * 60, 2, face + rand(-0.8, 0.8), { speed: 280, size: 11, up: 120 });
-        if (k < 0.85) this.runInto(S.dmg, face, this.skidShape(this, this.skidTo - dist(this.from, this)));
+        if (k < 0.85) this.runInto(S.dmg, face, this.skidShape(this, this.skidTo - dist(this.from, this)), { shove: 500 });
         if (this.act >= 2 && !this.parts.mane.broken) { this.emberD += at - was; if (this.emberD > 95) { this.emberD = 0; G.hazards.push({ x: this.x, y: this.y, r: 46, life: 5, tick: 0 }); } }
         if (k >= 1) { if (this.red && AshRed.reboundAgain(this)) break; this.go('recover'); this.recoverT = this.rec(0.8); }
         break;
@@ -559,7 +559,7 @@ class Ashfang {
         this.x += Math.cos(face) * sp * dt; this.y += Math.sin(face) * sp * dt;
         if (Math.random() < dt * 60) FX.bit(this.x - Math.cos(face) * 50 + rand(-30, 30), this.y - Math.sin(face) * 50 + rand(-20, 20), { z: rand(4, 70), vz: rand(20, 160), vx: -Math.cos(face) * 120, vy: -Math.sin(face) * 120, n: 2, grav: 200, cols: EMBER_BITS });
         if (Math.random() < dt * 40) FX.dust(this.x - Math.cos(face) * 40, this.y - Math.sin(face) * 40, 1, face + Math.PI, { speed: 160, size: 12 });
-        if (this.runInto(M.charge.dmg, face, this.lane)) this.hitAny = true;
+        if (this.runInto(M.charge.dmg, face, this.lane, { down: true, shove: 520 })) this.hitAny = true;
         if (this.act >= 2 && !this.parts.mane.broken) {
           this.emberD += sp * dt;
           if (this.emberD > 95) { this.emberD = 0; G.hazards.push({ x: this.x, y: this.y, r: 46, life: 6, tick: 0 }); }
@@ -595,7 +595,7 @@ class Ashfang {
         this.barsA += w * this.barsWay; this.barsGone += w;
         const q = pitPoint(this.barsA, this.r + 8);
         this.x = q.x; this.y = q.y; face = this.barsA + this.barsWay * Math.PI / 2;
-        this.runInto(B.dmg, face, null);
+        this.runInto(B.dmg, face, null, { shove: 500 });
         while (this.barsLit < this.barsGone - 0.1) {
           const a = this.barsA - this.barsWay * (this.barsGone - this.barsLit), wall = pitPoint(a, 14);
           this.barsLit += 0.16;
@@ -716,7 +716,7 @@ class Ashfang {
         this.x += Math.cos(face) * M.lunge.speed * ASH.reach * dt; this.y += Math.sin(face) * M.lunge.speed * ASH.reach * dt;
         for (const t of hostilesOf('foe')) {
           if (t.dead || this.hitSet.has(t)) continue;
-          if (dist(this, t) < (this.r + 10) * ASH.reach + t.r && Shape.hits(this.lane, t) && t.takeHit(M.lunge.dmg * this.dmgMult, this, { ang: face, counterable: true })) this.hitSet.add(t);
+          if (dist(this, t) < (this.r + 10) * ASH.reach + t.r && Shape.hits(this.lane, t) && t.takeHit(M.lunge.dmg * this.dmgMult, this, { ang: face, counterable: true, shove: 500 })) this.hitSet.add(t);
         }
         pitClamp(this, 4);
         if (this.t > M.lunge.dur) {
@@ -805,17 +805,18 @@ class Ashfang {
   }
 
   // Hits whoever he runs into, once each, as long as they are on the lane he showed. Returns whether it hurt the hunter.
-  runInto(dmg, ang, lane) {
+  // more: extra hit opts (shove, down)
+  runInto(dmg, ang, lane, more) {
     let hurt = false;
     for (const t of hostilesOf('foe')) {
       if (t.dead || this.hitSet.has(t) || dist(this, t) >= (this.r + 6) * ASH.reach + t.r || (lane && !Shape.hits(lane, t))) continue;
-      const r = t.takeHit(dmg * this.dmgMult, this, { ang });
+      const r = t.takeHit(dmg * this.dmgMult, this, { ang, ...more });
       if (r) { this.hitSet.add(t); if (r === 'hit' && t === G.player) hurt = true; }
     }
     return hurt;
   }
-  strikeAll(shapes, dmg, ang) {
-    for (const t of hostilesOf('foe')) if (!t.dead && shapes.some(s => Shape.hits(s, t)) && t.takeHit(dmg * this.dmgMult, this, { ang }) && this.hitSet) this.hitSet.add(t);
+  strikeAll(shapes, dmg, ang, more) {
+    for (const t of hostilesOf('foe')) if (!t.dead && shapes.some(s => Shape.hits(s, t)) && t.takeHit(dmg * this.dmgMult, this, { ang, ...more }) && this.hitSet) this.hitSet.add(t);
   }
 
   // Three claws across everything in front of him.
@@ -827,7 +828,7 @@ class Ashfang {
     FX.dust(this.x + Math.cos(ang) * 120, this.y + Math.sin(ang) * 120, 14, ang, { speed: 320, size: 12, up: 130 });
     FX.bitBurst(this.x + Math.cos(ang) * 110, this.y + Math.sin(ang) * 110, 30, 20, { ang, spread: 1.2, speed: 420, up: 260, cols: EMBER_BITS });
     Sfx.play('ashRake'); Cam.shake(11, 0.28);
-    this.strikeAll([s], W.dmg, ang);
+    this.strikeAll([s], W.dmg, ang, { shove: 500 });
   }
 
   bite(ang) {
@@ -857,7 +858,7 @@ class Ashfang {
     Sfx.play('thud', ASH.size); Sfx.play('claws', ASH.size * 0.5); Sfx.play('swingHeavy');
     Cam.shake(12, 0.3); this.rig.squash(1.08);
     this.hitSet = null;
-    this.strikeAll([s], K.dmg, a);
+    this.strikeAll([s], K.dmg, a, { down: true, shove: 520 });
     // straw caught alight comes down at the far end of it (from Act II, while the mane burns)
     if (this.act >= 2 && !this.parts.mane.broken) for (const d of [-0.3, 0.3]) { const q = { x: this.x + Math.cos(a + d) * s.r * 0.75, y: this.y + Math.sin(a + d) * s.r * 0.75 }; if (Math.hypot(q.x - PIT.cx, q.y - PIT.cy) < PIT.R - 40) G.hazards.push({ x: q.x, y: q.y, r: 40, life: 4, tick: 0.5 }); }
   }
@@ -880,7 +881,7 @@ class Ashfang {
       if (t.dead || this.hitSet.has(t) || !Shape.hits(s, t)) continue;
       // (hit as the chain comes past: once the outer part of it has swept by the way they stand from him)
       if (((angTo(this, t) - a0) * way % TAU + TAU) % TAU > this.chainRel) continue;
-      if (t.takeHit(C.dmg * this.dmgMult, this, { ang: angTo(this, t) })) this.hitSet.add(t);
+      if (t.takeHit(C.dmg * this.dmgMult, this, { ang: angTo(this, t), down: true, shove: 520 })) this.hitSet.add(t);
     }
   }
   chainShape() { const C = ASH.moves.chain; return Shape.band(this.x, this.y, this.chainAng, C.span, C.r0, this.parts.leg.broken ? C.lame : C.r); }
@@ -895,7 +896,7 @@ class Ashfang {
     let got = false;
     for (const t of hostilesOf('foe')) {
       if (t.dead || !Shape.hits(s, t)) continue;
-      const r = t.takeHit(Jw.dmg * this.dmgMult, this, { ang, tier: 1 });
+      const r = t.takeHit(Jw.dmg * this.dmgMult, this, { ang, tier: 1, down: false });
       if (t === P && r === 'hit' && this.fang && !P.wrap && !P.dead) got = true;
     }
     if (got) {
@@ -923,7 +924,7 @@ class Ashfang {
     Sfx.play('bellowsOut'); Sfx.play('furnace'); Sfx.play('roar');
     Cam.shake(16, 0.45); this.rig.squash(1.1);
     this.hitSet = null;
-    this.strikeAll([s], B.dmg, this.ang);
+    this.strikeAll([s], B.dmg, this.ang, { down: true, shove: 520 });
     // from Act II it leaves a ring of fire where the burst ran out
     if (this.act >= 2) for (let i = 0; i < B.fire; i++) { const a = i / B.fire * TAU + this.ang, q = { x: s.x + Math.cos(a) * s.r * 0.72, y: s.y + Math.sin(a) * s.r * 0.72 }; if (Math.hypot(q.x - PIT.cx, q.y - PIT.cy) < PIT.R - 40) G.hazards.push({ x: q.x, y: q.y, r: 38, life: 4, tick: 0.5 }); }
   }

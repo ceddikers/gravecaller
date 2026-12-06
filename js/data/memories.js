@@ -217,7 +217,7 @@ const MEM_CROWN = ['grief', 'twin', 'rally'];
 const ANCHOR_PICK = [2, 2, 3];
 
 // The Undertaker's boons. price: what the second one costs. priced: never the free one.
-const DEAL = { price: 80, tithe: 6, banner: 60, coals: 2 };
+const DEAL = { price: 80, tithe: 6, banner: 60, coals: 2, legs: 1 };
 const DEALS = {
   flask: { name: 'SPARE FLASK', icon: 'potion', say: () => 'One more potion now, and you can carry one more.' },
   oil: { name: 'LANTERN OIL', icon: 'mLamp', say: () => "Each floor's fallen hunter, find and grave light are on your map as you arrive." },
@@ -225,6 +225,7 @@ const DEALS = {
   restless: { name: 'RESTLESS DEAD', icon: 'uRestless', say: () => 'Flames wait for you until you leave the floor.' },
   tithe: { name: 'GRAVE TITHE', icon: 'mSalt', say: () => `Every pack you clear leaves ${DEAL.tithe} Grave Salt.` },
   banner: { name: 'BLACK BANNER', icon: 'uBanner', say: () => `When your last shadow falls, all of them re-form at once. At most once every ${DEAL.banner} seconds.` },
+  legs: { name: 'STEADY LEGS', icon: 'uLegs', say: () => `After you get up from a knockdown, STEADY lasts twice as long, and your GET UP cooldown is half as long.` },
   pall: { name: 'PALL', icon: 'uPall', say: () => 'Once a floor, you rise where you fell instead of at the fire.' },
   candle: { name: 'SECOND CANDLE', icon: 'iCandle', say: () => 'At the next fallen hunter you take both memories.' },
   toll: { name: 'PAID TOLL', icon: 'uToll', say: () => 'Anchors you do not need pay as much as the ones you do.' },

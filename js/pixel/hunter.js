@@ -470,6 +470,8 @@ function hunterFrame(st, J, P, f, opts) {
       if (Math.abs(hc) > 0.5) ember(ex - Math.sign(hc), ey - 1, 0, 0.45);
     }));
   }
+  // knocked over: the body as drawn, turned about his hips (and what glows with it)
+  if (f.roll) prRoll(f.roll, x0, y0 - hip, [...st.glow, ...st.fx], y0, blade && blade.ids);
   if (P.armour) gearEdge(P);
   return sprKeep(st, true, opts.tint, opts.rim);
 }
@@ -477,6 +479,7 @@ function hunterFrame(st, J, P, f, opts) {
 // opts: rig (its gait), act (attacking or dashing: frames change faster), cue (names the moment: a
 // new one changes the frame at once), coil (winding up a heavy attack), dead, alpha, tint, ghost,
 // light (from Light.at), rim (its colour), rest (0..1, the sword on his shoulder), mem (where to keep the frame), fresh (always redraw)
+// roll (radians, + clockwise: the whole body tipped over, knocked down or falling; his lowest point stays on the floor)
 function pixBiped(g, J, styleKey, opts = {}) {
   const P = HUNTER_PAL[styleKey] || HUNTER_PAL.A;
   const rig = opts.rig, mem = opts.mem || (rig ? (rig.spr = rig.spr || {}) : (pixBiped.mem = pixBiped.mem || {}));
@@ -529,10 +532,10 @@ function pixBiped(g, J, styleKey, opts = {}) {
   const tick = Math.floor(now * (opts.act || J.st ? 30 : moving || (rest > 0 && rest < 1) || P.back ? 20 : 10));   // (worn wings move all the time)
   const blink = !opts.act && now % 4.3 < 0.12;
   const tk = opts.tint && opts.tint.a > 0 ? Math.ceil(opts.tint.a * 6) / 6 : 0;
-  const key = [mem.dS, mem.dB, dH, swing, mem.dL, opts.cue, stance, gait, back, rest, !!opts.act, tick, blink, tk, styleKey, opts.dead ? 1 : 0, opts.rim].join();
+  const key = [mem.dS, mem.dB, dH, swing, mem.dL, opts.cue, stance, gait, back, rest, !!opts.act, tick, blink, tk, styleKey, opts.dead ? 1 : 0, Math.round((opts.roll || 0) * 18), opts.rim].join();
   if (mem.key !== key || opts.fresh) {
     mem.key = key;
-    hunterFrame(mem, J, P, { dS: mem.dS, dB: mem.dB, dH, swing, dL: mem.dL, look, stance, gait, back, rest, tap, hot: !!opts.act, tick: Math.floor(now * 10), blink, dead: opts.dead, vx: rig ? rig.vx : 0, vy: rig ? rig.vy : 0 },
+    hunterFrame(mem, J, P, { dS: mem.dS, dB: mem.dB, dH, swing, dL: mem.dL, look, stance, gait, back, rest, tap, hot: !!opts.act, tick: Math.floor(now * 10), blink, dead: opts.dead, roll: opts.roll || 0, vx: rig ? rig.vx : 0, vy: rig ? rig.vy : 0 },
       { tint: tk ? { color: opts.tint.color, a: tk } : null, rim: opts.rim });
   }
   const x = scrX(J.root.x, J.root.y), y = scrY(J.root.x, J.root.y, J.z || 0);

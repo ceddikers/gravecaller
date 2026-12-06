@@ -10,10 +10,11 @@
 // A move here says which of those it plays, how she aims, where it hits and when it's over. Its
 // times and places are the movement's own. The design, and how each is beaten, is in tools/chiyo/MOVES.md.
 
+// shove: how far it throws you. down: false never knocks you down (what keeps hurting while you stand in it)
 const CH_BLOWS = {
   snip: { dmg: 11, shove: 140 }, cut: { dmg: 18, shove: 360 }, glide: { dmg: 19, shove: 300 }, sleeve: { dmg: 13, shove: 420 }, spin: { dmg: 22, shove: 520 }, stab: { dmg: 24, shove: 520 }, rise: { dmg: 21, shove: 460 },
-  ribbon: { dmg: 14, shove: 180 }, arms: { dmg: 14, shove: 260 }, floor: { dmg: 11, shove: 60 }, giant: { dmg: 29, shove: 640 }, grab: { dmg: 0 }, dance: { dmg: 30, shove: 700 },
-  hard: { dmg: 21, shove: 300 }, heavy: { dmg: 27, shove: 560 }, sprout: { dmg: 15, shove: 260 }, tip: { dmg: 13, shove: 300 }, ring: { dmg: 13, shove: 420 }, weep: { dmg: 20, shove: 260 }, bloom: { dmg: 25, shove: 520 }, ages: { dmg: 36, shove: 760 },
+  ribbon: { dmg: 14, shove: 180, down: false }, arms: { dmg: 14, shove: 260, down: false }, floor: { dmg: 11, shove: 60, down: false }, giant: { dmg: 29, shove: 640 }, grab: { dmg: 0 }, dance: { dmg: 30, shove: 700 },
+  hard: { dmg: 21, shove: 300 }, heavy: { dmg: 27, shove: 560 }, sprout: { dmg: 15, shove: 260 }, tip: { dmg: 13, shove: 300, down: false }, ring: { dmg: 13, shove: 420, down: false }, weep: { dmg: 20, shove: 260, down: false }, bloom: { dmg: 25, shove: 520 }, ages: { dmg: 36, shove: 760 },
 };
 const CH_LAST = { share: 0.46, each: 2.5, turns: 5, out: 330, stagger: 1.5, dmg: 1 / 52, down: 6.5 };   // Last Dance: what failing takes, and what it takes to stop her
 
@@ -597,13 +598,13 @@ class Chiyo {
       if (h.kind === 'grab') {
         if (t.decoy || !t.takeHit) continue;
         // (a dash through it gets away, like any other blow)
-        const r = t.takeHit(1, this, { ang: angTo(this, t), shove: 0 });
+        const r = t.takeHit(1, this, { ang: angTo(this, t), shove: 0, down: false });
         got.add(t);
         if (r === 'hit' && !t.dead) { this.catch_(t); return; }
         continue;
       }
       const ang = s.k === 'lane' ? s.ang : angTo(h.bloom ? { x: s.x, y: s.y } : this, t);
-      if (this.blow(t, D, { ang, shove: D.shove, counterable: !!blue && !h.bloom && t0 < blue[1] + 0.2 })) { got.add(t); if (h.blow === 'ring' && this.ring) this.ring.got.set(t, G.simTime + 0.8); }
+      if (this.blow(t, D, { ang, shove: D.shove, down: D.down, counterable: !!blue && !h.bloom && t0 < blue[1] + 0.2 })) { got.add(t); if (h.blow === 'ring' && this.ring) this.ring.got.set(t, G.simTime + 0.8); }
     }
   }
   // Something that goes on hurting: each thing it touches, once every so often.
@@ -612,7 +613,7 @@ class Chiyo {
     for (const t of hostilesOf('foe')) {
       if (t.dead || (got.get(t) || 0) > G.simTime || (t !== G.player && got.has(t))) continue;
       const s = shapes.find(v => chHits(v, t));
-      if (s && this.blow(t, D, { ang: angTo(s.k === 'rib' || s.k === 'circle' ? { x: t.x - Math.cos(s.turn || 0), y: t.y - Math.sin(s.turn || 0) } : this, t), shove: D.shove })) got.set(t, G.simTime + every);
+      if (s && this.blow(t, D, { ang: angTo(s.k === 'rib' || s.k === 'circle' ? { x: t.x - Math.cos(s.turn || 0), y: t.y - Math.sin(s.turn || 0) } : this, t), shove: D.shove, down: D.down })) got.set(t, G.simTime + every);
     }
   }
 
@@ -832,7 +833,7 @@ class Chiyo {
         this.openAll([Shape.circle(PIT.cx, PIT.cy, PIT.R)]);
         for (let i = 0; i < 4; i++) this.body.fx.bloom([Shape.circle(PIT.cx + (i % 2 ? 260 : -260), PIT.cy + (i < 2 ? 240 : -240), 260)]);
         FX.ring(this.x, this.y, 40, 900, '#ff4c68', 0.8, 14);
-        for (const t of hostilesOf('foe')) if (!t.dead) this.blow(t, t === G.player ? { share: CH_LAST.share } : CH_BLOWS.bloom, { ang: angTo(this, t), shove: 600, hazard: t === G.player });
+        for (const t of hostilesOf('foe')) if (!t.dead) this.blow(t, t === G.player ? { share: CH_LAST.share } : CH_BLOWS.bloom, { ang: angTo(this, t), shove: 600, hazard: t === G.player, down: true });
       }
       if (B.done) this.endMove();
     }

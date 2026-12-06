@@ -27,6 +27,8 @@ const STATUS = {
       say: (p, s) => `You move and attack ${pctOf(TN.tempo.k * s.n)} faster. Being hit, or leaving the room, ends it.` },
     { id: 'howl', kind: 'buff', icon: 'fang', col: 'orange', name: 'HOWL', get: p => (p.howlT > G.simTime ? { left: p.howlT - G.simTime } : null),
       say: () => `Your wolf's howl: you move and attack ${pctOf(SIGS.ashfang.you)} faster.` },
+    { id: 'footing', kind: 'buff', icon: 'shield', col: 'tan', name: 'STEADY', get: p => (p.kdGuard > 0 && !p.dead ? { left: p.kdGuard, max: KNOCK.guard * p.kdGuardK() } : null),
+      say: () => "You just got up. You can't be knocked down again until this runs out. Hits still hurt and push you." },
     { id: 'poise', kind: 'buff', icon: 'shield', col: 'violet', name: 'POISE', get: p => (hasMem('poise') && p.poised ? {} : null), say: () => MEMS.poise.say() },
     { id: 'blossom', kind: 'buff', icon: 'up', col: 'pink', name: 'BLOSSOM', get: p => (wears('blossom') && p.blossomT > G.simTime ? { left: p.blossomT - G.simTime, max: GEAR.blossom.time } : null),
       say: () => `Your next heavy attack deals ${pctOf(GEAR.blossom.k - 1)} more.` },

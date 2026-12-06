@@ -164,7 +164,7 @@ const MatRed = {
     if (!b.red || P.dead || (P.z || 0) > 20) return false;
     const on = MatRed.strands(b).some(k => Shape.hits(Shape.circle(k.x, k.y, k.r), P));
     if (!on) return false;
-    const r = P.takeHit(dmg * b.dmgMult, b, { ang: angTo(b, P) });
+    const r = P.takeHit(dmg * b.dmgMult, b, { ang: angTo(b, P), down: false });
     if (r !== 'hit') return false;
     FX.ring(P.x, P.y, 10, 90, '#ff8ab0', 0.35, 7);
     G.run.taut = (G.run.taut || 0) + 1;
@@ -439,7 +439,7 @@ Object.assign(MatRed, {
     if (!b.locked) { b.lookAgain(); MatRed.crossAim(b); if (b.t >= b.T - C.lock) { b.locked = true; Sfx.play('matGlint'); } }
     if (b.t < b.T) return { face: b.aim, rate: 8 };
     const ks = b.rmarks.filter(k => k.at <= b.T).map(k => k.s);
-    b.hitAll(ks, C.dmg);
+    b.hitAll(ks, C.dmg, { down: false });
     for (const s of ks) { Web.line(s.x, s.y, s.ang, s.len - 30); b.silkShot(s.ang, s.len); }
     if (b.ph === 0) { b.ph = 1; b.t = 0; b.T = C.mid; b.locked = false; b.did = {}; MatRed.crossAim(b); return { face: b.aim, rate: 8 }; }
     b.rmarks = []; b.rest(C.rec);
@@ -454,14 +454,14 @@ Object.assign(MatRed, {
     if (b.ph === 0) {
       // her belly on the floor
       const c = b.rmarks[0].s;
-      b.hitAll([c], S.dmg, { shove: 120 });
+      b.hitAll([c], S.dmg, { shove: 520, down: true });
       Sfx.play('matLand', 1); Cam.shake(12, 0.35); b.rig.squash(0.7);
       FX.crack(b.x, b.y, 120, 1.3); FX.dust(b.x, b.y, 18, null, { speed: 300, size: 12, up: 100 }); FX.ring(b.x, b.y, 20, c.r, MAT_COLS.edge, 0.35, 9);
       b.ph = 1; b.t = 0; b.T = S.then; b.did = {}; b.locked = true;
       MatRed.pressAim(b);
       return { face, rate: 7 };
     }
-    if (b.once('slam')) { b.shapes = b.rmarks.map(k => k.s); b.hitAll(b.shapes, S.dmgRing, { shove: 300 }); b.cageFx(); b.shapes = []; b.rmarks = []; }
+    if (b.once('slam')) { b.shapes = b.rmarks.map(k => k.s); b.hitAll(b.shapes, S.dmgRing, { shove: 520, down: true }); b.cageFx(); b.shapes = []; b.rmarks = []; }
     if (b.t >= b.T + 0.3) b.rest(S.rec - 0.3);
     return { face, rate: 7 };
   },
@@ -532,7 +532,7 @@ Object.assign(MatRed, {
         for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; FX.cut(C.x + Math.cos(a) * N.R, C.y + Math.sin(a) * N.R, 10, a + Math.PI / 2, rand(80, 130), 2.2, { c: i % 3 ? '#ff9ac0' : '#ffffff', dark: MAT_COLS.dark, life: 0.24 }); }
       } else {
         b.z = 0;
-        b.hitAll([k.s], N.dmgLand, { shove: 420 });
+        b.hitAll([k.s], N.dmgLand, { shove: 420, down: true });
         b.rig.squash(0.65); Sfx.play('matLand', 1); Cam.shake(16, 0.4);
         FX.ring(C.x, C.y, 30, k.s.r * 1.1, MAT_COLS.edge, 0.45, 12); FX.dust(C.x, C.y, 20, null, { speed: 320, size: 12, up: 120 }); FX.crack(C.x, C.y, 120, 1.3);
         b.rmarks = []; b.nest = null; b.rest(N.rec);
@@ -546,7 +546,7 @@ Object.assign(MatRed, {
     const V = MAT_RV.larder;
     for (const k of MatRed.land(b)) {
       const L = k.s;
-      b.hitAll([L], V.dmg, { shove: 200 });
+      b.hitAll([L], V.dmg, { shove: 520, down: true });
       Sfx.play('matBarbs'); Sfx.play('webCut', 1); Cam.shake(6, 0.2);
       for (let i = 0; i < 7; i++) { const d = L.len * (i + 0.5) / 7; FX.bitBurst(L.x + Math.cos(L.ang) * d, L.y + Math.sin(L.ang) * d, 30, 3, { speed: 180, up: 160, cols: SILK_BITS }); }
     }

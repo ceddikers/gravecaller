@@ -12,12 +12,13 @@
 // A move here says which act it plays, what has to hold the sword, how near it has to be, and where and
 // when each blow lands. The times are the act's own. The design is in tools/serpent/DESIGN.md.
 
+// shove: how far it throws you. down: true knocks you down, false never does (blow() passes it on)
 const SP_BLOWS = {
-  fang: { dmg: 22, shove: 420 }, lash: { dmg: 19, shove: 560 }, fall: { dmg: 26, shove: 560 }, bile: { dmg: 9, shove: 140, venom: 2 },
-  erupt: { dmg: 19, shove: 420 }, eruptBig: { dmg: 25, shove: 640 }, seep: { dmg: 12, shove: 200, venom: 1 }, pool: { dmg: 3, shove: 0, venom: 1 },
-  cut: { dmg: 24, shove: 540 }, wheel: { dmg: 27, shove: 640 }, chop: { dmg: 29, shove: 520 }, furrow: { dmg: 24, shove: 560, venom: 2 }, lance: { dmg: 31, shove: 720, venom: 1 }, reap: { dmg: 25, shove: 580 },
+  fang: { dmg: 22, shove: 420 }, lash: { dmg: 19, shove: 560, down: true }, fall: { dmg: 26, shove: 560, down: true }, bile: { dmg: 9, shove: 140, venom: 2, down: false },
+  erupt: { dmg: 19, shove: 420 }, eruptBig: { dmg: 25, shove: 640 }, seep: { dmg: 12, shove: 200, venom: 1, down: false }, pool: { dmg: 3, shove: 0, venom: 1 },
+  cut: { dmg: 24, shove: 540 }, wheel: { dmg: 27, shove: 640 }, chop: { dmg: 29, shove: 520 }, furrow: { dmg: 24, shove: 560, venom: 2, down: false }, lance: { dmg: 31, shove: 720, venom: 1 }, reap: { dmg: 25, shove: 580 },
   shed: { share: 0.42, shove: 700, venom: 3 },
-  mill: { dmg: 21, shove: 600 }, ram: { dmg: 20, shove: 640 },   // Millstone: the spinning sword, and its body going round
+  mill: { dmg: 21, shove: 600, down: false }, ram: { dmg: 20, shove: 640 },   // Millstone: the spinning sword, and its body going round
 };
 const SP_FIGHT = {
   hp: 60000, r: 60, might: 3.9, reach: 1.12,
@@ -331,7 +332,7 @@ class Serpent {
   }
 
   blow(t, D, opts) {
-    const r = t.takeHit((D.share ? G.player.maxHp * D.share : D.dmg) * this.dmgMult / (D.share ? SP_FIGHT.might : 1), this, opts);
+    const r = t.takeHit((D.share ? G.player.maxHp * D.share : D.dmg) * this.dmgMult / (D.share ? SP_FIGHT.might : 1), this, { down: D.down, ...opts });
     if (r === 'hit' && D.venom) spPoison(t, D.venom + (this.coated && D !== SP_BLOWS.pool ? 1 : 0));
     return r;
   }
@@ -409,7 +410,7 @@ class Serpent {
     if ((S.ph === 'spin' || S.ph === 'home') && B.segs) for (const t of hostilesOf('foe')) {
       if (t.dead || (t.z || 0) > 50 || (S.ram.get(t) || 0) > G.simTime) continue;
       const q = B.segs.find(v => Math.hypot(v.x - t.x, v.y - t.y) < v.r + (t.r || 0));
-      if (q && this.blow(t, SP_BLOWS.ram, { ang: angTo(q, t), shove: SP_BLOWS.ram.shove })) S.ram.set(t, G.simTime + 0.8);
+      if (q && this.blow(t, SP_BLOWS.ram, { ang: angTo(q, t), shove: SP_BLOWS.ram.shove, down: S.ram.has(t) ? false : undefined })) S.ram.set(t, G.simTime + 0.8);   // (only the first touch knocks down)
     }
     if (S.ph === 'spin') {
       // round the arena, its loop drifting toward how far out he stands
@@ -555,7 +556,7 @@ class Serpent {
       FX.ring(this.x, this.y, SP_SHED.safe, 900, '#c2e040', 0.8, 14);
       for (let i = 0; i < 40; i++) { const a = rand(TAU), d = rand(SP_SHED.safe, PIT.R); B.spit({ x: this.x, y: this.y, z: 60 }, { x: this.x + Math.cos(a) * d, y: this.y + Math.sin(a) * d }, { time: 0.3 + d / 1400, kind: 'venom', pool: Math.random() < 0.3 ? 4 : 0, r: 30 }); }
       const s = Shape.band(this.x, this.y, 0, TAU, SP_SHED.safe, PIT.R * 2);
-      for (const t of hostilesOf('foe')) if (!t.dead && Shape.hits(s, t)) this.blow(t, t === G.player ? SP_BLOWS.shed : SP_BLOWS.eruptBig, { ang: angTo(this, t), shove: 700, hazard: t === G.player });
+      for (const t of hostilesOf('foe')) if (!t.dead && Shape.hits(s, t)) this.blow(t, t === G.player ? SP_BLOWS.shed : SP_BLOWS.eruptBig, { ang: angTo(this, t), shove: 700, hazard: t === G.player, down: true });
     }
   }
 

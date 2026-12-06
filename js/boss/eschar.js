@@ -11,11 +11,12 @@
 // own, so what it does, what is painted and what hits can't drift apart.
 
 // What each kind of blow takes: a share of the hunter's whole health, so his level makes no difference.
+// shove: how far it throws him. down: true knocks him down, false never does
 const ES_BLOWS = {
   cut: { dmg: 0.16 }, heavy: { dmg: 0.21, shove: 520 }, stab: { dmg: 0.2, shove: 520 }, sweep: { dmg: 0.18, shove: 420 },
   ice: { dmg: 0.17, shove: 260 }, shard: { dmg: 0.12, shove: 200 }, pulse: { dmg: 0.13, shove: 560 }, spin: { dmg: 0.16, shove: 360 },
-  fire: { dmg: 0.2, shove: 300 }, wall: { dmg: 0.27, shove: 760 }, dive: { dmg: 0.2, shove: 560 }, wings: { dmg: 0.22, shove: 760 },
-  fall: { dmg: 0.26, shove: 620 }, light: { dmg: 0.16, shove: 260 }, reap: { dmg: 0.26, shove: 720 }, feather: { dmg: 0.11, shove: 180 }, vigil: { dmg: 0.46, shove: 900 },
+  fire: { dmg: 0.2, shove: 300 }, wall: { dmg: 0.27, shove: 760 }, dive: { dmg: 0.2, shove: 560, down: true }, wings: { dmg: 0.22, shove: 760 },
+  fall: { dmg: 0.26, shove: 620 }, light: { dmg: 0.16, shove: 260 }, reap: { dmg: 0.26, shove: 720 }, feather: { dmg: 0.11, shove: 180, down: false }, vigil: { dmg: 0.46, shove: 900 },
 };
 
 // Shapes, by the action's own points. raw: how far along it will have gone by then (see ahead).
@@ -246,7 +247,7 @@ function esFall(b, x, y) {
     r: 70, wait: 1.3, stay: 0.1,
     alive: () => B.lance.includes(f),
     gone: () => { B.lance = B.lance.filter(q => q !== f); },
-    land: q => { Sfx.play('esLight', 0); q.strike(G.player.maxHp * ES_BLOWS.feather.dmg * b.dmgMult, ES_BLOWS.feather.shove); },
+    land: q => { Sfx.play('esLight', 0); q.strike(G.player.maxHp * ES_BLOWS.feather.dmg * b.dmgMult, ES_BLOWS.feather.shove, { down: ES_BLOWS.feather.down }); },
   });
 }
 // What it can answer someone greedy with: whatever suits what it is holding
@@ -439,7 +440,7 @@ class Eschar {
       const s = shapes.find(v => Shape.hits(v, t));
       if (!s) continue;
       const ang = s.k === 'lane' ? s.ang : angTo(s, t);
-      if (t.takeHit(P.maxHp * D.dmg * this.dmgMult, this.gone ? { x: t.x - Math.cos(ang) * 60, y: t.y - Math.sin(ang) * 60, r: 1, isBoss: true, onPerfectDodged: o => this.onPerfectDodged(o) } : this, { ang, shove: D.shove, counterable: !!blue && t0 < blue[1] + 0.2 })) got.add(t);
+      if (t.takeHit(P.maxHp * D.dmg * this.dmgMult, this.gone ? { x: t.x - Math.cos(ang) * 60, y: t.y - Math.sin(ang) * 60, r: 1, isBoss: true, onPerfectDodged: o => this.onPerfectDodged(o) } : this, { ang, shove: D.shove, down: D.down, counterable: !!blue && t0 < blue[1] + 0.2 })) got.add(t);
     }
   }
 

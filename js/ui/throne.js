@@ -32,6 +32,8 @@ const GLYPHS = {
   rResonance: ['....w....', '...www...', '..wwcww..', '..wccww..', '.wwcwwww.', 'wwwwwwwww', '....d....', 'c.ccccc.c', '.cc...cc.'],
   sunder1: ['.......ww', '......wwc', '...c.wwc.', '..cc.wc..', '.ccc.w...', 'cccc..c..', 'ccccc.cc.', '.ccc...c.', '..c......'],
   sunder2: ['.......ww', 'cc...wwwc', 'ccc..wwc.', '.ccc.w...', '..cc...cc', '.....cccc', '.cc.c.ccc', 'cccc...cc', '.cc..c...'],
+  footing1: ['.........', '...www...', '...wcw...', '...wcw...', '...wccw..', '..wccccw.', '.wcccccw.', '.wwwwwww.', 'c.c.c.c.c'],
+  footing2: ['ww.......', 'wcw..www.', 'wcw..wcw.', 'wccw.wcw.', 'wcccwwccw', 'wcccwcccw', 'wwwwwcccw', '.....wwww', 'c.c.c.c.c'],
   sunder3: ['c..w...cc', 'cc..w.ccc', '.c..ww.c.', '...ww....', 'wwwwwwwww', '....ww...', '.c..ww.c.', 'ccc..w.cc', 'cc...w..c'],
   // sockets, and what is still sealed
   rend: ['..www....', '....ww...', '.....ww..', '......wc.', '......wc.', '......wc.', '.....ww..', '....ww...', '..www....'],
@@ -50,7 +52,7 @@ const SEALED_GLYPH = {
 // the further up, the more points it takes), and the tabs in order.
 const THRONE = {
   x: 38, y: 178, w: 792, h: 486, rows: [424, 328, 234, 140, 50],
-  tabs: ['blade', 'phantom', 'sunder', 'shadows', 'sovereign', 'umbra', 'vessel'],
+  tabs: ['blade', 'phantom', 'sunder', 'footing', 'shadows', 'sovereign', 'umbra', 'vessel'],
   pick: 'whet', last: {}, over: null, armed: 0, flash: null,
 };
 // at: each talent's place, from the tree's corner. links: the ways between them (only for show: what a
@@ -87,6 +89,13 @@ const TREES = {
     at: { sunder1: [248, 350], sunder2: [396, 244], sunder3: [544, 138] },
     links: ['sunder1 sunder2', 'sunder2 sunder3'],
     shape: (x, y) => inPoly(x, y, [[-104, 26], [-50, 34], [0, 24], [50, 34], [104, 26], [100, 124], [62, 186], [0, 228], [-62, 186], [-100, 124]]) && Math.abs(x - (Math.abs((y + 14) % 52 - 26) - 13) * 1.1) > 2.5 + y * 0.02,
+  },
+  // a boot planted on the ground
+  footing: {
+    plain: true, say: "Get up from a knockdown sooner, and stay up longer. These don't belong to a branch, so any build can take them.",
+    at: { footing1: [300, 330], footing2: [492, 200] },
+    links: ['footing1 footing2'],
+    shape: (x, y) => inPoly(x, y, [[-46, 20], [26, 20], [26, 120], [60, 136], [118, 150], [138, 172], [138, 206], [-46, 206]]) && !(y > 190 && y < 196) || y > 214 && y < 222 && Math.abs(x) < 170 && x % 12 < 8,
   },
   // a ring of sockets round the crown
   shadows: {
@@ -219,7 +228,7 @@ function drawThronePanel() {
   const now = treeOf(T.pick), gap = 4, tw = Math.floor((T.w - gap * (T.tabs.length - 1)) / T.tabs.length / 2) * 2;
   T.tabs.forEach((id, i) => {
     const bx = T.x + i * (tw + gap), name = (id === 'shadows' ? 'Sockets' : treeInfo(id).name).toUpperCase(), n = treeNodes(id).filter(q => s.talents[q.id]).length, sealed = treeSealed(id);
-    if (btn(bx, y + 66, tw, 30, name, { size: 10, gap: 0, active: id === now }) && id !== now) { T.last[now] = T.pick; T.pick = T.last[id] || treeNodes(id)[0].id; T.over = null; T.armed = 0; }
+    if (btn(bx, y + 66, tw, 30, name, { size: txtWidth(name, 10) > tw - 12 ? 9 : 10, gap: 0, active: id === now }) && id !== now) { T.last[now] = T.pick; T.pick = T.last[id] || treeNodes(id)[0].id; T.over = null; T.armed = 0; }
     if (!sealed) box(bx + 8, y + 98, tw - 16, 2, id === now ? treeInfo(id).col : toneOf(treeInfo(id).col, 0.45));
     if (n) {
       const bw = Math.ceil(txtWidth(String(n), 10) / 2) * 2 + 8, cx = bx + tw - bw;

@@ -11,13 +11,13 @@
 // drift apart. Distances along the floor inside a move are in art pixels, like the actions'.
 
 const TH_MID = { x: PIT.cx, y: PIT.cy };
-// What each kind of blow does. shove: how far it throws you
+// What each kind of blow does. shove: how far it throws you. down: true knocks you down, false never does
 const TH_BLOWS = {
-  cut: { dmg: 15 }, fell: { dmg: 23, shove: 480 }, litter: { dmg: 20, shove: 520 }, arm: { dmg: 24, shove: 520 }, drag: { dmg: 13, shove: 260 },
-  pair: { dmg: 17 }, drop: { dmg: 18, shove: 520 },
-  bolt: { dmg: 22, shove: 560 }, smash: { dmg: 17, shove: 440 }, whip: { dmg: 24, shove: 520 }, after: { dmg: 13 }, rend: { dmg: 18 }, tear: { dmg: 12, shove: 240 },
-  orbs: { dmg: 13 }, home: { dmg: 14, shove: 200 }, roots: { dmg: 18, shove: 420 }, heart: { dmg: 28, shove: 800 }, crash: { dmg: 16, shove: 440 },
-  outcry: { dmg: 29, shove: 620 }, hold: { dmg: 34, shove: 900 }, rim: { dmg: 7, shove: 460 }, grasp: { dmg: 10, shove: 170 },
+  cut: { dmg: 15 }, fell: { dmg: 23, shove: 480 }, litter: { dmg: 20, shove: 520 }, arm: { dmg: 24, shove: 520, down: true }, drag: { dmg: 13, shove: 260 },
+  pair: { dmg: 17, down: false }, drop: { dmg: 18, shove: 520, down: true },
+  bolt: { dmg: 22, shove: 560, down: true }, smash: { dmg: 17, shove: 440 }, whip: { dmg: 24, shove: 520, down: true }, after: { dmg: 13 }, rend: { dmg: 18 }, tear: { dmg: 12, shove: 240 },
+  orbs: { dmg: 13, down: false }, home: { dmg: 14, shove: 200, down: false }, roots: { dmg: 18, shove: 420 }, heart: { dmg: 28, shove: 800 }, crash: { dmg: 16, shove: 440, down: true },
+  outcry: { dmg: 29, shove: 620 }, hold: { dmg: 34, shove: 900 }, rim: { dmg: 7, shove: 460, down: false }, grasp: { dmg: 10, shove: 170 },
 };
 
 // aim: [from, to, radians a second]: when he turns to follow you. The first one also sets how far he
@@ -306,7 +306,7 @@ class Thole {
       // (Outcry is wider than what it sweeps: not past the edges of what is painted, or where it has already been)
       const reach = t.r / Math.max(60, dist(this, t)), to = angTo(this, t);
       if (blow === 'outcry' && (Math.abs(angDiff(this.body.dir, to)) > TH_BEAM.span / 2 + reach || angDiff(ang, to) * thPast > reach)) continue;
-      const r = t.takeHit(D.dmg * this.dmgMult, this, { ang: ang === undefined ? angTo(this, t) : ang, shove: D.shove, counterable: !!(this.M && this.M.blue) && (blow === 'litter' || blow === 'bolt') });
+      const r = t.takeHit(D.dmg * this.dmgMult, this, { ang: ang === undefined ? angTo(this, t) : ang, shove: D.shove, down: D.down, counterable: !!(this.M && this.M.blue) && (blow === 'litter' || blow === 'bolt') });
       if (r) got.add(t);
     }
   }
@@ -512,7 +512,7 @@ class Thole {
     this.gripT = 0;
     Sfx.play('thHands', 0.5);
     const D = TH_BLOWS.rim, a = angTo(P, TH_MID);
-    P.takeHit(D.dmg * this.dmgMult, { x: P.x - Math.cos(a) * 40, y: P.y - Math.sin(a) * 40 }, { ang: a, shove: D.shove });
+    P.takeHit(D.dmg * this.dmgMult, { x: P.x - Math.cos(a) * 40, y: P.y - Math.sin(a) * 40 }, { ang: a, shove: D.shove, down: D.down });
   }
 
   jar() {

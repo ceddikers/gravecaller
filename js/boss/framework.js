@@ -200,9 +200,9 @@ class Stray {
     if (this.paint && this.y < this.boss.y) this.paint(g, this);
   }
   draw(g) { if (this.paint && this.y >= this.boss.y) this.paint(g, this); }
-  // Hits everyone on its mark.
-  strike(dmg, shove) {
-    for (const t of hostilesOf('foe')) if (!t.dead && Shape.hits(Shape.circle(this.x, this.y, this.r), t)) t.takeHit(dmg, { x: this.x, y: this.y, r: 1, isBoss: true }, { ang: angTo(this, t), shove });
+  // Hits everyone on its mark. more: extra hit opts (down and the like)
+  strike(dmg, shove, more) {
+    for (const t of hostilesOf('foe')) if (!t.dead && Shape.hits(Shape.circle(this.x, this.y, this.r), t)) t.takeHit(dmg, { x: this.x, y: this.y, r: 1, isBoss: true }, { ang: angTo(this, t), shove, ...more });
   }
 }
 // Sends one to where the hunter is standing, every so often. on: whether this is a moment for it

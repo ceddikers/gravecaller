@@ -15,13 +15,14 @@
 // come a quarter sooner with it. The concept and its viewer are in tools/rourke/.
 
 // What each kind of blow takes: a share of the hunter's whole health, so his level makes no difference (an exam).
+// shove: how far it throws him. down: false never knocks him down (bullets and beams)
 const RK_BLOWS = {
-  shot: { dmg: 0.11, shove: 260 }, spray: { dmg: 0.07, shove: 160 }, spin: { dmg: 0.15, shove: 520 }, beam: { dmg: 0.3, shove: 720 },
-  giant: { dmg: 0.21, shove: 560 }, bomb: { dmg: 0.17, shove: 460 }, slug: { dmg: 0.23, shove: 640 },
+  shot: { dmg: 0.11, shove: 260, down: false }, spray: { dmg: 0.07, shove: 160, down: false }, spin: { dmg: 0.15, shove: 520 }, beam: { dmg: 0.3, shove: 720, down: false },
+  giant: { dmg: 0.21, shove: 560, down: false }, bomb: { dmg: 0.17, shove: 460 }, slug: { dmg: 0.23, shove: 640, down: false },
   // his dark energy
-  hex: { dmg: 0.13, shove: 300 }, grave: { dmg: 0.16, shove: 480 }, halo: { dmg: 0.1, shove: 220 }, phantom: { dmg: 0.18, shove: 520 }, void: { dmg: 0.24, shove: 760 }, rite: { dmg: 0.3, shove: 800 },
+  hex: { dmg: 0.13, shove: 300, down: false }, grave: { dmg: 0.16, shove: 480 }, halo: { dmg: 0.1, shove: 220, down: false }, phantom: { dmg: 0.18, shove: 520 }, void: { dmg: 0.24, shove: 760 }, rite: { dmg: 0.3, shove: 800 },
   // his later tricks, and High Noon
-  brass: { dmg: 0.12, shove: 320 }, rain: { dmg: 0.14, shove: 300 }, last: { dmg: 0.34, shove: 860 },
+  brass: { dmg: 0.12, shove: 320 }, rain: { dmg: 0.14, shove: 300 }, last: { dmg: 0.34, shove: 860, down: false },
 };
 const RK_FIGHT = {
   // his health is this many times what the hunter's attack comes to, with his speed and critical hits
@@ -182,7 +183,7 @@ class Rourke {
       const s = shapes.find(v => Shape.hits(v, t));
       if (!s) continue;
       const ang = s.k === 'lane' ? s.ang : angTo(from, t);
-      const r = t.takeHit(G.player.maxHp * D.dmg * this.dmgMult, src, { ang, shove: D.shove });
+      const r = t.takeHit(G.player.maxHp * D.dmg * this.dmgMult, src, { ang, shove: D.shove, down: D.down });
       if (r) got.add(t);
       if (r === 'hit') hurt = true;
     }

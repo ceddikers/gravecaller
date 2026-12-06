@@ -83,6 +83,8 @@ function drawHud() {
     }),
     { key: Bind.label('command'), icon: 'order', cd: p.cd.f, max: 8, off: !s.ariseUnlocked },
     { key: Bind.label('potion'), icon: 'potion', count: p.potions, dim: p.potions === 0 },
+    // GET UP from a knockdown (SPACE: pushing off the floor and springing clear), and its cooldown
+    { key: 'GET UP', icon: 'uLegs', cd: p.upCd, max: p.upCdMax(), secs: true },
   ];
   const sw = 60, x0 = 334;
   slots.forEach((sl, i) => {
@@ -97,6 +99,7 @@ function drawHud() {
       box(x + 4, y + 50 - rows, sw - 8, 2, '#7cc0ff');
     }
     if (sl.counter && !off) diamond(x + sw - 10, y + 44, 3, '#6ab8ff');
+    if (sl.secs && sl.cd > 0) txt(sl.cd.toFixed(1), x + sw / 2, y + 48, 11, '#e8d8b0', 'center', 800, 0, 'line');
     // mana cost, bottom left: red while there isn't enough, gold while it's free
     if (sl.cost !== undefined) txt(String(sl.cost), x + 6, y + 48, 11, sl.cost === 0 ? '#ffd75a' : sl.dim ? '#ff7a6a' : '#7fb8ff', 'left', 800, 0, 'line');
     if (sl.count !== undefined) txt('x' + sl.count, x + sw - 6, y + 48, 11, '#5cff9a', 'right', 800, 0, 'line');
@@ -120,6 +123,12 @@ function drawHud() {
   }
   // held by something (silk, a chain, jaws): how to get out, and how many presses are left
   if (p.wrap && !p.dead) { txt('PRESS ANY ATTACK TO BREAK OUT', VW / 2, VH - 190, 14, '#ffd75a', 'center', 800, 3, 'line'); for (let i = 0; i < p.wrap.max; i++) diamond(VW / 2 - (p.wrap.max - 1) * 11 + i * 22, VH - 166, 5, '#ffd75a', '#04050f', i < p.wrap.n ? 1 : 0, '#1a2444'); }
+  // knocked down: how to get up, or, after a press while it's cooling down, how long until it can
+  if (p.state === 'knock' && p.kn && p.kn.down && !p.kn.upAt && !p.dead) {
+    const note = G.simTime - p.upNoteT < 1.3;
+    if (note) txt(`GET UP COOLDOWN: ${Math.max(0, p.upCd).toFixed(1)}s`, VW / 2, VH - 190, 14, Math.floor(G.time * 8) % 2 ? '#ff8a6a' : '#ffc0a8', 'center', 800, 3, 'line');
+    else if (p.kdLying() && p.upCd <= 0) txt('SPACE: GET UP', VW / 2, VH - 190, 14, '#e8d8b0', 'center', 800, 3, 'line');
+  }
   // (not while a boss's name is up: a long title runs across it)
   if (!(b && b.state === 'intro')) {
     if (next.counter) diamond(cx + txtWidth('HEAVY ATTACK: ' + next.name, 12, 3) / 2 + 14, cy - 24, 2, '#6ab8ff');
@@ -204,6 +213,7 @@ function slotTip(sl, s, p, next) {
     dash: [['Dash', 'title'], [`${keyWords('dash')}. Dodge just as a blow lands for a perfect dodge.`]],
     order: [['Command', 'title'], [`Tap ${Bind.label('command')} to send your shadows at what you aim at.${hasCrown(s) ? ` Hold ${Bind.label('command')} to spend Authority on a signature.` : ''}`]],
     potion: [['Potion', 'title'], [`Press ${Bind.label('potion')} to heal. ${p.potions} left.`]],
+    uLegs: kdTip(p),
   }[sl.icon] || null;
 }
 
@@ -492,4 +502,12 @@ function drawControlsPanel(x, y, w, h) {
   });
   txtWrap(second ? 'Amber on the floor is about to hurt you. An enemy that flashes in blue stripes can be countered.' : 'Red on the floor is about to hurt you. An enemy that flashes blue can be countered.', x + 50, y + 92 + rows.length * 40 + 14, w - 300, 13, '#ffd75a');
   if (btn(x + w - 230, y + h - 62, 180, 34, 'CHANGE KEYS', { size: 11 })) Options.open('controls');
+}
+
+// What GET UP is, beside the dash charges
+function kdTip(p) {
+  const k = p.kdGuardK();
+  return [['Get up', 'title'], ['Knocked down, you get up by yourself after a moment. Press SPACE to push yourself up on your hands, get your feet under you and hop up onto them, the way you hold (or toward your cursor). It then has a cooldown.'],
+    [`After you get up you can't be knocked down again for ${(KNOCK.guard * k).toFixed(1)} s (STEADY). Hits still hurt and push you.`],
+    [`Cooldown: ${p.upCdMax().toFixed(1)} s${p.upCd > 0 ? `, ${p.upCd.toFixed(1)} s left` : ', ready'}`, 'num']];
 }

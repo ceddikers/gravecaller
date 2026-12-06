@@ -19,7 +19,7 @@ const VAEL = {
   hp: 23000, r: 46, speed: 170, might: 1.7, far: 400, reach: 1.18, pace: [0.97, 0.94, 0.9], link: [0.42, 0.36, 0.3], stagger: 0.8,
   // tell: the warning (next: when it follows another swing). lock: how long before it lands its aim
   // stops. step: how far it carries him, over rush seconds. turn: how far it can turn from the swing
-  // before. pip: lights a sword. rec: the opening after it, if it is the last.
+  // before. pip: lights a sword. rec: the opening after it, if it is the last. shove, down: as for takeHit.
   // shapes(v, x, y, a, from): what it hits, from where he will be. hit: what else happens.
   swings: {
     right: { look: 'right', tell: 0.65, next: 0.85, lock: 0.26, step: 110, rush: 0.16, turn: 1, dmg: 17, pip: 1, rec: 0.7, shapes: (v, x, y, a) => [Shape.cone(x, y, a, 2.5, 215)] },
@@ -27,13 +27,13 @@ const VAEL = {
     thrust: { look: 'thrust', tell: 0.7, next: 0.9, lock: 0.28, step: 130, rush: 0.12, turn: 0.9, dmg: 20, pip: 1, rec: 0.8, shapes: (v, x, y, a) => [Shape.lane(x, y, a, 250, 84)] },
     over: { look: 'over', tell: 0.7, next: 0.9, lock: 0.3, step: 90, rush: 0.14, turn: 1, dmg: 22, pip: 1, rec: 0.9, shapes: (v, x, y, a) => [Shape.circle(x + Math.cos(a) * 130, y + Math.sin(a) * 130, 100)] },
     // the same cut, held: he hangs there, shaking, long after it should have come down, then goes still
-    late: { look: 'over', tell: 1.45, next: 1.5, lock: 0.3, step: 120, rush: 0.14, turn: 1.4, dmg: 25, pip: 1, rec: 0.9, shapes: (v, x, y, a) => [Shape.circle(x + Math.cos(a) * 130, y + Math.sin(a) * 130, 100)] },
+    late: { look: 'over', tell: 1.45, next: 1.5, lock: 0.3, step: 120, rush: 0.14, turn: 1.4, dmg: 25, pip: 1, rec: 0.9, shove: 500, shapes: (v, x, y, a) => [Shape.circle(x + Math.cos(a) * 130, y + Math.sin(a) * 130, 100)] },
     crossed: { look: 'crossed', tell: 0.7, next: 0.9, lock: 0.3, step: 90, rush: 0.14, turn: 1, dmg: 22, pip: 1, rec: 0.9, shapes: (v, x, y, a) => [-0.5, 0.5].map(o => Shape.lane(x - Math.cos(a + o) * 60, y - Math.sin(a + o) * 60, a + o, 330, 74)) },
     // how a chain ends: one to five swords lit
-    rise: { look: 'rise', tell: 0.9, next: 0.9, lock: 0.3, step: 120, rush: 0.16, turn: 1.2, dmg: 24, rec: 1.1, shapes: (v, x, y, a) => [Shape.cone(x, y, a, 1.15, 270)] },
-    reap: { look: 'reap', tell: 1.2, next: 1.2, lock: 0.4, step: 0, rush: 0.1, spin: true, dmg: 26, rec: 1.2, shapes: (v, x, y) => [Shape.circle(x, y, 255)] },
-    fall: { look: 'fall', tell: 1.35, next: 1.35, lock: 0.62, leap: 210, rush: 0.52, dmg: 28, rec: 1.3, shapes: (v, x, y) => [Shape.circle(x, y, 150)] },
-    eclipse: { look: 'fall', tell: 2, next: 2, lock: 0.62, leap: 260, rush: 0.56, dmg: 30, rec: 1.4, shapes: (v, x, y) => [Shape.circle(x, y, 185)] },
+    rise: { look: 'rise', tell: 0.9, next: 0.9, lock: 0.3, step: 120, rush: 0.16, turn: 1.2, dmg: 24, rec: 1.1, shove: 500, shapes: (v, x, y, a) => [Shape.cone(x, y, a, 1.15, 270)] },
+    reap: { look: 'reap', tell: 1.2, next: 1.2, lock: 0.4, step: 0, rush: 0.1, spin: true, dmg: 26, rec: 1.2, shove: 500, shapes: (v, x, y) => [Shape.circle(x, y, 255)] },
+    fall: { look: 'fall', tell: 1.35, next: 1.35, lock: 0.62, leap: 210, rush: 0.52, dmg: 28, rec: 1.3, down: true, shove: 520, shapes: (v, x, y) => [Shape.circle(x, y, 150)] },
+    eclipse: { look: 'fall', tell: 2, next: 2, lock: 0.62, leap: 260, rush: 0.56, dmg: 30, rec: 1.4, down: true, shove: 520, shapes: (v, x, y) => [Shape.circle(x, y, 185)] },
     cross: { look: 'plant', tell: 1.2, next: 1.2, lock: 0.5, still: true, dmg: 24, rec: 1.6, swords: true, shapes: (v, x, y, a) => [0, 1, 2, 3].map(i => v.spoke(x, y, a + i * Math.PI / 2, 88)) },
     cross2: { look: 'plant', tell: 1.2, next: 1.2, lock: 0.5, still: true, dmg: 24, rec: 1.7, swords: true, shapes: (v, x, y, a) => [0, 1, 2, 3].map(i => v.spoke(x, y, a + (i + 0.5) * Math.PI / 2, 88)) },
     // the rest
@@ -43,30 +43,30 @@ const VAEL = {
     wave: { look: 'left', tell: 1.25, next: 0.95, lock: 0.45, dmg: 22, rec: 0.8, shapes: () => [], warn: (v, x, y, a) => [v.spoke(x, y, a, 190)], waves: [0] },
     waveX: { look: 'crossed', tell: 1.4, next: 1, lock: 0.5, dmg: 22, rec: 1, shapes: () => [], warn: (v, x, y, a) => [-1, 1].map(s => { const q = v.slant(x, y, a, s); return v.spoke(q.x, q.y, q.a, 150, 0); }), waves: [-1, 1] },
     dash: { look: 'draw', tell: 1.25, next: 0.85, lock: 0.34, dash: true, rush: 0.1, dmg: 22, rec: 0.7, shapes: (v, x, y, a, f) => [{ ...Shape.lane(f.x, f.y, a, dist(f, { x, y }) + 60, 108), path: true }] },
-    last: { look: 'draw', tell: 1.25, next: 1, lock: 0.34, dash: true, rush: 0.1, dmg: 30, rec: 1.2, blue: true, shapes: (v, x, y, a, f) => [{ ...Shape.lane(f.x, f.y, a, dist(f, { x, y }) + 60, 108), path: true }] },
-    erupt: { look: 'erupt', tell: 1.25, next: 1.25, lock: 1.2, still: true, dmg: 26, rec: 0.9, under: true, shapes: (v, x, y) => [Shape.circle(x, y, 140)] },
+    last: { look: 'draw', tell: 1.25, next: 1, lock: 0.34, dash: true, rush: 0.1, dmg: 30, rec: 1.2, blue: true, shove: 500, shapes: (v, x, y, a, f) => [{ ...Shape.lane(f.x, f.y, a, dist(f, { x, y }) + 60, 108), path: true }] },
+    erupt: { look: 'erupt', tell: 1.25, next: 1.25, lock: 1.2, still: true, dmg: 26, rec: 0.9, under: true, down: true, shove: 520, shapes: (v, x, y) => [Shape.circle(x, y, 140)] },
     // out of his chain to their flank, as the hunter can: it hits nothing, and keeps the swords that are lit
     slip: { look: 'slip', tell: 0.44, next: 0.44, lock: 0.24, slip: 165, rush: 0.2, dmg: 0, rec: 0.3, shapes: () => [], warn: () => [] },
     // two blades: thrown wide, with a gap between them, then shut on it
     shearO: { look: 'shearO', tell: 1, next: 0.95, lock: 0.34, step: 60, rush: 0.14, turn: 1, dmg: 22, rec: 0.9, shapes: (v, x, y, a) => [-1, 1].map(s => Shape.cone(x, y, a + s * 1.3, 1.62, 255)) },
-    shearC: { look: 'shearC', tell: 0.9, next: 0.95, lock: 0.34, step: 130, rush: 0.14, turn: 0.35, dmg: 28, rec: 1.2, shapes: (v, x, y, a) => [Shape.lane(x, y, a, 300, 150)] },
+    shearC: { look: 'shearC', tell: 0.9, next: 0.95, lock: 0.34, step: 130, rush: 0.14, turn: 0.35, dmg: 28, rec: 1.2, shove: 500, shapes: (v, x, y, a) => [Shape.lane(x, y, a, 300, 150)] },
     // at arm's length, one-handed: the other hand points at them, measuring. The blade comes round at the very end
     // of his reach, so the floor close in under him is safe. Visor broken: he misjudges, and the safe middle grows.
     // Gauntlet broken: nothing to steady the turn, so the arc is narrower.
     measure: { look: 'measure', tell: 0.8, next: 0.9, lock: 0.28, step: 70, rush: 0.14, turn: 1.1, dmg: 24, rec: 1, shapes: (v, x, y, a) => [Shape.band(x, y, a, v.parts.gauntlet.broken ? 1.9 : 2.7, v.parts.visor.broken ? 165 : 125, 290)] },
     // Vigil turned down behind his heels, then up over his head and down in front: one cut along a line through him,
     // behind and in front, and nothing to either side. Gauntlet broken: one-handed, it reaches less far both ways.
-    gallows: { look: 'gallows', tell: 0.95, next: 1, lock: 0.32, step: 80, rush: 0.16, turn: 1, dmg: 27, rec: 1.25, shapes: (v, x, y, a) => { const k = v.parts.gauntlet.broken ? 0.75 : 1; return [Shape.lane(x, y, a, 280 * k, 100), Shape.lane(x, y, a + Math.PI, 220 * k, 100)]; } },
+    gallows: { look: 'gallows', tell: 0.95, next: 1, lock: 0.32, step: 80, rush: 0.16, turn: 1, dmg: 27, rec: 1.25, shove: 500, shapes: (v, x, y, a) => { const k = v.parts.gauntlet.broken ? 0.75 : 1; return [Shape.lane(x, y, a, 280 * k, 100), Shape.lane(x, y, a + Math.PI, 220 * k, 100)]; } },
     // New in v0.37.0 (docs/plan/10): four moves about what he is: oaths kept and broken, the planted swords, kneeling.
     // Broken Word: he starts a cut and stops it halfway (wordA: it hits nothing), then cuts from the other side (wordB).
     // The floor never lies: the mark is where the true cut will fall from the first moment, while his body says the other.
     wordA: { look: 'right', tell: 0.62, next: 0.62, lock: 0.2, step: 60, rush: 0.14, turn: 1, dmg: 0, rec: 0.3, feint: true, shapes: () => [], warn: (v, x, y, a) => [Shape.cone(x, y, a + v.wordWay * 0.85, 1.9, 240)] },
     wordB: { look: 'left', tell: 0.5, next: 0.44, lock: 0.2, step: 70, rush: 0.12, turn: 0, dmg: 26, rec: 1, shapes: (v, x, y, a) => [Shape.cone(x, y, a + v.wordWay * 0.85, 1.9, 240)] },
     // Kneel: how he rises from it (the blue one). Its arc and its weight grow with every hit he was given on his knees
-    kneelRise: { look: 'rise', tell: 0.85, next: 0.85, lock: 0.3, step: 60, rush: 0.16, turn: 1.2, dmg: 20, rec: 1.2, blue: true, kneel: true, shapes: (v, x, y, a) => [Shape.cone(x, y, a, Math.min(3.6, 0.9 + 0.5 * v.kneelN), 285)] },
+    kneelRise: { look: 'rise', tell: 0.85, next: 0.85, lock: 0.3, step: 60, rush: 0.16, turn: 1.2, dmg: 20, rec: 1.2, blue: true, kneel: true, shove: 500, shapes: (v, x, y, a) => [Shape.cone(x, y, a, Math.min(3.6, 0.9 + 0.5 * v.kneelN), 285)] },
     // Borrowed Blade: one of the hall's swords, thrown. It stands where it lands, and later he calls it home (BORROW)
     borrow: { look: 'thrust', tell: 0.85, next: 0.85, lock: 0.3, step: 30, rush: 0.12, turn: 1, dmg: 18, rec: 0.7, borrow: true, shapes: (v, x, y, a) => [Shape.lane(x, y, a, clamp(dist({ x, y }, v.target()) + 70, 220, 640), 76)] },
-    clash: { look: 'draw', tell: 1, next: 1, lock: 0.3, dash: true, rush: 0.1, dmg: 26, rec: 0.4, blue: true, shapes: (v, x, y, a, f) => [Shape.lane(f.x, f.y, a, dist(f, { x, y }) + 60, 120)] },
+    clash: { look: 'draw', tell: 1, next: 1, lock: 0.3, dash: true, rush: 0.1, dmg: 26, rec: 0.4, blue: true, shove: 500, shapes: (v, x, y, a, f) => [Shape.lane(f.x, f.y, a, dist(f, { x, y }) + 60, 120)] },
   },
   moves: {
     chain1: ['right', 'rise'], chain2: ['right', 'left', 'reap'], chain3: ['right', 'left', 'thrust', 'fall'],
@@ -416,7 +416,7 @@ class DuskWave {
     for (const t of hostilesOf(this.team)) {
       if (t.dead || this.hits.has(t) || this.gone < this.from + 26) continue;
       const dx = t.x - this.x, dy = t.y - this.y, along = dx * c + dy * n, side = Math.abs(-dx * n + dy * c);
-      if (side < this.half + t.r * 0.5 && Math.abs(along + side * side / this.half * 0.35) < 26 + t.r * 0.5 && t.takeHit(VAEL.swings.wave.dmg * this.v.dmgMult, this.v, { ang: this.ang })) this.hits.add(t);
+      if (side < this.half + t.r * 0.5 && Math.abs(along + side * side / this.half * 0.35) < 26 + t.r * 0.5 && t.takeHit(VAEL.swings.wave.dmg * this.v.dmgMult, this.v, { ang: this.ang, down: false })) this.hits.add(t);
     }
     if (Math.random() < dt * 40) { const s = rand(-1, 1) * this.half; FX.flame(this.x - n * s - c * 20, this.y + c * s - n * 20, { h: 20, w: 6, life: 0.4, kind: 'dusk', rise: 10 }); }
     if (this.gone > this.end) { this.dead = true; FX.bitBurst(this.x, this.y, 40, 14, { ang: this.ang + Math.PI, spread: 1.2, speed: 300, up: 260, cols: DUSK_BITS }); Sfx.play('vaelWave', 1); }
@@ -483,7 +483,7 @@ class HaloSword {
     this.x = this.sx + c * this.went; this.y = this.sy + n * this.went;
     this.z = lerp(this.up, 26, clamp(this.went / 130, 0, 1));
     const seg = Shape.lane(this.sx + c * was, this.sy + n * was, this.ang, this.went - was, this.r * 2);
-    for (const t of hostilesOf(this.team)) if (!t.dead && !this.hits.has(t) && Shape.hits(seg, t) && t.takeHit(C.dmg * v.dmgMult, v, { ang: this.ang })) this.hits.add(t);
+    for (const t of hostilesOf(this.team)) if (!t.dead && !this.hits.has(t) && Shape.hits(seg, t) && t.takeHit(C.dmg * v.dmgMult, v, { ang: this.ang, down: false })) this.hits.add(t);
     if (Math.random() < dt * 90) FX.flame(this.x, this.y, { z: this.z - 10, h: 18, w: 6, life: 0.3, kind: 'dusk', rise: 8 });
     if (this.went < this.len) return;
     this.dead = true;
@@ -637,7 +637,7 @@ class Vael {
     this.was = S; this.wasT = 0;
     if (S.slip && this.red) VaelRed.slipped(this);   // (Red: he answers what he stepped out of)
     if (S.under) this.surface();
-    if (S.shapes.length) this.hitAll(this.shapes, (S.dmg + (S.kneel ? VAEL.kneel.more * Math.min(this.kneelN, VAEL.kneel.most) : 0)) * this.dmgMult, { ang: a, counterable: !!S.blue });
+    if (S.shapes.length) this.hitAll(this.shapes, (S.dmg + (S.kneel ? VAEL.kneel.more * Math.min(this.kneelN, VAEL.kneel.most) : 0)) * this.dmgMult, { ang: a, counterable: !!S.blue, shove: S.shove, down: S.down });
     if (S.borrow) this.plantBorrowed(this.shapes[0]);
     this.landFx(S, x, y, a);
     if (S.red) VaelRed.landed(this, S);   // (Red-only swings: what else they leave)
@@ -663,7 +663,7 @@ class Vael {
       paint: g => sw.draw(g),
       land: q => {
         const L2 = way(q);
-        for (const t of hostilesOf('foe')) if (!t.dead && Shape.hits(L2, t)) t.takeHit(B.dmg * v.dmgMult, { x: q.x, y: q.y, r: 1, isBoss: true, onPerfectDodged: o => v.onPerfectDodged(o) }, { ang: L2.ang });
+        for (const t of hostilesOf('foe')) if (!t.dead && Shape.hits(L2, t)) t.takeHit(B.dmg * v.dmgMult, { x: q.x, y: q.y, r: 1, isBoss: true, onPerfectDodged: o => v.onPerfectDodged(o) }, { ang: L2.ang, down: false });
         FX.slash({ x: q.x, y: q.y, ang: L2.ang, z: 70, thrust: true, w: 20, len: L2.len, sweep: 0.07, life: 0.28, cols: DUSK_STAB });
         FX.bitBurst(q.x, q.y, 10, 10, { speed: 200, up: 260, cols: DUSK_BITS }); Sfx.play('vaelDash'); Sfx.play('oathLit', 2);
         v.flare = 1;
@@ -679,7 +679,7 @@ class Vael {
     C.tick -= dt;
     if (C.tick > 0) return;
     C.tick = K.tick;
-    for (const t of hostilesOf('foe')) { const d = Math.hypot(t.x - C.x, t.y - C.y); if (!t.dead && Math.abs(d - C.r) < K.edge + t.r) t.takeHit(K.dmg * this.dmgMult * (t === G.player ? 1 : 0.5), { x: C.x + (t.x - C.x) / (d || 1) * C.r, y: C.y + (t.y - C.y) / (d || 1) * C.r, r: 1, isBoss: true }, { ang: angTo(C, t) }); }
+    for (const t of hostilesOf('foe')) { const d = Math.hypot(t.x - C.x, t.y - C.y); if (!t.dead && Math.abs(d - C.r) < K.edge + t.r) t.takeHit(K.dmg * this.dmgMult * (t === G.player ? 1 : 0.5), { x: C.x + (t.x - C.x) / (d || 1) * C.r, y: C.y + (t.y - C.y) / (d || 1) * C.r, r: 1, isBoss: true }, { ang: angTo(C, t), down: false }); }
   }
   hitAll(shapes, dmg, opts) {
     for (const t of hostilesOf('foe')) if (!t.dead && shapes.some(s => Shape.hits(s, t))) t.takeHit(dmg, this, opts);
@@ -1165,7 +1165,7 @@ class Vael {
       }
       if (!q.done && this.t >= q.at + TELL) {
         q.done = true;
-        this.hitAll(q.shapes, 24 * this.dmgMult, {});
+        this.hitAll(q.shapes, 24 * this.dmgMult, { shove: 500 });
         for (const s of q.shapes) for (let d = 40; d < s.len; d += 70) G.room.things.push(new OathSword(s.x + Math.cos(s.ang) * d + rand(-40, 40), s.y + Math.sin(s.ang) * d + rand(-40, 40), { life: 0.8 }));
         if (this.red) VaelRed.keep(this, q);   // (Red: some of them stay)
         Sfx.play('swordsRise'); Cam.shake(12, 0.3);

@@ -12,8 +12,8 @@
 const SP_AWAY = { wb: 0, wm: 0, wt: 0, ww: 1 };   // the sword is somewhere else, and the fight puts it there (swW)
 
 Object.assign(SP_BLOWS, {
-  hoop: { dmg: 24, shove: 680 }, feint: { dmg: 18, shove: 600, venom: 2 }, wave: { dmg: 20, shove: 520 },
-  javelin: { dmg: 28, shove: 620 }, husk: { dmg: 17, shove: 520, venom: 2 }, sky: { dmg: 30, shove: 700 }, under: { dmg: 19, shove: 460 },
+  hoop: { dmg: 24, shove: 680 }, feint: { dmg: 18, shove: 600, venom: 2, down: true }, wave: { dmg: 20, shove: 520, down: true },
+  javelin: { dmg: 28, shove: 620, down: false }, husk: { dmg: 17, shove: 520, venom: 2 }, sky: { dmg: 30, shove: 700 }, under: { dmg: 19, shove: 460, down: false },
 });
 const SP_HOOP = { R: 37.4, v: 660, wall: 110, legs: 3 };                      // art px round; world px a second; how near the wall it turns; legs
 const SP_FEIGN = { near: 300, wait: 4.2, tell: 0.45, r: 235 };                 // how near he comes before it springs; how long it waits; the warning; the burst
@@ -127,14 +127,14 @@ const SPP = Serpent.prototype;
 SPP.startCm = function (acts, o = {}) { return (this.cm = { acts, t: 0, ...o }); };
 SPP.endCm = function () { const B = this.body; B.over = this.away ? SP_AWAY : null; B.navSlow = 1; B.noSword = false; B.fur = null; B.twitch = false; this.cm = null; };
 SPP.warn = function (s, dur, style) { (this.cw || (this.cw = [])).push({ s, t: 0, dur, style }); };
-// its body, wherever it is, hits whatever it runs into
+// its body, wherever it is, hits whatever it runs into (only the first touch knocks down)
 SPP.ram = function (S, D) {
   const B = this.body; if (!B.segs) return;
   S.ram = S.ram || new Map();
   for (const t of hostilesOf('foe')) {
     if (t.dead || (t.z || 0) > 50 || (S.ram.get(t) || 0) > G.simTime) continue;
     const q = B.segs.find(v => v.u < 100 && Math.hypot(v.x - t.x, v.y - t.y) < v.r + (t.r || 0));
-    if (q && this.blow(t, D, { ang: angTo(q, t), shove: D.shove })) S.ram.set(t, G.simTime + 0.7);
+    if (q && this.blow(t, D, { ang: angTo(q, t), shove: D.shove, down: S.ram.has(t) ? false : D.down })) S.ram.set(t, G.simTime + 0.7);
   }
 };
 // everything in a circle, once each

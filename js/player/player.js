@@ -12,6 +12,19 @@ const SPRINT = { k: 1.6, after: 0.35, up: 2.2, down: 9, near: 900 };
 // (agility shortens it), at least gap seconds from one dash to the next, and a perfect dodge gives one back.
 const DASH = { dur: 0.18, speed: 944, iframes: 0.22, perfect: 0.14, cd: 1.2, charges: 3, gap: 0.3 };
 const DEATH = { fall: 1.15, lie: 1.42 };   // how he dies: kneels until fall, has gone over by lie
+// Knocked about (the user, 2026-12-06). A hit's shove says what it does to him: under reel, a flinch; from reel,
+// he reels back a few steps and can't act for reelT; from down (or a move that says down: true), he is thrown off
+// his feet and tumbles over in the air (a whole turn more from the hardest hits), lands, bounces, slides, lies and
+// rocks back up, unhittable all the while. His own body goes over: the drawn frame is turned (roll, pixel/pix.js
+// prRoll), never swapped for another drawing. He lies for lie seconds, or presses a key to get up after lieMin: that
+// quick get-up has a cooldown of cd seconds (GET UP on the HUD). Up again, he can't be knocked down for guard seconds.
+// Sure Footing and Steady Legs (kdGuardK) make STEADY longer and the get-up cooldown shorter. Hits still hurt and
+// push. down: false never knocks him down or reels him (shots, ticking hazards).
+const KNOCK = { reel: 420, down: 620, reelT: 0.34, bounce: 0.22, lie: 1.1, lieMin: 0.2, up: 0.85,  guard: 3, cd: 15, spin: 800 };
+// GET UP (SPACE while down), on the floor the whole way: his hands take his weight (a push-up face down, sitting up
+// on them on his back) until push, he shoves himself up onto hands and feet by crawl, his feet are set under him by
+// set, a low hop carries him on and up, he lands (land) and is back in his guard by end. Seconds; d: distance, h: hop.
+const GU = { push: 0.16, crawl: 0.31, set: 0.41, land: 0.6, end: 0.8, d: 130, h: 7 };
 const WIND_TURN = 12.57;   // rad/s the attack can still re-aim during wind-up (720°/s)
 
 class Player {
@@ -43,6 +56,7 @@ class Player {
     this.potions = 3;
     this.wrap = null;                               // wound up in silk (player/kit.js)
     this.dead = false; this.hurtFlash = 0; this.iframes = 0;
+    this.kn = null; this.kdGuard = 0; this.upCd = 0; this.upNoteT = -9; this.upEndT = -9;   // knocked about; can't be knocked down again; the quick get-up's cooldown
     this.accLean = 0; this.pvx = 0; this.pvy = 0;
     this.smear = []; this.slashed = false; this.brakeT = 0; this.gest = null; this.deadT = 0; this.hurtFwd = false;
     this.rig = new Biped(0, 0, this.thU);
@@ -55,7 +69,7 @@ class Player {
     this.x = x; this.y = y; this.z = 0;
     this.vx = this.vy = this.kx = this.ky = 0;
     this.thU = this.aim = ang;
-    this.state = 'move'; this.buf = null; this.leap = null; this.wrap = null;
+    this.state = 'move'; this.buf = null; this.leap = null; this.wrap = null; this.kn = null; this.kdGuard = 0; this.upCd = 0;
     this.rig.reset(x, y, ang);
     this.smear = [];
     this.resetTalents();
@@ -91,7 +105,7 @@ class Player {
     this.lightHeld = !this.dead && !G.lockInput && !!(ctrl.lightHeld || ctrl.light);
     this.lightDown = !this.dead && !G.lockInput && !!(ctrl.lightDown || ctrl.lightHeld || ctrl.light);   // (the button down, even with HOLD TO KEEP ATTACKING off: Blink Strike)
     if (this.dead || G.lockInput) { this.buf = null; return; }
-    if (ctrl.potion) this.usePotion();
+    if (ctrl.potion && this.state !== 'knock') this.usePotion();
     if (this.wrap) { this.buf = null; if (ctrl.light || ctrl.smash || ctrl.dash || SLOT_KEYS.some(k => ctrl[k.toLowerCase()])) this.struggle(); return; }
     if (ctrl.light) { this.buf = { type: 'light', t: 0.25 }; this.lightPress = G.simTime; }   // (when it was pressed: On the Beat, player/memories.js)
     else if (ctrl.lightHeld && !this.buf) this.buf = { type: 'light', t: 0.03 }; // hold to keep chaining
@@ -106,7 +120,7 @@ class Player {
   update(dt) {
     for (const k in this.cd) this.cd[k] = Math.max(0, this.cd[k] - dt);
     this.dashCd -= dt; this.dashGap -= dt; this.dashI -= dt; this.iframes -= dt;
-    this.perfectLock -= dt; this.counterT -= dt; this.hurtFlash -= dt;
+    this.perfectLock -= dt; this.counterT -= dt; this.hurtFlash -= dt; this.kdGuard -= dt; this.upCd -= dt;
     if (this.wrap && this.wrap.q.dead) this.freed();
     this.tickKit(dt);
     this.tickTalents(dt);
@@ -118,7 +132,10 @@ class Player {
     if (this.dead) {
       // knocked back, down onto one knee on the planted sword, then over
       const t0 = this.deadT, t = this.deadT += dt, at = k => t0 < k && t >= k;
-      this.rig.t = clonePose(t < 0.22 ? (this.hurtFwd ? PP.hurtB : PP.hurt) : t < DEATH.fall ? PP.kneel : t < DEATH.lie ? PP.topple : PP.dead);
+      // (he goes over sideways on the screen, onto his face, so he faces across it)
+      if (t0 === 0 && Math.abs(Math.cos(this.thU)) < 0.45) this.thU = Math.atan2(Math.sign(Math.sin(this.thU)) * 0.7, (Math.cos(this.thU) < 0 ? -1 : 1) * 0.7);
+      this.rig.thU = this.thU;
+      this.rig.t = clonePose(t < 0.22 ? (this.hurtFwd ? PP.hurtB : PP.hurt) : t < DEATH.fall ? PP.kneel : t < DEATH.lie ? PP.topple : PP.flatB);
       if (t > 0.22 && t < DEATH.fall) this.rig.t.st = mixStance(PP.kneel.st, PP.topple.st, 0.22 * Math.max(0, Math.sin((t - 0.22) * 7)));   // fighting for breath
       if (at(0.34)) { Sfx.play('thud', 0.8); FX.dust(this.x, this.y, 8, null, { speed: 120 }); FX.bitBurst(this.x + Math.cos(this.thU) * 30, this.y + Math.sin(this.thU) * 30, 2, 8, { speed: 120, up: 160 }); }
       if (at(DEATH.lie)) { Sfx.play('thud', 1); FX.dust(this.x, this.y, 14, null, { speed: 190, size: 9 }); }
@@ -136,7 +153,7 @@ class Player {
     if (ml > 0) { mx /= ml; my /= ml; }
     const lock = G.lockInput;
     this.updateSprint(dt, ml, lock);
-    const mult = lock || this.wrap ? 0 : this.moveMult() * this.haste * Water.drag * Web.drag(this) * (1 + (SPRINT.k - 1) * this.sprintK);
+    const mult = lock || this.wrap || this.state === 'knock' ? 0 : this.moveMult() * this.haste * Water.drag * Web.drag(this) * (1 + (SPRINT.k - 1) * this.sprintK);
     const tx = mx * RUN_SPEED * mult, ty = my * RUN_SPEED * mult;
     const dvx = tx - this.vx, dvy = ty - this.vy, dl = Math.hypot(dvx, dvy);
     const acc = (Math.hypot(tx, ty) > Math.hypot(this.vx, this.vy) ? ACCEL : DECEL) * dt;
@@ -170,6 +187,7 @@ class Player {
       case 'rush': this.updateRush(dt); break;
       case 'blink': this.updateBlink(dt); break;
       case 'spin': this.updateSpin(dt); break;
+      case 'knock': this.updateKnock(dt, ml > 0 && !lock); break;
     }
 
     if (this.buf) {
@@ -283,7 +301,7 @@ class Player {
 
   tryAct(type, mx, my, moving, slot) {
     if (type === 'dash') {
-      if (this.dashN < 1 || this.dashGap > 0 || ['dash', 'rush', 'blink'].includes(this.state)) return false;
+      if (this.dashN < 1 || this.dashGap > 0 || ['dash', 'rush', 'blink', 'knock'].includes(this.state)) return false;
       if (this.state === 'attack') {
         const ph = this.phase();
         if ((this.atk.leap || this.atk.through) && ph !== 'rec' && (ph !== 'wind' || this.atk.leap)) return false;
@@ -689,15 +707,211 @@ class Player {
     this.iframes = 0.5; this.hurtFlash = 0.25;
     this.rig.flinch = 1;
     if (G.boss) G.run.hits++;
-    const a = src ? angTo(src, this) : 0;
-    if (!kept.firm) { this.kx = Math.cos(a) * (opts.shove || 380); this.ky = Math.sin(a) * (opts.shove || 380); }
+    const a = src ? angTo(src, this) : 0, shove = opts.shove ?? 380;   // (shove: 0 is no push at all)
+    if (!kept.firm && src) { this.kx = Math.cos(a) * shove; this.ky = Math.sin(a) * shove; }
     this.hurtFwd = !!src && Math.cos(angDiff(this.thU, a)) > 0.25;   // struck from behind
     FX.bitBurst(this.x, this.y, 50, 12, { ang: a, speed: 300, cols: ['#ffffff', '#ff6a4a', '#8c1020'] });
     Sfx.play('hurt'); Cam.shake(10, 0.3);
     FX.burst(this.x, this.y, 12, '#ff5a4a', { z: 50 });
     FX.text(this.x, this.y, '-' + Math.round(dmg), '#ff6a5a', 16, 110);
     if (this.hp <= 0 && !this.bondStay()) { this.hp = 0; this.dead = true; this.deadT = 0; this.state = 'dead'; this.z = 0; onPlayerDeath(); }
+    else if (!kept.firm && src) this.knockFrom(a, shove, opts);
     return 'hit';
+  }
+
+  // How hard a hit throws him (KNOCK): reeling back, or knocked down
+  knockFrom(a, shove, opts) {
+    if (this.wrap || ['blink', 'rush', 'knock'].includes(this.state) || opts.down === false || (opts.hazard && !opts.down)) return;
+    const down = opts.down || shove >= KNOCK.down;
+    if (down && this.kdGuard > 0) { FX.ring(this.x, this.y, 8, 46, '#e8d8a8', 0.25, 3); return; }   // (just got up: it only pushes)
+    if (!down && shove < KNOCK.reel) return;
+    if (this.state === 'attack') this.endAttack();
+    this.state = 'knock'; this.t = 0; this.buf = null; this.leap = null; this.stepIn = null; this.z = 0;
+    this.pips = 0; this.chainT = 0;
+    const back = this.hurtFwd;
+    if (!down) { this.kn = { down: false, a, back, T: KNOCK.reelT }; this.kx *= 1.25; this.ky *= 1.25; return; }
+    // thrown: further and higher the harder the hit. He goes over sideways on the screen, so he faces across it: on
+    // his back he faces the hit (his head goes the way he flies), on his front he faces the way he flies.
+    let view = back ? a : a + Math.PI;
+    // (nearly side on: turned more toward or away from the camera, his arms and legs on the floor point into the
+    // screen and he reads as a heap)
+    { const sx = Math.sign(Math.cos(view)) || (Math.cos(this.thU) < 0 ? -1 : 1), off = clamp(Math.atan2(Math.sin(view), Math.abs(Math.cos(view))), -0.35, 0.35);
+      view = sx > 0 ? off : Math.PI - off; }
+    const d = clamp(shove * 0.3, 130, 300), T = clamp(0.36 + shove * 0.00024, 0.48, 0.66);
+    this.kn = { down: true, a, back, T, view, sg: (back ? 1 : -1) * Math.sign(Math.cos(view)), spin: shove >= KNOCK.spin ? 1 : 0,
+      H: clamp(shove * 0.06, 34, 62), v: d * 0.8 / T, lyT: 0, upAt: 0, fell: false, hit2: false, held: true };
+    this.kx = this.ky = 0;
+    this.iframes = Math.max(this.iframes, 0.3);
+  }
+  // Sure Footing (data/talents.js) and Steady Legs (data/memories.js): STEADY lasts this many times longer, and the
+  // quick get-up's cooldown is this many times shorter
+  kdGuardK() { return 1 + footingK() + (hasDeal('legs') ? DEAL.legs : 0); }
+  upCdMax() { return KNOCK.cd / this.kdGuardK(); }
+  // On the floor, waiting to get up (not still flying or bouncing)
+  kdLying() { const K = this.kn; return this.state === 'knock' && !!K && K.down && K.hit2 && !K.upAt; }
+
+  updateKnock(dt, moving) {
+    const K = this.kn, t = this.t += dt;
+    if (!K.down) { if (t >= K.T) this.state = 'move'; return; }
+    this.iframes = Math.max(this.iframes, 0.3);
+    if (t >= 0.06 && !(K.spring && K.spring.turned)) this.thU = K.view;
+    let fv = 0, fa = K.a;
+    if (t < K.T) {
+      const u = t / K.T; this.z = 4 * K.H * u * (1 - u); fv = K.v;
+      if (Math.random() < dt * 14) FX.dust(this.x, this.y, 1, K.a + Math.PI, { speed: 40, size: 4, life: 0.3 });
+    } else if (t < K.T + KNOCK.bounce) {
+      if (!K.fell) {
+        K.fell = true;
+        Sfx.play('thud', 0.9); Cam.shake(7, 0.22);
+        FX.dust(this.x, this.y, 14, K.a, { speed: 190, size: 9 });
+        FX.dust(this.x, this.y, 8, null, { speed: 90, size: 7 });
+        FX.bitBurst(this.x, this.y, 4, 10, { speed: 160, up: 180 });
+      }
+      const u = (t - K.T) / KNOCK.bounce; this.z = 4 * K.H * 0.22 * u * (1 - u); fv = K.v * 0.45;
+    } else if (K.spring) {
+      // GET UP (like Lost Ark's Stand Up): his hands push him up off the floor onto hands and feet, and from there
+      // he springs on and up onto his feet in one go (GU has the timings)
+      const S = K.spring, u = t - S.at, ca = Math.cos(S.ang), sa = Math.sin(S.ang), sk = Math.atan2(sa * TILT, ca);
+      const hands = (n, sp) => { for (const k of [-1, 1]) FX.dust(this.x + Math.cos(K.view + k * 0.9) * 14, this.y + Math.sin(K.view + k * 0.9) * 14, n, null, { speed: sp, size: 5, life: 0.35 }); };
+      if (!S.plant) { S.plant = true; Sfx.play('thud', 0.25); hands(2, 40); }
+      if (u >= GU.push && !S.push) {
+        // the shove: dust squeezed out from under his hands, a small ring
+        S.push = true; Sfx.play('thud', 0.45); hands(4, 90);
+        FX.ring(this.x, this.y, 6, 36, '#cfe2ff', 0.24, 3);
+      }
+      if (u >= GU.set && !S.jump) {
+        // the spring off his set feet: a brighter ring, dust and grit kicked back, a few streaks
+        S.jump = true; Sfx.play('dash', 0.75); Cam.shake(3, 0.12);
+        FX.ring(this.x, this.y, 6, 52, '#e8f2ff', 0.28, 4);
+        FX.dust(this.x, this.y, 12, S.ang + Math.PI, { speed: 200, size: 7 });
+        FX.bitBurst(this.x, this.y, 4, 10, { ang: S.ang + Math.PI, speed: 220, up: 140 });
+        for (let i = 0; i < 3; i++) FX.cut(this.x + ca * rand(10, 40), this.y + sa * rand(10, 40), 10 + i * 10, sk, rand(40, 80), 1.5, { life: rand(0.12, 0.2), drift: 30, c: '#2c6cff' });
+      }
+      // only the hop leaves the floor, and only a little; the speed builds through the shove and peaks in the hop
+      this.z = u > GU.set && u < GU.land ? GU.h * Math.sin(Math.PI * (u - GU.set) / (GU.land - GU.set)) : 0;
+      const e = clamp((u - GU.push + 0.04) / (GU.land + 0.1 - GU.push + 0.04), 0, 1);
+      fa = S.ang; fv = GU.d * 12 * e * e * (1 - e) / (GU.land + 0.1 - GU.push + 0.04);
+      if (u > GU.push && u < GU.set && Math.random() < dt * 20) FX.dust(this.x, this.y, 1, S.ang + Math.PI, { speed: 50, size: 4, life: 0.3 });
+      if (u >= GU.land && !S.landed) {
+        // landing on his feet: a skid of dust out ahead, a low ring
+        S.landed = true; Sfx.play('skid', 0.55); Cam.shake(2, 0.08);
+        FX.dust(this.x, this.y, 9, S.ang, { speed: 160, size: 7 }); FX.ring(this.x, this.y, 6, 32, '#8a8fa8', 0.22, 3);
+        if (this.rig.squash) this.rig.squash(1.08);
+      }
+      if (u >= GU.land && u < GU.land + 0.12 && Math.random() < dt * 40) FX.dust(this.x, this.y, 1, S.ang + Math.PI, { speed: 90, size: 5 });
+      if (u >= GU.end) {
+        this.state = 'move'; this.z = 0; this.kn = null;
+        this.kdGuard = KNOCK.guard * this.kdGuardK();
+        this.iframes = Math.max(this.iframes, 0.3); this.upEndT = G.time;
+        this.vx = ca * 90; this.vy = sa * 90;
+        return;
+      }
+    } else if (!K.upAt) {
+      if (!K.hit2) { K.hit2 = true; Sfx.play('thud', 0.55); FX.dust(this.x, this.y, 9, K.a, { speed: 130, size: 7 }); }
+      this.z = 0; K.lyT += dt;
+      fv = K.v * 0.45 * Math.max(0, 1 - K.lyT / 0.22);
+      if (fv > 50 && Math.random() < dt * 40) FX.dust(this.x - Math.cos(K.a) * 14, this.y - Math.sin(K.a) * 14, 1, K.a + Math.PI, { speed: 80, size: 5 });
+      // he gets up by himself after a while; SPACE (GET UP, on a cooldown) has him leap up to the side at once. If it
+      // isn't ready, it says how long. (a press is kept until he can act on it)
+      if (this.buf && this.buf.type === 'dash') K.want = true;
+      if (K.want && K.lyT >= KNOCK.lieMin) {
+        K.want = false;
+        if (this.upCd > 0) this.upNoteT = G.simTime;
+        else this.sideUp(t, moving, Math.PI / 2, clonePose(K.back ? PP.flatB : PP.flat));
+      }
+      if (!K.spring && K.lyT >= KNOCK.lie) { K.upAt = t; FX.dust(this.x, this.y, 6, null, { speed: 90, size: 6 }); }
+    } else {
+      // getting up by himself: SPACE early on still leaps him up to the side, from however far up he is
+      const u = (t - K.upAt) / KNOCK.up;
+      if (this.buf && this.buf.type === 'dash' && u < 0.35) {
+        this.buf = null;
+        if (this.upCd > 0) this.upNoteT = G.simTime;
+        else { const r0 = Math.abs(this.kdRoll()), p0 = this.knockPose(); this.sideUp(t, moving, r0, p0); K.upAt = 0; return; }
+      }
+      if (u >= 1) {
+        this.state = 'move'; this.z = 0; this.kn = null;
+        this.kdGuard = KNOCK.guard * this.kdGuardK();
+        this.iframes = Math.max(this.iframes, 0.25); this.upEndT = G.time;   // (a moment's grace, without the flicker)
+        return;
+      }
+    }
+    this.buf = null;
+    this.fvx = Math.cos(fa) * fv; this.fvy = Math.sin(fa) * fv;
+  }
+  // GET UP starts: from how far over he is (r0) and the pose he is in. He springs the way you hold, or toward the
+  // cursor (as a dash does); still facing the way he lay, so the landing takes his left or right
+  sideUp(t, moving, r0, p0) {
+    const K = this.kn;
+    this.upCd = this.upCdMax();
+    const ang = moving ? Math.atan2(this.mv.y, this.mv.x) : this.aim;
+    K.spring = { at: t, ang, side: Math.sin(ang - K.view) < 0 ? -1 : 1, r0, p0 };
+  }
+  // Dying, he topples over onto his face, his head the way he faces (his own body, turned: see kdRoll)
+  deadRoll() {
+    const t = this.deadT;
+    if (t < DEATH.fall) return 0;
+    return (Math.cos(this.thU) < 0 ? -1 : 1) * Math.PI / 2 * Math.pow(Math.min(1, (t - DEATH.fall) / (DEATH.lie - DEATH.fall)), 1.6);
+  }
+  // How far over his body is turned (radians, + clockwise on the screen)
+  kdRoll() {
+    const K = this.kn, t = this.t, Q = Math.PI / 2;
+    if (this.state !== 'knock' || !K || !K.down || t < 0.06) return 0;
+    let r, lean = 0;
+    if (t < K.T) r = (Q - 0.7 + K.spin * TAU) * (1 - Math.pow(1 - (t - 0.06) / (K.T - 0.06), 1.7));   // (his flung pose already leans back the rest of the way)
+    else if (t < K.T + KNOCK.bounce) r = Q - 0.34 * Math.sin(Math.PI * (t - K.T) / KNOCK.bounce);   // (the bounce lifts his shoulders)
+    else if (K.spring) {
+      // one turn from the floor to upright: the poses carry the push-up and the crouch, the turn only rights him
+      const u = t - K.spring.at, r0 = K.spring.r0;
+      r = r0 * (1 - smooth(clamp(u / (GU.set + 0.1), 0, 1)));
+      lean = 0.16 * Math.cos(K.spring.ang) * Math.sin(Math.PI * clamp((u - GU.set) / (GU.land - GU.set), 0, 1));
+    }
+    else if (!K.upAt) r = Q;
+    else {
+      // rocking up: one eased turn from flat to upright, slow off the floor, quickest half-way, settling as he stands
+      const x = clamp((t - K.upAt) / KNOCK.up / 0.82, 0, 1);
+      r = Q * (1 - x * x * x * (x * (x * 6 - 15) + 10));
+    }
+    return r * K.sg + lean;
+  }
+  knockPose() {
+    const K = this.kn, t = this.t;
+    if (!K.down) return mixPose(K.back ? PP.reelB : PP.reel, PP.guard, smooth(clamp((t - K.T * 0.55) / (K.T * 0.45), 0, 1)));
+    if (t < 0.06) return clonePose(K.back ? PP.hurtB : PP.hurt);
+    if (t < K.T) {
+      // flung: arms and legs thrash as he goes over
+      const p = clonePose(K.back ? PP.thrownB : PP.thrown), w = t * 24;
+      p.hR.u += Math.sin(w) * 12; p.hR.f += Math.cos(w * 0.8) * 8; p.hL.u += Math.cos(w * 1.1) * 12; p.hL.f -= Math.sin(w * 0.9) * 8;
+      if (p.st) { p.st = { ...p.st, L: { ...p.st.L, f: p.st.L.f + Math.sin(w * 0.7) * 4, u: p.st.L.u + Math.max(0, Math.sin(w)) * 3 }, R: { ...p.st.R, f: p.st.R.f - Math.sin(w * 0.7) * 4 } }; }
+      return p;
+    }
+    if (K.spring) {
+      // GET UP: a push-up on straight arms (face down) or sitting up on his hands (on his back); up onto hands and
+      // feet, knees under him (or feet drawn in); a crouch with his feet set; the hop; landing; back to his guard
+      const S = K.spring, u = t - S.at, e = v => smooth(clamp(v, 0, 1)), sd = q => S.side > 0 ? q : sidePose(q);
+      let p = mixPose(S.p0, K.back ? PP.pushUpF : PP.sitB, e(u / GU.push));
+      p = mixPose(p, K.back ? PP.crawlF : PP.tuckB, e((u - GU.push) / (GU.crawl - GU.push)));
+      p = mixPose(p, sd(PP.crouch3), e((u - GU.crawl + 0.02) / (GU.set - GU.crawl + 0.02)));
+      p = mixPose(p, sd(PP.sideLeap), e((u - GU.set) / 0.1));
+      p = mixPose(p, sd(PP.sideLand), e((u - GU.land + 0.06) / 0.08));
+      return mixPose(p, PP.guard, e((u - GU.land - 0.02) / (GU.end - GU.land - 0.02)));
+    }
+    if (!K.upAt) {
+      const p = clonePose(K.back ? PP.flatB : PP.flat);
+      if (t < K.T + KNOCK.bounce) { const b = Math.sin(Math.PI * (t - K.T) / KNOCK.bounce); p.hR.u += b * 14; p.hL.u += b * 16; }
+      else { const br = Math.sin(K.lyT * 5) * 1.2; p.hR.u += br; p.hL.u += br; }   // (breathing)
+      return p;
+    }
+    const u = (t - K.upAt) / KNOCK.up;
+    // curling (or pushing up), onto one knee, back to his guard: each starts before the last has finished, so he
+    // never stops between them
+    const e = v => smooth(clamp(v, 0, 1));
+    const lie = K.back ? PP.flatB : PP.flat;
+    let p = mixPose(lie, K.back ? PP.pushB : PP.curl, e(u / 0.36));
+    p = mixPose(p, PP.kneel, e((u - 0.22) / 0.4));
+    // (the sword comes round on its own slower curve, from where it fell to planted, so it never whips across)
+    const b = e((u - 0.04) / 0.6);
+    p.bYaw = lie.bYaw + (PP.kneel.bYaw - lie.bYaw) * b; p.bPitch = lie.bPitch + (PP.kneel.bPitch - lie.bPitch) * b;
+    return mixPose(p, PP.guard, e((u - 0.6) / 0.4));
   }
 
   perfectDodge(src, opts) {
@@ -738,6 +952,7 @@ class Player {
     if (this.state === 'dash') return this.cutting ? clonePose(PP.rush) : this.hilted(clonePose(PP.dash));
     if (this.state === 'rush') return clonePose(PP.rush);
     if (this.state === 'blink') return this.blinkPose();
+    if (this.state === 'knock') return this.knockPose();
     const sp = Math.hypot(this.vx, this.vy);
     const runK = smooth(clamp(sp / RUN_SPEED, 0, 1));
     const sprK = smooth(clamp((sp - RUN_SPEED) / (RUN_SPEED * (SPRINT.k - 1)), 0, 1));
@@ -852,10 +1067,10 @@ class Player {
       ctx.restore();
     }
     this.drawSuns(ctx);
-    const blink = !this.dead && this.iframes > 0 && this.dashI <= 0 && Math.floor(G.time * 30) % 2 === 0;
+    const blink = !this.dead && this.state !== 'knock' && G.time - this.upEndT > 0.4 && this.iframes > 0 && this.dashI <= 0 && Math.floor(G.time * 30) % 2 === 0;
     const coil = this.state === 'attack' && !this.slashed && this.atk.wind >= 0.14;
     const act = !this.dead && (this.state !== 'move' || this.skidT > 0);
-    renderBiped(ctx, J, gearStyle(), { rig: this.rig, act, coil, swing: !this.dead && this.state === 'attack', cue: this.state === 'attack' ? this.atk.id + this.phase() + this.slashed : this.state === 'blink' ? 'blink' + (this.t > BLINK.sink + 0.08) : this.state + (this.cutting ? 'cut' : ''), dead: this.dead && this.deadT >= DEATH.lie, jolt: G.hitstop > 0 && this.hurtFlash > 0 ? 1 : 0, alpha: blink ? 0.45 : this.unseenT > 0 ? 0.6 : 1, ghost: this.rig.wantGhost, ...this.lit });
+    renderBiped(ctx, J, gearStyle(), { rig: this.rig, act, coil, swing: !this.dead && this.state === 'attack', cue: this.state === 'attack' ? this.atk.id + this.phase() + this.slashed : this.state === 'blink' ? 'blink' + (this.t > BLINK.sink + 0.08) : this.state + (this.cutting ? 'cut' : ''), roll: this.dead ? this.deadRoll() : this.kdRoll(), jolt: G.hitstop > 0 && this.hurtFlash > 0 ? 1 : 0, alpha: blink ? 0.45 : this.unseenT > 0 ? 0.6 : 1, ghost: this.rig.wantGhost, ...this.lit });
     this.rig.wantGhost = false;
   }
 
@@ -929,4 +1144,13 @@ class Rend {
       L.poly([P(at, s - w), P(at, s + w), P(at - far * 0.55, s + w * 0.7 + (hash2(i + 9, f, 5) - 0.5) * 9), P(at - far, s * 1.08 + (hash2(i + 9, f, 7) - 0.5) * 12)], col);
     }
   }
+}
+
+// A pose for the other side: left for right (GET UP leaps either way)
+function sidePose(p) {
+  const q = clonePose(p), fl = h => h && { ...h, s: -h.s };
+  q.hR = fl(q.hR); q.hL = fl(q.hL); q.leanS = -q.leanS; q.twist = -q.twist; q.headYaw = -(q.headYaw || 0); q.bYaw = -q.bYaw;
+  if (q.st) q.st = { ...q.st, L: fl(q.st.R), R: fl(q.st.L) };
+  if (q.feet) q.feet = { L: fl(q.feet.R), R: fl(q.feet.L) };
+  return q;
 }

@@ -980,6 +980,8 @@ function jobFrame(st, J, P, f, opts) {
       if (job === 'mourn') st.glow.push({ x: ex, y: ey, r: 3, a: 0.1, c: P.edgeGlow });
     }));
   }
+  // knocked over: the body as drawn, turned about his hips (see pixel/hunter.js)
+  if (f.roll) prRoll(f.roll, x0, y0 - hip, [...st.glow, ...st.fx], y0, blade && blade.ids);
   gearEdge(P);
   return sprKeep(st, true, opts.tint, opts.rim);
 }

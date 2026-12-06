@@ -61,6 +61,43 @@ const PP = {
   // beaten: down on one knee, holding himself up on the planted sword; then he lets go
   kneel: pz({ crouch: 22, leanF: 0.4, twist: 0, hR: { f: 24, s: 5, u: 46 }, hL: { f: 20, s: -5, u: 50 }, bYaw: 0.05, bPitch: -1.45, k: 1.3, st: stn(6.5, 0, 5, 4, [8, -5], [-7, 4]) }),
   topple: pz({ crouch: 26, leanF: 0.8, twist: 0.2, hR: { f: 18, s: 14, u: 24 }, hL: { f: 10, s: -14, u: 26 }, bYaw: 0.9, bPitch: -0.3, k: 1.2, st: stn(5, 1, 10, 6, [6, -5], [-7, 4]) }),
+  // knocked about (player.js KNOCK): reeling back a few steps from a heavy hit, from the front and from behind
+  reel: pz({ crouch: 9, leanF: -0.7, twist: 0.5, hR: { f: 4, s: 26, u: 68 }, hL: { f: 18, s: -22, u: 82 }, bYaw: 1.8, bPitch: 0.35, k: 2.6, st: stn(10.5, -5, -9, -4, [7, -5], [-12, 6]) }),
+  reelB: pz({ crouch: 7, leanF: 0.48, twist: -0.35, hR: { f: -10, s: 24, u: 62 }, hL: { f: 16, s: -20, u: 58 }, bYaw: 2.4, bPitch: 0.1, k: 2.6, st: stn(10, 5, 9, 5, [12, -5], [-6, 5]) }),
+  // thrown: off his feet, arched back with his arms flung and his legs coming up; from behind, pitched forward
+  thrown: pz({ crouch: 10, leanF: -0.3, twist: 0.3, hR: { f: -2, s: 28, u: 76 }, hL: { f: 6, s: -28, u: 86 }, bYaw: 2.0, bPitch: 0.5, k: 3.4, st: stn(10, -1.5, -2.5, -1, [10, -5, 6], [6, 5, 9]) }),
+  thrownB: pz({ crouch: 10, leanF: 0.3, twist: -0.3, hR: { f: 14, s: 22, u: 50 }, hL: { f: 22, s: -18, u: 52 }, bYaw: 0.6, bPitch: -0.2, k: 3.4, st: stn(10, 1.5, 2.5, 1, [-10, -5, 7], [-6, 5, 10]) }),
+  // lying, drawn standing and then turned over (player.js kdRoll): on his back, arms flung out past his head, the
+  // blade fallen across; on his front, arms reaching on ahead. Then curled up to rock onto his knee.
+  flat: pz({ crouch: 0, leanF: -0.08, twist: 0.1, hR: { f: -2, s: 14, u: 84 }, hL: { f: -4, s: -22, u: 74 }, bYaw: 2.9, bPitch: 1.25, k: 3, st: stn(14.5, -0.5, -1, 0, [3, -4], [-2, 4]) }),
+  flatB: pz({ crouch: 0, leanF: 0.08, twist: -0.1, hR: { f: 8, s: 12, u: 86 }, hL: { f: 12, s: -16, u: 84 }, bYaw: 0.3, bPitch: 1.25, k: 3, st: stn(14.5, 0.5, 1, 0, [2, -4], [-3, 4]) }),
+  curl: pz({ crouch: 20, leanF: 0.72, twist: 0.1, hR: { f: 14, s: 9, u: 30 }, hL: { f: 14, s: -9, u: 32 }, bYaw: 0.3, bPitch: -0.8, k: 2.8, st: stn(6, 3, 8, 5, [9, -4, 3], [7, 4, 2]) }),
+  // getting up: sitting up off his back with a hand down behind him, or pushing up off his front on both hands;
+  // then up onto one knee on the planted sword (kneel) and back to his guard
+  push: pz({ crouch: 28, leanF: -0.32, twist: 0.25, hR: { f: 20, s: 12, u: 26 }, hL: { f: -10, s: -14, u: 5 }, bYaw: 0.4, bPitch: -1.2, k: 2.4, st: stn(4.5, -3, -4, -2, [10, -5], [8, 5]) }),
+  pushB: pz({ crouch: 28, leanF: 0.9, twist: 0, hR: { f: 16, s: 10, u: 7 }, hL: { f: 16, s: -10, u: 5 }, bYaw: 0.3, bPitch: -1.0, k: 2.4, st: stn(5, 4, 10, 6, [-8, -5], [-10, 5]) }),
+  // GET UP (player.js), the push off the floor: face down, both hands planted under his shoulders with the elbows
+  // bent; on his back, hands planted back beside his head and knees drawn up; then the arms thrown straight
+  plantF: pz({ crouch: 26, leanF: 0.95, twist: 0, hR: { f: 13, s: 12, u: 3 }, hL: { f: 13, s: -12, u: 3 }, bYaw: 0.35, bPitch: -1.1, k: 2.6, st: stn(5, 4, 10, 6, [-8, -5], [-10, 5]) }),
+  pushOffF: pz({ crouch: 16, leanF: 0.55, twist: 0, hR: { f: 18, s: 13, u: 0 }, hL: { f: 18, s: -13, u: 0 }, bYaw: 0.35, bPitch: -1.0, k: 2.6, st: stn(8, 2, 6, 2, [2, -6, 10], [0, 6, 12]) }),
+  plantB: pz({ crouch: 24, leanF: -0.62, twist: 0, hR: { f: -14, s: 14, u: 6 }, hL: { f: -14, s: -14, u: 6 }, bYaw: 2.4, bPitch: -0.9, k: 2.6, st: stn(5, -4, -6, -3, [10, -5, 6], [8, 5, 8]) }),
+  pushOffB: pz({ crouch: 14, leanF: -0.2, twist: 0, hR: { f: -10, s: 14, u: 0 }, hL: { f: -10, s: -14, u: 0 }, bYaw: 2.2, bPitch: -0.8, k: 2.6, st: stn(8, -1, -2, 0, [4, -6, 10], [2, 6, 12]) }),
+  // GET UP, the natural way (drawn standing, then turned with his body: see player.js): face down, a push-up on
+  // straight arms, legs flat out behind; then up on hands and feet with his knees under him
+  pushUpF: pz({ crouch: 10, leanF: 0.2, twist: 0, hR: { f: 17, s: 13, u: 26 }, hL: { f: 18, s: -14, u: 27 }, bYaw: 0, bPitch: 1.3, k: 2.6, st: stn(7, -2, 2, 1, [-13, -4, 0], [-11, 4, 0]) }),
+  crawlF: pz({ crouch: 20, leanF: 0.5, twist: 0, hR: { f: 14, s: 10, u: 14 }, hL: { f: 14, s: -10, u: 14 }, bYaw: 0.2, bPitch: 0.4, k: 2.6, st: stn(5.5, 1, 6, 3, [-4, -6, 0], [2, 6, 0]) }),
+  // on his back: sitting up on both hands planted behind him, legs out in front; then his feet drawn in under him
+  sitB: pz({ crouch: 10, leanF: -0.2, twist: 0, hR: { f: -16, s: 13, u: 24 }, hL: { f: -16, s: -13, u: 24 }, bYaw: 3.0, bPitch: 0.9, k: 2.6, st: stn(7, 2, -2, -1, [13, -4, 0], [11, 4, 0]) }),
+  tuckB: pz({ crouch: 22, leanF: -0.4, twist: 0, hR: { f: -12, s: 10, u: 12 }, hL: { f: -12, s: -10, u: 12 }, bYaw: 3.0, bPitch: 0.4, k: 2.6, st: stn(5.5, -1, -5, -2, [5, -6, 0], [3, 6, 0]) }),
+  // GET UP between the push and the second jump: low in a crouch on his free hand, sword hand back; then gathered
+  // lower still, weight over the feet, to jump
+  crouch3: pz({ crouch: 24, leanF: 0.55, twist: 0.25, hR: { f: 6, s: 16, u: 26 }, hL: { f: 12, s: -8, u: 3 }, bYaw: 2.7, bPitch: -0.12, k: 2.6, st: stn(5.5, 2, 8, 4, [7, -11], [-6, 10]) }),
+  gather: pz({ crouch: 27, leanF: 0.42, leanS: -0.12, twist: 0.2, hR: { f: -4, s: 18, u: 30 }, hL: { f: 9, s: -10, u: 6 }, bYaw: 2.2, bPitch: -0.55, k: 2.6, st: stn(5, 1, 6, 3, [6, -11], [-5, 11]) }),
+  // GET UP (player.js): rolled onto his side and tucked to push off; the leap to his right with his legs drawn up and
+  // his free arm out; landing in a wide crouch with a hand toward the floor (sidePose turns them to the left)
+  sideTuck: pz({ crouch: 22, leanF: 0.3, leanS: -0.2, twist: 0.2, hR: { f: 12, s: 16, u: 30 }, hL: { f: 6, s: -14, u: 18 }, bYaw: 1.4, bPitch: -0.6, k: 2.6, st: stn(5.5, 1, 6, 3, [6, -10], [-4, 9]) }),
+  sideLeap: pz({ crouch: 14, leanF: 0.08, leanS: 0.34, twist: 0.12, hR: { f: 10, s: 22, u: 50 }, hL: { f: 4, s: -24, u: 70 }, bYaw: 2.5, bPitch: 0, k: 2.6, st: stn(9, 0, 2, 0, [3, -9, 9], [1, 13, 12]) }),
+  sideLand: pz({ crouch: 18, leanF: 0.15, leanS: -0.12, twist: 0.15, hR: { f: 14, s: 14, u: 40 }, hL: { f: 8, s: -18, u: 24 }, bYaw: 0.6, bPitch: -0.1, k: 2.6, st: stn(6.5, 0, 4, 2, [3, -14], [-1, 15]) }),
   // the dark hand held out over a fallen foe, then thrown up as the dead rise
   call: pz({ crouch: 5, leanF: 0.1, twist: 0.25, hR: { f: 2, s: 18, u: 50 }, hL: { f: 30, s: -4, u: 62 }, bYaw: 2.2, bPitch: -0.6, k: 1.2, st: stn(11.5, -1, 1, 1, [6, -5], [-6, 5]) }),
   // leaning his whole weight away from what he is dragging up out of the dark

@@ -74,6 +74,48 @@ function prBegin(x0, y0, x1, y1) {
   PR.cur = 0;
 }
 function prPart() { PR.cur = PR.cur >= 250 ? 1 : PR.cur + 1; }
+// Turns everything drawn so far by a radians (+ clockwise on screen) about the art point (px, py), then moves it up or
+// down so that its lowest pixel sits where the lowest one was before: a body tipped over still lies on the floor.
+// Each pixel is first doubled with EPX (Scale2x), so lines keep their shape at angles between the right ones.
+// pts: points in art pixels (glows, sparks) to carry along. Returns how far it was moved down.
+function prRoll(a, px, py, pts = [], floor = Infinity, skip = null) {
+  // (only his body rests on the floor: the sword (part ids skip, [first, last]) and anything below the floor line don't count)
+  const { SW, w, h, col, id, ox, oy } = PR, W2 = w * 2, H2 = h * 2;
+  if (!PR.r2 || PR.r2.length < W2 * H2) { PR.r2 = new Uint32Array(W2 * H2); PR.i2 = new Uint8Array(W2 * H2); }
+  const c2 = PR.r2, i2 = PR.i2, fl = floor - oy + 1.5, own = v => !(skip && v >= skip[0] && v <= skip[1]);
+  let low0 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const o = y * SW + x, P = col[o];
+    if (P && y <= fl && own(id[o])) low0 = y;
+    const A = y > 0 ? col[o - SW] : 0, D = y < h - 1 ? col[o + SW] : 0, C = x > 0 ? col[o - 1] : 0, B = x < w - 1 ? col[o + 1] : 0;
+    const iA = y > 0 ? id[o - SW] : 0, iD = y < h - 1 ? id[o + SW] : 0, iC = x > 0 ? id[o - 1] : 0, iB = x < w - 1 ? id[o + 1] : 0;
+    const q = y * 2 * W2 + x * 2, put = (k, v, vi) => { c2[k] = v; i2[k] = vi; };
+    put(q, C === A && C !== D && A !== B ? A : P, C === A && C !== D && A !== B ? iA : id[o]);
+    put(q + 1, A === B && A !== C && B !== D ? B : P, A === B && A !== C && B !== D ? iB : id[o]);
+    put(q + W2, D === C && D !== B && C !== A ? C : P, D === C && D !== B && C !== A ? iC : id[o]);
+    put(q + W2 + 1, B === D && B !== A && D !== C ? D : P, B === D && B !== A && D !== C ? iD : id[o]);
+  }
+  if (low0 < 0) return 0;
+  const ca = Math.cos(a), sa = Math.sin(a), cx = px - ox, cy = py - oy;
+  let low = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const dx = x + 0.5 - cx, dy = y + 0.5 - cy, sx = ca * dx + sa * dy + cx, sy = -sa * dx + ca * dy + cy;
+    const X = Math.floor(sx * 2), Y = Math.floor(sy * 2), o = y * SW + x;
+    if (X < 0 || Y < 0 || X >= W2 || Y >= H2) { col[o] = 0; id[o] = 0; continue; }
+    col[o] = c2[Y * W2 + X]; id[o] = i2[Y * W2 + X];
+    if (col[o] && sy <= fl && own(id[o])) low = y;
+  }
+  // (back down onto the floor)
+  const sh = low < 0 ? 0 : low0 - low;
+  if (sh) {
+    for (let y = sh > 0 ? h - 1 : 0; sh > 0 ? y >= 0 : y < h; y += sh > 0 ? -1 : 1) {
+      const from = y - sh, o = y * SW;
+      for (let x = 0; x < w; x++) { const ok = from >= 0 && from < h; col[o + x] = ok ? col[from * SW + x] : 0; id[o + x] = ok ? id[from * SW + x] : 0; }
+    }
+  }
+  for (const q of pts) { const dx = q.x - px, dy = q.y - py; q.x = px + ca * dx - sa * dy; q.y = py + sa * dx + ca * dy + sh; }
+  return sh;
+}
 
 function band(nx, ny, flat) {
   const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)) * flat;

@@ -7,6 +7,7 @@
 
 const TN = {
   sunder: 0.5,
+  footing: 0.5,   // each Sure Footing: this much longer before he can be knocked down again (player.js KNOCK.guard)
   moving: 0.8,
   whetted: 1.08,
   launcher: { dmg: 1.25, hold: 300 },
@@ -143,6 +144,8 @@ const BRANCHES = {
 const LINES = {
   sunder: { name: 'Sunder', col: '#e8a04a', nodes: ['sunder1', 'sunder2', 'sunder3'].map((id, i) => T_(id, 'Sunder ' + 'I'.repeat(i + 1), i,
     () => `+${Math.round(TN.sunder * 100)}% damage to the parts of bosses${i ? `, for +${Math.round(TN.sunder * (i + 1) * 100)}% in all` : ''}. Only hits aimed at a part wear it down.`)) },
+  footing: { name: 'Footing', col: '#c8b48a', nodes: ['footing1', 'footing2'].map((id, i) => T_(id, 'Sure Footing ' + 'I'.repeat(i + 1), i,
+    () => { const k = 1 + TN.footing * (i + 1); return `STEADY (after you get up, you can't be knocked down) lasts ${Math.round(TN.footing * 100)}% longer, and your GET UP cooldown is ${Math.round((1 - (1 + TN.footing * i) / (1 + TN.footing * (i + 1))) * 100)}% shorter. ${i ? `With both: STEADY ${(KNOCK.guard * k).toFixed(1)} s, GET UP every ${(KNOCK.cd / k).toFixed(1)} s` : `With it: STEADY ${(KNOCK.guard * k).toFixed(1)} s, GET UP every ${(KNOCK.cd / k).toFixed(1)} s`} (${KNOCK.guard} s and ${KNOCK.cd} s without).`; })) },
 };
 
 // The ring of shadow sockets: one for each boss whose shadow has one. The rest stay unnamed until they are in the game.
@@ -185,6 +188,8 @@ const tal = id => G.save.talents[id] === true;
 const holdFast = () => (tal('rHold') ? TN.hold[gradeOf('thole')] : 0);
 // How much harder his hits are on a boss's parts.
 const sunderK = () => 1 + TN.sunder * LINES.sunder.nodes.filter(n => tal(n.id)).length;
+// How much longer he can't be knocked down after getting up, from Sure Footing.
+const footingK = () => TN.footing * LINES.footing.nodes.filter(n => tal(n.id)).length;
 // Which version of a skill he uses: 'A', 'B' or '' for the plain one.
 const mutOf = id => (socketFor(id) ? G.save.muts[id] || '' : '');
 const SOCKETS = {};

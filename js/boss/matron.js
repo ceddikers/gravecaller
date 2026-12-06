@@ -371,7 +371,7 @@ class Matron {
         face = this.aim; rate = 8;
         if (this.t < this.T) break;
         const s = this.shapes[0];
-        this.hitAll(this.shapes, S.dmg);
+        this.hitAll(this.shapes, S.dmg, { down: false });
         Web.line(s.x, s.y, s.ang, s.len - 30);
         this.silkShot(s.ang, s.len);
         if (++this.n >= this.N) { this.rest(S.rec); break; }
@@ -386,7 +386,7 @@ class Matron {
         face = this.aim; rate = 9;
         if (this.t < this.T) break;
         const s = this.shapes[0];
-        let got = this.hitAll(this.shapes, S.dmg);
+        let got = this.hitAll(this.shapes, S.dmg, { down: false });
         if (got !== P && this.red && MatRed.taut(this, S.dmg)) got = P;   // (Red: along her own silk)
         Sfx.play('matThread'); this.silkShot(s.ang, got === P ? dist(this, P) : s.len);
         if (got === P && !P.dead) { this.shapes = []; this.thread = { hp: S.hp, k: 0 }; this.go('reel'); } else { Web.patch(s.x + Math.cos(s.ang) * (s.len - 70), s.y + Math.sin(s.ang) * (s.len - 70), 100); this.rest(S.rec * 0.8); }
@@ -417,7 +417,7 @@ class Matron {
         if (!this.locked) { this.lookAgain(); this.aimNow(); if (this.t >= this.T - S.lock) { this.locked = true; Sfx.play('matGlint'); } }
         face = this.aim; rate = 10;
         if (this.t < this.T) break;
-        this.hitAll(this.shapes, S.dmg);
+        this.hitAll(this.shapes, S.dmg, { shove: 500 });
         const p = { x: this.x + Math.cos(this.aim) * 150, y: this.y + Math.sin(this.aim) * 150 };
         FX.bite(p.x, p.y, 46, 60, MAT_COLS.edge); FX.bitBurst(p.x, p.y, 30, 16, { ang: this.aim, speed: 300, up: 180, cols: MAT_COLS.gore });
         Sfx.play('matBite'); Cam.shake(9, 0.25);
@@ -442,7 +442,7 @@ class Matron {
         const seg = Shape.lane(this.from.x, this.from.y, L.ang, Math.min(L.len, at + this.r * 0.6), L.w);
         for (const t of hostilesOf('foe')) {
           if (t.dead || this.hits.has(t) || !Shape.hits(seg, t)) continue;
-          const r = t.takeHit(S.dmg * this.dmgMult, this, { ang: L.ang, counterable: true, shove: 160 });
+          const r = t.takeHit(S.dmg * this.dmgMult, this, { ang: L.ang, counterable: true, shove: 160, down: false });
           if (r) this.hits.add(t);
           if (r === 'hit' && t === P && !P.dead) { P.snagged(4); this.caught = true; }
         }
@@ -509,7 +509,7 @@ class Matron {
         if (!this.locked) { this.lookAgain(); this.aimNow(); if (this.t >= this.T - S.lock) { this.locked = true; Sfx.play('matNet'); G.projectiles.push(new SilkNet(this, this.shapes[0], S.lock)); } }
         face = this.aim; rate = 8;
         if (this.t < this.T) break;
-        const c = this.shapes[0], got = this.hitAll(this.shapes, S.dmg, { shove: 60 });
+        const c = this.shapes[0], got = this.hitAll(this.shapes, S.dmg, { shove: 60, down: false });
         Web.patch(c.x, c.y, S.patch);
         FX.bitBurst(c.x, c.y, 10, 24, { speed: 300, up: 160, cols: SILK_BITS }); FX.ring(c.x, c.y, 30, c.r, '#e6dcf0', 0.35, 8);
         Sfx.play('webCut', 2);
@@ -535,7 +535,7 @@ class Matron {
         if (!this.locked) { this.lookAgain(); this.aimNow(); face = this.aim; rate = 7; if (this.t >= this.T - S.lock) { this.locked = true; Sfx.play('matGlint'); this.glint(); this.aimNow(); } }
         if (this.t > S.coil && Math.random() < dt * 30 && this.rig.J) { const q = rand(TAU); FX.dust(this.x + Math.cos(q) * 70, this.y + Math.sin(q) * 70, 1, q, { speed: 60, size: 6, life: 0.3 }); }
         if (this.t < this.T) break;
-        if (this.once('slam')) { this.hitAll(this.shapes, S.dmg, { shove: 300 }); this.cageFx(); this.shapes = []; }
+        if (this.once('slam')) { this.hitAll(this.shapes, S.dmg, { shove: 520, down: true }); this.cageFx(); this.shapes = []; }
         if (this.t >= this.T + S.slam) this.rest(S.rec - S.slam);
         break;
       }
@@ -646,7 +646,7 @@ class Matron {
           this.x = lerp(this.from.x, sx, k); this.y = lerp(this.from.y, sy, k);
           face = k < 0.7 ? angTo(this.from, D) : D.ang; rate = 10;
           if (this.t < this.T) break;
-          this.hitAll([D], S.dart[2], { shove: 300 });
+          this.hitAll([D], S.dart[2], { shove: 480 });
           // where her path crosses each thread, it bursts
           for (const L of this.threads) { const den = Math.sin(D.ang - L.ang); if (Math.abs(den) < 0.05) continue; const u = ((L.x - D.x) * Math.sin(L.ang) - (L.y - D.y) * Math.cos(L.ang)) / -den, x = D.x + Math.cos(D.ang) * u, y = D.y + Math.sin(D.ang) * u; if (u > 0 && u < D.len) { FX.ring(x, y, 14, 80, '#ffe4ee', 0.3, 7); FX.bitBurst(x, y, 20, 12, { speed: 280, up: 240, cols: SILK_BITS }); } }
           FX.slash({ x: D.x, y: D.y, ang: D.ang, z: 40, thrust: true, w: 30, len: D.len, sweep: S.run, life: 0.24, cols: ['#2a1422', '#ff5c96', '#ffd4e4', '#ffffff'] });
@@ -745,7 +745,7 @@ class Matron {
 
   // Down she comes. Silk throws her straight back up; stone doesn't.
   landed(S) {
-    this.hitAll([this.grow(Shape.circle(this.x, this.y, S.r))], S.dmg, { shove: 520 });
+    this.hitAll([this.grow(Shape.circle(this.x, this.y, S.r))], S.dmg, { shove: 520, down: true });
     const silk = Web.cover(this.x, this.y, 80) >= S.silk;
     this.drops--; this.shapes = [];
     this.rig.squash(0.6); Sfx.play('matLand', silk ? 0 : 1); Cam.shake(silk ? 12 : 20, 0.4);
@@ -787,7 +787,7 @@ class Matron {
   // Every web at once.
   cutAll(dmg) {
     const w = Web.w;
-    for (const t of hostilesOf('foe')) if (!t.dead && (t.z || 0) < 30 && Web.touches(t)) t.takeHit(dmg * this.dmgMult, this, { ang: angTo(this, t), shove: 260 });
+    for (const t of hostilesOf('foe')) if (!t.dead && (t.z || 0) < 30 && Web.touches(t)) t.takeHit(dmg * this.dmgMult, this, { ang: angTo(this, t), shove: 260, down: false });
     w.pluck = null; w.shiver = 0.6;
     w.knots.forEach((k, i) => { if (i % 2 === 0) FX.cut(k.x, k.y, 10, rand(TAU), rand(60, 120), 2, { c: i % 4 ? '#ff9ac0' : '#ffffff', dark: MAT_COLS.dark, life: 0.22 }); });
     if (w.rim < PIT.R) for (let i = 0; i < 26; i++) { const q = i / 26 * TAU, d = lerp(w.rim, PIT.R, Math.random()); FX.cut(PIT.cx + Math.cos(q) * d, PIT.cy + Math.sin(q) * d, 8, rand(TAU), rand(80, 150), 2.2, { c: i % 3 ? '#ff9ac0' : '#ffffff', dark: MAT_COLS.dark, life: 0.24 }); }
@@ -1379,7 +1379,7 @@ class VenomGlob {
     if (k < 1) return;
     this.dead = true;
     const c = this.c;
-    o.hitAll([c], MATRON.moves.venom.dmg, { shove: 140 });
+    o.hitAll([c], MATRON.moves.venom.dmg, { shove: 140, down: false });
     FX.ring(c.x, c.y, 10, c.r, MAT_COLS.edge, 0.3, 7);
     FX.bitBurst(c.x, c.y, 6, 18, { speed: 280, up: 220, life: 0.6, cols: MAT_COLS.gore });
     FX.bitBurst(c.x, c.y, 6, 6, { speed: 160, up: 140, cols: SILK_BITS });

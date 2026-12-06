@@ -496,7 +496,7 @@ class ChaseGoal {
     this.sound -= dt;
     if (this.sound <= 0) { this.sound = 1.1; Sfx.play('tide', clamp(1 - gap / 600, 0.15, 1)); Cam.shake(3, 0.5); }
     if (p.y > this.y - p.r && p.z < 60) {
-      p.takeHit(road.burn, { x: p.x, y: p.y + 100, r: 1 }, { hazard: true, shove: 700 });
+      p.takeHit(road.burn, { x: p.x, y: p.y + 100, r: 1 }, { hazard: true, shove: 700, down: false });
       p.y = Math.min(p.y, this.y + 20);
       keepInRoom(p);
     }

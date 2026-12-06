@@ -144,6 +144,11 @@ Object.assign(ICONS, {
     '..y.............', '..Ykkkkkkkkkk...', '..YkkkkkkkkkV...', '..YkkvkkkkkkV...', '..YkvpvkkkkkV...', '..YkkvkkkkkkV...', '..YkkkkkkkkkV...', '..YkkkkkkkVV....',
     '..YkkkkkVV......', '..YkkkVV........', '..YkVV..........', '..Y.............', '..Y.............', '..Y.............', '..Y.............', '.YYY............',
   ],
+  // a boot, planted
+  uLegs: [
+    '................', '.....SSSSS......', '.....SsssS......', '.....SsssS......', '.....SswsS......', '.....SsssS......', '.....SssssS.....', '.....SsssssS....',
+    '....SsswssssSS..', '....SssssssssS..', '....SsssssssssS.', '....SwssssssssS.', '....SSSSSSSSSSS.', '...nnnnnnnnnnnn.', '................', '................',
+  ],
   // a shroud over somebody
   uPall: [
     '................', '................', '................', '................', '....sssss.......', '...swwwwsss.....', '..swwsswwwwsss..', '.swwsSSswwwwwws.',

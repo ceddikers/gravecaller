@@ -27,7 +27,7 @@ function castAt(b, x, y, a) {
 const BELL_REACH = 1.18;
 // how far out each turn of the whirl reaches, and where the bell is on it
 const WHIRL = [[0, 185, 125], [185, 325, 255], [325, 470, 395]].map(w => w.map(v => v * BELL_REACH));
-const whirl = (i, next = 0.95) => ({ look: 'whirl', ring3: i, tell: 1.3, next, lock: 0.3, still: true, dmg: 20, rec: 1.15, free: true, area: true, fit: true, shapes: (b, x, y) => [i ? Shape.band(x, y, 0, TAU, WHIRL[i][0], WHIRL[i][1]) : Shape.circle(x, y, WHIRL[0][1])] });
+const whirl = (i, next = 0.95) => ({ look: 'whirl', ring3: i, tell: 1.3, next, lock: 0.3, still: true, dmg: 20, rec: 1.15, free: true, area: true, fit: true, down: true, push: 520, shapes: (b, x, y) => [i ? Shape.band(x, y, 0, TAU, WHIRL[i][0], WHIRL[i][1]) : Shape.circle(x, y, WHIRL[0][1])] });
 // The skimming bell: bowled flat along the water, it touches down three times, each further out, the
 // splashes edge to edge. Where the wall comes first, it stops there. Without his drum there is only chain
 // enough for the first.
@@ -63,22 +63,23 @@ const BELL = {
   // much of what he takes goes into his stagger bar. link: how far into his recovery he can go straight on to
   // the next move of a set (hold: never)
   hp: 15500, r: 60, speed: 125, might: 1.1, reach: BELL_REACH, pace: 0.92, grit: 0.85, link: 0.5,
-  // As in VAEL.swings. Also: ring: sends out a ring at this speed. arc: the bell sweeps across, hitting
+  // As in VAEL.swings. Also: ring: sends out a ring at this speed. push: how far the hunter is shoved (shove does
+  // that too, and shoves the others harder). down: true knocks him down, false never does. arc: the bell sweeps across, hitting
   // as it passes. free: the bell is off his arm (in his second act, so nothing guards his front).
   strikes: {
-    toll: { look: 'toll', tell: 1, next: 1, lock: 0.3, step: 70, rush: 0.16, turn: 1, dmg: 20, rec: 1, ring: 340, free: true, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 112, y + Math.sin(a) * 112, 96)] },
-    tollF: { look: 'toll', tell: 1, next: 0.95, lock: 0.3, step: 60, rush: 0.16, turn: 1, dmg: 20, rec: 1, ring: 500, free: true, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 112, y + Math.sin(a) * 112, 96)] },
-    tollS: { look: 'toll', tell: 1.1, next: 1.1, lock: 0.3, step: 60, rush: 0.16, turn: 1, dmg: 20, rec: 1, ring: 235, free: true, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 112, y + Math.sin(a) * 112, 96)] },
-    long: { look: 'long', tell: 1.35, next: 1.25, lock: 0.4, turn: 0.8, dmg: 24, rec: 1.1, arc: 0.4, free: true, area: true, shapes: (b, x, y, a) => [Shape.band(x, y, a, 3.5, 225, 430)] },
-    short: { look: 'short', tell: 1.1, next: 1.1, lock: 0.3, spin: true, dmg: 22, rec: 1, free: true, area: true, shapes: (b, x, y) => [Shape.circle(x, y, 225)] },
+    toll: { look: 'toll', tell: 1, next: 1, lock: 0.3, step: 70, rush: 0.16, turn: 1, dmg: 20, rec: 1, ring: 340, free: true, push: 500, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 112, y + Math.sin(a) * 112, 96)] },
+    tollF: { look: 'toll', tell: 1, next: 0.95, lock: 0.3, step: 60, rush: 0.16, turn: 1, dmg: 20, rec: 1, ring: 500, free: true, push: 500, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 112, y + Math.sin(a) * 112, 96)] },
+    tollS: { look: 'toll', tell: 1.1, next: 1.1, lock: 0.3, step: 60, rush: 0.16, turn: 1, dmg: 20, rec: 1, ring: 235, free: true, push: 500, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 112, y + Math.sin(a) * 112, 96)] },
+    long: { look: 'long', tell: 1.35, next: 1.25, lock: 0.4, turn: 0.8, dmg: 24, rec: 1.1, arc: 0.4, free: true, area: true, down: true, push: 520, shapes: (b, x, y, a) => [Shape.band(x, y, a, 3.5, 225, 430)] },
+    short: { look: 'short', tell: 1.1, next: 1.1, lock: 0.3, spin: true, dmg: 22, rec: 1, free: true, area: true, down: true, push: 520, shapes: (b, x, y) => [Shape.circle(x, y, 225)] },
     jabR: { look: 'jabR', tell: 0.6, next: 0.5, lock: 0.2, step: 90, rush: 0.12, turn: 0.9, dmg: 14, rec: 0.6, bare: true, shapes: (b, x, y, a) => [Shape.cone(x, y, a, 1.35, 185)] },
     jabL: { look: 'jabL', tell: 0.6, next: 0.52, lock: 0.2, step: 80, rush: 0.12, turn: 0.9, dmg: 14, rec: 0.6, bare: true, shapes: (b, x, y, a) => [Shape.cone(x, y, a, 1.35, 185)] },
     // the trap: it hangs a long time before it falls
-    hammer: { look: 'hammer', tell: 1.5, next: 1.5, lock: 0.42, step: 70, rush: 0.14, turn: 0.5, dmg: 26, rec: 1.5, bare: true, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 118, y + Math.sin(a) * 118, 108)] },
+    hammer: { look: 'hammer', tell: 1.5, next: 1.5, lock: 0.42, step: 70, rush: 0.14, turn: 0.5, dmg: 26, rec: 1.5, bare: true, down: true, push: 520, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 118, y + Math.sin(a) * 118, 108)] },
     rush: { look: 'rush', tell: 1, next: 1, lock: 0.4, dash: 470, rush: 0.36, dmg: 18, rec: 1, shove: 820, bare: true, shapes: (b, x, y, a, f) => [Shape.lane(f.x, f.y, a, dist(f, { x, y }) + 80, 136)] },
-    peal: { look: 'peal', tell: 1.6, next: 1.6, lock: 0.4, step: 60, rush: 0.16, turn: 0.8, dmg: 32, rec: 1.3, ring: 400, blue: true, free: true, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 124, y + Math.sin(a) * 124, 150)] },
+    peal: { look: 'peal', tell: 1.6, next: 1.6, lock: 0.4, step: 60, rush: 0.16, turn: 0.8, dmg: 32, rec: 1.3, ring: 400, blue: true, free: true, down: true, push: 520, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 124, y + Math.sin(a) * 124, 150)] },
     // thrown to the end of its chain; then he hauls it home along the floor. drag: how long that takes
-    cast: { look: 'cast', tell: 1.35, next: 1.25, lock: 0.5, turn: 1, dmg: 22, rec: 0.9, free: true, shapes: (b, x, y, a) => [castAt(b, x, y, a)] },
+    cast: { look: 'cast', tell: 1.35, next: 1.25, lock: 0.5, turn: 1, dmg: 22, rec: 0.9, free: true, push: 500, shapes: (b, x, y, a) => [castAt(b, x, y, a)] },
     haul: { look: 'haul', tell: 1, next: 1, lock: 0.95, turn: 0, still: true, dmg: 22, rec: 1.1, free: true, drag: 0.36, shove: 560, fit: true, shapes: (b, x, y) => { const c = b.S && ['cast', 'skim'].includes(b.S.look) ? b.shapes[b.shapes.length - 1] : b.castTo || b.bell, a = angTo({ x, y }, c); return [Shape.lane(x + Math.cos(a) * 46, y + Math.sin(a) * 46, a, Math.max(60, dist({ x, y }, c) - 46 + 60), 124 * BELL.reach)]; } },
     // bowled low along the water, so that it skips: skip, when each splash lands after the first. Then hauled home
     skim: { look: 'skim', tell: 1.3, next: 1.2, lock: 0.42, turn: 0.9, dmg: 20, rec: 0.9, free: true, skip: [0, 0.19, 0.38], ring: 300, shove: 380, shapes: skimAt },
@@ -90,24 +91,24 @@ const BELL = {
     // with the clapper in his hand and the bell on his arm
     maceR: { look: 'maceR', tell: 0.8, next: 0.8, lock: 0.28, step: 110, rush: 0.16, turn: 1, dmg: 20, rec: 0.8, shapes: (b, x, y, a) => [Shape.cone(x, y, a, 2.2, 240)] },
     maceL: { look: 'maceL', tell: 0.8, next: 0.78, lock: 0.28, step: 100, rush: 0.16, turn: 1, dmg: 20, rec: 0.8, shapes: (b, x, y, a) => [Shape.cone(x, y, a, 2.2, 240)] },
-    maceO: { look: 'maceO', tell: 1, next: 1.05, lock: 0.34, step: 110, rush: 0.18, turn: 0.8, dmg: 28, rec: 1.4, ring: 300, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 150, y + Math.sin(a) * 150, 112)] },
-    spin: { look: 'spin', tell: 1, next: 1, lock: 0.3, spin: true, dmg: 24, rec: 1, area: true, shapes: (b, x, y) => [Shape.circle(x, y, 240)] },
+    maceO: { look: 'maceO', tell: 1, next: 1.05, lock: 0.34, step: 110, rush: 0.18, turn: 0.8, dmg: 28, rec: 1.4, ring: 300, down: true, push: 520, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 150, y + Math.sin(a) * 150, 112)] },
+    spin: { look: 'spin', tell: 1, next: 1, lock: 0.3, spin: true, dmg: 24, rec: 1, area: true, down: true, push: 520, shapes: (b, x, y) => [Shape.circle(x, y, 240)] },
     bash: { look: 'bash', tell: 1.15, next: 1.15, lock: 0.34, dash: 300, rush: 0.2, dmg: 26, rec: 1.1, blue: true, shove: 700, shapes: (b, x, y, a, f) => [Shape.lane(f.x, f.y, a, dist(f, { x, y }) + 110, 150)] },
     // (Quarter Hours: the same toll, standing, turning a quarter each time, each sooner than the last)
-    qtr0: { look: 'toll', tell: 1.1, next: 1.1, lock: 0.3, still: true, turn: 0, dmg: 20, rec: 1, free: true, area: true, fit: true, qtr: 0, shapes: (b, x, y, a) => [qtrAt(b, x, y, a, 0)] },
-    qtr1: { look: 'toll', tell: 0.9, next: 0.9, lock: 0.3, still: true, turn: 0, dmg: 20, rec: 1, free: true, area: true, fit: true, qtr: 1, shapes: (b, x, y, a) => [qtrAt(b, x, y, a, 1)] },
-    qtr2: { look: 'toll', tell: 0.78, next: 0.78, lock: 0.3, still: true, turn: 0, dmg: 20, rec: 1, free: true, area: true, fit: true, qtr: 2, shapes: (b, x, y, a) => [qtrAt(b, x, y, a, 2)] },
-    qtr3: { look: 'toll', tell: 0.66, next: 0.66, lock: 0.3, still: true, turn: 0, dmg: 20, rec: 1.3, free: true, area: true, fit: true, qtr: 3, shapes: (b, x, y, a) => [qtrAt(b, x, y, a, 3)] },
+    qtr0: { look: 'toll', tell: 1.1, next: 1.1, lock: 0.3, still: true, turn: 0, dmg: 20, rec: 1, free: true, area: true, fit: true, qtr: 0, push: 500, shapes: (b, x, y, a) => [qtrAt(b, x, y, a, 0)] },
+    qtr1: { look: 'toll', tell: 0.9, next: 0.9, lock: 0.3, still: true, turn: 0, dmg: 20, rec: 1, free: true, area: true, fit: true, qtr: 1, push: 500, shapes: (b, x, y, a) => [qtrAt(b, x, y, a, 1)] },
+    qtr2: { look: 'toll', tell: 0.78, next: 0.78, lock: 0.3, still: true, turn: 0, dmg: 20, rec: 1, free: true, area: true, fit: true, qtr: 2, push: 500, shapes: (b, x, y, a) => [qtrAt(b, x, y, a, 2)] },
+    qtr3: { look: 'toll', tell: 0.66, next: 0.66, lock: 0.3, still: true, turn: 0, dmg: 20, rec: 1.3, free: true, area: true, fit: true, qtr: 3, push: 500, shapes: (b, x, y, a) => [qtrAt(b, x, y, a, 3)] },
     // Slack Water: the bell driven mouth-down into the water and held. pull: how fast everything is drawn in to it
     // while he holds; then it comes up, and the water goes out again in two waves (ring, and a slower one after it)
-    slack: { look: 'peal', tell: 1.8, next: 1.8, lock: 0.4, step: 40, rush: 0.16, turn: 0.8, dmg: 22, rec: 1.3, ring: 460, pull: 175, free: true, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 124, y + Math.sin(a) * 124, 118)] },
+    slack: { look: 'peal', tell: 1.8, next: 1.8, lock: 0.4, step: 40, rush: 0.16, turn: 0.8, dmg: 22, rec: 1.3, ring: 460, pull: 175, free: true, down: true, push: 520, shapes: (b, x, y, a) => [Shape.circle(x + Math.cos(a) * 124, y + Math.sin(a) * 124, 118)] },
     // The Drowned Choir: his foot comes down as for the Answer, and then the rows march (updateChoir)
     choir: { look: 'answer', tell: 1.3, next: 1.15, lock: 0.45, still: true, turn: 0.6, dmg: 18, rec: 1.7, hold: true, free: true, choir: true, shapes: b => [answerAt(b)] },
     // Chain Line: the chain, lying where the cast left it, heaved round sideways
     heave: { look: 'long', tell: 1.2, next: 1.15, lock: 0.4, turn: 0, dmg: 24, rec: 1.2, arc: 0.5, free: true, area: true, fit: true, shove: 480, shapes: (b, x, y, a) => [heaveAt(b, x, y, a)] },
-    dong: { look: 'dong', tell: 1, next: 1.15, lock: 0.3, still: true, dmg: 18, rec: 0.9, ring: 340, shapes: (b, x, y) => [Shape.circle(x, y, 118)] },
-    dongF: { look: 'dong', tell: 1, next: 1.1, lock: 0.3, still: true, dmg: 18, rec: 0.9, ring: 500, shapes: (b, x, y) => [Shape.circle(x, y, 118)] },
-    dongS: { look: 'dong', tell: 1, next: 1.2, lock: 0.3, still: true, dmg: 18, rec: 0.9, ring: 235, shapes: (b, x, y) => [Shape.circle(x, y, 118)] },
+    dong: { look: 'dong', tell: 1, next: 1.15, lock: 0.3, still: true, dmg: 18, rec: 0.9, ring: 340, push: 500, shapes: (b, x, y) => [Shape.circle(x, y, 118)] },
+    dongF: { look: 'dong', tell: 1, next: 1.1, lock: 0.3, still: true, dmg: 18, rec: 0.9, ring: 500, push: 500, shapes: (b, x, y) => [Shape.circle(x, y, 118)] },
+    dongS: { look: 'dong', tell: 1, next: 1.2, lock: 0.3, still: true, dmg: 18, rec: 0.9, ring: 235, push: 500, shapes: (b, x, y) => [Shape.circle(x, y, 118)] },
   },
   moves: {
     toll1: ['toll'], toll2: ['toll', 'tollF'], toll3: ['tollS', 'tollF', 'toll'],
@@ -283,7 +284,7 @@ class TollRing extends FloorRing {
     super({
       team: o.team, x, y, r: r0, speed, w: RING_W, far: PIT.R + Math.hypot(x - PIT.cx, y - PIT.cy),
       gap: o.parts && o.parts.bell.broken ? rand(TAU) : null, gapW: RING_GAP,
-      blow: t => t.takeHit(dmg * (t === G.player ? 1 : 0.5), o, { ang: angTo(this, t), kb: 160 }),
+      blow: t => t.takeHit(dmg * (t === G.player ? 1 : 0.5), o, { ang: angTo(this, t), kb: 160, down: false }),
     });
   }
 }
@@ -430,7 +431,7 @@ class BellWarden {
   hitAll(shapes, S, seen) {
     for (const t of hostilesOf('foe')) {
       if (t.dead || (seen && seen.has(t)) || !shapes.some(s => Shape.hits(s, t))) continue;
-      if (t.takeHit(S.dmg * this.dmgMult, this, { ang: this.aim, counterable: !!S.blue, shove: S.shove, kb: S.shove ? 420 : 200 }) && seen) seen.add(t);
+      if (t.takeHit(S.dmg * this.dmgMult, this, { ang: this.aim, counterable: !!S.blue, shove: S.shove ?? S.push, down: S.down, kb: S.shove ? 420 : 200 }) && seen) seen.add(t);
     }
   }
   ring(x, y, speed, dmg = 16, r0 = 90) {
@@ -523,7 +524,7 @@ class BellWarden {
         g.restore();
       },
       land: q => {
-        for (const t of hostilesOf('foe')) if (!t.dead && (t.z || 0) < 90 && Shape.hits(Shape.circle(q.x, q.y, q.r), t)) t.takeHit(ANSWER.dmg * b.dmgMult * (t === G.player ? 1 : 0.5), { x: q.x, y: q.y, r: 1, isBoss: true, onPerfectDodged: () => b.onPerfectDodged({}) }, { ang: angTo(q, t), kb: 260, shove: 300 });
+        for (const t of hostilesOf('foe')) if (!t.dead && (t.z || 0) < 90 && Shape.hits(Shape.circle(q.x, q.y, q.r), t)) t.takeHit(ANSWER.dmg * b.dmgMult * (t === G.player ? 1 : 0.5), { x: q.x, y: q.y, r: 1, isBoss: true, onPerfectDodged: () => b.onPerfectDodged({}) }, { ang: angTo(q, t), kb: 260, shove: 300, down: false });
         b.answerFx(q.x, q.y, q.r);
       },
     });

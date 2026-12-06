@@ -436,6 +436,9 @@ shorter gaps, longer mixed sets, a stagger bar at 65%, and in Acts II and III ve
 
 ### 4 · Hale and Hollow, the Twin Executioners (C)
 
+**Redesigned in `14-hale-hollow-and-colossus.md` (a proposal, 2026-12-05, not approved).** The sketch below is from
+2026-11-28 and overlaps bosses built since. If plan 14 is approved, it replaces this section and its ledger row.
+
 - **Premise.** Two executioners bound by one oath share one life. One swings; one holds the condemned.
 - **Question.** "Which one am I watching, and which one should I be watching?"
 - **Rule.** Hollow sets up, Hale finishes. Whatever Hollow just did is the warning for Hale.
@@ -476,6 +479,9 @@ shorter gaps, longer mixed sets, a stagger bar at 65%, and in Acts II and III ve
   feat: finish the fight having raised each twin (two clears).
 
 ### 5 · The Forge Colossus (C)
+
+**Redesigned in `14-hale-hollow-and-colossus.md` (a proposal, 2026-12-05, not approved).** The sketch below is from
+2026-11-28 and overlaps bosses built since. If plan 14 is approved, it replaces this section and its ledger row.
 
 - **Premise.** A forge built into a cliff was never shut down. The smith is the building.
 - **Question.** "What is between me and that?"
