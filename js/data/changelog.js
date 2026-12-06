@@ -5,6 +5,12 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.65.0', name: 'Moon Hall', lines: [
+    ["A new C-rank gate, THE MOON HALL, opens once Hale and Hollow are beaten. Its boss is VORN, THE DEMON SWORDSMAN, with his own music and sounds.", s => gateOpen(s, 'moon')],
+    ["Vorn moves through shadows: he sinks into a pillar's shadow or yours and comes out somewhere else. While he is under, he can't be hit.", s => gateOpen(s, 'moon')],
+    ["Some of his attacks lock blades with you. Press any attack fast to win the clash: he is thrown back and takes 30% more damage for a few seconds. Lose it and he cuts you.", s => gateOpen(s, 'moon')],
+    ["His horns, his sword's tip and his back arms can be broken. Each makes part of his fight weaker.", s => gateOpen(s, 'moon')],
+  ] },
   { v: '0.64.2', name: 'Fits', lines: [
     'The dash ring only shows while a charge is missing. Once they are all back it flashes and goes away.',
     'In the Forge, TRYING IT ON and WORN no longer run off the window on long lines, and the same for long finisher names.',

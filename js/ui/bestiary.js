@@ -28,7 +28,7 @@ const BEASTS = [
 ];
 const ACT_NAMES = { idle: 'IDLE', walk: 'MOVE', flair: 'TAUNT', spawn: 'ARRIVE', block: 'BLOCK', stagger: 'HIT', stumble: 'BIG HIT', launch: 'LAUNCHED', crumple: 'DEATH', thrown: 'DEATH, THROWN' };
 // The bosses, in the order he meets them (the exams between the gates)
-const BOSS_ORDER = ['ashfang', 'rourke', 'bell', 'matron', 'vael', 'thole', 'eschar', 'chiyo', 'serpent', 'twins'];
+const BOSS_ORDER = ['ashfang', 'rourke', 'bell', 'matron', 'vael', 'thole', 'eschar', 'chiyo', 'serpent', 'twins', 'demon'];
 const examOfBoss = t => Object.keys(EXAMS).find(k => EXAMS[k].boss === t);
 const bossWhere = t => { const g = gateOfBoss(t), e = examOfBoss(t); return g ? GATES[g].name : e ? EXAMS[e].place : ''; };
 

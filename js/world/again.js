@@ -6,7 +6,7 @@
 // started partway keeps neither.
 
 // Where each boss's acts begin, as a share of its health (each boss's own acts, in boss/*.js)
-const AGAIN_ACTS = { ashfang: [1, 0.6, 0.25], bell: [1, 0.52], matron: [1, 0.62, 0.26], vael: [1, 0.7, 0.42], thole: [1, 0.6, 0.2], chiyo: [1, 0.55, 0.3], serpent: [1, 0.55, 0.4], twins: [1, 0.58] };
+const AGAIN_ACTS = { ashfang: [1, 0.6, 0.25], bell: [1, 0.52], matron: [1, 0.62, 0.26], vael: [1, 0.7, 0.42], thole: [1, 0.6, 0.2], chiyo: [1, 0.55, 0.3], serpent: [1, 0.55, 0.4], twins: [1, 0.58], demon: [1, 0.65, 0.3] };
 const ROMAN = ['', 'I', 'II', 'III'];
 const gateOfBoss = type => Object.keys(GATES).find(id => GATES[id].boss === type);
 const againKey = (type, red) => type + (red ? '.red' : '');

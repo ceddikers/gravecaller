@@ -1,0 +1,208 @@
+<!doctype html>
+<meta charset="utf-8"><title>Vorn's fight</title>
+<canvas id="game"></canvas>
+<pre id="out"></pre>
+<script>
+// Plays Vorn's fight in the real game: every move, the clashes, the Embrace, both changes, the Blood Moon and the end.
+// Nothing is stored. Results in the <pre> and the console.   ?only=word   just the tests whose name has it
+//   ?shot=move&at=seconds[&dx=260]   one frame of a move, full size (for a screenshot)
+const Q = new URLSearchParams(location.search), ONLY = Q.get('only') || '';
+let sn = 7; Math.random = () => { sn = (sn + 0x6D2B79F5) | 0; let t = Math.imul(sn ^ (sn >>> 15), 1 | sn); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const STORE = {};
+Storage.prototype.setItem = (k, v) => { STORE[k] = v; };
+Storage.prototype.getItem = k => STORE[k] ?? null;
+Storage.prototype.removeItem = k => { delete STORE[k]; };
+const list = new XMLHttpRequest(); list.open('GET', '../index.html', false); list.send();
+for (const m of list.responseText.matchAll(/src="(js\/[^"?]+)/g)) document.write(`<script src="../${m[1]}?t=${Date.now()}"><\/script>`);
+window.errs = []; addEventListener('error', e => { errs.push(e.message); log('ERROR ' + e.message + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno); });
+const lines = []; function log(s) { lines.push(s); console.log(s); const o = document.getElementById('out'); if (o) o.textContent = lines.join('\n'); }
+</script>
+<script>
+addEventListener('load', () => {
+  Sfx.play = () => {}; Sfx.intensity = () => {}; frame = () => {};
+  let bad = 0, ran = 0, P, b, ctrl = {};
+  const want = (what, ok, more = '') => { ran++; if (!ok) bad++; log(`${ok ? 'ok ' : 'BAD'} ${what} ${more}`); };
+  const test = (name, fn) => { if (ONLY && !name.includes(ONLY)) return; try { fn(); } catch (e) { bad++; log(`BAD ${name} ERROR ${e.stack.split('\n').slice(0, 6).join(' | ')}`); } };
+  readCtrl = () => ({ mx: 0, my: 0, aim: { x: P.x + 100, y: P.y }, light: false, lightHeld: false, smash: false, dash: false, q: false, e: false, r: false, t: false, potion: false, held: [], ...ctrl });
+  canvas.width = 1280; canvas.height = 720;
+  const start = (o = {}) => {
+    G.lab = o.lab === false ? null : { god: true }; G.trial = null; G.again = null; G.yard = null;
+    G.save = { ...newSave(), level: 18, rank: 2, ariseUnlocked: true, command: 6 };
+    G.save.bosses.twins = { clears: 1, best: 300 };
+    G.gate = 'moon'; startRun(); enterRoom(gateNow().rooms.length - 1);
+    b = G.boss; P = G.player; ctrl = {};
+    if (!o.intro) { b.go('idle'); b.play('stand'); b.gapT = 999; Stage.reset(); G.lockInput = false; }
+    P.maxHp = P.hp = 1e6; P.mp = P.maxMp = 999;
+    return b;
+  };
+  const go = (t, each) => {
+    for (let i = 0, n = Math.round(t / STEP); i < n; i++) {
+      G.time += STEP; Stage.update(STEP); simStep(STEP); FX.update(STEP);
+      if (i % 6 === 0) render(1);
+      if (!isFinite(b.x + b.y + b.ang + b.hp)) throw new Error('not a number in ' + b.state + ' ' + b.body.id);
+      if (each && each(i) === 'stop') return true;
+    }
+    return false;
+  };
+  const formOf = id => (['four', 'wheel', 'pillar', 'split', 'bind4', 'embrace', 'rain'].includes(id) ? 2 : ['stop', 'reflect', 'eyes', 'moon', 'every'].includes(id) ? 3 : 1);
+  const shot = () => { G.fade = 0; G.impact = null; for (let i = 0; i < 150; i++) updateCamera(STEP, 1); const cx = (b.x + P.x) / 2, cy = (b.y + P.y) / 2; Cam.snap(scrX(cx, cy), scrY(cx, cy, 60)); render(1); log('SHOT ' + canvas.toDataURL('image/png')); };
+
+  if (Q.has('shot')) {
+    Object.assign(view, { s: 1, ox: 0, oy: 0 }); canvas.style.cssText = 'position:fixed;left:0;top:0;width:1280px;height:720px';
+    try {
+      const id = Q.get('shot');
+      if (id === 'intro') { start({ intro: true, lab: false }); P.place(b.x, b.y + 300, -Math.PI / 2); go(+Q.get('at') || 2); shot(); return; }
+      start({ lab: false }); b.labForm(+Q.get('form') || formOf(id));
+      P.place(b.x + (+Q.get('dx') || 0), b.y + (+Q.get('dy') || 260), -Math.PI / 2);
+      if (id === 'change') { b.change(); } else if (id === 'domain') { b.labForm(2); b.domain(); } else if (id === 'bloodmoon') { b.labForm(3); b.bloodMoon(); }
+      else if (id === 'ending') { b.labForm(3); b.die(); }
+      else if (id !== 'none') { b.queue = []; b.startMove(id); }
+      go(+Q.get('at') || 1);
+      log('STATE ' + b.state + ' ' + b.body.id + ' t ' + b.body.t.toFixed(2));
+      shot();
+    } catch (e) { log('SHOTERR ' + e.stack); }
+    return;
+  }
+
+  test('room', () => {
+    start({ intro: true });
+    want('the boss is Vorn', b && b.type === 'demon');
+    want('the room is round, its art the Moon Hall', G.room.pit && G.room.def.art === 'moon');
+    want('six pillars stand', DmHall.pillars && DmHall.pillars.length === 6, DmHall.pillars && DmHall.pillars.length);
+    P.place(b.x, b.y + 300, -Math.PI / 2);
+    go(12, () => (b.state === 'idle' ? 'stop' : 0));
+    want('he stands up and the fight starts', b.state === 'idle', b.state + ' ' + b.body.id);
+    want('the input is back', !G.lockInput);
+  });
+
+  for (const id of BOSSES.demon.lab) test('move ' + id, () => {
+    start(); b.labForm(formOf(id));
+    P.place(b.x + 60, b.y + 260, -Math.PI / 2);
+    b.queue = []; b.startMove(id);
+    let saw = false;
+    const ended = go(14, () => { if (b.state === 'move') saw = true; if (b.state === 'clash' || b.state === 'held') { saw = true; } if (saw && (b.state === 'idle' || b.state === 'open')) return 'stop'; });
+    want(id + ' played and ended', saw && ended && !errs.length, `state ${b.state} ${b.body.id} t ${b.t.toFixed(1)}`);
+  });
+
+  test('hits land', () => {
+    start({ lab: false });
+    P.place(b.x, b.y + 150, -Math.PI / 2);
+    b.queue = []; b.startMove('idle');
+    const hp = P.hp;
+    go(4, () => (b.state === 'idle' && b.t > 0.2 ? 'stop' : 0));
+    want('standing in front of Unsheathe is hurt', P.hp < hp, `${Math.round(hp - P.hp)}`);
+  });
+
+  test('clash won', () => {
+    start({ lab: false });
+    P.place(b.x, b.y + 200, -Math.PI / 2);
+    b.startClash('bind');
+    want('the clash holds the hunter', b.state === 'clash' && !!P.wrap);
+    for (let i = 0; i < 30 && b.state === 'clash'; i++) { P.struggle(); go(0.05); }
+    want('mashing wins it: he is thrown back and open', b.state === 'open', b.state);
+    const hp = b.hp; b.takeHit(100, P, { ang: 0 });
+    want('open, he takes more', hp - b.hp > 120, Math.round(hp - b.hp));
+    go(6, () => (b.state === 'idle' ? 'stop' : 0));
+    want('then he recovers', b.state === 'idle', b.state);
+  });
+
+  test('clash lost', () => {
+    start({ lab: false });
+    P.place(b.x, b.y + 200, -Math.PI / 2);
+    const hp = P.hp;
+    b.startClash('bind');
+    go(4);
+    want('not mashing loses it and hurts', P.hp < hp && !P.wrap && b.state !== 'clash', `${Math.round(hp - P.hp)} ${b.state}`);
+  });
+
+  test('four-sword clash shatters a back sword', () => {
+    start({ lab: false }); b.labForm(2);
+    P.place(b.x, b.y + 200, -Math.PI / 2);
+    b.startClash('bind4');
+    for (let i = 0; i < 50 && b.state === 'clash'; i++) { P.struggle(); go(0.05); }
+    want('won, one back sword is gone', (b.body.broke.shatter || '').length === 1, b.body.broke.shatter);
+    go(1); want('and he still draws', !errs.length);
+  });
+
+  test('embrace', () => {
+    start({ lab: false }); b.labForm(2);
+    P.place(b.x, b.y + 200, -Math.PI / 2);
+    let hp = P.hp; b.startHold(); go(2.5);
+    want('held and not freed: stabbed', P.hp < hp && !P.wrap, Math.round(hp - P.hp));
+    start({ lab: false }); b.labForm(2);
+    P.place(b.x, b.y + 200, -Math.PI / 2);
+    hp = P.hp; b.startHold();
+    for (let i = 0; i < 20 && b.state === 'held'; i++) { P.struggle(); go(0.05); }
+    want('mashed free: no stab, he is open', P.hp === hp && b.state === 'open', b.state);
+  });
+
+  test('time stop slows the hunter', () => {
+    start({ lab: false }); b.labForm(3);
+    P.place(b.x, b.y + 300, -Math.PI / 2);
+    b.queue = []; b.startMove('stop');
+    let k = 1; go(2, () => { k = Math.min(k, G.dragK); });
+    want('during the stop his speed is cut', k < 0.5, k);
+    go(6, () => (b.state === 'idle' ? 'stop' : 0));
+    want('and back after', G.dragK === 1, G.dragK);
+  });
+
+  test('change and domain', () => {
+    start({ lab: false });
+    P.place(b.x, b.y + 300, -Math.PI / 2);
+    b.hurt(b.maxHp * 0.4); b.gapT = 0;
+    want('health held at the first floor', b.hp / b.maxHp >= DM_FIGHT.floor[0] - 0.001, (b.hp / b.maxHp).toFixed(2));
+    b.hp = b.maxHp * 0.64;
+    go(8, () => (b.act === 2 && b.state === 'idle' ? 'stop' : 0));
+    want('he changes into his second form', b.act === 2 && b.body.form === 2, b.act + ' ' + b.state);
+    b.hp = b.maxHp * 0.29; b.queue = []; b.gapT = 0;
+    go(10, () => (b.act === 3 && b.state === 'idle' ? 'stop' : 0));
+    want('then opens his domain', b.act === 3 && DmHall.domain > 0.9, b.act + ' ' + DmHall.domain.toFixed(2));
+  });
+
+  test('blood moon', () => {
+    start({ lab: false }); b.labForm(3);
+    P.place(b.x, b.y + 200, -Math.PI / 2);
+    b.bloodMoon();
+    want('the check is up', !!b.check && b.state === 'moon');
+    for (let i = 0; i < 200 && b.check; i++) { b.takeHit(400, P, { ang: 0, stagger: 3 }); go(0.03); }
+    want('broken: he is pinned', b.state === 'pinned', b.state);
+    go(12, () => (b.state === 'idle' ? 'stop' : 0));
+    want('then up again', b.state === 'idle', b.state);
+    start({ lab: false }); b.labForm(3);
+    P.place(b.x, b.y + 200, -Math.PI / 2);
+    const hp = P.hp; b.bloodMoon(); go(10);
+    want('not broken: the wave hits', P.hp < hp, Math.round(hp - P.hp));
+  });
+
+  test('the end', () => {
+    start({ lab: false }); b.labForm(3); b.moonDone = true;
+    P.place(b.x, b.y + 300, -Math.PI / 2);
+    b.hp = b.maxHp * 0.005; b.gapT = 0; b.queue = [];
+    go(4, () => (b.state === 'clash' ? 'stop' : 0));
+    want('at the end he charges into a last clash', b.state === 'clash' && b.clash.kind === 'last', b.state);
+    for (let i = 0; i < 80 && b.state === 'clash'; i++) { P.struggle(); go(0.05); }
+    want('won: he dies', b.state === 'dying', b.state);
+    go(12, () => (b.state === 'corpse' ? 'stop' : 0));
+    want('and the fight ends', b.state === 'corpse', b.state);
+  });
+
+  test('parts', () => {
+    start({ lab: false });
+    P.place(b.x, b.y + 120, -Math.PI / 2); b.body.dir = b.ang = Math.PI / 2;
+    for (let i = 0; i < 300 && !b.parts.horns.broken; i++) { const h = b.partAt('horns'); P.aimPt = { x: h.x, y: h.y }; b.takeHit(300, P, { ang: -Math.PI / 2 }); b.hp = b.maxHp; go(0.02); }
+    want('his horns break from in front', b.parts.horns.broken && b.body.broke.horns);
+    go(1); want('and he still draws', !errs.length);
+  });
+
+  test('counter', () => {
+    start({ lab: false });
+    P.place(b.x, b.y + 160, -Math.PI / 2); b.body.dir = Math.PI / 2;
+    b.queue = []; b.startMove('idle');
+    let ok = false;
+    go(2, () => { if (b.blueNow && !ok) { ok = true; const hp = b.hp; b.takeHit(100, P, { counter: true, ang: -Math.PI / 2 }); want('a counter in the blue window knocks him down', b.state === 'down' && hp > b.hp, b.state); return 'stop'; } });
+    want('Unsheathe has a blue window', ok);
+  });
+
+  log(`${bad ? 'FAILED' : 'ALL OK'}: ${ran} checks, ${bad} bad, errors ${errs.length}`);
+});
+</script>

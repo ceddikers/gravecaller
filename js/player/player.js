@@ -153,7 +153,7 @@ class Player {
     if (ml > 0) { mx /= ml; my /= ml; }
     const lock = G.lockInput;
     this.updateSprint(dt, ml, lock);
-    const mult = lock || this.wrap || this.state === 'knock' ? 0 : this.moveMult() * this.haste * Water.drag * Web.drag(this) * (1 + (SPRINT.k - 1) * this.sprintK);
+    const mult = lock || this.wrap || this.state === 'knock' ? 0 : this.moveMult() * this.haste * Water.drag * Web.drag(this) * (G.dragK || 1) * (1 + (SPRINT.k - 1) * this.sprintK);
     const tx = mx * RUN_SPEED * mult, ty = my * RUN_SPEED * mult;
     const dvx = tx - this.vx, dvy = ty - this.vy, dl = Math.hypot(dvx, dvy);
     const acc = (Math.hypot(tx, ty) > Math.hypot(this.vx, this.vy) ? ACCEL : DECEL) * dt;

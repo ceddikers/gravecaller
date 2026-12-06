@@ -166,6 +166,28 @@ const GALLOWS_ROOMS = [
   ] },
   { W: 1600, H: 1500, art: 'yard', boss: 'twins' },
 ];
+// The black halls before the Moon Hall: tall windows, moonlight across the floor, and the yard's guards gone strange.
+const MOON_ROOMS = [
+  { art: 'moonway', xp: 452, picks: ['columns', 'yard', 'run'], mixes: [
+    [[['oathblade', 2], ['watchman', 2]], [['warden', 1], ['acolyte', 1]]],
+    [[['hookman', 1], ['thrall', 2]], [['oathlance', 2], ['weaver', 1]]],
+    [[['prentice', 2], ['watchman', 1]], [['bearer', 1], ['oathblade', 1]]],
+    [[['golem', 1], ['thrall', 2]], [['leaper', 2], ['toller', 1]]],
+  ] },
+  { art: 'moonway', xp: 478, picks: ['columns', 'broken', 'run', 'cross'], mixes: [
+    [[['warden', 1], ['oathblade', 2]], [['hookman', 2], ['acolyte', 1]]],
+    [[['bearer', 2], ['watchman', 1]], [['prentice', 1], ['oathlance', 2]]],
+    [[['leaper', 3], ['weaver', 1]], [['golem', 1], ['oathblade', 1]]],
+    [[['thrall', 3], ['toller', 1]], [['warden', 1], ['hookman', 1]]],
+  ] },
+  { art: 'moonway', xp: 520, picks: ['broken', 'columns', 'cross', 'yard'], mixes: [
+    [[['warden', 2], ['oathblade', 1]], [['bearer', 1], ['oathlance', 2]]],
+    [[['prentice', 2], ['hookman', 1]], [['golem', 1], ['acolyte', 1]]],
+    [[['oathblade', 3], ['toller', 1]], [['warden', 1], ['leaper', 2]]],
+    [[['bearer', 2], ['weaver', 1]], [['hookman', 2], ['oathblade', 1]]],
+  ] },
+  { W: 1600, H: 1500, art: 'moon', boss: 'demon' },
+];
 
 const GATES = {
   kennel: { name: 'Ashen Kennel', rank: 'E-RANK GATE', boss: 'ashfang', rooms: ROOMS },
@@ -177,6 +199,7 @@ const GATES = {
   garden: { name: 'The Unswept Garden', rank: 'C-RANK GATE', boss: 'chiyo', rooms: GARDEN_ROOMS, open: s => s.rank > 1, how: 'Earn the C-rank promotion to open it', level: 12, glow: '#ff8fb4' },
   grove: { name: 'The Drowned Grove', rank: 'C-RANK GATE', boss: 'serpent', rooms: GROVE_ROOMS, open: s => !!(s.bosses.chiyo && s.bosses.chiyo.clears), how: 'Beat Chiyo to open it', level: 14, glow: '#b8e03c' },
   gallows: { name: 'The Gallows Yard', rank: 'C-RANK GATE', boss: 'twins', rooms: GALLOWS_ROOMS, open: s => !!(s.bosses.serpent && s.bosses.serpent.clears), how: 'Beat the Living Sheath to open it', level: 16, glow: '#e9e2d4' },
+  moon: { name: 'The Moon Hall', rank: 'C-RANK GATE', boss: 'demon', rooms: MOON_ROOMS, open: s => !!(s.bosses.twins && s.bosses.twins.clears), how: 'Beat Hale and Hollow to open it', level: 18, glow: '#ff3a4a' },
 };
 const gateOpen = (s, id) => !GATES[id].open || GATES[id].open(s);
 const gateNow = () => GATES[G.gate] || GATES.kennel;

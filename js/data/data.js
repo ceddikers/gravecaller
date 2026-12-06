@@ -7,8 +7,8 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.64.2';
-const BUILD_NAME = 'Fits';
+const GAME_VERSION = '0.65.0';
+const BUILD_NAME = 'Moon Hall';
 
 // Marshal, the fifth, is only won in a Red Gate (world/red.js), and only by a boss's shadow
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander', 'Marshal'];
@@ -93,6 +93,11 @@ const FEATS = [
   { id: 'wParts', boss: 'twins', name: 'Tools of the Trade', desc: 'Break two of the haft, the hood and the hook in one fight' },
   { id: 'wNohit', boss: 'twins', name: 'Untouched', desc: 'Defeat Hale and Hollow without being hit' },
   { id: 'wHook', boss: 'twins', name: 'Hook the Headsman', desc: "Make Hollow's hook catch Hale twice in one fight" },
+  { id: 'vNopot', boss: 'demon', name: 'Clean Blade', desc: 'Defeat Vorn without using a potion' },
+  { id: 'vFast', boss: 'demon', name: 'Before Moonrise', desc: 'Defeat Vorn in under 5:30' },
+  { id: 'vParts', boss: 'demon', name: 'Horn and Edge', desc: 'Break two of his horns, his sword tip and a back arm in one fight' },
+  { id: 'vNohit', boss: 'demon', name: 'Untouched', desc: 'Defeat Vorn without being hit' },
+  { id: 'vClash', boss: 'demon', name: 'Crossed Swords', desc: 'Win two clashes against Vorn in one fight' },
 ];
 const featsOf = type => FEATS.filter(f => (f.boss || 'ashfang') === type);
 const FEAT_REWARD = 1; // stat points per feat
