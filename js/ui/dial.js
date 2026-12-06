@@ -1,7 +1,7 @@
 'use strict';
 // The dash charge dial, by the hunter's head (the user's sketch, 2026-12-06: "i want it to be obvious where they are").
 // A ring (open in the middle, the user's second picture) cut into one slice per charge, so the cuts change when he holds more; full slices are lit, and the one
-// coming back fills round like a clock hand. The count is under it. Drawn in UI pixels, like the rest of the HUD.
+// coming back fills round like a clock hand. Hidden while every charge is there. The count is under it. Drawn in UI pixels, like the rest of the HUD.
 
 const DIAL = { r: 8, hole: 3.6, off: [40, -34], lit: '#8fd2ff', hi: '#e6f6ff', shade: '#62acef', fill: '#2b4c86', edge: '#a8dcff', empty: '#141a38', line: '#04050f', flash: 0.35 };
 
@@ -19,11 +19,13 @@ function drawDashDial(p) {
   if (have > p.dialWas) p.dialFlash = { i: have - 1, t: G.time };
   p.dialWas = have;
   const fl = p.dialFlash && G.time - p.dialFlash.t < DIAL.flash ? p.dialFlash : null;
-  // quiet while it is full and he hasn't dashed for a while
-  if (have < n) p.dialFullAt = null; else if (p.dialFullAt == null) p.dialFullAt = G.time;
-  const calm = have >= n && G.time - p.dialFullAt > 2.5;
+  // only there while a charge is missing (the user, 2026-12-07): once full it shows the last slice flash, then fades away
+  if (have < n) p.dialFullAt = null; else if (p.dialFullAt == null) p.dialFullAt = G.time - (p.dialSeen ? 0 : 9);
+  const fade = have < n ? 1 : clamp(1 - (G.time - p.dialFullAt - DIAL.flash) / 0.3, 0, 1);
+  p.dialSeen = true;
+  if (fade <= 0) return;
   const { x, y } = dashDialAt(p);
-  ctx.globalAlpha = calm ? 0.55 : 1;
+  ctx.globalAlpha = fade;
   inPixels(M => {
     const X = Math.round(M.a * x + M.e), Y = Math.round(M.d * y + M.f), R = DIAL.r, slice = Math.PI * 2 / n;
     for (let j = -R - 1; j <= R + 1; j++) for (let i = -R - 1; i <= R + 1; i++) {

@@ -5,6 +5,10 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.64.2', name: 'Fits', lines: [
+    'The dash ring only shows while a charge is missing. Once they are all back it flashes and goes away.',
+    'In the Forge, TRYING IT ON and WORN no longer run off the window on long lines, and the same for long finisher names.',
+  ] },
   { v: '0.64.1', name: 'Sooner', lines: [
     "A boss's music now starts during its entrance, as its name comes up, instead of after the entrance ends.",
   ] },

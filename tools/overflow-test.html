@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<!-- Overflow sweep (2026-12-04): visits every screen, records each line of text and each panel, slab, button and row it
+     is drawn in, and lists text that runs out of its box, off the screen, or onto other text. Run headless from disk:
+     chrome --headless=new --allow-file-access-from-files --dump-dom --virtual-time-budget=600000 tools/overflow-test.html
+     Never shipped. -->
+<html><body><pre id="out">running</pre>
+<script>
+const f = document.createElement('iframe');
+f.style.cssText = 'width:1280px;height:720px';
+f.src = '../index.html?step';
+document.body.appendChild(f);
+f.onload = () => setTimeout(() => {
+  const w = f.contentWindow, ev = c => w.eval(c), lines = [];
+  w.__errs = [];
+  w.addEventListener('error', e => w.__errs.push(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
+  const run = t => { for (let i = 0; i < Math.round(t * 60); i++) ev('frame(1/60)'); };
+  try {
+    ev(`
+      var REC = { t: [], b: [] }, onUI = () => { const M = ctx.getTransform(); return ctx === UI.g && Math.abs(M.a - UI_S) < 1e-6; };
+      var toS = (x, y) => { const M = ctx.getTransform(); return [(M.a * x + M.e) / UI_S, (M.d * y + M.f) / UI_S]; };
+      var box0 = (x, y, w, h, kind) => { if (!onUI()) return; const [X, Y] = toS(x, y); REC.b.push({ x: X, y: Y, w, h, kind, n: REC.t.length }); };
+      for (const [name, kind] of [['panel', 'panel'], ['slab', 'slab'], ['rowPlate', 'row']]) { const f0 = window[name]; window[name] = function (x, y, w, h, ...r) { box0(x, y, w, h, kind); return f0(x, y, w, h, ...r); }; }
+      { const b0 = btn; btn = function (x, y, w, h, label, o) { box0(x, y, w, h, 'btn'); return b0(x, y, w, h, label, o); }; }
+      { const t0 = txt; txt = function (s, x, y, size, color, align = 'left', weight, spacing = 0, edge) {
+          s = String(s);
+          if (onUI() && s.trim()) {
+            const M = ctx.getTransform(), [F, nf] = fontFor(size * M.a / UI_S), TA = textArt(s, F, nf, trackFor(spacing), color || "#dfeaff", edge), W = TA.w / UI_S, [X, Y] = toS(x, y), L = align === 'center' ? X - W / 2 : align === 'right' ? X - W : X;
+            REC.t.push({ s, x: L, y: Y - size * 0.8, w: W, h: size * 0.95, ax: X, ay: Y - size * 0.35, n: REC.t.length });
+          }
+          return t0(s, x, y, size, color, align, weight, spacing, edge);
+        }; }
+      var check = () => {
+        const out = [], T = REC.t, B = REC.b;
+        for (const t of T) {
+          if (t.x < -1 || t.x + t.w > VW + 1 || t.y < -1 || t.y + t.h > VH + 2) { out.push('OFF SCREEN  "' + t.s + '"'); continue; }
+          // the box it was written in: the smallest one drawn before it that holds where it starts
+          const inn = B.filter(b => b.n <= t.n && t.ax >= b.x && t.ax <= b.x + b.w && t.ay >= b.y && t.ay <= b.y + b.h).sort((a, b) => a.w * a.h - b.w * b.h)[0];
+          if (inn && (t.x < inn.x - 2 || t.x + t.w > inn.x + inn.w + 2)) out.push('OUT OF ' + inn.kind.toUpperCase() + ' by ' + Math.round(Math.max(inn.x - t.x, t.x + t.w - inn.x - inn.w)) + 'px  "' + t.s + '"');
+        }
+        for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) {
+          const a = T[i], b = T[j], ix = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), iy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+          if (ix > 3 && iy > 3 && ix * iy > 0.3 * Math.min(a.w * a.h, b.w * b.h)) out.push('ON TOP OF EACH OTHER  "' + a.s + '"  /  "' + b.s + '"');
+        }
+        return [...new Set(out)];
+      };
+      var at = () => { REC = { t: [], b: [] }; frame(1 / 60); return JSON.stringify(check()); };
+      localStorage.removeItem('gravecaller_settings');
+    `);
+    const shot = (name, setup, t = 0.5) => {
+      try { if (setup) ev(setup); run(t); const r = JSON.parse(ev('at()')); lines.push(`${r.length ? '!!' : 'ok'}  ${name}${r.length ? '\n      ' + r.slice(0, 10).join('\n      ') + (r.length > 10 ? `\n      ...and ${r.length - 10} more` : '') : ''}`); }
+      catch (e) { lines.push(`XX  ${name}: ${e.message}`); }
+    };
+    run(1);
+    shot('title', null);
+    // the detector itself: a line far too long for its slab must be caught
+    ev(`var drawVersion0 = drawVersion; drawVersion = function () { drawVersion0(); slab(40, 300, 120, 30); txt('THIS LINE IS FAR TOO LONG FOR ITS SLAB', 50, 320, 12); }`);
+    shot('SELF-CHECK (must show OUT OF SLAB)', null, 0.1);
+    lines.push('debug: ' + ev(`JSON.stringify({ t: REC.t.length, b: REC.b.length, last: REC.t.slice(-2), boxes: REC.b.slice(-2), vs: view.s, M: (() => { const M = ctx.getTransform(); return [M.a, M.e]; })() })`));
+    if (new URLSearchParams(location.search).get('self')) throw new Error('self only');
+    ev('drawVersion = drawVersion0');
+    // a hunter well along: C-rank, a job, shadows, gear, feats, a party out
+    ev(`Object.assign(G.save, { clears: 4, bestTime: 151, rank: 2, level: 24, points: 3, homes: 5, ariseUnlocked: true, command: 14, job: 'gloam', loadout: ['rend', 'shade', 'grave', 'vital'], mats: { salt: 840, pelt: 12, silt: 7, thread: 5, rust: 4 } });
+      G.save.bosses = { bell: { clears: 3, best: 288 }, matron: { clears: 2, best: 301 }, vael: { clears: 2, best: 342 }, thole: { clears: 1, best: 420 }, rourke: { clears: 1, best: 200 }, eschar: { clears: 1, best: 400 }, chiyo: { clears: 1, best: 455 } };
+      G.save.shadows = [{ type: 'ashfang', grade: 2, deployed: true, level: 24, xp: 0, lead: true }, { type: 'fangling', grade: 2, deployed: true, out: 3, level: 18, xp: 0 }, { type: 'vael', grade: 1, deployed: false, level: 20, xp: 0 }, { type: 'thrall', grade: 1, deployed: false, level: 12, xp: 0 }, { type: 'toller', grade: 0, deployed: false, level: 9, xp: 0 }, { type: 'spiderling', grade: 0, deployed: false, level: 7, xp: 0 }];
+      G.save.away = [{ gate: 'chapel', types: ['thrall', 'toller'] }]; G.save.drills = { step: 1 }; G.save.again = { ashfang: { best: 140.2, dom: 71, n: 4 } }; G.save.titles = ['Alphabane'];
+      jobUse('gloam'); fixSquad(G.save); JobPick.later = true; Title.toHub();`);
+    shot('hub', null, 1.5);
+    for (const t of ['status', 'skills', 'throne', 'forge', 'shadows', 'feats', 'controls']) shot('hub window: ' + t, `Hub.open('${t}'); if ('${t}' === 'shadows') Hub.shadow = G.save.shadows[1];`, 0.3);
+    shot('gate picker', `Hub.win = false; GatePicker.open()`);
+    shot('low gate', `GatePicker.close(); LowGate.open(); LowGate.pick = ['vael']`);
+    for (const t of ['post', 'call', 'moves', 'drills']) shot('slate: ' + t, `LowGate.close(); Slate.open('${t}')`, 0.3);
+    ev('Slate.close()');
+    shot('chest', `Chest.open(); Chest.sel = 'fang'`, 0.3);
+    shot('chest: salt', `Chest.sel = 'salt'`, 0.2);
+    for (const k of ['weapon', 'armour', 'charm']) shot('forge: ' + k, `Chest.close(); Hub.open('forge'); Hub.slot = '${k}'; Hub.item = Object.keys(ITEMS).filter(i => ITEMS[i].slot === '${k}')[2]`, 0.3);
+    // every item, tried on (2026-12-07: TRYING IT ON ran off the window on long stat lines)
+    for (const id of ev('Object.keys(ITEMS)')) shot('forge item: ' + id, `Chest.close(); Hub.open('forge'); Hub.slot = ITEMS['${id}'].slot; Hub.item = '${id}'; Hub.tryOn = '${id}'`, 0.05);
+    shot('skills: counter', `Hub.open('skills'); Hub.skill = 'counter'`, 0.3);
+    ev('Hub.win = false');
+    for (const id of ['dagny', 'pell', 'brannoch', 'quill']) shot('talk: ' + id, `Talk.end(); (P => P && Talk.start(P))(Hub.room.people.find(q => q.id === '${id}'))`, 4);
+    ev('Talk.end()');
+    shot('haul', `Hub.haul = [{ gate: 'chapel', types: ['thrall', 'toller'], salt: 21, basic: 3, mat: 'silt' }]`, 0.4);
+    ev('Hub.haul = []');
+    shot('job pick', `JobPick.later = false; G.save.job = null; JobPick.open()`, 0.6);
+    ev(`JobPick.on = false; JobPick.later = true; G.save.job = 'gloam'`);
+    for (const p of ['controls', 'sound', 'display', 'game', 'save']) shot('options: ' + p, `Options.open(); Options.page = '${p}'`, 0.3);
+    ev('Options.on = false');
+    shot('pause (home)', `Pause.open()`, 0.3);
+    ev('Pause.close()');
+    // the yard
+    shot('yard', `(() => { const R = yardRing(); G.player.x = R.x + 150; G.player.y = R.y + 40; })()`, 0.6);
+    shot('yard: swing', `Yard.setMode('swing')`, 0.6);
+    shot('yard: pause', `Pause.open()`, 0.2);
+    ev(`Pause.close(); Yard.leave()`);
+    // a gate floor
+    shot('gate floor', `G.gate = 'kennel'; startRun()`, 2);
+    shot('gate: status', `G.sub = 'status'`, 0.3);
+    shot('gate: pause', `G.sub = 'play'; Pause.open()`, 0.3);
+    ev('Pause.close()');
+    // every boss: its intro, its fight, its results; and a death
+    for (const [b, g] of [['ashfang', 'kennel'], ['bell', 'chapel'], ['matron', 'silk'], ['vael', 'hall'], ['thole', 'stair'], ['chiyo', 'garden'], ['serpent', 'grove']]) {
+      shot('boss intro: ' + b, `G.lab = null; G.gate = '${g}'; startRun(); enterRoom(gateNow().rooms.length - 1)`, 1.2);
+      shot('boss fight: ' + b, `for (let i = 0; i < 3000 && G.boss.state === 'intro'; i++) { G.boss.t += 0.05; frame(1/60); }`, 1);
+    }
+    shot('results', `G.run.time = 312; G.run.perfects = 3; onBossDead(); G.sub = 'results'`, 0.5);
+    shot('arise prompt', `G.boss = G.boss || { type: 'serpent' }; G.results = Object.assign(G.results || {}, { odds: ariseOdds(G.save, 'serpent', 40) }); G.sub = 'arisePrompt'`, 0.4);
+    shot('death', `G.sub = 'play'; G.lockInput = false; G.player.iframes = 0; G.player.dashI = 0; G.player.takeHit(1e7, G.boss, { ang: 0 })`, 1.2);
+    shot('fight again: results', `Again.start('ashfang'); G.run.time = 150; onBossDead()`, 0.5);
+    shot('exam D', `startExam('D')`, 1.5);
+    shot('exam C', `startExam('C')`, 1.5);
+    shot('bestiary', `Hub.enter('status'); Hub.leave(); Bestiary.tab = 'beasts'; Bestiary.enter()`, 1);
+    for (const t of ['vael', 'rourke', 'chiyo']) shot('bestiary: boss ' + t, `Bestiary.setTab('bosses'); Bestiary.bsel = BOSS_ORDER.indexOf('${t}')`, 0.3);
+    for (const t of ['rourke', 'eschar', 'vael']) shot('watch: ' + t, `startWatch('${t}')`, 8);
+  } catch (e) { lines.push('CRASH ' + e.message + '\n' + e.stack); }
+  lines.push('errors: ' + JSON.stringify(w.__errs.slice(0, 6)));
+  document.getElementById('out').textContent = lines.join('\n') + '\nDONE';
+}, 400);
+</script></body></html>

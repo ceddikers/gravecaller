@@ -44,11 +44,17 @@ function drawForgePanel(x, y, w, h) {
   stamp(iconArt(it.icon, false), cx + 12, top + 8);
   txt(it.name.toUpperCase(), cx + 58, top + 26, 18, '#ffffff', 'left', 800, 2);
   const trying = !worn && it.slot !== 'charm' && Hub.tryOn === id;
-  txt([SLOTS[it.slot], itemStat(it).toUpperCase(), worn ? 'WORN' : trying ? 'TRYING IT ON' : ''].filter(Boolean).join('   '), cx + 58, top + 43, 10, '#ffd88a', 'left', 700, 0);
-  let ty = top + 66;
+  // (WORN / TRYING IT ON goes on the same line when it fits, else on its own line under it: it ran off the window)
+  const stat = [SLOTS[it.slot], itemStat(it).toUpperCase()].filter(Boolean).join('   '), tag = worn ? 'WORN' : trying ? 'TRYING IT ON' : '';
+  const oneLine = !tag || txtWidth(stat + '   ' + tag, 10) <= cw - 72;
+  txt(oneLine ? [stat, tag].filter(Boolean).join('   ') : stat, cx + 58, top + 43, 10, '#ffd88a', 'left', 700, 0);
+  if (!oneLine) txt(tag, cx + 58, top + 57, 10, '#8ff0c0', 'left', 700, 0);
+  let ty = top + (oneLine ? 66 : 76);
   ty += txtWrap(it.say(p), cx + 14, ty, cw - 28, 12, '#d7e8ff', 'left', 0, 16) * 16 + 6;
   if (it.fin) {
-    txt(`4 LIGHT ATTACKS, THEN HEAVY:  ${wfinName(id)}`, cx + 14, ty, 10, it.col, 'left', 700, 1);
+    const fin = `4 LIGHT ATTACKS, THEN HEAVY:  ${wfinName(id)}`;
+    if (txtWidth(fin, 10, 1) <= cw - 28) txt(fin, cx + 14, ty, 10, it.col, 'left', 700, 1);
+    else { txt('4 LIGHT ATTACKS, THEN HEAVY:', cx + 14, ty, 10, it.col, 'left', 700, 1); ty += 14; txt(wfinName(id), cx + 14, ty, 10, it.col, 'left', 700, 1); }
     ty += txtWrap(it.fin(p), cx + 14, ty + 16, cw - 28, 11, '#b8c8ea', 'left', 0, 15) * 15 + 22;
   }
   if (!own) {
