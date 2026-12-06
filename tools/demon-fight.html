@@ -53,6 +53,8 @@ addEventListener('load', () => {
       const id = Q.get('shot');
       if (id === 'intro') { start({ intro: true, lab: false }); P.place(b.x, b.y + 300, -Math.PI / 2); go(+Q.get('at') || 2); shot(); return; }
       start({ lab: false }); b.labForm(+Q.get('form') || formOf(id));
+      if (Q.has('gear')) { G.save.job = Q.get('gear') === 'base' ? null : Q.get('gear'); G.save.items = { moonless: true, vcoat: true, bloodmoon: true }; G.save.worn = { weapon: 'moonless', armour: 'vcoat', charm: 'bloodmoon' }; G.save.vornLine = G.save.vornFour = true; G.save.loadout = ['moonline', 'foursword', null, null]; if (P.recalc) P.recalc(); }
+      if (Q.has('skill')) { P.place(b.x + (+Q.get('dx') || 0), b.y + (+Q.get('dy') || 260), -Math.PI / 2); P.cd = {}; P.mp = 999; P.aimPt = ctrl.aim = { x: b.x, y: b.y }; P.aim = angTo(P, P.aimPt); P.useSkill(+Q.get('skill'), false); go(+Q.get('at') || 0.3); log('STATE skill'); shot(); return; }
       P.place(b.x + (+Q.get('dx') || 0), b.y + (+Q.get('dy') || 260), -Math.PI / 2);
       if (id === 'change') { b.change(); } else if (id === 'domain') { b.labForm(2); b.domain(); } else if (id === 'bloodmoon') { b.labForm(3); b.bloodMoon(); }
       else if (id === 'ending') { b.labForm(3); b.die(); }
@@ -201,6 +203,47 @@ addEventListener('load', () => {
     let ok = false;
     go(2, () => { if (b.blueNow && !ok) { ok = true; const hp = b.hp; b.takeHit(100, P, { counter: true, ang: -Math.PI / 2 }); want('a counter in the blue window knocks him down', b.state === 'down' && hp > b.hp, b.state); return 'stop'; } });
     want('Unsheathe has a blue window', ok);
+  });
+
+  // ------------------------------------------------------------ what he gives
+  const press = (slot, aim) => { if (aim) { P.aimPt = aim; ctrl.aim = aim; } P.aim = angTo(P, P.aimPt); P.useSkill(slot, false); };
+  test('skills are learned from parts', () => {
+    start({ lab: false }); G.save.vornLine = G.save.vornFour = false;
+    b.breakPart('tip'); b.labForm(2); go(1); b.breakPart('arm');
+    want('a snapped tip teaches Moonline, a back arm Four Swords', G.save.vornLine && G.save.vornFour && ownsSkill(G.save, 'moonline') && ownsSkill(G.save, 'foursword'));
+  });
+  test('moonline', () => {
+    start({ lab: false }); G.save.vornLine = true; G.save.loadout = ['moonline', null, null, null];
+    P.place(b.x, b.y + 300, -Math.PI / 2); P.cd = {}; P.mp = 999;
+    const y0 = P.y; press(0, { x: b.x, y: b.y }); go(0.15);
+    want('untouchable as he goes', P.iframes > 0, P.iframes.toFixed(2));
+    go(1);
+    want('it takes him through toward the cursor', y0 - P.y > 200, Math.round(y0 - P.y));
+  });
+  test('four swords', () => {
+    start({ lab: false }); b.labForm(1); G.save.vornFour = true; G.save.loadout = ['foursword', null, null, null];
+    P.place(b.x, b.y + 120, -Math.PI / 2); P.cd = {}; P.mp = 999;
+    const hp = b.hp; press(0, { x: b.x, y: b.y }); go(1.2);
+    want('it cuts him (twice)', b.hp < hp, Math.round(hp - b.hp));
+  });
+  test('gear', () => {
+    for (const job of [null, 'gloam', 'mourn']) {
+      start({ lab: false });
+      G.save.job = job; G.save.items = { moonless: true, vcoat: true, bloodmoon: true }; G.save.worn = { weapon: 'moonless', armour: 'vcoat', charm: 'bloodmoon' };
+      G.save.vornLine = G.save.vornFour = true; G.save.loadout = ['moonline', 'foursword', null, null];
+      if (P.recalc) P.recalc(); if (P.resetGear) P.resetGear();
+      P.place(b.x + 300, b.y + 60, Math.PI);
+      for (let a = 0; a < 8; a++) { P.thU = a * Math.PI / 4; go(0.1); }
+      P.cd = {}; P.mp = 999; press(0, { x: b.x, y: b.y }); go(1.2);
+      P.cd = {}; P.mp = 999; press(1, { x: b.x, y: b.y }); go(1);
+      want(`${job || 'base'}: coat, Moonless and both skills draw`, !errs.length);
+    }
+    G.save.job = null;
+    start({ lab: false }); G.save.items = { vcoat: true }; G.save.worn = { armour: 'vcoat' };
+    P.perfectDodge(b, {});
+    want('the coat: skills are free after a perfect dodge', P.gearSkill(30) === 0);
+    go(GEAR.vcoat.time + 0.2);
+    want('and cost again after', P.gearSkill(30) > 0);
   });
 
   log(`${bad ? 'FAILED' : 'ALL OK'}: ${ran} checks, ${bad} bad, errors ${errs.length}`);

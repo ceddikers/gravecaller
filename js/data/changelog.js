@@ -5,6 +5,13 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.66.0', name: 'Moonless', lines: [
+    ["Two new link skills. Break Vorn's sword tip to learn MOONLINE: you go through your shadow toward the cursor and come out on the far side, cutting everything on the way, and nothing can hurt you while you cross. Break one of his back arms to learn FOUR SWORDS: four shadow swords cut all the way round you, twice.", s => !!s.bosses.demon],
+    ["Three new pieces at the Forge, made from his parts and the Moon Shard he drops.", s => !!s.bosses.demon],
+    ["MOONLESS (weapon): heavy attacks deal 25% more damage to an enemy's back. Its fourth heavy attack is ONE LINE: you go through your shadow and come out far ahead, cutting everything on the line, untouchable while you cross.", s => !!s.items.moonless || matKnown(s, 'moonshard')],
+    ["MOONLIT COAT (armour): after a perfect dodge, your skills cost no mana for 3 seconds. At most every 8 seconds.", s => !!s.items.vcoat || matKnown(s, 'moonshard')],
+    ["BLOOD MOON SHARD (charm): while you are below half health, your hits deal 15% more damage.", s => !!s.items.bloodmoon || matKnown(s, 'vHorn')],
+  ] },
   { v: '0.65.0', name: 'Moon Hall', lines: [
     ["A new C-rank gate, THE MOON HALL, opens once Hale and Hollow are beaten. Its boss is VORN, THE DEMON SWORDSMAN, with his own music and sounds.", s => gateOpen(s, 'moon')],
     ["Vorn moves through shadows: he sinks into a pillar's shadow or yours and comes out somewhere else. While he is under, he can't be hit.", s => gateOpen(s, 'moon')],
