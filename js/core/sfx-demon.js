@@ -76,13 +76,26 @@ Sfx.add({
   dmBreak() { burst({ dur: 0.03, f: 7400, type: 'highpass', vol: 0.5 }); ring({ f: 980, dur: 1.6, vol: 0.13, parts: [1, 1.6, 2.9, 4.3], bend: 0.99 }); thump({ f0: 200, f1: 50, dur: 0.3, vol: 0.45 }); swish({ t: 0.05, dur: 0.3, f0: 400, fp: 2000, f1: 300, q: 1, vol: 0.4, pan: 1 }); },
   dmGrab() { burst({ dur: 0.05, f: 600, f1: 250, q: 1, vol: 0.25 }); air({ dur: 0.4, f: 300, f1: 120, vol: 0.12 }); },
   dmSnap() { burst({ dur: 0.02, f: 6000, q: 3, vol: 0.35 }); ring({ f: 3400, dur: 0.6, vol: 0.07, parts: [1, 2.7, 4.9] }); for (let i = 0; i < 5; i++) burst({ t: 0.08 + i * 0.05, dur: 0.012, f: R(4000, 7000), q: 3, vol: 0.06 }); },
-  dmTear() { air({ dur: 0.35, f: 1400, f1: 400, q: 0.7, vol: 0.3, env: x => Math.min(1, x * 8) * (1 - x) }); thump({ f0: 110, f1: 45, dur: 0.25, vol: 0.35 }); },
+  // a void tear: the air cracks (a sharp glassy tick), then rips like heavy cloth with a deep boom under it, and the
+  // open tear hums on a sour high ring, as if something far off is screaming in it
+  dmTear() {
+    burst({ dur: 0.03, f: 4200, type: 'highpass', vol: 0.32 }); ring({ t: 0.01, f: 3600 * vary(0.05), dur: 0.35, vol: 0.03, parts: [1, 1.41, 2.7] });
+    air({ t: 0.08, dur: 0.42, f: 2600, f1: 380, q: 1.1, vol: 0.34, env: x => Math.min(1, x * 10) * Math.pow(1 - x, 1.3) * (0.7 + 0.3 * Math.sin(x * 90)) });
+    thump({ t: 0.08, f0: 120, f1: 32, dur: 0.45, vol: 0.5 });
+    hum({ t: 0.1, f: 52, f1: 38, dur: 0.9, vol: 0.12, a: 0.05, type: 'triangle', lp: 300 });
+    hum({ t: 0.14, f: 1310 * vary(0.04), f1: 1180, dur: 0.75, vol: 0.018, a: 0.1, type: 'sawtooth', lp: 2600 });
+    hum({ t: 0.14, f: 1385 * vary(0.04), f1: 1240, dur: 0.75, vol: 0.014, a: 0.12, type: 'sawtooth', lp: 2600, pan: 0.4 });
+  },
+  // the tear slams shut: air sucked in fast and cut off, a snap, a small low knock
+  dmTearShut() { air({ dur: 0.16, f: 400, f1: 3000, q: 0.9, vol: 0.2, env: x => Math.pow(x, 2.5) }); burst({ t: 0.16, dur: 0.025, f: 3200, type: 'highpass', vol: 0.3 }); thump({ t: 0.16, f0: 160, f1: 60, dur: 0.14, vol: 0.32 }); },
   dmGrunt() { if (typeof K.voice === 'function') K.voice(105, 80, 0.14, 0.06, 6); noise(0.12, 700, 300, 0.05, 2); },
 
   // ---------------------------------------------------------------- shadow
   dmSink() { shade(0, false, 0.55); },
   dmRise() { shade(0, true, 0.5); burst({ t: 0.02, dur: 0.04, f: 300, q: 1, vol: 0.16 }); },
   dmPop() { shade(0, true, 0.3, 0.16); },
+  // one hard beat of his wings: a deep push of air, and the feathers rattling after it
+  dmWing() { air({ dur: 0.5, f: 220, f1: 70, type: 'lowpass', vol: 0.55, env: x => x < 0.18 ? x / 0.18 : Math.pow(1 - x, 1.6) }); air({ t: 0.06, dur: 0.35, f: 2400, f1: 1200, q: 1.4, vol: 0.05, env: x => Math.sin(Math.PI * x) * (0.6 + 0.4 * Math.sin(x * 60)) }); },
   dmLeap() { air({ dur: 0.5, f: 300, f1: 1400, vol: 0.18, env: x => Math.pow(x, 1.5) * (1 - Math.pow(x, 6)) }); },
   dmWave() { hum({ f: 50, f1: 32, dur: 1.4, vol: 0.18, a: 0.05 }); air({ dur: 1.2, f: 400, f1: 90, type: 'lowpass', vol: 0.4, env: x => Math.min(1, x * 10) * Math.pow(1 - x, 1.5) }); },
   dmEyes() { for (let i = 0; i < 5; i++) hum({ t: i * 0.12, f: R(900, 1400), f1: R(500, 800), dur: 0.6, vol: 0.02, a: 0.2 }); hum({ f: 62, dur: 1.4, vol: 0.08, a: 0.6 }); },

@@ -98,9 +98,9 @@ addEventListener('load', () => {
       P.place(b.x + (+Q.get('dx') || 0), b.y + (+Q.get('dy') || 260), -Math.PI / 2);
       if (id === 'change') { b.change(); } else if (id === 'domain') { b.labForm(2); b.domain(); } else if (id === 'bloodmoon') { b.labForm(3); b.bloodMoon(); }
       else if (id === 'ending') { b.labForm(3); b.die(); }
-      else if (id !== 'none') { b.queue = []; b.startMove(id); }
+      else if (id !== 'none') { if (Q.has('form')) b.labForm(+Q.get('form')); b.queue = []; b.startMove(id); }
       go(+Q.get('at') || 1);
-      log('STATE ' + b.state + ' ' + b.body.id + ' t ' + b.body.t.toFixed(2));
+      log('STATE ' + b.state + ' ' + b.body.id + ' t ' + b.body.t.toFixed(2) + ' at ' + [b.x, b.y, b.z, P.x, P.y].map(v => Math.round(v)).join(','));
       shot();
     } catch (e) { log('SHOTERR ' + e.stack); }
     return;
@@ -366,6 +366,17 @@ addEventListener('load', () => {
   });
 
   // the Moon Hall's lost party, their memory, and the wound he left on a floor
+  test('sheathed stance', () => {
+    start({ lab: false }); b.labForm(1); P.place(b.x, b.y + 230, -Math.PI / 2); b.queue = []; b.startMove('iai'); go(1.25);
+    want('he waits, hand on the hilt', b.body.id === 'iai' && !b.body.drew, b.body.id + ' ' + b.body.t.toFixed(2));
+    const hp = P.hp; P.startDash(0, -1, true); go(0.05);
+    want('a dash inside his reach: he draws at once', b.body.drew === true);
+    go(0.6);
+    want('and it cuts through', P.hp < hp, Math.round(hp - P.hp));
+    start({ lab: false }); b.labForm(1); P.place(b.x, b.y + 480, -Math.PI / 2); b.queue = []; b.startMove('iai'); go(1.25);
+    P.startDash(1, 0, true); go(1);
+    want('far off, a dash is safe', !b.body.drew);
+  });
   test('lost party', () => {
     want('the Vance party holds No Moon', LOST.moon && LOST.moon.mem === 'nomoon' && LOST.moon.hunters.length === 4 && !!MEMS.nomoon && Gild.can('nomoon'));
     Gild.apply(['nomoon']); const gold = MEMS.nomoon.say(); Gild.apply([]);

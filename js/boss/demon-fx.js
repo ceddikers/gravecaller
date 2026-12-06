@@ -8,7 +8,7 @@
 // (the user's rule): things grow in, hold, and fade.
 
 const DM_COL = {
-  black: [6, 3, 10], ink: [18, 8, 16], deep: [110, 12, 28], red: [214, 40, 58], hot: [255, 138, 122], pale: [255, 226, 216], moon: [255, 70, 80],
+  black: [6, 3, 10], ink: [18, 8, 16], deep: [110, 12, 28], red: [214, 40, 58], hot: [255, 138, 122], pale: [255, 226, 216], moon: [255, 70, 80], dust: [120, 108, 130],
 };
 const dmPx = (c, a = 1) => packRGB(c[0], c[1], c[2], Math.round(clamp(a, 0, 1) * 255));
 // a world point to art pixels on screen
@@ -131,7 +131,7 @@ class DmFx {
     for (const q of this.slashes) dmSlashDraw(L, q);
     for (const l of this.lines) dmLineDraw(L, l);
     for (const q of this.rings) {
-      const k = q.t / q.life, r = lerp(q.r0, q.r1, smooth(k)) * ART_S, [X, Y] = dmScr(q.x, q.y), a = (1 - k), C = q.col === 'pale' ? DM_COL.pale : DM_COL.red;
+      const k = q.t / q.life, r = lerp(q.r0, q.r1, smooth(k)) * ART_S, [X, Y] = dmScr(q.x, q.y), a = (1 - k), C = q.col === 'pale' ? DM_COL.pale : q.col === 'dust' ? DM_COL.dust : DM_COL.red;
       for (let i = 0; i < 64; i++) { const t = i / 64 * TAU; L.dot(Math.round(X + Math.cos(t) * r), Math.round(Y + Math.sin(t) * r * TILT), dmPx(C, a * 0.8)); }
     }
     for (const d of this.drops) if (!d.landed) {

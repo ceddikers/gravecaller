@@ -14,17 +14,19 @@ Object.assign(DM_BLOWS, {
   glasscut: { dmg: 20, shove: 300 }, shard: { dmg: 9, shove: 160, down: false },
   fang: { dmg: 16, shove: 280 }, fangdown: { dmg: 26, shove: 520 },
   flamb: { dmg: 26, shove: 480 }, burn: { dmg: 9, shove: 120, down: false },
-  iai: { dmg: 42, shove: 760 },
+  iai: { dmg: 42, shove: 760 }, iaiQuick: { dmg: 48, shove: 820 },
 });
 
 // ---------------------------------------------------------------- helpers
 // a sword called out of a tear over his left shoulder, sliding down hilt first into his left hand
 function dmCallL(T, id, o = {}) {
-  const A = dmArms(T), h = T.hand('L'), c = Math.cos(T.dir), n = Math.sin(T.dir);
-  const p = { x: h.x - c * 6 + n * 10, y: h.y - n * 6 - c * 10, u: h.u + 44 };
-  const w = A.call(id, p, { x: -c * 0.15, y: -n * 0.15, u: 1 }, { emerge: o.emerge || 0.32, tearAng: 1.3 });
+  // (the tear opens up and out to his left, clear of his face; the hilt slides down out of it into his hand)
+  const A = dmArms(T), h = T.hand('L'), c = Math.cos(T.dir), n = Math.sin(T.dir), L = VA_DEF[id].len * AU;
+  const d = vaUnit({ x: -c * 0.15 + n * 0.55, y: -n * 0.15 - c * 0.55, u: 1 });
+  const p = { x: h.x + d.x * L, y: h.y + d.y * L, u: h.u + d.u * L };
+  const w = A.call(id, p, d, { emerge: o.emerge || 0.32, tearAng: Math.atan2(d.y * 0.5 - d.u, d.x) + Math.PI / 2 });
   T.fx.after((o.emerge || 0.32) + 0.04, () => { if (A.swords.includes(w)) A.hold(w, 'L'); });
-  dmSnd(T, 'dmTear'); dmSnd(T, 'dmDraw', 0.6);
+  dmSnd(T, 'dmDraw', 0.6);
   return w;
 }
 const dmHeld = T => T.arms && T.arms.swords.find(w => w.state === 'held' && w.hand === 'L');
@@ -259,14 +261,37 @@ const DM_SWORD_MOVES = {
       [0.85, T => {
         const q = T.aimAt(), a = dmFaceTo(T, q), back = 700, x = q.x - Math.cos(a) * back, y = q.y - Math.sin(a) * back;
         const L = DmHall && G.boss && G.boss.type === 'demon' ? DmHall.clip(dmLane(x, y, a, back * 2, 64)) : dmLane(x, y, a, back * 2, 64);
-        T.fx.warn(L, 1.45, 'iai'); T.fx.line(L.x, L.y, L.x + Math.cos(a) * L.len, L.y + Math.sin(a) * L.len, 40, { hang: 1.45, grow: 0.5, w: 30 });
+        T.iaiWarn = T.fx.warn(L, 1.45, 'iai'); T.iaiLine = T.fx.line(L.x, L.y, L.x + Math.cos(a) * L.len, L.y + Math.sin(a) * L.len, 40, { hang: 1.45, grow: 0.5, w: 30 });
+        T.drew = false;
         dmSnd(T, 'dmStill');
       }],
       [2.3, T => { const w = dmHeld(T); if (w) w.cut = 999; dmSnd(T, 'dmLine'); dmShake(T, 9, 0.35); if (T.real) G.flash = Math.max(G.flash || 0, 0.25); }],
       [2.9, T => dmDone(T)],
     ],
+    // the stance: attack or dash inside his reach and he draws at once, through you. Waiting is the answer
+    step(T, dt) {
+      if (T.drew || T.t < 0.9 || T.t > 2.2) return;
+      // (his reach, pulsing faintly on the floor while he waits)
+      if (Math.floor(T.t / 0.45) !== Math.floor((T.t - dt) / 0.45)) T.fx.ring(T.x, T.y, DM_IAI.reach - 6, DM_IAI.reach + 4, 0.45, 'pale');
+      if (!T.real) return;
+      const P = G.player; if (!P || P.dead) return;
+      const acting = P.state === 'attack' || P.state === 'dash' || P.state === 'rush';
+      if (!acting || Math.hypot(P.x - T.x, P.y - T.y) > DM_IAI.reach) return;
+      T.drew = true;
+      // (the hall line is called off: this cut replaces it)
+      const F = T.fx; F.marks = F.marks.filter(k => k !== T.iaiWarn); if (T.iaiLine) T.iaiLine.blow = null, T.iaiLine.life = 0;
+      // (a dash is followed to where it ends, and the cut comes just as its untouchable moment runs out)
+      const run = P.state === 'dash' ? Math.max(0, DASH.dur - P.dashT) * DASH.speed : 0, Q = { x: P.x + Math.cos(P.dashAng || 0) * run, y: P.y + Math.sin(P.dashAng || 0) * run };
+      const a = Math.atan2(Q.y - T.y, Q.x - T.x), from = { x: T.x, y: T.y }, to = dmKeep({ x: Q.x + Math.cos(a) * 90, y: Q.y + Math.sin(a) * 90 });
+      const len = Math.hypot(to.x - from.x, to.y - from.y);
+      F.warn(dmLane(from.x, from.y, a, len, 80), DM_IAI.cut, 'iaiQuick', { then: () => { F.line(from.x, from.y, to.x, to.y, 40, { grow: 0.03, w: 40 }); F.ring(Q.x, Q.y, 10, 90, 0.3, 'pale'); } });
+      dmMoveTo(T, to, a + Math.PI); T.t = 2.26;
+      dmSnd(T, 'dmLine'); dmShake(T, 11, 0.4); if (G.flash !== undefined) G.flash = Math.max(G.flash || 0, 0.35);
+    },
   },
 };
+// Sheathed: how near you can be and still be safe to swing (he draws on anyone acting closer)
+const DM_IAI = { reach: 300, cut: 0.26 };
 for (const id in DM_SWORD_MOVES) DM_ACTS[id] = DM_SWORD_MOVES[id];
 VA_DEF.shard = { id: 'shard', len: 12, parts: () => [{ m: 'glass', pts: [[0, -1.6], [5, -1], [12, 0], [5, 1.2], [0, 1.6]] }, { m: 'hot', line: [[2, 0], [9, 0]], w: 1 }] };
 

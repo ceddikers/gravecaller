@@ -5,6 +5,11 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.71.0', name: 'Torn Air', lines: [
+    ["The tears Vorn pulls his swords out of are far bigger and louder: the air cracks first, then rips open into a black void with burning lips, and slams shut after.", s => gateOpen(s, 'moon')],
+    ["One of Vorn's swords comes out sheathed: while he waits with his hand on the hilt, attacking or dashing inside the pale ring draws him at once. Wait, and step off the line when he draws.", s => gateOpen(s, 'moon')],
+    ["Vorn can fly. With his wings out he takes off, hangs over you with his shadow on the floor under him, and dives. Your melee can't reach him in the air; ranged skills can. After a dive he stays down a moment.", s => !!s.bosses.demon],
+  ] },
   { v: '0.70.0', name: 'Arsenal', lines: [
     ["Vorn pulls other swords out of tears in the air, each with its own move. The hilt comes out first, so once you know a sword, its hilt tells you what is coming. Spent swords come apart into feathers and ash.", s => gateOpen(s, 'moon')],
   ] },

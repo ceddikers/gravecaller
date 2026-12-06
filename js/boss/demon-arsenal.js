@@ -305,8 +305,7 @@ class DmArms {
   tip(w) { return this.at(w, w.S.len); }
   step(dt) {
     const T = this.T;
-    for (const q of this.tears) { q.t += dt; q.k = q.t < q.open ? smooth(q.t / q.open) : q.t > q.shut ? 1 - smooth(clamp((q.t - q.shut) / 0.25, 0, 1)) : 1; if (q.k > 0.3 && Math.random() < dt * 30) T.fx.flame(q.x + Math.cos(q.ang) * rand(-q.len, q.len) * 0.5, q.y, q.u + rand(-2, 2), 0.5); }
-    this.tears = this.tears.filter(q => q.t < q.life);
+    this.stepTears(dt);
     for (const w of this.swords) {
       w.t += dt;
       if (w.state === 'emerge') {
@@ -386,7 +385,7 @@ class DmArms {
   }
   draw(g, front) {
     const T = this.T, mine = this.swords.filter(w => (w.y > T.y + 4) === front);
-    if (front) this.drawTears(g);
+    this.drawTears(g, front);
     if (!mine.length) return;
     for (const w of mine) {
       const L = PixLayer.begin(g); const Lg = { poly: (pts, c) => L.poly(pts, c), line: (...a) => L.line(...a) };

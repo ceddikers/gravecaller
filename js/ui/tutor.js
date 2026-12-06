@@ -41,6 +41,11 @@ const TUT_FIGHT = {
     say: () => ['Red is its health. The bar under it is STAGGER: your hits fill it, heavy attacks most of all, and a full bar knocks it down for a while.', 'The diamonds are three parts of it you can break.'] },
   twins: { title: 'TWO BODIES, ONE LIFE', at: [280, 12, 720, 92], when: c => !!c.b && c.b.type === 'twins' && c.seen('boss') && c.b.state !== 'intro' && !c.b.dead && c.bossT > 4,
     say: () => ['One bar for both. Hurting Hale burns it from the left, hurting Hollow from the right. Each has his own stagger bar under it.', 'Left alone, Hale sharpens his axe and Hollow ties a noose. Any hit stops them.'] },
+  // Vorn (plan 16): his iai stance, and flight
+  stance: { title: 'HAND ON THE HILT', at: null, when: c => !!c.b && c.b.type === 'demon' && c.b.body && c.b.body.id === 'iai' && c.b.body.t > 0.95 && c.b.body.t < 2.1 && !c.b.body.drew,
+    say: () => ['He is waiting with his sword sheathed. Attack or dash inside the pale ring and he draws first, straight through you.', 'Stay out of the ring, or stand still and wait. When he draws, a red line crosses the hall: step off it.'] },
+  aloft: { title: 'IN THE AIR', at: null, when: c => !!c.b && c.b.type === 'demon' && (c.b.z || 0) > 70 && !c.b.dead,
+    say: () => ["He is flying: your melee can't reach him up there. Skills that fly or land at range still hit.", 'His shadow on the floor shows where he is. When he comes down he stays crouched a moment: that is the time to hit him.'] },
   blue: { title: 'A BLUE FLASH', at: null, when: c => !!c.b && bossBlue(c.b) && dist(c.p, c.b) < 520,
     say: () => ['It flashed BLUE: this one attack can be COUNTERED.', 'One light attack, then a heavy attack, from in front, started while the blue shows. It knocks the boss flat.', 'The diamond on a key marks a move that can counter.'] },
   knocked: { title: 'KNOCKED DOWN', at: null, when: c => c.p.state === 'knock' && !!c.p.kn && c.p.kn.down,
