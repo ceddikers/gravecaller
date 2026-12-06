@@ -181,6 +181,13 @@ class DmBody {
       P = this.poseAt(this.t);
       const at = this.point(P.f || 0, P.s || 0); this.x = at.x; this.y = at.y; this.z = Math.max(0, P.z || 0); this.ang = this.dir + (P.spin || 0);
     }
+    // form 3: he never touches the lake again (plan 16): he hangs a little off it, bobbing, legs loose; not while he is
+    // going into a shadow, down on his knees, or sitting
+    if ((this.formOver || this.form) >= 3 && !P.gnd && P.stand !== null) {
+      const off = 1 - clamp((P.sink || 0) * 3, 0, 1), hv = (24 + Math.sin(this.clock * 2.2) * 4) * off;
+      if (this.z < hv) this.z = hv;
+      if (off > 0.5 && !P.legs && typeof DMF !== 'undefined') P.legs = DMF.air.legs;
+    }
     // a broken back arm hangs limp, whatever the move says
     for (const k of ['R', 'L']) if ((this.broke.limp || '').includes(k)) P['b' + k] = { f: -6, s: k === 'R' ? 13 : -13, u: -12 };
     // (easing out of the last pose: the first moments of a move are a blend from where he was)

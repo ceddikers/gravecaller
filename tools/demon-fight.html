@@ -452,6 +452,82 @@ addEventListener('load', () => {
     const R = B.rib, a = R.pts[0], z = R.pts[R.pts.length - 1];
     want('a loop drawn round you', R.pts.length > 20 && Math.hypot(a.x - z.x, a.y - z.y) < 140, R.pts.length + ' ' + Math.round(Math.hypot(a.x - z.x, a.y - z.y)));
   });
+  // ---- form 3: the domain's swords, each with its own rule
+  const three = (id, dy = 260) => { start({ lab: false }); b.labForm(3); P.place(b.x, b.y + dy, -Math.PI / 2); b.queue = []; b.startMove(id); return b.body; };
+  const swing = q => { P.thU = 0; ctrl = { light: true, aim: { x: q.x, y: q.y } }; go(0.3); ctrl = {}; go(0.35); };
+  test('form 3 hover', () => {
+    start({ lab: false }); b.labForm(3); b.queue = []; b.startMove('idle'); go(1);
+    want('he hangs off the lake', b.z >= 18 && b.z < 70, Math.round(b.z));
+  });
+  test('sword watcher', () => {
+    const B = three('watcher', 300); go(0.8);
+    for (let i = 0; i < 16; i++) { P.place(b.x - 240 + i * 30, b.y + 300, 0); go(0.25); }
+    const h = lives(B).find(x => x.pts);
+    want('it remembers your path', h && h.pts.length > 30, h && h.pts.length);
+    go(0.05); const on = h.path[h.path.length - 3]; P.place(on.x, on.y, 0);
+    const hp = P.hp; go(2.2);
+    want('and the blade runs your path', P.hp < hp, Math.round(hp - P.hp));
+  });
+  test('sword coffin', () => {
+    const B = three('coffin', 300); go(1.3);
+    const h = lives(B).find(x => x.coffin);
+    want('the coffin closes round you', h && h.inn);
+    P.place(h.C.x - Math.cos(h.a) * 400, h.C.y - Math.sin(h.a) * 400, 0); go(0.05);
+    want('its walls hold you in', Math.hypot(P.x - h.C.x, P.y - h.C.y) < DM3.coffin.len + 5, Math.round(Math.hypot(P.x - h.C.x, P.y - h.C.y)));
+    const lid = { x: h.C.x + Math.cos(h.a) * DM3.coffin.len, y: h.C.y + Math.sin(h.a) * DM3.coffin.len };
+    for (let i = 0; i < 3; i++) { P.place(lid.x - Math.cos(h.a) * 40, lid.y - Math.sin(h.a) * 40, h.a); swing(lid); }
+    want('the lid breaks', h.lid === 0, h.lid);
+    P.place(lid.x + Math.cos(h.a) * 50, lid.y + Math.sin(h.a) * 50, h.a); go(0.05);
+    want('and you get out by it', !h.inn && Math.hypot(P.x - h.C.x, P.y - h.C.y) > DM3.coffin.len, Math.round(Math.hypot(P.x - h.C.x, P.y - h.C.y)));
+  });
+  test('sword grasp', () => {
+    const B = three('grasp', 300); go(1.1);
+    const h = lives(B).find(x => x.tether);
+    want('your shadow is held on a thread', !!h);
+    P.iframes = 0; P.place(h.Q.x + 330, h.Q.y, 0); go(0.35);
+    want('go too far and it yanks you back', Math.hypot(P.x - h.Q.x, P.y - h.Q.y) < 120, Math.round(Math.hypot(P.x - h.Q.x, P.y - h.Q.y)));
+  });
+  test('sword crown', () => {
+    const B = three('crown', 300); go(1.7);
+    const h = lives(B).find(x => x.crown);
+    want('twelve swords stand round him', h && h.spots.length === 12);
+    const hp0 = b.hp; b.takeHit(500, P, {}); go(0.05);
+    want('while they stand he cannot be hurt', b.hp >= hp0, Math.round(hp0 - b.hp));
+    for (const q of h.spots) { P.place(q.x + 30, q.y, Math.PI); swing(q); }
+    want('each breaks to one blow', h.dead, h.up.filter(Boolean).length);
+    const hp1 = b.hp; b.takeHit(500, P, {});
+    want('and then he can be', b.hp < hp1);
+  });
+  test('sword hollow', () => {
+    const B = three('hollow', 200); go(1.05);
+    const h = lives(B).find(x => x.hole);
+    want('the cut leaves a hole that pulls', !!h);
+    P.place(h.p.x + 300, h.p.y, 0); const d0 = 300; go(0.5);
+    want('you are drawn toward it', Math.hypot(P.x - h.p.x, P.y - h.p.y) < d0 - 40, Math.round(Math.hypot(P.x - h.p.x, P.y - h.p.y)));
+  });
+  test('sword pale moon', () => {
+    const B = three('palemoon', 300); go(1.3);
+    const h = lives(B).find(x => x.dark);
+    want('the lake goes dark but for two strips of light', h && h.o.length === 2);
+    const hp = P.hp; go(6);
+    want('and his cuts come in the dark', P.hp < hp, Math.round(hp - P.hp));
+  });
+  test('sword unseen', () => {
+    const B = three('unseen', 200); let marks = 0;
+    for (let i = 0; i < 60; i++) { go(0.1); marks = Math.max(marks, B.fx.marks.length); }
+    want('no warnings on the floor at all', marks === 0, marks);
+    want('only the shadow, and it cuts', P.hp < P.maxHp, Math.round(P.maxHp - P.hp));
+  });
+  test('sword hundred', () => {
+    const B = three('hundred', 300); go(3.0);
+    const h = lives(B).find(x => x.spiral);
+    let flips = 0, was = null;
+    for (let r = 40; r < 600; r += 6) { const o = h.on(h, h.C.x + r, h.C.y); if (was !== null && o !== was) flips++; was = o; }
+    want('a spiral with gaps between its turns', flips >= 4, flips);
+    let at = null; for (let r = 60; r < 500 && !at; r += 4) if (h.on(h, h.C.x + r, h.C.y)) at = { x: h.C.x + r, y: h.C.y };
+    P.iframes = 0; const hp = P.hp; P.place(at.x, at.y, 0); go(0.05);
+    want('the thread cuts', P.hp < hp, Math.round(hp - P.hp));
+  });
   test('lost party', () => {
     want('the Vance party holds No Moon', LOST.moon && LOST.moon.mem === 'nomoon' && LOST.moon.hunters.length === 4 && !!MEMS.nomoon && Gild.can('nomoon'));
     Gild.apply(['nomoon']); const gold = MEMS.nomoon.say(); Gild.apply([]);
