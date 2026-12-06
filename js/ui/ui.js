@@ -55,11 +55,8 @@ function drawHud() {
   if (s.points > 0) txt(`${s.points} POINTS  [${Bind.label('status')}]`, hx + 70, hy - 12, 12, '#7fe0ff', 'left', 700, 2);
   bar(hx, hy, 280, 16, p.hp / p.maxHp, '#e0463c', p.hpLag / p.maxHp);
   txt(`${Math.ceil(p.hp)} / ${p.maxHp}`, hx + 274, hy + 14, 12, '#ffffff', 'right', 700);
-  // dash charges, right of the health bar: full ones lit, the one coming back filling up
-  for (let i = 0, n = dashMax(); i < n; i++) {
-    const k = i < p.dashN ? 1 : i === p.dashN ? clamp(1 - p.dashCd / p.dashCdMax, 0, 0.999) : 0;
-    diamond(hx + 296 + i * 16, hy + 8, 5, k >= 1 ? '#bfe6ff' : '#4a6a9c', '#04050f', k, '#141a38');
-  }
+  // dash charges: the dial by his head (ui/dial.js)
+  drawDashDial(p);
   bar(hx, hy + 24, 220, 13, p.mp / p.maxMp, '#3f8cff');
   txt(`${Math.floor(p.mp)} / ${p.maxMp}`, hx + 214, hy + 36, 11, '#ffffff', 'right', 700);
   // what he is wearing, lit while it's ready

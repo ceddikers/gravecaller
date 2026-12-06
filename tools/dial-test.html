@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8"><title>Dash dial</title>
+<canvas id="game"></canvas>
+<pre id="out"></pre>
+<script>
+// The dash charge dial by the hunter's head (ui/dial.js). ?shot=have,max,k   one frame, full size
+const Q = new URLSearchParams(location.search);
+const STORE = {};
+Storage.prototype.setItem = (k, v) => { STORE[k] = v; };
+Storage.prototype.getItem = k => STORE[k] ?? null;
+Storage.prototype.removeItem = k => { delete STORE[k]; };
+const list = new XMLHttpRequest(); list.open('GET', '../index.html', false); list.send();
+for (const m of list.responseText.matchAll(/src="(js\/[^"?]+)/g)) document.write(`<script src="../${m[1]}?t=${Date.now()}"><\/script>`);
+window.errs = []; addEventListener('error', e => { errs.push(e.message); log('ERROR ' + e.message + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno); });
+const lines = []; function log(s) { lines.push(s); console.log(s); const o = document.getElementById('out'); if (o) o.textContent = lines.join('\n'); }
+</script>
+<script>
+addEventListener('load', () => {
+  Sfx.play = () => {}; Sfx.intensity = () => {}; frame = () => {};
+  let bad = 0, ran = 0, P;
+  const want = (what, ok, more = '') => { ran++; if (!ok) bad++; log(`${ok ? 'ok ' : 'BAD'} ${what} ${more}`); };
+  canvas.width = 1280; canvas.height = 720;
+  G.save = { ...newSave(), level: 5 }; G.gate = 'kennel'; startRun(); enterRoom(0);
+  P = G.player; G.lockInput = false;
+  for (let i = 0; i < 30; i++) { G.time += STEP; simStep(STEP); }
+  const base = dashMax() - DASH.charges, extra = n => { DASH.charges = 3 + n - base; };
+  const set = (have, k) => { P.dashN = have; P.dashCd = P.dashCdMax * (1 - k); };
+  if (Q.has('shot')) {
+    Object.assign(view, { s: 1, ox: 0, oy: 0 }); canvas.style.cssText = 'position:fixed;left:0;top:0;width:1280px;height:720px';
+    const [have, max, k] = Q.get('shot').split(',').map(Number); extra(max - 3); set(have, k); P.dialWas = have; P.dialFullAt = G.time;
+    G.fade = 0; render(1); log('SHOT ' + canvas.toDataURL('image/png')); return;
+  }
+  for (const n of [1, 2, 3, 4, 5, 6]) { extra(n - 3); for (let h = 0; h <= n; h++) { set(h, 0.5); try { render(1); } catch (e) { errs.push(e.message); } } }
+  want('draws for 1 to 6 charges, every count, no errors', !errs.length, errs.slice(0, 2).join(' / '));
+  extra(0); set(1, 0.9); render(1); P.dashN = 2; render(1);
+  want('a slice that comes back flashes', P.dialFlash && P.dialFlash.i === 1);
+  const d = dashDialAt(); want('it sits up and right of his head, on screen', d.x > VW / 2 && d.x < VW && d.y > 0 && d.y < VH / 2 + 40, `${d.x.toFixed(0)},${d.y.toFixed(0)}`);
+  log(`\n${ran - bad}/${ran} ok${bad ? ', ' + bad + ' BAD' : ''}`);
+});
+</script>

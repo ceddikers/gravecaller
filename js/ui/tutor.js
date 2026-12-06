@@ -55,8 +55,8 @@ const TUT_FIGHT = {
 
   // ---- v0.52.1: everything else that matters, the first time it's met (the user, 2026-12-05: "make sure theres a
   // tutorial for basically everything ... anything important missing would be bad")
-  charges: { title: 'DASH CHARGES', at: () => [314, VH - 80, 18 + dashMax() * 16, 28], when: c => c.p.dashN === 0 && c.seen('dash'),
-    say: () => [`You have ${dashMax()} dashes in a row. The diamonds right of your health are your charges; an empty one fills again by itself.`, 'A perfect dodge gives one back at once.'] },
+  charges: { title: 'DASH CHARGES', at: () => { const d = dashDialAt(); return [d.x - 26, d.y - 26, 52, 70]; }, when: c => c.p.dashN === 0 && c.seen('dash'),
+    say: () => [`You have ${dashMax()} dashes in a row. The dial by your head shows them, one slice per charge; an empty slice fills round again by itself.`, 'A perfect dodge gives one back at once.'] },
   anchor: { title: 'AN ANCHOR', at: () => { const a = anchorNear(); if (!a) return null; const [sx, sy] = tutScreen(a.x, a.y, 60); return [sx - 90, sy - 110, 180, 170]; },
     when: c => !!c.r.floor && !c.r.active && !!anchorNear(460),
     say: () => [`A splinter of the gate. Strike it: its room shuts and sets you a task, written at the top. Finish it and the splinter breaks.`, `The diamonds after the floor's number, top left, are how many must break before the portal ${G.room.n === 2 ? 'to the boss' : 'down'} opens.`] },

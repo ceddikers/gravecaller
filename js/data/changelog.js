@@ -5,6 +5,9 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.64.0', name: 'Dash Dial', lines: [
+    'Your dash charges are now a small ring by your head instead of diamonds by your health. It is cut into one slice per charge, so the cuts change when you have more. An empty slice fills round as it comes back, and the count is under the ring. It fades a little while all charges are full.',
+  ] },
   { v: '0.63.0', name: 'Red Rope', lines: [
     ["The Gallows Yard has a Red Gate. Red Hale and Hollow have more health, hit harder and fight in new ways. You get 3 tries.", s => redOpen(s, 'gallows')],
     ["Its feat, NEVER HANGED, is earned by beating them without once being caught. It gives the title THE UNHANGED.", s => redOpen(s, 'gallows')],
