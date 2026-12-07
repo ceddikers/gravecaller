@@ -77,6 +77,19 @@ const VER = {
   // stunned one stays marked, burst: what it deals when it dies in that time, r: how far, flee: how fast it runs)
   callOut: { boost: 1.5 },
   terror: { time: 8, burst: 1.5, r: 110, flee: 150 },
+  // Skybreaker's: Fissure (a crack runs len units on from where he lands, w wide, at speed); Grounder (up: how high off
+  // the floor the slam still reaches, down: how long small enemies it hits stay down)
+  fissure: { len: 300, w: 70, mult: 1.5, speed: 1100 },
+  grounder: { up: 320, down: 1.5 },
+  // Thousand Cuts': Advancing Storm (moveK: how fast he walks while cutting); Final Verse (the last cut: mult)
+  storm: { moveK: 0.8 },
+  verse: { mult: 3.5 },
+  // Ruler's Grasp's: Debris Shield (n stones circle him at r for time seconds, then fly one after another, each mult);
+  // Reel (he is pulled to it instead: far, how far, time, how long it takes; mult: the cut as he arrives)
+  shield: { n: 3, time: 3, r: 70, mult: 1.6 },
+  reel: { far: 420, time: 0.22, mult: 2.5 },
+  // Quicksilver's: Overdrive (shorter, time, but dmg more damage); Clean Run (the first hit in a dash is a perfect dodge)
+  overdrive: { time: 5, dmg: 0.3 },
   grind: { speed: 170 },
   throwRing: { mult: 2.5, far: 360, speed: 900 },
 };
@@ -157,6 +170,22 @@ const MUTS = {
   howl: [
     { id: 'A', name: 'Call Out', line: `Every shadow you have out attacks at once: the boss if the howl reached it, otherwise the nearest enemy it reached. Those attacks deal ${Math.round((VER.callOut.boost - 1) * 100)}% more.`, say: () => [['SHADOWS', `attack at once, +${Math.round((VER.callOut.boost - 1) * 100)}% damage`]] },
     { id: 'B', name: 'Terror', line: `Small enemies it stuns run away from you instead of standing still. If one dies within ${VER.terror.time} s, it bursts and hits enemies within ${VER.terror.r} units.`, say: p => [['BURST', `${hit1(p, VER.terror.burst)} to enemies within ${VER.terror.r} units, if it dies within ${VER.terror.time} s`]] },
+  ],
+  sky: [
+    { id: 'A', name: 'Fissure', line: `The slam also sends a crack ${VER.fissure.len} units on the way you leapt. It hits everything it runs under.`, say: p => [['CRACK', `${hit1(p, VER.fissure.mult)}, ${VER.fissure.len} units long, ${VER.fissure.w} wide`]] },
+    { id: 'B', name: 'Grounder', line: `The slam also hits enemies up to ${VER.grounder.up} units off the floor, and knocks small enemies it hits down for ${VER.grounder.down} s.`, say: () => [['REACH UP', `${VER.grounder.up} units`], ['KNOCKED DOWN', `small enemies, ${VER.grounder.down} s`]] },
+  ],
+  cuts: [
+    { id: 'A', name: 'Advancing Storm', line: `You can walk at ${Math.round(VER.storm.moveK * 100)}% speed while you cut.`, say: () => [['MOVING', `${Math.round(VER.storm.moveK * 100)}% speed`]] },
+    { id: 'B', name: 'Final Verse', line: `The last cut deals more, and if a boss is flashing blue as it lands, it counts as a counter.`, say: p => [['LAST CUT', hit1(p, VER.verse.mult)], ['COUNTERS', 'on a blue flash']] },
+  ],
+  grasp: [
+    { id: 'A', name: 'Debris Shield', line: `Tear ${VER.shield.n} stones out of the floor instead. They circle you for ${VER.shield.time} s, destroying enemy shots that touch them, then fly at the cursor one after another. Press it again to throw them sooner.`, say: p => [['EACH STONE', hit1(p, VER.shield.mult)], ['CIRCLING', `${VER.shield.time} s, destroying enemy shots (not large ones)`]] },
+    { id: 'B', name: 'Reel', line: `Instead of throwing, you are pulled up to ${VER.reel.far} units to the enemy nearest the cursor, and cut it as you arrive. With no enemy there, you are pulled toward the cursor. Nothing hits you on the way.`, say: p => [['CUT', hit1(p, VER.reel.mult)], ['PULL', `up to ${VER.reel.far} units`]] },
+  ],
+  quick: [
+    { id: 'A', name: 'Overdrive', get line() { return `It lasts ${VER.overdrive.time} s instead of ${QUICK.time} s, but you also deal ${Math.round(VER.overdrive.dmg * 100)}% more damage.`; }, say: () => [['TIME', `${VER.overdrive.time} s`], ['DAMAGE', `+${Math.round(VER.overdrive.dmg * 100)}%`]] },
+    { id: 'B', name: 'Clean Run', line: 'The first hit that lands on you during a dash while it lasts counts as a perfect dodge, however late in the dash.', say: () => [['PERFECT DODGE', 'the first hit in a dash, once']] },
   ],
   millstone: [
     { id: 'A', name: 'Grind', line: 'The ring leaves you and follows the cursor slowly.', say: () => [['SPEED', `${VER.grind.speed} units a second`]] },
@@ -272,7 +301,7 @@ const BRANCHES = {
     S_('sRend', 'rend', 'Umbral Rend', 0), S_('sShade', 'shade', 'Shade Step', 0), S_('sVital', 'vital', 'Vital Thrust', 0), S_('sCyclone', 'cyclone', 'Cyclone Cut', 0),
     S_('sGrave', 'grave', 'Gravecall', 0), S_('sLunge', 'lunge', 'Alpha Lunge', 0), S_('sToll', 'toll', 'Toll', 0), S_('sTrap', 'trap', 'Web Trap', 0), S_('sOutcry', 'outcry', 'Outcry', 0),
     S_('sHeadsman', 'headsman', 'Headsman', 0), S_('sGallows', 'gallows', 'Gallows Hook', 0), S_('sMoonline', 'moonline', 'Moonline', 0), S_('sFoursword', 'foursword', 'Four Swords', 0),
-    S_('sVeil', 'veil', 'Mirror Veil', 0), S_('sHowl', 'howl', 'Dread Howl', 0),
+    S_('sVeil', 'veil', 'Mirror Veil', 0), S_('sHowl', 'howl', 'Dread Howl', 0), S_('sSky', 'sky', 'Skybreaker', 0), S_('sCuts', 'cuts', 'Thousand Cuts', 0), S_('sGrasp', 'grasp', "Ruler's Grasp", 0), S_('sQuick', 'quick', 'Quicksilver', 0),
     S_('sDraw', 'odraw', 'Oathless Draw', 0), S_('sAim', 'deadaim', 'Dead Aim', 0), S_('sWing', 'bloodwing', 'Blood Wing', 0), S_('sSheathe', 'sheathe', 'Sheathe', 0), S_('sMill', 'millstone', 'Millstone', 0),
   ] },
 };

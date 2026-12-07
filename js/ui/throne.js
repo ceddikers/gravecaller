@@ -73,6 +73,10 @@ const GLYPHS = {
   deadaim: ['.........', 'wwwwwww..', 'wwwwwww.c', '.wwc.....', '.ww...c..', '.ww......', 'www....c.', '.........', '.........'],
   bloodwing: ['c........', 'cc.......', 'ccc......', 'cwcc.....', 'cwwcc....', 'cwwwcc...', '.cwwwccc.', '..cwwwwcc', '...ccccc.'],
   sheathe: ['....w....', '...www...', '....w....', '..wwwww..', '...ccc...', '...ccc...', '...ccc...', '...ccc...', '....c....'],
+  sky: ['....w....', '..wwwww..', '....w....', '....w....', '....w....', 'c...w...c', '.c..w..c.', '..c.w.c..', 'ccccccccc'],
+  cuts: ['w.w.w....', '.w.w.w...', 'w.w.w.w..', '.w.w.w.w.', '..w.w.w.c', '...w.w.cc', '....w.ccc', '......ccc', '.......cc'],
+  grasp: ['.c..c..c.', '.c..c..c.', '.cc.c.cc.', '.ccccccc.', '..ccccc..', '.........', '...www...', '..wwwww..', '...www...'],
+  quick: ['.....ww..', '....ww...', '...ww....', '..wwwww..', '....ww...', '...ww....', '..ww.....', 'c.c.c.c..', '.........'],
   millstone: ['..cwcwc..', '.c.....c.', 'w.......w', 'c...w...c', 'w..www..w', 'c...w...c', 'w.......w', '.c.....c.', '..cwcwc..'],
   charged: ['....w....', '...www...', '...wcw...', '..wcccw..', '..wcccw..', '...wcw...', '....w....', '...ccc...', '..ccccc..'],
   cross: ['w.......w', '.w.....w.', '..w...w..', '...w.w...', '....c....', '...w.w...', '..w...w..', '.w.....w.', 'w.......w'],
@@ -147,11 +151,11 @@ const TREES = {
   // for the four still to come), the right page the boss skills
   skills: {
     at: {
-      sRend: [78, 88], sShade: [198, 88], sVital: [318, 88], sCyclone: [78, 168], sVeil: [198, 168], sHowl: [318, 168], sGrave: [198, 408],
+      sRend: [78, 88], sShade: [198, 88], sVital: [318, 88], sCyclone: [78, 168], sVeil: [198, 168], sHowl: [318, 168], sSky: [78, 248], sCuts: [318, 248], sGrasp: [78, 328], sQuick: [318, 328], sGrave: [198, 408],
       sLunge: [470, 88], sToll: [594, 88], sTrap: [718, 88], sOutcry: [470, 168], sHeadsman: [594, 168], sGallows: [718, 168],
       sMoonline: [470, 248], sFoursword: [594, 248], sDraw: [718, 248], sAim: [470, 328], sWing: [594, 328], sSheathe: [718, 328], sMill: [594, 408],
     },
-    links: ['sRend sShade', 'sShade sVital', 'sCyclone sVeil', 'sVeil sHowl', 'sLunge sToll', 'sToll sTrap', 'sOutcry sHeadsman', 'sHeadsman sGallows', 'sMoonline sFoursword', 'sFoursword sDraw', 'sAim sWing', 'sWing sSheathe'],
+    links: ['sRend sShade', 'sShade sVital', 'sCyclone sVeil', 'sVeil sHowl', 'sSky sCuts', 'sGrasp sQuick', 'sLunge sToll', 'sToll sTrap', 'sOutcry sHeadsman', 'sHeadsman sGallows', 'sMoonline sFoursword', 'sFoursword sDraw', 'sAim sWing', 'sWing sSheathe'],
     shape: (x, y) => inPoly(x, y, [[-194, 40], [-14, 60], [-14, 222], [-194, 202]]) || inPoly(x, y, [[194, 40], [14, 60], [14, 222], [194, 202]]),
   },
   // a ring of sockets round the crown

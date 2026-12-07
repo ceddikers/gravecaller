@@ -5,6 +5,13 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.90.0', name: 'The Last Four', lines: [
+    ['A new skill at level 13, SKYBREAKER: leap up to 420 units toward the cursor and slam down, hitting everything within 150 units of where you land. On a boss it wears down the part under the cursor twice as fast as a heavy attack.', s => s.level >= 13],
+    ['A new skill at level 15, THOUSAND CUTS: 12 quick cuts in 1.4 s at everything in front of you, then a harder last cut. Afterwards you have 4 pips.', s => s.level >= 15],
+    ["A new skill at level 17, RULER'S GRASP: seize a small enemy near the cursor, or a stone from the floor, and throw it for 3.5x. If it hits a boss flashing blue, it counts as a counter.", s => s.level >= 17],
+    ['A new skill at level 20, QUICKSILVER: for 8 s you move and attack 30% faster, and your dash charges come back twice as fast.', s => s.level >= 20],
+    ["Each has two versions in the Throne: Fissure and Grounder (Skybreaker), Advancing Storm and Final Verse (Thousand Cuts), Debris Shield and Reel (Ruler's Grasp), Overdrive and Clean Run (Quicksilver).", s => s.level >= 13 && throneOpen(s)],
+  ] },
   { v: '0.89.0', name: 'Veil and Howl', lines: [
     ['A new skill at level 9, MIRROR VEIL: stand ready for 1.2 s. The first hit on you in that time does no damage, and you answer it with a cut. Grabs go through it. Answering a boss\'s hit counts as a counter.', s => s.level >= 9],
     ['A new skill at level 11, DREAD HOWL: small enemies within 260 units are stunned for 2 s, and bosses and large enemies are marked for 8 s. Your shadows deal 15% more damage to anything marked.', s => s.level >= 11],

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<!-- Checks Ruler's Grasp and Quicksilver (plan 17 step 9, last part: jobs/levelskills3.js). Grasp: a stone torn up and
+     thrown; a small enemy near the cursor seized and thrown; Debris Shield's three stones; Reel pulls him and cuts.
+     Quicksilver: faster, dashes back sooner; Overdrive hits harder; Clean Run makes a late hit in a dash a perfect dodge.
+     (Below: the header this was copied from.)
+     Checks Skybreaker and Thousand Cuts (plan 17 step 9, second part: jobs/levelskills2.js) the way
+     levelskills-test.html checks Mirror Veil and Dread Howl: each one and both its versions on three foes.
+     Skybreaker: he leaps onto them and the slam lands; Fissure's crack hits beyond; Grounder knocks the small ones down.
+     Thousand Cuts: twelve cuts and the last one, four pips after; Advancing Storm walks; Final Verse hits harder.
+     (Below: the header of the first test, kept as it was.)
+     Checks Mirror Veil and Dread Howl (plan 17 step 9, jobs/levelskills.js) in the real game (Thole's arena, him
+     hidden): each one and both its versions, on three foes in front of him (the last one made large).
+     Mirror Veil: a hit in the stance does nothing and is answered; a grab goes through; held to the end it just ends;
+     Long Veil stops two; Veil Break slows. Dread Howl: small ones stunned, the large one marked and hit harder by
+     shadows; Call Out orders the shadows; Terror makes them run and burst. &job=gloam|mourn for the paths.
+     The title says PASS or FAIL.  Headless: chrome --headless=new --dump-dom http://localhost:PORT/tools/levelskills-test.html -->
+<html><head><meta charset="utf-8"><title>levelskills</title><style>body{margin:0}iframe{width:1280px;height:720px;border:0}</style></head>
+<body><script>
+const Q = new URLSearchParams(location.search), f = document.createElement('iframe');
+f.src = '../index.html?lab=thole&step';
+f.onload = () => setTimeout(() => {
+  const W = f.contentWindow, ev = c => W.eval(c), bad = [], ok = (c, m) => { if (!c) bad.push(m); }, log = [];
+  const AIM = `(() => { const p = G.player, I = Input, q = { x: p.x + 400, y: p.y }; I.mouse.x = 640 + Cam.zoom * (scrX(q.x, q.y) - Cam.x); I.mouse.y = 360 + Cam.zoom * (scrY(q.x, q.y) - Cam.y); })()`;
+  const step = n => { for (let i = 0; i < n; i++) { ev(`try { if (G.player) ${AIM} } catch (e) {}`); W.frame(1 / 60, false); } };
+  try {
+    ev('Crash.guard = (e) => { (window.__errs = window.__errs || []).push(String(e && e.stack || e)); }; G.settings.tut = false; Tut.on = null; window.__snd = []; Sfx.play = (n) => { window.__snd.push(n); };');
+    step(240);
+    ev(`(() => { const s = G.save, b = G.boss; Object.assign(s, { job: '${Q.get('job') || ''}', level: 20 });
+      if (G.player.recalc) G.player.recalc(); b.update = function () {}; b.hidden = true; b.x = -9999; b.y = -9999; G.lockInput = false; Stage.letterbox(false);
+      for (const a of G.allies) a.dead = true; G.allies.length = 0; for (const sh of s.shadows) sh.deployed = false; G.exam = null; })()`);
+    ok(ev("ownsSkill(G.save, 'grasp') && ownsSkill(G.save, 'quick')"), 'level 20 should own both');
+    ok(ev("(() => { G.save.level = 18; const r = ownsSkill(G.save, 'grasp') && !ownsSkill(G.save, 'quick'); G.save.level = 20; return r; })()"), 'level 18: the grasp, not Quicksilver');
+    const setup = (m, id) => ev(`(() => { const p = G.player, s = G.save; for (const e of G.enemies) if (!e.isBoss) e.dead = true; G.enemies = G.enemies.filter(e => !e.dead || e.isBoss); G.projectiles.length = 0;
+      for (const a of G.allies) a.dead = true; G.allies.length = 0;
+      s.muts = { ${id}: '${m}' }; for (const k in SOCKETS) delete s.talents[SOCKETS[k]]; if ('${m}') s.talents[SOCKETS['${id}']] = true;
+      s.loadout = ['${id}', null, null, null];
+      p.state = 'move'; p.atk = null; p.cd = {}; p.crit = -1; p.mp = p.maxMp; p.hp = p.maxHp * 0.5; p.veil = null; p.vx = p.vy = 0; p.iframes = 0; p.dashI = 0;
+      G.__home = G.__home || { x: p.x - 150, y: p.y }; G.lab.god = false; p.warpTo(G.__home.x, G.__home.y, 0); p.aim = 0; p.thU = 0;
+      G.__f = [100, 160, 220].map((dx, i) => { const e = spawnWolf('ridgeback', p.x + dx, p.y + (i - 1) * 40, 'foe'); e.maxHp = e.hp = 1e6; e.state = 'chase'; e.update0 = e.update; e.update = function () {}; return e; });
+      G.__f[2].def = { ...G.__f[2].def, heavy: true };
+      G.__x0 = p.x; })()`);
+    const dealt = () => ev('G.__f.reduce((q, e) => q + (e.maxHp - e.hp), 0)');
+    const use = () => ev('G.player.useSkill(0, false)');
+    const half = () => ev('G.player.maxHp * 0.5');
+    const near = () => ev('(() => { const p = G.player, e = G.__f[1]; e.x = p.x + 380; e.y = p.y; })()');
+    for (const m of ['', 'A', 'B']) {
+      // ---- Ruler's Grasp
+      setup(m, 'grasp');
+      if (m === 'A') {
+        use(); step(25);
+        ok(ev('G.projectiles.filter(q => q instanceof DebrisShield && !q.dead).length') === 1, 'Debris Shield: the stones should be up');
+        ok(ev('G.player.shield.stones.length') === 3, 'Debris Shield: three stones');
+        use(); step(90);
+        log.push(`shield ${Math.round(dealt())}`);
+        ok(dealt() > 0, 'Debris Shield: the stones dealt nothing');
+      } else if (m === 'B') {
+        const x0 = ev('G.player.x'); near(); use(); step(50);
+        log.push(`reel ${Math.round(dealt())} moved ${Math.round(ev('G.player.x') - x0)}`);
+        ok(ev('G.player.x') - x0 > 200, 'Reel: he should be pulled to it');
+        ok(ev('G.__f[1].maxHp - G.__f[1].hp') > 0, 'Reel: he should cut it');
+      } else {
+        use(); step(10);
+        ok(ev('G.projectiles.some(q => q instanceof GraspHold && q.stone && !q.dead)'), 'Grasp: a stone should come up');
+        step(60);
+        log.push(`stone ${Math.round(dealt())}`);
+        ok(dealt() > 0, 'Grasp: the stone dealt nothing');
+        step(60); setup(m, 'grasp'); near(); use(); step(12);
+        ok(ev('!!G.__f[1].grasped'), 'Grasp: the small one near the cursor should be seized');
+        step(60);
+        log.push(`seized ${Math.round(dealt())}`);
+        ok(ev('G.__f[1].maxHp - G.__f[1].hp') > 0, 'Grasp: the one thrown should be hurt');
+      }
+      ok(ev('G.player.cd.grasp') > 0, `Grasp ${m} has no cooldown`);
+      step(60);
+
+      // ---- Quicksilver
+      setup(m, 'quick'); ev('G.player.qsT = 0');
+      const h0 = ev('G.player.haste');
+      use(); step(20);
+      ok(ev('G.player.qsT > G.simTime'), `Quicksilver ${m}: it should be on`);
+      ok(Math.abs(ev('G.player.haste') / h0 - 1.3) < 0.01, `Quicksilver ${m}: 30% faster, not ${ev('G.player.haste') / h0}`);
+      ev('G.player.dashCd = 1'); step(30);
+      ok(ev('G.player.dashCd') < 0.05, `Quicksilver ${m}: dash charges should come back twice as fast (${ev('G.player.dashCd')})`);
+      ok(ev("STATUS.you.find(s => s.id === 'quick').get(G.player)") !== null, 'Quicksilver should show on the buff row');
+      if (m === 'A') ok(Math.abs(ev('G.player.qsMax') - 5) < 0.01, 'Overdrive: 5 s');
+      if (m === 'B') {
+        ev("(() => { const p = G.player; p.state = 'dash'; p.dashT = 0.3; p.dashI = 0; p.iframes = 0; })()");
+        ok(ev('G.player.takeHit(30, G.__f[0], {})') === 'dodge' && !ev('G.player.qsClean'), 'Clean Run: a late hit in a dash should be a perfect dodge');
+        ev("(() => { const p = G.player; p.state = 'dash'; p.dashT = 0.3; p.dashI = 0; p.iframes = 0; p.perfectLock = 0; })()");
+        ok(ev('G.player.takeHit(30, G.__f[0], {})') !== 'dodge', 'Clean Run: only once');
+        ev("G.player.state = 'move'");
+      }
+      step(30);
+    }
+    ok(!(W.__errs && W.__errs.length), 'errors: ' + (W.__errs || []).join(' / ').slice(0, 600));
+  } catch (e) { bad.push(String(e.stack || e).slice(0, 500)); }
+  document.title = (bad.length ? 'FAIL ' + bad.join(' | ') : 'PASS') + ' || ' + log.join(' ; ');
+}, 2500);
+document.body.appendChild(f);
+</script></body></html>
