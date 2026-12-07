@@ -24,7 +24,7 @@ const HEAVY = {
     // (active: how long the hand is held out; it bursts at the end of it. ahead: how far in front of him his palm is, where the star is.
     // r: the burst. pull: how far it reaches, and how fast the small ones are pulled at first and at the end)
     3: { lvl: 19, id: 'GN3', name: 'BLACK STAR', wind: 0.2, hold: 0.04, active: 1.3, rec: 0.5, mult: 7.5, stagger: 22, kb: 480, tier: 4, plant: true, hitAt: 1,
-      star: { ahead: 46, r: 170, pull: 300, v0: 90, v1: 380 } },
+      star: { ahead: 40, r: 170, pull: 300, v0: 90, v1: 380 } },
   },
   mourn: {
     1: { lvl: 12, id: 'MN1', name: 'GRAVE SNARE', wind: 0.15, hold: 0.03, active: 0.09, rec: 0.42, span: 1.1, range: 200, mult: 2.8, stagger: 10, kb: 1, tier: 3, plant: true, counter: true, snare: 1.4 },
@@ -55,11 +55,11 @@ const heavyOn = n => { const H = heavyOpen(n); return H && G.save.heavy && G.sav
 
 // ---------------------------------------------------------------- poses and slashes
 {
-  // Black Star: the free hand drawn in to his chest with the blade held low behind, then thrust out flat at shoulder
-  // height and held there, straining, while the star pulls
+  // Black Star: the free hand drawn in to his chest with the blade held low behind, then thrown up high and forward
+  // (the user's sketch) and held there, straining, while the star pulls at his fingertips
   const BS_G = pz({ st: stn(10, -3, 0, 0, [9, -5], [-8, 5]), crouch: 10, leanF: 0, twist: -0.4, hR: { f: -12, s: 18, u: 44 }, hL: { f: 6, s: -8, u: 72 }, bYaw: 2.7, bPitch: -0.45 });
-  const BS_S = pz({ st: stn(9, 4, 6, 2, [13, -5], [-9, 5]), crouch: 13, leanF: 0.3, twist: 0.6, hR: { f: -10, s: 18, u: 42 }, hL: { f: 40, s: -2, u: 68 }, bYaw: 2.7, bPitch: -0.45 });
-  const BS_F = pz({ st: stn(8.5, 4, 6, 2, [13, -5], [-9, 5]), crouch: 15, leanF: 0.36, twist: 0.62, hR: { f: -10, s: 19, u: 40 }, hL: { f: 38, s: -2, u: 72 }, bYaw: 2.7, bPitch: -0.45 });
+  const BS_S = pz({ st: stn(9, 4, 6, 2, [13, -5], [-9, 5]), crouch: 13, leanF: 0.3, twist: 0.6, hR: { f: -10, s: 18, u: 42 }, hL: { f: 34, s: -4, u: 100 }, bYaw: 2.7, bPitch: -0.45 });
+  const BS_F = pz({ st: stn(8.5, 4, 6, 2, [13, -5], [-9, 5]), crouch: 15, leanF: 0.3, twist: 0.62, hR: { f: -10, s: 19, u: 40 }, hL: { f: 32, s: -4, u: 104 }, bYaw: 2.7, bPitch: -0.45 });
   Object.assign(AP, {
     GN1: { G: AP.LASH.G, S: AP.LASH.S, F: AP.LASH.F },
     GN2: { G: AP.HEAVY.G, S: AP.HEAVY.S, F: AP.HEAVY.F, E: AP.HEAVY.E },
@@ -276,7 +276,7 @@ class BlackStar {
     if (Math.random() < 0.3 + k * 0.5) FX.dust(this.cx + rand(-S.pull, S.pull) * 0.6, this.cy + rand(-S.pull, S.pull) * 0.35, 1, null, { speed: 40, size: 6, up: 20, life: 0.4 });
   }
   draw(ctx) {
-    const L = PixLayer.begin(ctx), x = this.cx, y = this.cy, Z = 24, fade = 1 - clamp((this.gone || 0) / 0.25, 0, 1);
+    const L = PixLayer.begin(ctx), x = this.cx, y = this.cy, Z = 62, fade = 1 - clamp((this.gone || 0) / 0.25, 0, 1);
     const P = (wx, wy, z) => [scrX(wx, wy) * ART_S, scrY(wx, wy, z) * ART_S], C = P(x, y, Z), cx = Math.round(C[0]), cy = Math.round(C[1]);
     const disk = (r, col) => { for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy)); L.row(cx - w, cy + dy, w * 2 + 1, col); } };
     if (this.boom >= 0) {
@@ -293,17 +293,22 @@ class BlackStar {
       L.line(t2[0], t2[1], q[0], q[1], lskPk(m.grit ? '#5a4c44' : '#1c0b44'));
       L.dot(Math.round(q[0]), Math.round(q[1]), lskPk(m.grit ? '#b8a894' : m.r < 60 ? '#e6dcff' : '#7040e0'));
     }
-    // the arms: three bands of black fire wound round it, turning faster as it grows, pulled in at the end
+    // the swirl (the user's sketch, 2026-12-08): broken arcs of the shadow blade's fire wheeling round it in the air,
+    // facing the viewer, an outer ring of four and an inner ring of three, each curling inward along its length. They
+    // turn faster as it grows and are drawn in to it at the end
     if (window.bskShadeBand && grow > 0.05) {
-      const R = (14 + 26 * grow) * (1 - end), rc = 4, spin = this.t * (3 + 6 * k);
-      for (let arm = 0; arm < 3; arm++) {
-        const out = [], inn = [], N = 12;
-        for (let i = 0; i <= N; i++) {
-          const s = i / N, r = rc + (R - rc) * (1 - s), q = spin + arm * TAU / 3 + s * 3.4, w = (1.5 + 5 * (1 - s)) * grow;
-          out.push(P(x + Math.cos(q) * (r + w), y + Math.sin(q) * (r + w), Z).map(v => v / ART_S));
-          inn.push(P(x + Math.cos(q) * Math.max(1, r - w), y + Math.sin(q) * Math.max(1, r - w), Z).map(v => v / ART_S));
+      const cx0 = C[0] / ART_S, cy0 = C[1] / ART_S, spin = this.t * (2.2 + 5 * k);
+      for (const ring of [{ r: 44, n: 4, w: 3, sp: 1, len: 1.3 }, { r: 24, n: 3, w: 2.2, sp: -1.5, len: 1.2 }]) {
+        const R = ring.r * grow * (1 - end);
+        for (let arm = 0; arm < ring.n; arm++) {
+          const out = [], inn = [], N = 10, q0 = spin * ring.sp + arm * TAU / ring.n;
+          for (let i = 0; i <= N; i++) {
+            const s = i / N, q = q0 + s * ring.len * Math.sign(ring.sp), r = R * (1 - 0.3 * s), w = (ring.w * (1 - 0.6 * s) + 0.3) * grow;
+            out.push([cx0 + Math.cos(q) * (r + w), cy0 + Math.sin(q) * (r + w) * 0.85]);
+            inn.push([cx0 + Math.cos(q) * Math.max(1, r - w), cy0 + Math.sin(q) * Math.max(1, r - w) * 0.85]);
+          }
+          window.bskShadeBand(L, out, inn, G.time * 14, this.seed + arm * 3 + ring.n, 0.6 + k);
         }
-        window.bskShadeBand(L, out, inn, G.time * 14, this.seed + arm * 3, 0.6 + k);
       }
     }
     // the star itself: a black heart with a violet rim; at the very end it shrinks to a hot white point
