@@ -319,7 +319,7 @@ const DEMON = KITS.demon = {
       cracks.push([M.mix(base, el, 0.2), M.mix(base, el, 0.7), M.mix(el, ha, 0.3), M.mix(el, ha, 0.8)].map(p => M.add(p, c.U, 1.4)));
       if (g > 0.6) {
         for (let n2 = -1.5; n2 <= 1.5; n2++) { const side = M.norm(M.cross(fore, Math.abs(fore.u) > 0.95 ? c.F : up)), a = M.add(M.add(ha, side, n2 * 1), fore, 1.4); M.mass(a, M.add(a, fore, 1), 0.7, 0.6, 'skin', 0.6); }
-        const gone = (q.limp || '').includes(k) || q.backSwords === false, stub = (q.shatter || '').includes(k);
+        const gone = (q.limp || '').includes(k) || q.backSwords === false || q['bare' + k], stub = (q.shatter || '').includes(k);
         if (!gone) DM_sword(M, ha, M.norm(M.D(J[n])), way(c.S, sd), (stub ? 14 : DM_BLADE_B) * clamp((g - 0.6) / 0.4, 0, 1) + 0.01, edges, drips);
       }
     }

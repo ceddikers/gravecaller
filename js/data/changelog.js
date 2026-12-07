@@ -5,6 +5,9 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.75.0', name: 'Shown in Full', lines: [
+    ["Vorn's two changes are long scenes now (about 14 and 18 seconds): you see each step, from the cracks and the new arms to the sky full of swords. You can still move, and he can't be hurt. Later tries play them twice as fast.", s => !!s.bosses.demon],
+  ] },
   { v: '0.74.0', name: 'Three Pieces', lines: [
     ["Each of Vorn's forms has its own piece of music now, not the same tune made louder: a waltz, then a driving piece with drums and choir, and the last form on piano alone.", s => !!s.bosses.demon],
   ] },

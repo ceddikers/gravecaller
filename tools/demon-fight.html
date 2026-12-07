@@ -194,10 +194,17 @@ addEventListener('load', () => {
     b.hurt(b.maxHp * 0.4); b.gapT = 0;
     want('health held at the first floor', b.hp / b.maxHp >= DM_FIGHT.floor[0] - 0.001, (b.hp / b.maxHp).toFixed(2));
     b.hp = b.maxHp * 0.64;
-    go(8, () => (b.act === 2 && b.state === 'idle' ? 'stop' : 0));
+    go(6);
+    const hp6 = b.hp; b.takeHit(500, P, {});
+    want('he cannot be hurt while he changes', b.hp >= hp6 && b.state === 'change', b.state);
+    want('the back arms come out with empty hands', b.body.bareR && b.body.bareRB);
+    go(10, () => (b.act === 2 && b.state === 'idle' ? 'stop' : 0));
+    want('the long change takes about 14 s', b.body.form === 2 && !b.body.bareR && !b.body.bareRB && !b.body.bareL);
     want('he changes into his second form', b.act === 2 && b.body.form === 2, b.act + ' ' + b.state);
     b.hp = b.maxHp * 0.29; b.queue = []; b.gapT = 0;
-    go(10, () => (b.act === 3 && b.state === 'idle' ? 'stop' : 0));
+    go(6, () => (b.state === 'domain' ? 'stop' : 0)); go(4.5);
+    want('in the domain he goes up out of sight and the sky fills with swords', b.z > 500 && (b.body.sky || []).length > 15, Math.round(b.z) + ' ' + (b.body.sky || []).length);
+    go(14, () => (b.act === 3 && b.state === 'idle' ? 'stop' : 0));
     want('then opens his domain', b.act === 3 && DmHall.domain > 0.9, b.act + ' ' + DmHall.domain.toFixed(2));
   });
 
