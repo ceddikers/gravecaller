@@ -35,12 +35,12 @@ const SKILLS = {
   rend: {
     name: 'Umbral Rend', label: 'REND', lvl: 1, cost: REND.cost, cd: REND.cd,
     line: 'Throw a crescent that cuts through everything in its path.',
-    say: p => [['DAMAGE', mutOf('rend') === 'A' ? sum1(p, TWIN.mult) + ' a hit' : sum1(p, REND.mult)], ['REACH', `${Math.round(REND.speed * REND.life)} units, through every enemy`], ['STAGGER', `${REND.stagger}`], ['MOVING', '60% speed']],
+    say: p => [['DAMAGE', verIs('rend', 'A') ? sum1(p, TWIN.mult) + ' a hit' : sum1(p, REND.mult)], ['REACH', `${Math.round(REND.speed * REND.life)} units, through every enemy`], ['STAGGER', `${REND.stagger}`], ['MOVING', '60% speed']],
   },
   shade: {
     name: 'Shade Step', label: 'SHADE', lvl: 3, cost: BLINK.cost, cd: BLINK.cd,
     line: 'Step through the dark toward the cursor. The shade you leave behind draws attacks.',
-    say: p => [['REACH', `up to ${BLINK.range} units`], ['UNTOUCHABLE', `${BLINK.safe} s`], ...(mutOf('shade') === 'B' ? [] : [['SHADE', `lasts ${BLINK.life} s, and nothing can end it early`]]), ...(mutOf('shade') ? [] : [['DAMAGE', 'none']])],
+    say: p => [['REACH', `up to ${BLINK.range} units`], ['UNTOUCHABLE', `${BLINK.safe} s`], ...(verIs('shade', 'B') ? [] : [['SHADE', `lasts ${BLINK.life} s, and nothing can end it early`]]), ...(mutOf('shade') ? [] : [['DAMAGE', 'none']])],
   },
   vital: {
     name: 'Vital Thrust', label: 'VITAL', lvl: 5, cost: VITAL.cost, cd: VITAL.cd, counter: true,
@@ -100,8 +100,9 @@ function equipSkill(s, id, slot) {
   if (from >= 0) s.loadout[from] = s.loadout[slot];
   s.loadout[slot] = id;
 }
-// Four slots, each holding one skill he really has, or nothing.
+// Four slots (five with the Fifth Seal talent: jobs/umbra-vessel.js), each holding one skill he really has, or nothing.
 function fixLoadout(s) {
+  if (typeof seal5Sync === 'function') seal5Sync(s);
   const seen = new Set(), list = Array.isArray(s.loadout) ? s.loadout : [];
   s.loadout = SLOT_KEYS.map((k, i) => { const id = list[i]; if (typeof id !== 'string' || !ownsSkill(s, id) || seen.has(id)) return null; seen.add(id); return id; });
 }

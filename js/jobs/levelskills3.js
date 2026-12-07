@@ -111,7 +111,7 @@ const qsOn = p => p.qsT > G.simTime;
   // Quicksilver: lit up
   P0.quickOn = function () {
     const m = mutOf('quick'), job = lskJob(), C = lskCols();
-    this.qsT = G.simTime + (m === 'A' ? VER.overdrive.time : QUICK.time); this.qsMax = this.qsT - G.simTime; this.qsM = m; this.qsClean = m === 'B';
+    this.qsT = G.simTime + (verIs('quick', 'A') ? VER.overdrive.time : QUICK.time); this.qsMax = this.qsT - G.simTime; this.qsM = verIs('quick', 'A') ? 'A' : m; this.qsClean = verIs('quick', 'B');
     FX.ring(this.x, this.y, 10, 120, C[3], 0.3, 5);
     FX.text(this.x, this.y, 'QUICKSILVER', C[3], 15, 140);
     if (job === 'gloam') shadeBurst(this.x, this.y, 6, 40, 10);

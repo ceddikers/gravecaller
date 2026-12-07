@@ -53,6 +53,31 @@ const GLYPHS = {
   footing1: ['.........', '...www...', '...wcw...', '...wcw...', '...wccw..', '..wccccw.', '.wcccccw.', '.wwwwwww.', 'c.c.c.c.c'],
   footing2: ['ww.......', 'wcw..www.', 'wcw..wcw.', 'wccw.wcw.', 'wcccwwccw', 'wcccwcccw', 'wwwwwcccw', '.....wwww', 'c.c.c.c.c'],
   sunder3: ['c..w...cc', 'cc..w.ccc', '.c..ww.c.', '...ww....', 'wwwwwwwww', '....ww...', '.c..ww.c.', 'ccc..w.cc', 'cc...w..c'],
+  // Umbra and Vessel
+  well: ['.wwwwwww.', 'w.......w', 'wcccccccw', 'wc.c.c.cw', 'wcccccccw', '.wcccccw.', '..wcccw..', '...www...', '....c....'],
+  overflow: ['...c.c...', '..c.c.c..', '.wwwwwww.', 'w.cccccdw', 'wcccccccw', 'wcccccccw', '.wcccccw.', '..wwwww..', '.........'],
+  long: ['w........', '.ww......', '..cww....', '...ccww..', '....cccww', '...ccww..', '..cww....', '.ww......', 'w........'],
+  echo: ['..www....', '....ww...', '.....ww..', '..c...w..', '.c.c..w..', '..c...w..', '.....ww..', '....ww...', '..www....'],
+  sigil: ['...www...', '.ww...ww.', 'w..c.c..w', 'w.c.w.c.w', 'w..cwc..w', 'w.c.w.c.w', 'w..c.c..w', '.ww...ww.', '...www...'],
+  cold: ['....w....', '.w..w..w.', '..w.w.w..', '...www...', 'wwwwcwwww', '...www...', '..w.w.w..', '.w..w..w.', '....w....'],
+  chainSp: ['ww.......', 'w.w......', '.wcc.....', '..c.cc...', '....c.cc.', '......c.w', '.......ww', '.........', '.........'],
+  ublade: ['.......ww', '......wwc', '.....wwc.', '....wwc..', '.c.wwc.c.', '..wwc.c..', '.wwc.c...', 'wwc.c....', '.c.c.....'],
+  burn: ['....w....', '...wcw...', '..wc.cw..', '..wc.cw..', '.wcc.ccw.', '.wc.w.cw.', '.wcwwwcw.', '..wcccw..', '...www...'],
+  twinVer: ['ww.....cc', 'w.w...c.c', '.w.w.c.c.', '..w.wc.c.', '...wwc...', '..c.cw.w.', '.c.c..w.w', 'c.c....ww', 'cc.......'],
+  seal5: ['wwwwwwwww', 'w.......w', 'w.ccccc.w', 'w.c.....w', 'w.cccc..w', 'w.....c.w', 'w.cccc..w', 'w.......w', 'wwwwwwwww'],
+  price: ['....c....', '...ccc...', '..ccccc..', '.ccwcccc.', '.cwccccc.', '.ccccccc.', '..ccccc..', '...ccc...', '.........'],
+  hardy: ['.wwwwwww.', 'wcccccccw', 'wcccwcccw', 'wccwwwccw', 'wcccwcccw', '.wcccccw.', '..wcccw..', '...wcw...', '....w....'],
+  devour: ['ww.....ww', '.ww...ww.', '..wwcww..', '...ccc...', '..ccccc..', '.ccc.ccc.', '.cc...cc.', '..c...c..', '.........'],
+  scar: ['.cc...cc.', 'ccccccccc', 'cccwccccc', 'ccccwcccc', '.ccccwcc.', '..ccccw..', '...ccc...', '....c....', '.........'],
+  stone: ['...www...', '..wcccw..', '.wcccccw.', '.wccdccw.', '.wcccccw.', '..wcccw..', '.wwwwwww.', 'wcccccccw', 'wwwwwwwww'],
+  rally: ['.cc...cc.', 'ccccccccc', 'ccccccccc', '.ccccccc.', '..ccccc..', '...ccc...', '.w..c..w.', 'ww.....ww', '.w.....w.'],
+  grit: ['....w....', '...www...', '..wcccw..', '..wcccw..', '..wcccw..', '.wcccccw.', '.wcccccw.', '.wwwwwww.', 'c.c.c.c.c'],
+  alch: ['...www...', '....w....', '...wcw...', '..wc.cw..', '.wcccccw.', '.wcccccw.', '.wcccccw.', '..wwwww..', '.........'],
+  charge: ['...ww....', '..w..w...', '..wccw...', '.wccccw..', '.wcwwcw.c', '.wccccw.c', '..wccw.c.', '...ww..c.', '......c..'],
+  iron: ['wwwwwwwww', 'w.......w', 'w.ccccc.w', 'w...c...w', 'w...c...w', 'w...c...w', 'w.ccccc.w', 'w.......w', 'wwwwwwwww'],
+  gasp: ['.........', '..w...w..', '.www.www.', 'wcccwcccw', 'wcccccccw', '.wcccccw.', '..wcwcw..', '...w.w...', '....c....'],
+  berserk: ['c...w...c', '.c.www.c.', '..wwcww..', '.wwcccww.', 'wwccwccww', '.wwcccww.', '..wwcww..', '.c.www.c.', 'c...w...c'],
+  lone: ['..c.c.c..', '..ccccc..', '...www...', '..wwwww..', '...www...', '..ccccc..', '.ccccccc.', '.ccccccc.', '.ccccccc.'],
   // sockets, and what is still sealed
   rend: ['..www....', '....ww...', '.....ww..', '......wc.', '......wc.', '......wc.', '.....ww..', '....ww...', '..www....'],
   cyclone: ['..wwwww..', '.w.....w.', 'w..ccc..w', 'w.c...c.w', 'w.c.w...w', 'w.c..www.', '.w.c.....', '..w.ccc..', '...www...'],
@@ -178,12 +203,12 @@ const TREES = {
   // a crescent moon
   umbra: {
     at: {
-      well: [320, 436], overflow: [470, 430],
-      echo: [220, 340], sigil: [370, 336],
-      chainSp: [150, 242], ublade: [296, 238], burn: [442, 234],
+      well: [250, 436], overflow: [400, 430], long: [550, 424],
+      echo: [200, 340], sigil: [350, 336], cold: [500, 330],
+      chainSp: [130, 242], ublade: [276, 238], burn: [422, 234], twinVer: [568, 230],
       seal5: [270, 142], price: [430, 50],
     },
-    links: ['well echo', 'well sigil', 'overflow sigil', 'echo chainSp', 'echo ublade', 'sigil ublade', 'sigil burn', 'chainSp seal5', 'ublade seal5', 'seal5 price'],
+    links: ['well echo', 'well sigil', 'overflow sigil', 'long cold', 'echo chainSp', 'echo ublade', 'sigil ublade', 'sigil burn', 'cold burn', 'cold twinVer', 'chainSp seal5', 'ublade seal5', 'seal5 price'],
     shape: (x, y) => inRound(x, y, -18, 121, 114) && !inRound(x, y, 34, 98, 96) || [[92, 60], [126, 108], [84, 150], [150, 44]].some(([a, c]) => Math.abs(x - a) + Math.abs(y - c) < 4),
   },
   // a tongue of black fire
@@ -211,12 +236,12 @@ const TREES = {
   // a heart
   vessel: {
     at: {
-      hardy: [276, 416], devour: [396, 440],
-      stone: [222, 328], rally: [396, 344],
-      alch: [150, 234], charge: [314, 244], iron: [478, 244],
-      berserk: [270, 140], lone: [522, 56],
+      hardy: [256, 416], devour: [396, 440], scar: [536, 416],
+      stone: [196, 328], rally: [396, 344], grit: [596, 328],
+      alch: [130, 234], charge: [294, 244], iron: [478, 244], gasp: [642, 234],
+      berserk: [300, 140], lone: [492, 56],
     },
-    links: ['hardy stone', 'devour rally', 'stone alch', 'rally charge', 'rally iron', 'alch berserk', 'charge berserk', 'berserk lone'],
+    links: ['hardy stone', 'devour rally', 'scar grit', 'stone alch', 'rally charge', 'rally iron', 'grit gasp', 'alch berserk', 'charge berserk', 'iron berserk', 'berserk lone'],
     shape: (x, y) => { const a = x / 100, c = (124 - y) / 94; return (a * a + c * c - 1) ** 3 - a * a * c ** 3 < 0; },
   },
 };
@@ -388,7 +413,7 @@ function drawTalentCard(id, x, y, w, h) {
   if (list) {
     if (!ownsSkill(s, n.skill)) yy += txtWrap(`You learn ${n.name} at level ${SKILLS[n.skill].lvl}.`, x + 18, yy, w - 36, 12, '#ffd75a') * 18 + 4;
     for (const M of list) {
-      const on = have && mutOf(n.skill) === M.id;
+      const on = have && (mutOf(n.skill) === M.id || twinOf(n.skill));
       txt(M.name.toUpperCase(), x + 18, yy, 12, on ? '#ffe08a' : '#8ff0ff', 'left', 800, 1);
       if (on) txt('IN USE', x + w - 18, yy, 11, '#ffe08a', 'right', 800, 1);
       yy += 18;
@@ -412,12 +437,17 @@ function talentChanged() { G.player.recalc(); G.player.resetTalents(); writeSave
 
 // Which version of a skill to use.
 function drawVersions(id, x, y, w) {
-  const s = G.save, now = mutOf(id), p = G.player, all = [{ id: '', name: 'Plain', line: 'The skill as you learned it.', say: () => [] }, ...MUTS[id]];
-  const wide = all.map(M => txtWidth(M.name.toUpperCase(), 10)), spare = (w - 12 - wide[0] - wide[1] - wide[2]) / 3;
+  const s = G.save, twin = twinOf(id), now = twin ? 'AB' : mutOf(id), p = G.player, all = [{ id: '', name: 'Plain', line: 'The skill as you learned it.', say: () => [] }, ...MUTS[id]];
+  // (Twin Versions: both at once, for one skill at a time)
+  if (tal('twinVer') && TWINABLE.includes(id)) all.push({ id: 'AB', name: 'Both', line: `${MUTS[id][0].name} and ${MUTS[id][1].name} at once (Twin Versions). Only one skill can use both.`, say: () => [] });
+  const wide = all.map(M => txtWidth(M.name.toUpperCase(), 10)), spare = (w - 6 * (all.length - 1) - wide.reduce((a, b) => a + b, 0)) / all.length;
   let bx = x;
   all.forEach((M, i) => {
     const bw = Math.floor((wide[i] + spare) / 2) * 2;
-    if (btn(bx, y, bw, 32, M.name.toUpperCase(), { size: 10, gap: 0, active: now === M.id }) && now !== M.id) { s.muts[id] = M.id; talentChanged(); }
+    if (btn(bx, y, bw, 32, M.name.toUpperCase(), { size: 10, gap: 0, active: now === M.id }) && now !== M.id) {
+      if (M.id === 'AB') { s.twinVer = id; if (!s.muts[id]) s.muts[id] = 'A'; } else { s.muts[id] = M.id; if (s.twinVer === id) s.twinVer = null; }
+      talentChanged();
+    }
     tipFor(bx, y, bw, 32, () => [[M.name, 'title'], [M.line], ...M.say(p).map(([k, v]) => [`${k[0] + k.slice(1).toLowerCase()}: ${v}`, 'num'])]);
     bx += bw + 6;
   });

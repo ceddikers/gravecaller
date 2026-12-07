@@ -3,7 +3,7 @@
 
 const chainMax = () => (tal('fifth') ? 5 : 4);
 const dashMax = () => DASH.charges + memCharges();   // (memCharges: player/memories.js)
-const twinStep = () => mutOf('shade') === 'B';
+const twinStep = () => verIs('shade', 'B');
 const wolfBite = () => { const sh = owned_('ashfang'); return sh ? shadowStats('ashfang', sh.grade, sh.level).dmg * TN.wolf.k[sh.grade] : 0; };
 const SHADE_COLS = ['#f0e6ff', '#8a5cff', '#2a1478'];
 
@@ -154,9 +154,9 @@ Object.assign(Player.prototype, {
   throwRend(dmg) {
     const a = this.atkAng, c = Math.cos(a), n = Math.sin(a), at = s => [this.x + c * 30 - n * s, this.y + n * 30 + c * s];
     const C = skfCols(), look = { fx: true, cols: ['#0b0626', '#6a48e0', C[2], C[3]] };   // (o only changes how it looks)
-    if (mutOf('rend') !== 'A') { G.projectiles.push(new Rend(...at(0), a, dmg, { step: mutOf('rend') === 'B', ...look })); this.rendFx(G.projectiles.slice(-1)); return; }
+    if (!verIs('rend', 'A')) { G.projectiles.push(new Rend(...at(0), a, dmg, { step: verIs('rend', 'B'), ...look })); this.rendFx(G.projectiles.slice(-1)); return; }
     const each = dmg / REND.mult * TWIN.mult;
-    G.projectiles.push(new Rend(...at(-TWIN.off), a + TWIN.turn, each, look), new Rend(...at(TWIN.off), a - TWIN.turn, each, { returns: true, ...look, cols: ['#05030f', '#2a1478', '#b49cff', C[3]] }));
+    G.projectiles.push(new Rend(...at(-TWIN.off), a + TWIN.turn, each, { step: verIs('rend', 'B'), ...look }), new Rend(...at(TWIN.off), a - TWIN.turn, each, { returns: true, ...look, cols: ['#05030f', '#2a1478', '#b49cff', C[3]] }));
     this.rendFx(G.projectiles.slice(-2));
   },
   // (looks only, from here to rendStep)
@@ -200,7 +200,7 @@ Object.assign(Player.prototype, {
   spinFx() {
     const S = this.spin, on = () => this.state === 'spin' && this.spin === S && !S.out && !this.dead;
     SkillFX.add('groove', this.x, this.y, { r: CYCLONE.range, life: 0.35, on, done: q => { if (!this.dead && S.out) SkillFX.shards(q.x, q.y, 34, 12, { speed: 330, up: 90, cols: skfAir().slice(1).reverse() }); } });
-    if (mutOf('cyclone') === 'A') SkillFX.add('swirl', this.x, this.y, { r: MAELSTROM.r, life: 0.3, on });
+    if (verIs('cyclone', 'A')) SkillFX.add('swirl', this.x, this.y, { r: MAELSTROM.r, life: 0.3, on });
   },
   // Rend Step: to the near side of whatever the crescent hit.
   rendStep(e) {

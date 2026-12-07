@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<!-- Checks the Umbra and Vessel talents (plan 17 step 10: jobs/umbra-vessel.js) in the real game (Thole's arena, him
+     hidden). Both trees open with a picture and a place for every talent; Cold Cast, Chain Burn and Blood Price change
+     what a skill costs; Spell Chain ends a cooldown; Echo Cast throws a crescent; Hardy, Scar Tissue and Iron Will
+     change hits taken; Long Shadow, Fifth Seal, Field Alchemy and Twin Versions.
+     The title says PASS or FAIL.  Headless: chrome --headless=new --dump-dom http://localhost:PORT/tools/umbra-vessel-test.html -->
+<html><head><meta charset="utf-8"><title>umbra-vessel</title><style>body{margin:0}iframe{width:1280px;height:720px;border:0}</style></head>
+<body><script>
+const f = document.createElement('iframe');
+f.src = '../index.html?lab=thole&step';
+f.onload = () => setTimeout(() => {
+  const W = f.contentWindow, ev = c => W.eval(c), bad = [], ok = (c, m) => { if (!c) bad.push(m); }, log = [];
+  const step = n => { for (let i = 0; i < n; i++) W.frame(1 / 60, false); };
+  try {
+    ev('Crash.guard = (e) => { (window.__errs = window.__errs || []).push(String(e && e.stack || e)); }; G.settings.tut = false; Tut.on = null;');
+    step(240);
+    ev(`(() => { const s = G.save, b = G.boss; Object.assign(s, { job: 'gloam', level: 20 });
+      b.update = function () {}; b.hidden = true; b.x = -9999; b.y = -9999; G.lockInput = false; Stage.letterbox(false);
+      for (const a of G.allies) a.dead = true; G.allies.length = 0; for (const sh of s.shadows) sh.deployed = false; G.exam = null; G.lab.god = false; })()`);
+    step(5);
+    // both trees open, every talent drawn and placed
+    for (const t of ['umbra', 'vessel']) {
+      ok(ev(`BRANCHES.${t}.open`) === true, t + ' should be open');
+      ok(ev(`BRANCHES.${t}.nodes.length`) === 12, t + ' should have 12 talents');
+      const miss = ev(`BRANCHES.${t}.nodes.filter(n => !GLYPHS[n.id] || !TREES.${t}.at[n.id]).map(n => n.id).join()`);
+      ok(!miss, t + ': no picture or place for ' + miss);
+      ok(ev(`talentBlock(G.save, BRANCHES.${t}.nodes[0].id)`) !== 'Not in the game yet', t + ' should be learnable');
+    }
+    const fresh = (tl, more = '') => ev(`(() => { const s = G.save, p = G.player; s.talents = ${JSON.stringify(tl)}; s.twinVer = null; s.loadout = ['rend', 'veil', 'howl', 'sky']; p.recalc(); p.resetTalents();
+      p.state = 'move'; p.atk = null; p.hp = p.maxHp; p.mp = p.maxMp; p.iframes = 0; p.dashI = 0; p.pips = 0; p.kdGuard = 0; p.dead = false;
+      for (const k in p.cd) p.cd[k] = 0; G.projectiles.length = 0; ${more} })()`);
+    const cast = slot => { ev(`(() => { const p = G.player; p.state = 'move'; p.atk = null; p.useSkill(${slot}, false); })()`); };
+    const cost = ev('SKILLS.rend.cost');
+
+    fresh({});
+    let mp0 = ev('G.player.mp'); cast(0);
+    ok(Math.abs(mp0 - ev('G.player.mp') - cost) < 0.5, `plain Rend should cost ${cost}`);
+
+    fresh({ cold: true }, 'p.coldAt = G.simTime;');
+    mp0 = ev('G.player.mp'); cast(0);
+    log.push('cold ' + Math.round(mp0 - ev('G.player.mp')));
+    ok(Math.abs(mp0 - ev('G.player.mp') - cost * 0.5) < 0.5, 'Cold Cast: half the mana');
+
+    fresh({ burn: true }, 'p.pips = 4;');
+    mp0 = ev('G.player.mp'); cast(0);
+    ok(Math.abs(mp0 - ev('G.player.mp')) < 0.5, 'Chain Burn: no mana');
+    ok(ev('G.player.pips') === 0, 'Chain Burn: the pips are spent');
+
+    fresh({ price: true });
+    mp0 = ev('G.player.mp'); let hp0 = ev('G.player.hp'); cast(0);
+    log.push('price ' + Math.round(hp0 - ev('G.player.hp')));
+    ok(Math.abs(mp0 - ev('G.player.mp')) < 0.5, 'Blood Price: no mana');
+    ok(Math.abs(hp0 - ev('G.player.hp') - cost * ev('UV.price.hp')) < 0.5, 'Blood Price: health instead');
+
+    fresh({ chainSp: true });
+    cast(0); step(30); cast(1); step(150); cast(2);
+    log.push('chain ' + ev('G.player.cd.rend.toFixed(2)'));
+    ok(ev('G.player.cd.rend') === 0, 'Spell Chain: three different skills end the first one\'s cooldown');
+
+    fresh({ echo: true });
+    cast(0); step(30);
+    const n0 = ev('G.projectiles.filter(q => q instanceof Rend).length');
+    ev(`(() => { const p = G.player; p.state = 'move'; p.atk = null; p.tryAct('light', 0, 0, false); })()`);
+    ok(ev('G.projectiles.filter(q => q instanceof Rend).length') === n0 + 1, 'Echo Cast: a light attack after a skill throws a crescent');
+
+    fresh({ sigil: true });
+    cast(0);
+    ok(ev('G.projectiles.some(q => q instanceof UmbraSigil)'), 'Sigil: a skill leaves one');
+
+    // being hit
+    const hit = n => { ev(`(() => { const p = G.player; p.iframes = 0; p.dashI = 0; p.state = 'move'; p.kn = null; p.kdGuard = 0; p.rig.flinch = 0; p.takeHit(${n}, null, {}); p.state = 'move'; p.kn = null; p.kdGuard = 0; })()`); };
+    const two = tl => { fresh(tl); let h = ev('G.player.hp'); hit(20); const a = h - ev('G.player.hp'); h = ev('G.player.hp'); hit(20); return [a, h - ev('G.player.hp')]; };
+    const [b1, b2] = two({}), [h1, h2] = two({ hardy: true }), [s1, s2] = two({ scar: true });
+    log.push(`plain ${Math.round(b1)} ${Math.round(b2)} hardy ${Math.round(h1)} ${Math.round(h2)} scar ${Math.round(s1)} ${Math.round(s2)}`);
+    ok(Math.abs(h1 - b1 * 0.5) < 1 && Math.abs(h2 - b2) < 1, 'Hardy: only the first hit deals half');
+    ok(Math.abs(s1 - b1) < 1 && Math.abs(s2 - b2 * 0.8) < 1, 'Scar Tissue: the hit after a hit deals 20% less');
+
+    fresh({ iron: true }, 'p.hp = 10;');
+    hit(5000);
+    ok(!ev('G.player.dead') && ev('G.player.hp') === 1, 'Iron Will: left at 1 health');
+    hit(5000);
+    ok(ev('G.player.dead'), 'Iron Will: only once a fight');
+    ev(`(() => { const p = G.player; p.dead = false; p.state = 'move'; p.deadT = 0; p.hp = p.maxHp; G.over = false; })()`);
+
+    // the rest
+    const life = ev('REND.life');
+    fresh({ long: true });
+    ok(Math.abs(ev('REND.life') - life * 1.25) < 0.01, 'Long Shadow: Rend reaches further');
+    fresh({ seal5: true });
+    ok(ev('SLOT_KEYS.length') === 5 && ev('G.save.loadout.length') === 5, 'Fifth Seal: a fifth slot');
+    fresh({});
+    ok(ev('SLOT_KEYS.length') === 4, 'Fifth Seal: four slots without it');
+    const cap = ev('potionCap()');
+    fresh({ alch: true });
+    ok(ev('potionCap()') === cap + 1, 'Field Alchemy: one more potion');
+    fresh({ twinVer: true, sVital: true }, "s.muts.vital = 'A'; s.twinVer = 'vital';");
+    ok(ev("verIs('vital', 'A') && verIs('vital', 'B')"), 'Twin Versions: both versions on');
+    ok(ev("!verIs('rend', 'B')"), 'Twin Versions: only for the one picked');
+
+    ok(!(W.__errs && W.__errs.length), 'errors: ' + (W.__errs || []).join(' / ').slice(0, 600));
+  } catch (e) { bad.push(String(e.stack || e).slice(0, 500)); }
+  document.title = (bad.length ? 'FAIL ' + bad.join(' | ') : 'PASS') + ' || ' + log.join(' ; ');
+}, 2500);
+document.body.appendChild(f);
+</script></body></html>

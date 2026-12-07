@@ -227,27 +227,34 @@ const BRANCHES = {
     T_('tempo', 'Deadly Tempo', 3, () => `Each perfect dodge or counter makes you move and attack ${TN.tempo.k * 100}% faster, up to ${TN.tempo.most} times. Being hit, or leaving the room, ends it.`),
     T_('after', 'Afterimage', 4, () => `A perfect dodge leaves a shade of you for ${TN.after.life} s. It appears across from you and repeats your next ${TN.after.hits} light attacks, heavy attacks or Ripostes for ${TN.after.k * 100}% of their normal damage. It can't crit or break parts, and enemies ignore it.`),
   ] },
-  umbra: { name: 'Umbra', line: 'Skills and mana', col: '#6a8cff', nodes: [
-    T_('well', 'Deep Well', 0, '+20 maximum mana.'),
-    T_('overflow', 'Overflow', 0, 'Mana gained at full becomes Authority.'),
-    T_('echo', 'Echo Cast', 1, 'After a skill, your next light attack also fires a small shadow bolt.'),
-    T_('sigil', 'Sigil', 1, 'Skills leave a sigil on the floor. Standing in it restores mana.'),
-    T_('chainSp', 'Spell Chain', 2, 'Three different skills in a row refund the first one\'s cooldown.'),
-    T_('ublade', 'Umbral Blade', 2, 'After you spend 50 mana, your light attacks fire short slashes for a while.'),
-    T_('burn', 'Chain Burn', 2, 'A skill used at four pips spends them: it is free, and can counter.'),
-    T_('seal5', 'Fifth Seal', 3, 'A fifth skill slot.'),
-    T_('price', 'Blood Price', 4, 'Skills cost health instead of mana, and heal you for some of their damage.'),
+  // Umbra and Vessel (docs/plan/17 sections 5.5 and 5.6, step 10). What they do: jobs/umbra-vessel.js; numbers: UV.
+  umbra: { name: 'Umbra', line: 'Skills and mana', col: '#6a8cff', open: true, nodes: [
+    T_('well', 'Deep Well', 0, () => `Mana comes back ${UV.well}× as fast while you are not attacking.`),
+    T_('overflow', 'Overflow', 0, () => `Mana you gain while your mana is full becomes Authority: ${UV.overflow} Authority for each point of mana.`),
+    T_('long', 'Long Shadow', 0, () => `Skills that travel go ${Math.round((UV.long - 1) * 100)}% further: Umbral Rend, Alpha Lunge, Gallows Hook, Moonline and Oathless Draw.`),
+    T_('echo', 'Echo Cast', 1, p => `After a skill, your next light attack also throws a small shadow crescent: ${p.atkP} attack × ${UV.echo.k} = ${Math.round(p.atkP * UV.echo.k)}.`),
+    T_('sigil', 'Sigil', 1, () => `Each skill leaves a sigil on the floor for ${UV.sigil.life} s. While you stand in it you gain ${UV.sigil.mp} mana a second.`),
+    T_('cold', 'Cold Cast', 1, () => `A skill used within ${UV.cold.t} s of a perfect dodge or a counter costs half its mana.`),
+    T_('chainSp', 'Spell Chain', 2, () => `Use ${UV.chain} different skills in a row and the first one's cooldown ends at once.`),
+    T_('ublade', 'Umbral Blade', 2, p => `Each time you have spent ${UV.ublade.spend} mana on skills, your light attacks also throw a short slash for ${UV.ublade.time} s: ${p.atkP} attack × ${UV.ublade.k} = ${Math.round(p.atkP * UV.ublade.k)}.`),
+    T_('burn', 'Chain Burn', 2, () => 'A skill used at four pips or more spends all your pips instead of mana. Used while a boss is flashing blue, its hits count as a counter.'),
+    T_('twinVer', 'Twin Versions', 2, () => `Gives the skills listed here a third choice, BOTH, which uses both of their versions at once: ${TWINABLE.map(id => (BRANCHES.skills.nodes.find(n => n.skill === id) || { name: id }).name).join(', ')}. Pick it under the skill's socket. One skill at a time.`),
+    T_('seal5', 'Fifth Seal', 3, () => `A fifth skill slot, on ${typeof Bind !== 'undefined' ? Bind.label('skill5') : 'V'}. Fill it at home, under SKILLS.`),
+    T_('price', 'Blood Price', 4, () => `Skills cost health instead of mana: ${UV.price.hp} health for each point of mana they would cost (never your last point). Each skill hit heals you for ${Math.round(UV.price.heal * 100)}% of its damage.`),
   ] },
-  vessel: { name: 'Vessel', line: 'Survival, risk and items', col: '#ff8a6a', nodes: [
-    T_('hardy', 'Hardy', 0, '+8% maximum health.'),
-    T_('devour', 'Devour', 0, 'Killing a small enemy with a heavy attack restores 4% of your health.'),
-    T_('stone', 'Stoneblood', 1, 'Nothing can make you flinch while you wind up a heavy attack.'),
-    T_('rally', 'Blood Back', 1, 'Win back some of the health you lose by hitting back quickly.'),
-    T_('alch', 'Field Alchemy', 2, 'Potions are thrown, and heal your shadows too. +1 potion.'),
-    T_('charge', 'Break Charges', 2, 'Adds the Break Charge, which damages a boss\'s parts.'),
-    T_('iron', 'Iron Will', 2, 'Once a fight, a killing blow leaves you at 1 health.'),
-    T_('berserk', 'Berserk', 3, 'Below 35% health you are faster and gain Authority twice as quickly.'),
-    T_('lone', 'Lone Monarch', 4, 'With no shadows out, unused Command points make you stronger.'),
+  vessel: { name: 'Vessel', line: 'Survival, risk and items', col: '#ff8a6a', open: true, nodes: [
+    T_('hardy', 'Hardy', 0, () => `The first hit you take in each room, and in each phase of a boss, deals ${Math.round((1 - UV.hardy) * 100)}% less.`),
+    T_('devour', 'Devour', 0, () => `Killing a small enemy with a heavy attack restores ${Math.round(UV.devour * 100)}% of your health.`),
+    T_('scar', 'Scar Tissue', 0, () => `After you are hit, you take ${Math.round(UV.scar.k * 100)}% less damage for ${UV.scar.time} s.`),
+    T_('stone', 'Stoneblood', 1, "While you wind up a heavy attack, hits still hurt but can't push you, make you reel or knock you down."),
+    T_('rally', 'Blood Back', 1, () => `For ${UV.rally.time} s after you are hit, each hit you land wins back health: ${Math.round(UV.rally.k * 100)}% of the damage it deals, up to what that hit took.`),
+    T_('grit', 'Grit', 1, () => `While you are STEADY (just after getting up), you take ${Math.round(UV.grit * 100)}% less damage.`),
+    T_('alch', 'Field Alchemy', 2, () => `+1 potion. A potion also heals every shadow within ${UV.alch.r} units of you for ${Math.round(UV.alch.k * 100)}% of its health.`),
+    T_('charge', 'Break Charges', 2, () => `Heavy attacks that spend four pips or more wear a boss's parts down ${UV.charge}× as fast.`),
+    T_('iron', 'Iron Will', 2, () => `Once each fight, a hit that would kill you leaves you at 1 health instead and throws back every enemy within ${UV.iron.r} units.`),
+    T_('gasp', 'Last Gasp', 2, () => `Below ${Math.round(UV.gasp.at * 100)}% health, potions heal ${UV.gasp.k}× as much.`),
+    T_('berserk', 'Berserk', 3, () => `Below ${Math.round(UV.berserk.at * 100)}% health you move and attack ${Math.round(UV.berserk.spd * 100)}% faster and gain Authority ${UV.berserk.auth}× as fast.`),
+    T_('lone', 'Lone Monarch', 4, () => `With none of your shadows standing in a fight, each point of your Command gives you ${Math.round(UV.lone.dmg * 100)}% more damage and ${Math.round(UV.lone.taken * 100)}% less damage taken.`),
   ] },
   blade: { name: 'Blade', line: 'Light and heavy attacks', col: '#ffd75a', open: true, nodes: [
     T_('whet', 'Honed', 0, () => `Every ${['', '', 'second', 'third', 'fourth'][TN.honed.every]} light attack in a row on the same enemy deals ${Math.round(TN.honed.k * 100)}% more. Hitting something else, or a heavy attack, starts the count again.`),
@@ -305,6 +312,26 @@ const BRANCHES = {
     S_('sDraw', 'odraw', 'Oathless Draw', 0), S_('sAim', 'deadaim', 'Dead Aim', 0), S_('sWing', 'bloodwing', 'Blood Wing', 0), S_('sSheathe', 'sheathe', 'Sheathe', 0), S_('sMill', 'millstone', 'Millstone', 0),
   ] },
 };
+// (numbers the Umbra and Vessel talents use: jobs/umbra-vessel.js)
+const UV = {
+  well: 2, overflow: 0.5, long: 1.25,
+  echo: { k: 0.6, speed: 820, life: 0.38 },
+  sigil: { r: 64, life: 5, mp: 8 },
+  cold: { t: 0.5, k: 0.5 },
+  chain: 3,
+  ublade: { spend: 50, time: 6, k: 0.4, speed: 760, life: 0.24 },
+  price: { hp: 0.5, heal: 0.1 },
+  hardy: 0.5, devour: 0.04, scar: { k: 0.2, time: 3 }, grit: 0.25,
+  rally: { time: 3, k: 0.12 },
+  iron: { r: 220, kb: 420 },
+  alch: { r: 300, k: 0.4 },
+  charge: 2,
+  gasp: { at: 0.25, k: 2 },
+  berserk: { at: 0.35, spd: 0.15, auth: 2 },
+  lone: { dmg: 0.04, taken: 0.02 },
+};
+// Skills whose two versions can run at once (Twin Versions)
+const TWINABLE = ['rend', 'shade', 'vital', 'cyclone', 'cuts', 'quick', 'sheathe'];
 // (numbers the Path talents use; jobs/powers.js reads them too)
 const PATHK = { black: 0.3, twin: 0.6, sun: 5, puppet: 8, puppetMost: 3, knot: 8, knotGap: 8, mourn: 0.2 };
 
@@ -362,6 +389,9 @@ const sentenceK = (b, name) => (tal('rSentence') && G.player && G.player.finNow 
 const footingK = () => TN.footing * ((tal('tFoot1') ? 1 : 0) + (tal('tFoot2') ? 1 : 0));
 // Which version of a skill he uses: 'A', 'B' or '' for the plain one.
 const mutOf = id => (socketFor(id) ? G.save.muts[id] || '' : '');
+// Whether version v of a skill is on: its own pick, or both at once (Twin Versions, data above)
+const twinOf = id => tal('twinVer') && G.save.twinVer === id && TWINABLE.includes(id) && !!mutOf(id);
+const verIs = (id, v) => mutOf(id) === v || twinOf(id);
 const SOCKETS = {};
 for (const id in TALENTS) if (TALENTS[id].kind === 'socket' && MUTS[TALENTS[id].skill]) SOCKETS[TALENTS[id].skill] = id;
 const socketFor = skill => !!SOCKETS[skill] && tal(SOCKETS[skill]);

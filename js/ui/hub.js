@@ -294,12 +294,13 @@ function drawSkillsPanel(x, y, w, h) {
   const s = G.save, p = G.player;
   panel(x, y, w, h, 'SKILLS');
   // the four keys
+  const step = Math.min(172, Math.floor((w - 52) / SLOT_KEYS.length / 2) * 2), pw = step - 8;
   SLOT_KEYS.forEach((k, i) => {
-    const sx = x + 30 + i * 172, id = s.loadout[i], S = SKILLS[id];
-    rowPlate(sx, y + 72, 164, 48, S ? 'violet' : 'blue');
+    const sx = x + 30 + i * step, id = s.loadout[i], S = SKILLS[id];
+    rowPlate(sx, y + 72, pw, 48, S ? 'violet' : 'blue');
     txt(slotKey(i), sx + 12, y + 102, txtWidth(slotKey(i), 19) > 26 ? 12 : 19, '#ffffff', 'left', 800);
     if (S) { stamp(iconArt(id), sx + 34, y + 78); txt(S.label, sx + 78, y + 101, 12, '#e4d8ff', 'left', 700, 0); } else txt('EMPTY', sx + 40, y + 101, 12, '#5c6890', 'left', 700, 1);
-    tipFor(sx, y + 72, 164, 48, () => (S ? skillTip(id) : [['Empty', 'title'], ['Pick a skill below, then choose this key.']]));
+    tipFor(sx, y + 72, pw, 48, () => (S ? skillTip(id) : [['Empty', 'title'], ['Pick a skill below, then choose this key.']]));
   });
 
   // what there is to look at
@@ -348,7 +349,7 @@ function drawSkillsPanel(x, y, w, h) {
     const by = y + h - 76;
     if (socketFor(id)) drawVersions(id, cx + 16, by - 40, cw - 32); else if (MUTS[id] && throneOpen(s)) txt('ITS TWO OTHER VERSIONS ARE ON THE THRONE', cx + 16, by - 16, 11, '#8a9cc0', 'left', 700, 0);
     txt('PUT IT ON', cx + 16, by + 23, 11, '#8fb4e8', 'left', 700, 0);
-    SLOT_KEYS.forEach((k, i) => { if (btn(cx + 116 + i * 66, by, 58, 34, slotKey(i), { size: slotKey(i).length > 2 ? 10 : 15, active: s.loadout[i] === id }) && s.loadout[i] !== id) { equipSkill(s, id, i); writeSave(); } });
+    const kg = SLOT_KEYS.length > 4 ? 56 : 66; SLOT_KEYS.forEach((k, i) => { if (btn(cx + 116 + i * kg, by, kg - 8, 34, slotKey(i), { size: slotKey(i).length > 2 ? 10 : 15, active: s.loadout[i] === id }) && s.loadout[i] !== id) { equipSkill(s, id, i); writeSave(); } });
   }
 }
 

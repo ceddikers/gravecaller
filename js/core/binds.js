@@ -21,6 +21,7 @@ const ACTIONS = [
   ['skill2', 'SKILLS', 'Skill 2', ['KeyE', null], 'The skill in your second slot.'],
   ['skill3', 'SKILLS', 'Skill 3', ['KeyR', null], 'The skill in your third slot.'],
   ['skill4', 'SKILLS', 'Skill 4', ['KeyT', null], 'The skill in your fourth slot.'],
+  ['skill5', 'SKILLS', 'Skill 5', ['KeyV', null], 'The skill in your fifth slot (it opens with the Fifth Seal talent, in Umbra).'],
   ['command', 'SHADOWS', 'Command', ['KeyF', null], 'Tap to send your shadows at what you aim at. Hold to slow time and pick a signature. Hold near a soul, a fallen shadow or something to take, to raise, re-form or take it. Hold over a fallen boss to Arise.'],
   ['pair', 'SHADOWS', 'Pair skill', ['KeyG', null], 'With the Pair bar full, you and your lead boss shadow do a move together.'],
   ['map', 'OTHER', 'Map', ['KeyM', 'Tab'], 'Open or close the map of a dungeon floor.'],

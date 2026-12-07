@@ -767,7 +767,7 @@
   const spinFx1 = Player.prototype.spinFx;
   Player.prototype.spinFx = function () {
     spinFx1.call(this);
-    if (!JOB.on || mutOf('cyclone') !== 'A') return;
+    if (!JOB.on || !verIs('cyclone', 'A')) return;
     const p = this, S = this.spin, pal = JOB.on === 'mourn' ? 'pale' : 'dark';
     JobFX.add('emit', { life: 30, acc: 0, tick: (q, dt) => {
       if (p.state !== 'spin' || p.spin !== S || S.out) { q.life = 0; return; }

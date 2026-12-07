@@ -281,11 +281,11 @@ Object.assign(Player.prototype, {
       const price = C.upkeep * C.every;
       if (this.heldSkill[S.slot] && this.mp >= price) { this.mp -= price; S.beats++; } else {
         S.out = dt;
-        if (mutOf('cyclone') === 'B') { S.up = true; this.uproot(); }
+        if (verIs('cyclone', 'B')) { S.up = true; this.uproot(); }
         return;
       }
     }
-    const pull = mutOf('cyclone') === 'A';
+    const pull = verIs('cyclone', 'A');
     if (pull) this.drag(dt);
     if (this.t >= S.cut * C.every) {
       const a = 1.45 - Math.PI * S.cut++;
@@ -370,7 +370,7 @@ class Decoy {
     this.decoy = true; this.team = 'ally';
     this.x = p.x; this.y = p.y; this.z = 0; this.r = p.r; this.ang = p.thU;
     this.life = BLINK.life; this.dead = false; this.jolt = 0;
-    this.burst = mutOf('shade') === 'A' ? p.atkP * BURST.mult * p.skillP : 0;
+    this.burst = verIs('shade', 'A') ? p.atkP * BURST.mult * p.skillP : 0;
     this.rig = { spr: shadeCopy(p.rig.spr) };
   }
   // Nothing can end it early.

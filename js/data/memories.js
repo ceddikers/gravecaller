@@ -242,7 +242,7 @@ const LIGHTS = { arise: 10, reach: 1100 };
 
 const hasMem = id => !!(G.run && G.run.mems && G.run.mems.includes(id));
 const hasDeal = id => !!(G.run && G.run.deals && G.run.deals.includes(id));
-const potionCap = () => REWARD.potions + (hasDeal('flask') ? 1 : 0) + (tal('tPockets') ? 1 : 0);
+const potionCap = () => REWARD.potions + (hasDeal('flask') ? 1 : 0) + (tal('tPockets') ? 1 : 0) + (tal('alch') ? 1 : 0);
 // (how many he starts a fight with: Deep Pockets adds one)
-const potionStart = () => 3 + (tal('tPockets') ? 1 : 0);
+const potionStart = () => 3 + (tal('tPockets') ? 1 : 0) + (tal('alch') ? 1 : 0);
 const lightsAll = () => !!(G.run && G.run.lights && G.run.lights.length === 3 && G.run.lights.every(Boolean));

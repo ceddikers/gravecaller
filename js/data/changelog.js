@@ -5,6 +5,13 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.92.0', name: 'Umbra and Vessel', lines: [
+    ['Two more trees open in the Throne: UMBRA (skills and mana) and VESSEL (survival, risk and items), with 12 talents each.', s => throneOpen(s)],
+    ['Umbra: Deep Well, Overflow and Long Shadow; Echo Cast, Sigil and Cold Cast; Spell Chain, Umbral Blade, Chain Burn and Twin Versions; Fifth Seal (a fifth skill slot, on V); Blood Price (skills cost health).', s => throneOpen(s)],
+    ['Vessel: Hardy, Devour and Scar Tissue; Stoneblood, Blood Back and Grit; Field Alchemy, Break Charges, Iron Will and Last Gasp; Berserk; Lone Monarch.', s => throneOpen(s)],
+    ['Twin Versions gives seven skills a third choice, BOTH, which uses both of their versions at once. Pick it under the skill on the Skills tab of the Throne.', s => throneOpen(s)],
+    ['A new key, Skill 5 (V), for the Fifth Seal. It can be changed under CONTROLS.', s => throneOpen(s)],
+  ] },
   { v: '0.91.0', name: 'Black Star', lines: [
     ['Gloamblade and Mourncaller each get a new heavy attack for L-H at level 12, for L-L-H at level 16 and for L-L-L-H at level 19. Pick the old or the new one for each string on the Path tab of the Throne. Changing is free.', s => !!s.job && s.level >= 12],
     ['Gloamblade: NIGHT LANCE (L-H) thrusts the shadow blade 270 units in a straight line, and counters. DUSK CLEAVE (L-L-H) leaves a line of shadow blade on the floor that bursts 0.35 s later.', s => s.job === 'gloam' && s.level >= 12],

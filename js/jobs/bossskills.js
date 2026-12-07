@@ -198,7 +198,7 @@ const MILL_CAST = { id: 'MILL', wind: 0.2, active: 0.05, rec: 0.24, moveK: 0.5, 
       Sfx.play('odAnswer');
       return 'dodge';
     }
-    if (this.skSh && mutOf('sheathe') === 'B' && dmg > 0 && !opts.hazard && !this.dead && !(this.iframes > 0) && !(this.dashI > 0) && this.state !== 'dash') {
+    if (this.skSh && verIs('sheathe', 'B') && dmg > 0 && !opts.hazard && !this.dead && !(this.iframes > 0) && !(this.dashI > 0) && this.state !== 'dash') {
       const S = this.skSh, r = take0.call(this, dmg * VER.standSh.k, src, opts);
       if (r === 'hit' && S === this.skSh) { S.add = Math.min(VER.standSh.most, S.add + VER.standSh.add); FX.ring(this.x, this.y, 6, 50, BSK.petal[1], 0.3, 4); Sfx.play('shStand'); }
       return r;
@@ -349,7 +349,7 @@ const MILL_CAST = { id: 'MILL', wind: 0.2, active: 0.05, rec: 0.24, moveK: 0.5, 
     }
     if (full) { FX.ring(this.x, this.y, 10, a.range, C[2], 0.35, 5); Cam.shake(10, 0.25); }
     // Blossom: the cut hangs where it was, and opens again
-    if (mutOf('sheathe') === 'A') {
+    if (verIs('sheathe', 'A')) {
       const x = this.x, y = this.y, dmg = this.atkP * a.mult * this.skillP * VER.blossom.k;
       G.projectiles.push(new HangingCut(x, y, ang, a, VER.blossom.delay));
       verLater(VER.blossom.delay, () => {

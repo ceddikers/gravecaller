@@ -47,7 +47,7 @@ const isCuts = a => a === CUTS_A || a === CUTS_W;
     if (this.skSh) this.unsheathe();
     if (!verPay(this, id)) return;
     if (id === 'sky') { this.startAttack(SKY_A, 'skill', moving); Sfx.play('skyCrouch'); }
-    else { this.startAttack(mutOf('cuts') === 'A' ? CUTS_W : CUTS_A, 'skill', moving); this.cutsN = 0; this.cutsSide = 1; Sfx.play('cutsDraw'); }
+    else { this.startAttack(verIs('cuts', 'A') ? CUTS_W : CUTS_A, 'skill', moving); this.cutsN = 0; this.cutsSide = 1; Sfx.play('cutsDraw'); }
   };
 
   P0.doHit = function (a) {
@@ -116,7 +116,7 @@ const isCuts = a => a === CUTS_A || a === CUTS_W;
   };
 
   P0.cutsLast = function (a) {
-    const B = mutOf('cuts') === 'B', job = lskJob(), C = LSK[job] || LSK.base;
+    const B = verIs('cuts', 'B'), job = lskJob(), C = LSK[job] || LSK.base;
     const flash = B && G.boss && bossBlue(G.boss);
     if (flash) { this.ctrAt = G.simTime; this.ctrOf = G.boss; }
     hit0.call(this, { ...a, mult: B ? VER.verse.mult : CUTS.last, counter: !!flash });

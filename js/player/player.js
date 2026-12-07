@@ -599,8 +599,8 @@ class Player {
     this.gearHit(e, dmg, a, fin, isSkill);
     this.memHit(e, dmg, a, fin, isSkill, crit);
     if (fin && e.dead && tal('reach')) this.reaper(e, ang);
-    if (a.vital && back && crit && mutOf('vital') === 'A' && (this.vchain = (this.vchain || []).filter(t => G.simTime - t < 6)).length < 2) { this.vchain.push(G.simTime); this.cd.vital = 0; Sfx.play('slip'); this.chainFx(e); }   // (at most twice in 6 s)
-    if (a.vital && !e.dead && mutOf('vital') === 'B') G.projectiles.push(new Pin(e, this));
+    if (a.vital && back && crit && verIs('vital', 'A') && (this.vchain = (this.vchain || []).filter(t => G.simTime - t < 6)).length < 2) { this.vchain.push(G.simTime); this.cd.vital = 0; Sfx.play('slip'); this.chainFx(e); }   // (at most twice in 6 s)
+    if (a.vital && !e.dead && verIs('vital', 'B')) G.projectiles.push(new Pin(e, this));
     if (!isSkill) this.mp = Math.min(this.maxMp, this.mp + (fin ? 6 : 3));
     Sfx.play('impact', { tier, crit, big: !!e.isBoss, type: e.type });
     const cz = hp ? hp.z : e.isBoss ? 70 : (e.z || 0) + 26 * (e.def ? e.def.s : 1);
