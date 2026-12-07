@@ -35,6 +35,13 @@ f.onload = () => setTimeout(() => {
     log.push(`agi ${a1}->${a2} str ${s1}->${s2}`);
     ok(a2 === Math.floor(a1 * 1.5), 'Kinship: the lead\'s Aspect half again');
     ok(s2 === s1 + Math.floor(5 * 0.5), 'Second Aspect: a shadow not out, at half');
+    // Lone Monarch (Vessel): the picked boss shadow's Aspect, only with none deployed
+    ev(`G.save.loneAsp = 'thole'`);
+    set({ lone: true }); const l1 = ev("aspectOf('str')");
+    ev(`G.save.shadows[0].deployed = false`); set({ lone: true }); const l2 = ev("aspectOf('str')");
+    log.push(`lone str ${l1}->${l2}`);
+    ok(l1 === 0 && l2 === 5, 'Lone Monarch: the picked Aspect at its grade, only with no shadows deployed');
+    ev(`G.save.shadows[0].deployed = true; G.save.loneAsp = null`);
 
     set({}); const t0 = ev('REFORM.time'), r0 = ev('REFORM.cost');
     set({ rearise: true });

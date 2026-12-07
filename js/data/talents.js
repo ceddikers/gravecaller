@@ -258,7 +258,7 @@ const BRANCHES = {
     T_('iron', 'Iron Will', 2, () => `Once each fight, a hit that would kill you leaves you at 1 health instead and throws back every enemy within ${UV.iron.r} units.`),
     T_('gasp', 'Last Gasp', 2, () => `Below ${Math.round(UV.gasp.at * 100)}% health, potions heal ${UV.gasp.k}× as much.`),
     T_('berserk', 'Berserk', 3, () => `Below ${Math.round(UV.berserk.at * 100)}% health you move and attack ${Math.round(UV.berserk.spd * 100)}% faster and gain Authority ${UV.berserk.auth}× as fast.`),
-    T_('lone', 'Lone Monarch', 4, () => `With none of your shadows standing in a fight, each point of your Command gives you ${Math.round(UV.lone.dmg * 100)}% more damage and ${Math.round(UV.lone.taken * 100)}% less damage taken.`),
+    T_('lone', 'Lone Monarch', 4, () => `With none of your shadows standing in a fight, each point of your Command gives you ${Math.round(UV.lone.dmg * 100)}% more damage and ${Math.round(UV.lone.taken * 100)}% less damage taken. With no shadows deployed, you also get the Aspect of one boss shadow you pick here, at its grade (not doubled).`),
   ] },
   blade: { name: 'Blade', line: 'Light and heavy attacks', col: '#ffd75a', open: true, nodes: [
     T_('whet', 'Honed', 0, () => `Every ${['', '', 'second', 'third', 'fourth'][TN.honed.every]} light attack in a row on the same enemy deals ${Math.round(TN.honed.k * 100)}% more. Hitting something else, or a heavy attack, starts the count again.`),
@@ -327,7 +327,7 @@ const UV = {
   cold: { t: 0.5, k: 0.5 },
   chain: 3,
   ublade: { spend: 50, time: 6, k: 0.4, speed: 760, life: 0.24 },
-  price: { hp: 0.5, heal: 0.1 },
+  price: { hp: 0.4, heal: 0.2 },
   hardy: 0.5, devour: 0.04, scar: { k: 0.2, time: 3 }, grit: 0.25,
   rally: { time: 3, k: 0.12 },
   iron: { r: 220, kb: 420 },

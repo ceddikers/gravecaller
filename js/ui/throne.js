@@ -441,18 +441,32 @@ function drawTalentCard(id, x, y, w, h) {
     }
     if (have) drawVersions(n.skill, x + 18, y + h - 94, w - 36);
   }
+  if (id === 'lone' && have) drawLonePick(x + 18, y + h - 94, w - 36);
 
   // what can be done with it (only for the one picked: the pointer is on another talent otherwise)
   const by = y + h - 52;
   if (have) {
     const can = canDropTalent(s, id);
-    if (!can) txt('HOLDS UP TALENTS FURTHER OUT', x + 18, by + 23, 11, '#8fa4d0', 'left', 700, 0);
+    if (!can) txtWrap('HOLDS UP TALENTS FURTHER OUT', x + 18, by + 12, w - 180, 11, '#8fa4d0', 'left', 0, 16);
     if (btn(x + w - 142, by, 124, 36, 'TAKE BACK', { size: 12, gap: 1, disabled: !can }) && dropTalent(s, id)) { talentChanged(); Sfx.play('unlearn'); }
   } else if (why) txtWrap(why, x + 18, by + 23, w - 36, 13, sealed ? '#8a94b4' : '#ffd75a');
   else if (btn(x + 18, by, w - 36, 36, 'LEARN', { size: 15 }) && learnTalent(s, id)) { talentChanged(); T.flash = { id, t: G.time }; Sfx.play('learn'); }
 }
 function talentChanged() { G.player.recalc(); G.player.resetTalents(); writeSave(); }
 
+// Lone Monarch: which boss shadow's Aspect he carries when none are deployed (shadows/aspects.js)
+function drawLonePick(x, y, w) {
+  const s = G.save, all = loneChoices(s);
+  if (!all.length) { txtWrap('Arise a boss shadow to pick its Aspect here.', x, y + 20, w, 12, '#ffd75a'); return; }
+  let i = all.findIndex(q => q.type === s.loneAsp);
+  const go = d => { i = i < 0 ? (d > 0 ? 0 : all.length - 1) : (i + d + all.length) % all.length; s.loneAsp = all[i].type; talentChanged(); Sfx.play('ui'); };
+  if (btn(x, y, 32, 32, '<', { size: 12, gap: 0 })) go(-1);
+  if (btn(x + w - 32, y, 32, 32, '>', { size: 12, gap: 0 })) go(1);
+  const q = all[i], A = q && ASPECTS[q.type];
+  box(x + 38, y, w - 76, 32, 'rgba(5,9,28,0.7)');
+  txt(q ? `${SHADOW_DEFS[q.type].name.toUpperCase()}: ${aspectSay(A.k, aspectOne(q))}` : 'PICK AN ASPECT', x + w / 2, y + 21, q && txtWidth(`${SHADOW_DEFS[q.type].name.toUpperCase()}: ${aspectSay(A.k, aspectOne(q))}`, 11, 0) > w - 86 ? 9 : 11, q ? '#e0c8ff' : '#ffd75a', 'center', 700, 0);
+  tipFor(x + 38, y, w - 76, 32, () => [['Lone Monarch Aspect', 'title'], ['With no shadows deployed, you get this Aspect at the grade of your best one of that shadow. Not in exams.'], ...(loneAspect(s) ? [['In use now.', 'num']] : [['Not in use: a shadow is deployed.', 'text']])]);
+}
 // Which version of a skill to use.
 function drawVersions(id, x, y, w) {
   const s = G.save, twin = twinOf(id), now = twin ? 'AB' : mutOf(id), p = G.player, all = [{ id: '', name: 'Plain', line: 'The skill as you learned it.', say: () => [] }, ...MUTS[id]];

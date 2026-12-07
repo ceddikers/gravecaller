@@ -5,6 +5,11 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.93.2', name: 'Lone Monarch', lines: [
+    ["Lone Monarch (Vessel) also gives one boss shadow's Aspect while no shadows are deployed. Pick which one on the talent's card in the Throne.", s => throneOpen(s)],
+    ['The hunter card shows your Aspects: stat points in violet beside each stat, and the rest on an ASPECTS line.', s => (s.shadows || []).length > 0],
+    ['Blood Price: skills cost 0.4 health for each point of mana (was 0.5), and skill hits heal 20% of their damage (was 10%). The mana a skill would have cost now counts toward Umbral Blade.', s => throneOpen(s)],
+  ] },
   { v: '0.93.1', name: 'Sovereign', lines: [
     ['A tip the first time you open Umbra, Vessel or Sovereign in the Throne, and the first time a skill is on your fifth key.', s => throneOpen(s)],
   ] },

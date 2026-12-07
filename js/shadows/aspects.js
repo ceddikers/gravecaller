@@ -51,12 +51,22 @@ function aspectsNow(save = G.save) {
   // Second Aspect (Sovereign): the best-graded boss shadow he owns that isn't out, at half
   const spare = save.talents && save.talents.second === true ? secondAspect(save) : null;
   if (spare) { const k = ASPECTS[spare.type].k; o[k] = (o[k] || 0) + aspectOne(spare) * 0.5; }
+  // Lone Monarch (Vessel): with no shadows deployed, one boss shadow's Aspect of his choice, at its grade
+  const solo = loneAspect(save);
+  if (solo) { const k = ASPECTS[solo.type].k; o[k] = (o[k] || 0) + aspectOne(solo); }
   for (const k in ASPECT_STATS) if (o[k]) o[k] = Math.floor(o[k]);
   if (o.cd) o.cd = Math.min(ASPECT_CD_MOST, o.cd);
   return o;
 }
 const aspectOf = k => aspectsNow()[k] || 0;
 const secondAspect = save => save.shadows.filter(sh => !sh.deployed && ASPECTS[sh.type] && Array.isArray(ASPECTS[sh.type].v)).sort((a, b) => (b.grade | 0) - (a.grade | 0))[0] || null;
+// the boss shadows he could pick for Lone Monarch: his best grade of each type
+const loneChoices = save => {
+  const best = {};
+  for (const sh of save.shadows || []) if (ASPECTS[sh.type] && Array.isArray(ASPECTS[sh.type].v) && (!best[sh.type] || (sh.grade | 0) > (best[sh.type].grade | 0))) best[sh.type] = sh;
+  return Object.keys(ASPECTS).filter(t => best[t]).map(t => best[t]);
+};
+const loneAspect = save => save.talents && save.talents.lone === true && save.loneAsp && !save.shadows.some(q => q.deployed) ? loneChoices(save).find(q => q.type === save.loneAsp) || null : null;
 // in words: '+3 Agility', '+10% crit damage'
 function aspectSay(k, v) {
   const pc = Math.round(v * 1000) / 10 + '%';

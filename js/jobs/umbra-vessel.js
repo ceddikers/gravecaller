@@ -55,7 +55,7 @@
       this.hp = Math.max(1, this.hp - hpCost);
       if (hpCost > 0) { FX.text(this.x, this.y, '-' + Math.round(hpCost), '#ff6a8a', 13, 120); FX.burst(this.x, this.y, 6, '#c01840', { z: 50, speed: 120 }); }
     } else this.mp = Math.min(this.maxMp, this.mp);
-    const spent = Math.max(0, mp0 - this.mp);
+    const spent = price ? hpCost / UV.price.hp : Math.max(0, mp0 - this.mp);   // (Blood Price: the mana it would have cost still counts)
     if (burn) {
       this.pips = 0;
       FX.text(this.x, this.y, 'CHAIN BURN', '#ffd75a', 13, 120);
