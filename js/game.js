@@ -54,7 +54,7 @@ function bootGame() {
   Sfx.init();
   Title.enter();
   if (/[?&]run\b/.test(location.search)) startRun();
-  if (/[?&]lab\b/.test(location.search)) { G.lab = { god: true }; if (/[?&]red\b/.test(location.search)) G.redStart = true; if (/lab=vael/.test(location.search)) G.gate = 'hall'; if (/lab=bell/.test(location.search)) G.gate = 'chapel'; if (/lab=matron/.test(location.search)) G.gate = 'silk'; if (/lab=thole/.test(location.search)) G.gate = 'stair'; if (/lab=chiyo/.test(location.search)) G.gate = 'garden'; if (/lab=serpent/.test(location.search)) G.gate = 'grove'; if (/lab=twins/.test(location.search)) G.gate = 'gallows'; if (/lab=demon/.test(location.search)) G.gate = 'moon'; if (/lab=eschar/.test(location.search)) startExam('C'); else if (/lab=rourke/.test(location.search)) startExam('D'); else { startRun(); enterRoom(gateNow().rooms.length - 1); } }
+  if (/[?&]lab\b/.test(location.search)) { G.lab = { god: true }; if (/[?&]red\b/.test(location.search)) G.redStart = true; if (/lab=vael/.test(location.search)) G.gate = 'hall'; if (/lab=bell/.test(location.search)) G.gate = 'chapel'; if (/lab=matron/.test(location.search)) G.gate = 'silk'; if (/lab=thole/.test(location.search)) G.gate = 'stair'; if (/lab=chiyo/.test(location.search)) G.gate = 'garden'; if (/lab=serpent/.test(location.search)) G.gate = 'grove'; if (/lab=twins/.test(location.search)) G.gate = 'gallows'; if (/lab=demon/.test(location.search)) G.gate = 'moon'; if (/lab=mage/.test(location.search)) startExam('B'); else if (/lab=eschar/.test(location.search)) startExam('C'); else if (/lab=rourke/.test(location.search)) startExam('D'); else { startRun(); enterRoom(gateNow().rooms.length - 1); } }
 }
 
 function resize() {
@@ -291,7 +291,8 @@ function enterRoom(i) {
   G.fade = 1;
   // nobody comes into an exam with him
   if (G.exam && !def.boss) { G.room.cleared = true; setupMeasure(G.room); return; }
-  if (G.exam) p.potions = 0; else fielded(G.save).forEach((s, k) => {
+  // (into a promotion he brings one boss shadow only: his lead if it is one, else the first he has out)
+  if (G.exam) { p.potions = 0; const sh = examShadow(G.save); if (sh) spawnWolf(sh.type, p.x - 90, p.y + 30, 'ally', sh.grade, sh); } else fielded(G.save).forEach((s, k) => {
     const side = k % 2 ? 1 : -1;
     spawnWolf(s.type, p.x + side * (80 + Math.floor(k / 2) * 70), p.y + 30, 'ally', s.grade, s);
   });

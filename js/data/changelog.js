@@ -5,6 +5,14 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.84.0', name: 'The Reading Hall', lines: [
+    ['A new promotion: the B-RANK PROMOTION opens once you have beaten the boss of the Moon Hall.', s => !!(s.bosses.demon && s.bosses.demon.clears)],
+    ['Rank-up fights let you bring one boss shadow, no more.', s => (s.rank || 0) >= 1],
+    ['The B-rank boss has mechanics: while one runs he cannot be hurt, and you have a job to do. Fail it and you take a huge hit.', s => !!(s.bosses.mage && s.bosses.mage.clears)],
+    ['His book and his crown can be broken. Breaking the book gives a back cosmetic.', s => !!(s.bosses.mage && s.bosses.mage.clears)],
+    ['Three new pieces from him at the Forge: Rimewrit, Reader\'s Mantle and The Seal-Stone. Five challenges.', s => !!(s.bosses.mage && s.bosses.mage.clears)],
+    ['Red Gates of the C-rank gates open once you reach B rank.', s => (s.rank || 0) >= 3],
+  ] },
   { v: '0.83.0', name: 'Together', lines: [
     ['PAIR SKILLS: each boss shadow you lead has a move it does together with you. The Pair bar under the crown fills through a fight, and faster each time you spend the crown on a signature. Full, press the Pair key.', s => typeof pairUnlocked === 'function' && pairUnlocked(s)],
     ['While a pair skill plays, nothing can hurt you or your shadow except a boss mechanic.', s => typeof pairUnlocked === 'function' && pairUnlocked(s)],

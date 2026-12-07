@@ -1,0 +1,173 @@
+<!doctype html>
+<meta charset="utf-8"><title>The Archmage's fight</title>
+<canvas id="game"></canvas>
+<pre id="out"></pre>
+<script>
+// Plays the Archmage's fight in the real game (the B-rank exam): every move, the Ward, the Shelter and the Loose Heart
+// failed, the turn, the prison, both parts, the end and the promotion, his gear, and the one boss shadow an exam allows.
+// Nothing is stored. Results in the <pre> and the console.   ?only=word   just the tests whose name has it
+const Q = new URLSearchParams(location.search), ONLY = Q.get('only') || '';
+let sn = 7; Math.random = () => { sn = (sn + 0x6D2B79F5) | 0; let t = Math.imul(sn ^ (sn >>> 15), 1 | sn); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const STORE = {};
+Storage.prototype.setItem = (k, v) => { STORE[k] = v; };
+Storage.prototype.getItem = k => STORE[k] ?? null;
+Storage.prototype.removeItem = k => { delete STORE[k]; };
+const list = new XMLHttpRequest(); list.open('GET', '../index.html', false); list.send();
+for (const m of list.responseText.matchAll(/src="(js\/[^"?]+)/g)) document.write(`<script src="../${m[1]}?t=${Date.now()}"><\/script>`);
+window.errs = []; addEventListener('error', e => { errs.push(e.message); log('ERROR ' + e.message + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno); });
+const lines = []; function log(s) { lines.push(s); console.log(s); const o = document.getElementById('out'); if (o) o.textContent = lines.join('\n'); }
+</script>
+<script>
+addEventListener('load', () => {
+  Sfx.play = () => {}; Sfx.intensity = () => {}; frame = () => {};
+  let bad = 0, ran = 0, P, b, ctrl = {};
+  const want = (what, ok, more = '') => { ran++; if (!ok) bad++; log(`${ok ? 'ok ' : 'BAD'} ${what} ${more}`); };
+  const test = (name, fn) => { if (ONLY && !ONLY.split(',').some(w => name.includes(w))) return; try { fn(); } catch (e) { bad++; log(`BAD ${name} ERROR ${e.stack.split('\n').slice(0, 6).join(' | ')}`); } };
+  readCtrl = () => ({ mx: 0, my: 0, aim: { x: P.x + 100, y: P.y }, light: false, lightHeld: false, smash: false, dash: false, q: false, e: false, r: false, t: false, potion: false, held: [], ...ctrl });
+  canvas.width = 1280; canvas.height = 720;
+  const start = (o = {}) => {
+    G.lab = o.lab === false ? null : { god: true }; G.trial = null; G.again = null; G.yard = null;
+    G.save = { ...newSave(), level: 20, rank: 2, ariseUnlocked: true, command: 6 };
+    G.save.bosses.demon = { clears: 1, best: 400 };
+    if (o.shadows) G.save.shadows = o.shadows;
+    startExam('B');
+    b = G.boss; P = G.player; ctrl = {};
+    if (!o.intro) { b.go('idle'); b.rest(); b.gapT = 999; Stage.reset(); G.lockInput = false; }
+    P.maxHp = P.hp = 1e6; P.mp = P.maxMp = 999;
+    return b;
+  };
+  const go = (t, each) => {
+    for (let i = 0, n = Math.round(t / STEP); i < n; i++) {
+      G.time += STEP; Stage.update(STEP); simStep(STEP); FX.update(STEP);
+      if (i % 6 === 0) render(1);
+      if (!isFinite(b.x + b.y + b.ang + b.hp)) throw new Error('not a number in ' + b.state + ' ' + b.body.act.name);
+      if (each && each(i) === 'stop') return true;
+    }
+    return false;
+  };
+  const toAct2 = () => { b.mechDone = { ward: true }; b.act = 2; b.crownLost = 0; b.body.go('stand3'); b.rest(); };
+
+  test('the exam', () => {
+    start({ intro: true });
+    want('the B-rank exam opens after Vorn', EXAMS.B.open(G.save) && examFor(G.save) === 'B');
+    want('it is his fight, in the Reading Hall', b && b.type === 'mage' && G.exam && G.exam.id === 'B');
+    want('he waits reading', b.state === 'intro');
+    P.place(b.x, b.y + 200, -Math.PI / 2);
+    const woke = go(12, () => (b.state !== 'intro' ? 'stop' : 0));
+    want('he looks up as the hunter comes near', woke, b.state);
+    want('no Arise after him', BOSSES.mage.noArise === true);
+  });
+
+  test('every move', () => {
+    const slow = [];
+    for (const id of BOSSES.mage.lab) {
+      start(); if (id.endsWith('2')) toAct2();
+      P.place(b.x, b.y + 180, -Math.PI / 2);
+      b.queue = []; b.begin(id);
+      const ended = go(16, () => (b.state !== 'move' ? 'stop' : 0));
+      if (!ended) slow.push(id);
+    }
+    want('all ' + BOSSES.mage.lab.length + ' moves play out and end', !slow.length, slow.join(','));
+    want('with no errors', !errs.length, errs.slice(0, 3).join(' | '));
+  });
+
+  for (const [id, at] of [['ward', 0.74], ['shelter', 0.41], ['heart', 0.27]]) test('the ' + id + ', failed', () => {
+    start({ lab: false });
+    if (id !== 'ward') toAct2();
+    if (id === 'heart') b.mechDone.shelter = true;
+    b.hp = b.maxHp * at; b.queue = []; b.gapT = 0;
+    P.place(PIT.cx + 300, PIT.cy + 200, Math.PI);
+    go(1, () => (b.state === 'mech' ? 'stop' : 0));
+    want('it starts at its health', b.state === 'mech' && b.mechId === id, b.state + ' ' + b.mechId);
+    const hp = b.hp; b.takeHit(5000, P, {});
+    want('he can not be hurt in it', b.hp === hp);
+    const hunter = P.hp;
+    const done = go(45, () => (b.mechDone && b.mechDone[id] ? 'stop' : 0));
+    want('left alone, it fails and ends', done);
+    want('and the failure is a huge hit', hunter - P.hp > 1e5 * 0.5, Math.round(hunter - P.hp));
+    go(3);
+    want('then the fight goes on', ['idle', 'move', 'close'].includes(b.state), b.state);
+    want('not again', !b.nextMech() || b.nextMech().id !== id);
+  });
+
+  test('the turn', () => {
+    start({ lab: false }); b.mechDone = { ward: true };
+    b.hp = b.maxHp * (MG_FIGHT.turn - 0.01); b.queue = []; b.gapT = 0;
+    P.place(b.x + 250, b.y + 200, Math.PI);
+    go(1, () => (b.state === 'turn' ? 'stop' : 0));
+    want('he turns at ' + MG_FIGHT.turn * 100 + '%', b.state === 'turn');
+    const hp = b.hp; b.takeHit(5000, P, {});
+    want('and can not be hurt while he does', b.hp === hp);
+    const done = go(40, () => (b.state !== 'turn' ? 'stop' : 0));
+    want('it ends', done, b.state);
+    want('in his second form', b.act === 2 && b.body.form === 3, b.act + ' ' + b.body.form);
+    want('the shelves spilled their books', MgHall.books.length >= 40, MgHall.books.length);
+    want('seen once, the next turn is short', !!G.save.seen.mageTurn);
+  });
+
+  test('the prison', () => {
+    for (const id of ['bind1', 'snap2']) {
+      start({ lab: false }); if (id === 'snap2') toAct2();
+      let caught = false;
+      for (const d of [90, 130, 180, 240, 320]) {
+        start({ lab: false }); if (id === 'snap2') toAct2();
+        P.place(b.x, b.y + d, -Math.PI / 2); b.body.dir = Math.PI / 2;
+        b.queue = []; b.begin(id);
+        if ((caught = go(6, () => (P.wrap ? 'stop' : 0)))) break;
+      }
+      want(id + ': the grab wraps the hunter', caught && P.wrap.q instanceof MgPrison);
+      for (let i = 0; i < 40 && P.wrap; i++) { ctrl = { light: true }; go(STEP); ctrl = {}; go(0.06); }
+      want(id + ': mashing tears him free', !P.wrap);
+      want(id + ': counted for Never Bound', G.run.bound >= 1);
+    }
+  });
+
+  test('the parts', () => {
+    start({ lab: false });
+    want('book and crown, whole', b.parts && !b.parts.book.broken && !b.parts.crown.broken);
+    want('act 1 aims the book', b.partFor(P) === 'book');
+    go(0.1); for (let i = 0; i < 400 && !b.parts.book.broken; i++) { b.state = 'idle'; P.aimPt = b.partAt('book'); b.takeHit(300, P, {}); b.hp = b.maxHp; }
+    want('the book breaks', b.parts.book.broken);
+    go(0.2);
+    want('and is gone from his hip', !!b.body.m.nobook);
+    want('the pages are kept, to wear on the back', (G.save.backs || []).includes('pages') && !!BACKS.pages);
+    toAct2();
+    want('act 2 aims the crown', b.partFor(P) === 'crown');
+    go(0.1); for (let i = 0; i < 400 && !b.parts.crown.broken; i++) { b.state = 'idle'; P.aimPt = b.partAt('crown'); b.takeHit(300, P, {}); b.hp = b.maxHp; }
+    want('the crown breaks', b.parts.crown.broken);
+    go(0.2);
+    want('and keeps four shards fewer', b.body.m.lost >= 4, b.body.m.lost);
+  });
+
+  test('the end', () => {
+    start({ lab: false }); toAct2(); b.tiredOut = true; b.lastDone = true;
+    P.place(b.x + 200, b.y + 200, Math.PI);
+    b.hp = 1; b.takeHit(1e5, P, {});
+    if (b.state !== 'dying' && b.state !== 'corpse') b.die();
+    const done = go(30, () => (G.sub === 'passed' ? 'stop' : 0));
+    want('he falls, and the exam is passed', done, G.sub + ' ' + b.state);
+    want('promoted to B rank', G.save.rank === 3);
+    want('a clear kept', G.save.bosses.mage && G.save.bosses.mage.clears === 1);
+    want('no shadow of him', !G.save.shadows.some(s => s.type === 'mage'));
+    want('the challenges read the run', Object.keys(BOSSES.mage.earned(G.run)).length === 5);
+    const c = Object.keys(GATES).filter(g => gateRank(g) === 2 && RED_BOSSES.includes(GATES[g].boss)), S = G.save;
+    for (const g of c) S.bosses[GATES[g].boss] = S.bosses[GATES[g].boss] || { clears: 1, best: 300 };
+    want('Red C-rank gates open at B rank', c.length && c.some(g => redOpen(S, g)), c.join(','));
+    want('and not before', !c.some(g => redOpen({ ...S, rank: 2 }, g)));
+  });
+
+  test('his gear', () => {
+    for (const id of ['rimewrit', 'mantle', 'sealstone']) want(id + ' can be made from him', ITEMS[id] && ICONS[ITEMS[id].icon] && Object.keys(ITEMS[id].cost).every(k => k === 'salt' || MATS[k]));
+    want('the parts give their pieces', MATS.mgPage.part[1] === 'book' && MATS.mgShard.part[1] === 'crown');
+  });
+
+  test('one boss shadow', () => {
+    const sh = (type, lead) => ({ type, grade: 1, deployed: true, level: 5, xp: 0, lead });
+    start({ shadows: [sh('ashfang'), sh('vael'), sh('soldier', true)] });
+    const boss = G.allies.filter(a => a.sh && SHADOW_DEFS[a.sh.type] && SHADOW_DEFS[a.sh.type].boss);
+    want('one boss shadow comes to the exam, no more', boss.length === 1, G.allies.map(a => a.sh && a.sh.type).join(','));
+  });
+
+  log(`${bad ? 'FAILED' : 'ALL OK'}: ${ran} checks, ${bad} bad, errors ${errs.length}`);
+});
+</script>

@@ -1,6 +1,6 @@
 'use strict';
-// The rank exams. A fight, alone, against someone as strong as whoever faces it, so his levels and his gear
-// make no difference; only how well he fights does. He can try as often as he likes.
+// The rank exams. A fight against someone as strong as whoever faces it, so his levels and his gear
+// make no difference; only how well he fights does. He brings one boss shadow at most. He can try as often as he likes.
 //
 // Passing raises his rank, which opens that rank's gates, and adds a Command point.
 //
@@ -15,8 +15,15 @@ const rankOf = s => RANKS[s.rank || 0];
 const EXAMS = {
   D: { rank: 1, name: 'D-RANK EXAM', place: 'THE HOLLOW STREET', boss: 'rourke', art: 'street', again: 'FACE ROURKE AGAIN', leave: 'LEAVE THE STREET', open: s => s.clears > 0, gates: ['chapel', 'hall'] },
   C: { rank: 2, name: 'C-RANK PROMOTION', place: 'THE LAST FIELD', done: 'PROMOTED', boss: 'eschar', again: 'FACE ESCHAR AGAIN', open: s => !!(s.bosses.thole && s.bosses.thole.clears), gates: ['garden'] },
+  B: { rank: 3, name: 'B-RANK PROMOTION', place: 'THE READING HALL', done: 'PROMOTED', boss: 'mage', art: 'reading', again: 'FACE THE ARCHMAGE AGAIN', open: s => !!(s.bosses.demon && s.bosses.demon.clears), gates: [] },
 };
 // The exam waiting for this hunter, if there is one. If not, one he has passed that can be taken again.
+// The one boss shadow he may bring into an exam (the user, 2026-12-07: "you can use one boss shadow in rank ups cause
+// thats the point of the game"): his lead if it is a boss shadow, else the first boss shadow he has out.
+function examShadow(s) {
+  const boss = sh => sh && sh.deployed && SHADOW_DEFS[sh.type] && SHADOW_DEFS[sh.type].boss, lead = leadOf(s.shadows);
+  return boss(lead) ? lead : s.shadows.find(boss) || null;
+}
 const examFor = s => Object.keys(EXAMS).find(k => EXAMS[k].rank === (s.rank || 0) + 1 && EXAMS[k].open(s)) || Object.keys(EXAMS).find(k => EXAMS[k].again && EXAMS[k].rank === s.rank) || null;
 const examPast = (s, k) => (s.rank || 0) >= EXAMS[k].rank;
 
