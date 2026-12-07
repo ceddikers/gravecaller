@@ -5,6 +5,10 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.77.0', name: 'Red Moon', lines: [
+    ["The Moon Hall has a Red Gate. Red Vorn has more health, hits harder and fights in new ways. You get 3 tries.", s => redOpen(s, 'moon')],
+    ["Its feat, OWED NOTHING, gives the title THE DEBTLESS.", s => redOpen(s, 'moon')],
+  ] },
   { v: '0.76.1', name: 'By Ear', lines: [
     ["Each of Vorn's swords now makes its own short sound as it comes out of its tear, so you can learn them by ear as well as by their light.", s => !!s.bosses.demon],
     ["Vorn's charges always run on past you instead of stopping on top of you, and the second safe slice of his stomp lands where you can see it and reach it.", s => !!s.bosses.demon],

@@ -1,0 +1,123 @@
+<!doctype html>
+<meta charset="utf-8"><title>Red Vorn</title>
+<canvas id="game"></canvas>
+<pre id="out"></pre>
+<script>
+// Red Vorn in the real game (what he gains: docs/plan/SPOILERS-red-gates.md only). Nothing is stored.
+// ?only=word   just the tests whose name has it.   ?shot=move&at=s   one frame of a Red move (never shown)
+const Q = new URLSearchParams(location.search), ONLY = Q.get('only') || '';
+let sn = 7; Math.random = () => { sn = (sn + 0x6D2B79F5) | 0; let t = Math.imul(sn ^ (sn >>> 15), 1 | sn); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const STORE = {};
+Storage.prototype.setItem = (k, v) => { STORE[k] = v; };
+Storage.prototype.getItem = k => STORE[k] ?? null;
+Storage.prototype.removeItem = k => { delete STORE[k]; };
+const list = new XMLHttpRequest(); list.open('GET', '../index.html', false); list.send();
+for (const m of list.responseText.matchAll(/src="(js\/[^"?]+)/g)) document.write(`<script src="../${m[1]}?t=${Date.now()}"><\/script>`);
+window.errs = []; addEventListener('error', e => { errs.push(e.message); log('ERROR ' + e.message + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno); });
+const lines = []; function log(s) { lines.push(s); console.log(s); const o = document.getElementById('out'); if (o) o.textContent = lines.join('\n'); }
+</script>
+<script>
+addEventListener('load', () => {
+  Sfx.play = () => {}; Sfx.intensity = () => {}; frame = () => {};
+  let bad = 0, ran = 0, P, b, ctrl = {};
+  const want = (what, ok, more = '') => { ran++; if (!ok) bad++; log(`${ok ? 'ok ' : 'BAD'} ${what} ${more}`); };
+  const test = (name, fn) => { if (ONLY && !name.includes(ONLY)) return; try { fn(); } catch (e) { bad++; log(`BAD ${name} ERROR ${e.stack.split('\n').slice(0, 6).join(' | ')}`); } };
+  readCtrl = () => ({ mx: 0, my: 0, aim: { x: P.x + 100, y: P.y }, light: false, lightHeld: false, smash: false, dash: false, q: false, e: false, r: false, t: false, potion: false, held: [], ...ctrl });
+  canvas.width = 1280; canvas.height = 720;
+  const start = (red = true, form = 1) => {
+    G.lab = null; G.trial = null; G.again = null; G.yard = null;
+    G.save = { ...newSave(), level: 20, rank: 6, ariseUnlocked: true, command: 6 };
+    G.save.bosses.twins = { clears: 1, best: 300 }; G.save.bosses.demon = { clears: 1, best: 400 };
+    G.gate = 'moon'; startRun(); G.run.red = red; enterRoom(gateNow().rooms.length - 1);
+    b = G.boss; P = G.player; ctrl = {};
+    b.go('idle'); b.play('stand'); b.gapT = 999; Stage.reset(); G.lockInput = false;
+    if (form > 1) b.labForm(form);
+    P.maxHp = P.hp = 1e7; P.mp = P.maxMp = 999;
+    return b;
+  };
+  const go = (t, each) => {
+    for (let i = 0, n = Math.round(t / STEP); i < n; i++) {
+      G.time += STEP; Stage.update(STEP); simStep(STEP); FX.update(STEP);
+      if (i % 6 === 0) render(1);
+      if (!isFinite(b.x + b.y + b.ang + b.hp)) throw new Error('not a number in ' + b.state);
+      if (P.hp < 1e6) P.hp = 1e7;
+      if (each && each(i) === 'stop') return true;
+    }
+    return false;
+  };
+  const move = (id, form, d = 260) => { start(true, form); P.place(b.x + d, b.y + 40, Math.PI); b.queue = []; b.startMove(id); return b; };
+
+  if (Q.has('shot')) {
+    Object.assign(view, { s: 1, ox: 0, oy: 0 }); canvas.style.cssText = 'position:fixed;left:0;top:0;width:1280px;height:720px';
+    const id = Q.get('shot'); move(id, DM_ACTS[id].form); go(+Q.get('at') || 1);
+    G.fade = 0; Cam.snap(scrX(P.x, P.y), scrY(P.x, P.y, 40), +(Q.get('zoom') || 1)); render(1);
+    log('STATE ' + b.state); log('SHOT ' + canvas.toDataURL('image/png'));
+    return;
+  }
+
+  test('red or not', () => {
+    start(false); const nHp = b.maxHp, nName = b.barName;
+    want('normal: no red moves in his lab', !['hall', 'debt', 'sever'].some(m => (BOSSES.demon.lab || []).includes(m)));
+    start(true);
+    want('red: more health', b.red && b.maxHp === Math.round(DM_FIGHT.hp * RED.bossHp) && b.maxHp > nHp, `${nHp} -> ${b.maxHp}`);
+    want('red: a red name', b.barName !== nName && /RED/.test(b.barName), b.barName);
+    want('red: the red moves are in his lab', ['hall', 'debt', 'sever'].every(m => BOSSES.demon.lab.includes(m)));
+    want('Vorn is a Red boss with a feat', RED_BOSSES.includes('demon') && RED_FEATS.some(f => f.boss === 'demon') && !!RED_EARNED.demon);
+  });
+  test('hall', () => {
+    move('hall', 2); let hp = P.hp, hurt = 0;
+    go(DM_ACTS.hall.dur + 0.5, () => { if (P.hp < hp) hurt += hp - P.hp; hp = P.hp; });
+    want('standing still you are cut', hurt > 0, Math.round(hurt));
+    move('hall', 2); hp = P.hp; let moved = 0;
+    go(DM_ACTS.hall.dur + 0.5, i => { ctrl = { mx: Math.cos(i / 40), my: Math.sin(i / 40) }; });
+    ctrl = {}; want('it runs to its end with no errors', b.state !== 'hall' && !errs.length, b.state);
+  });
+  test('debt', () => {
+    start(true, 3); P.place(b.x + 200, b.y, Math.PI);
+    b.strike('rush', [dmCircle(P, 300)], new Set(), b);
+    want('a hit in the last form leaves a mark', b.debt.length >= 1, b.debt.length);
+    for (let i = 0; i < 12; i++) P.iframes = 0, P.dashI = 0, b.strike('rush', [dmCircle(P, 300)], new Set(), b);
+    want('no more than ' + DM_RED.debt.most + ' marks', b.debt.length <= DM_RED.debt.most, b.debt.length);
+    const m = b.debt[0]; P.place(m.x, m.y, 0); b.queue = []; b.startMove('debt'); G.run.debtPaid = false;
+    let hp = P.hp; go(DM_ACTS.debt.dur, () => { if (P.hp < hp) { hp = P.hp; } });
+    want('standing on a mark it bursts on you', G.run.debtPaid, P.hp);
+    want('the marks are spent', b.debt.length === 0);
+    want('then the feat is lost', !RED_EARNED.demon(G.run));
+    start(true, 3); P.place(b.x + 200, b.y, Math.PI); b.queue = []; b.startMove('debt'); G.run.debtPaid = false; go(0.7); const at = b.body.fx.marks.filter(k => k.blow === 'rdebt').length; P.place(P.x + (P.x > PIT.cx ? -300 : 300), P.y, 0);
+    go(DM_ACTS.debt.dur); want('no marks: one at you, and you can walk off it', at === 1 && !G.run.debtPaid && RED_EARNED.demon(G.run), at);
+  });
+  test('sever', () => {
+    move('sever', 3); let hurt = 0, hp = P.hp, st = new Set(), nb = 0;
+    go(DM_ACTS.sever.dur + 0.4, () => { st.add(b.state); nb = Math.max(nb, b.body.fx.marks.filter(k => k.blow === 'rsever').length); if (P.hp < hp) hurt += hp - P.hp; hp = P.hp; });
+    want('standing still you are cut', hurt > 0, Math.round(hurt));
+    // a step into a gap before each wave lands is enough: always somewhere within a short step is clear
+    move('sever', 3); hurt = 0; hp = P.hp; let worst = 0;
+    go(DM_ACTS.sever.dur + 0.4, () => {
+      const soon = b.body.fx.marks.filter(k => k.blow === 'rsever' && k.dur - k.t < 0.12);
+      if (soon.some(k => k.s.some(q => Shape.hits(q, P)))) {
+        let best = null;
+        for (let r = 20; r <= 300 && !best; r += 20) for (let a = 0; a < 16; a++) { const q = { x: P.x + Math.cos(a / 16 * TAU) * r, y: P.y + Math.sin(a / 16 * TAU) * r, r: P.r }; if (!soon.some(k => k.s.some(z => Shape.hits(z, q)))) { best = q; worst = Math.max(worst, r); break; } }
+        if (best) P.place(best.x, best.y, 0);
+      }
+      if (P.hp < hp) hurt += hp - P.hp; hp = P.hp;
+    });
+    want('stepping into a gap each wave you are not', hurt === 0, Math.round(hurt) + ', longest step ' + worst);
+  });
+  test('red sets', () => {
+    start(true, 3); b.moonDone = true; const seen = new Set();
+    for (let i = 0; i < 40; i++) { b.queue = []; b.seam && b.seam(); (b.queue || []).forEach(q => seen.add(q.id || q)); }
+    want('his last form picks red moves', ['debt', 'sever'].some(m => seen.has(m)), [...seen].join(','));
+    start(false, 3); b.moonDone = true; const seen2 = new Set();
+    for (let i = 0; i < 40; i++) { b.queue = []; b.seam && b.seam(); (b.queue || []).forEach(q => seen2.add(q.id || q)); }
+    want('normal Vorn never does', !['hall', 'debt', 'sever'].some(m => seen2.has(m)), [...seen2].join(','));
+  });
+  test('a long red fight', () => {
+    start(true, 1); b.gapT = 0; P.place(b.x + 260, b.y, Math.PI);
+    go(30); b.labForm(2); go(30); b.labForm(3); go(40);
+    want('100 s of Red Vorn, no errors', !errs.length, errs.slice(0, 3).join(' / '));
+  });
+
+  log(`\n${ran - bad}/${ran} ok${bad ? ', ' + bad + ' BAD' : ''}`);
+  if (errs.length) log('errors: ' + errs.join(' / '));
+});
+</script>
