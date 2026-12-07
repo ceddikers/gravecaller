@@ -461,7 +461,7 @@ CHANGES entry, add first-time tips for anything new, and check all 8 facings for
 | 5 | Versions for the nine built boss skills and Gravecall, and the three fixes in 4.1 | "Every ability has its talent" for what exists **Done as v0.82.0 "Second Thoughts"** (jobs/versions.js; checked by tools/step5-test.html, ?freeze for steady numbers). Not done: each job's own animation for the new versions (they reuse the plain skill's poses) |
 | 6 | Path trees for both jobs (5.7) | Needs step 2 |
 | 7 | Animation filming and the first redo batch (section 8) | Before adding more moves to animate |
-| 8 | The five missing boss skills with their versions (3.3) | One boss per version if they run long |
+| 8 | The five missing boss skills with their versions (3.3) | One boss per version if they run long **Built as v0.88.0 "Five Skills"** (data/bossskills.js, jobs/bossskills.js; checked by tools/bossskills-test.html, &learn=vael\|rourke\|eschar\|chiyo\|serpent; the Throne's Skills tree has two pages) |
 | 9 | Level skills: Mirror Veil and Dread Howl, then Skybreaker and Thousand Cuts, then Ruler's Grasp and Quicksilver | Three versions |
 | 10 | Vessel, then Umbra (5.5, 5.6) | Umbra needs most of the skills to exist |
 | 11 | Aspects (section 6) | Before Sovereign, which builds on them **Built as v0.85.0 "Aspects"** (shadows/aspects.js; small-shadow table there; checked by tools/aspects-test.html). Not done: Lone Monarch's Aspect of choice, and Aspects on the hunter card |

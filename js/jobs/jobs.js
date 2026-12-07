@@ -206,8 +206,9 @@ const JobPick = {
     }
     if (hover && m.lp) { m.lp = false; Sfx.play('ui'); this.choose(hover); }
     const salt = (s.mats && s.mats.salt) || 0;
-    txt(was ? `Changing path costs ${JOB_SWITCH.salt} Grave Salt (you have ${salt}). Your talents stay.` : 'Click a path to take it. It can be changed later, at a heavy price.', VW / 2, 706, 13, '#7a70a0', 'center', 600, 1);
-    if (btn(34, 670, 150, 34, was ? 'BACK' : 'NOT YET', { size: 11 })) this.close();
+    txt(was ? `Changing path costs ${JOB_SWITCH.salt} Grave Salt (you have ${salt}). Your talents stay.` : 'Click a path to take it. A C-rank hunter must walk one. It can be changed later, at a heavy price.', VW / 2, 706, 13, '#7a70a0', 'center', 600, 1);
+    // (no way out before the first pick: from C rank on there is no plain hunter, the user 2026-12-07)
+    if (was && btn(34, 670, 150, 34, 'BACK', { size: 11 })) this.close();
   },
 };
 
@@ -219,7 +220,7 @@ Hub.draw = function () {
 };
 const hubUpdate1 = Hub.update.bind(Hub);
 Hub.update = function (rdt) {
-  if (JobPick.wanted(G.save) && Bind.menu('back')) { Bind.eatMenu('back'); JobPick.close(); }
+  if (JobPick.wanted(G.save) && Bind.menu('back')) { Bind.eatMenu('back'); if (jobOf(G.save)) JobPick.close(); }
   hubUpdate1(rdt);
   JobFX.update(rdt);
 };

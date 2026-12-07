@@ -207,7 +207,7 @@ function pairUnlocked(s = G.save) { return !!(s && s.bosses && s.bosses.rourke &
     // (under the window: there is no room at its sides)
     const w = 560, h = 150, x = (VW - w) / 2, y = 170 + 356 + 12;
     panel(x, y, w, h, 'NEW: PAIR SKILLS');
-    ['The Pair bar under the crown fills through a fight, and', 'faster when you spend the crown. When it is full, press', `${Bind.label('pair')} and you and your lead boss shadow move together.`]
+    ['The Pair bar under the crown fills through a fight, and', 'faster when you spend Authority. When it is full, press', `${Bind.label('pair')} and you and your lead boss shadow move together.`]
       .forEach((l, i) => txt(l, VW / 2, y + 80 + i * 22, 12, '#e4d8ff', 'center', 600, 1));
   };
 }
@@ -228,7 +228,7 @@ function drawPairBar(x, y) {
 
 TUT_FIGHT.pair = {
   title: 'PAIR SKILL', at: () => Pair.barAt, when: c => !!Pair.lead() && c.p.pairG >= PAIR.max,
-  say: () => ['The bar under the crown fills through a fight, and faster each time you spend the crown on a signature.', `${Bind.label('pair')}: you and your lead boss shadow do a move together. Neither of you can be hurt while it plays.`],
+  say: () => ['The bar under the crown fills through a fight, and faster each time you spend Authority (the crown) on a signature.', `${Bind.label('pair')}: you and your lead boss shadow do a move together. Neither of you can be hurt while it plays.`],
 };
 
 // ---------------------------------------------------------------- the moves

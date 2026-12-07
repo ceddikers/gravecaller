@@ -5,6 +5,16 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.88.0', name: 'Five Skills', lines: [
+    ["Breaking Vael's gauntlet teaches OATHLESS DRAW: a draw-cut straight down a line. If a hit lands on you just after you press it, you take no damage and the cut deals more.", s => bossBeaten(s, 'vael')],
+    ["Breaking one of Rourke's guns teaches DEAD AIM: your shadow hand becomes a pistol for three quick shots.", s => bossBeaten(s, 'rourke')],
+    ["Breaking Eschar's crystal teaches BLOOD WING: a wide sweep in front that gives back a little health and carries you back a step.", s => bossBeaten(s, 'eschar')],
+    ["Breaking Chiyo's sword guard teaches SHEATHE: your next attack draws in one cut, harder the longer you waited.", s => bossBeaten(s, 'chiyo')],
+    ["Breaking the Living Sheath's tail teaches MILLSTONE: a ring of coils turns round you, cutting enemies and destroying enemy shots.", s => bossBeaten(s, 'serpent')],
+    ['Each of them has two versions in the Throne, and the Skills tree there now has two pages.', s => throneOpen(s)],
+    ['Each path does them its own way: the Gloamblade with black fire, the Mourncaller with pale breath, ghost trails and bone.', s => !!jobOf(s)],
+    ['At C rank you must pick a path: the NOT YET button on the path screen is gone.', s => jobOpen(s)],
+  ] },
   { v: '0.87.0', name: 'Answered', lines: [
     ['Ordering a signature is an event: you give a short command (each path its own), the shadow lights up with its name and move above it, the room dims for a moment, the first blow lands with weight, and its whole damage shows in large violet numbers.', s => s.shadows.length > 0],
     ["A boss shadow's signature also slides its face in at the left edge.", s => s.shadows.some(q => SHADOW_DEFS[q.type] && SHADOW_DEFS[q.type].boss)],

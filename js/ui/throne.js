@@ -130,10 +130,10 @@ const TREES = {
   // the skill book: one socket per skill with versions, no rows
   skills: {
     at: {
-      sRend: [140, 104], sShade: [290, 104], sVital: [140, 192], sCyclone: [290, 192], sGrave: [140, 280], sLunge: [290, 280], sToll: [215, 368],
-      sTrap: [500, 104], sOutcry: [650, 104], sHeadsman: [500, 192], sGallows: [650, 192], sMoonline: [500, 280], sFoursword: [650, 280],
+      sRend: [140, 88], sShade: [290, 88], sVital: [140, 168], sCyclone: [290, 168], sGrave: [140, 248], sLunge: [290, 248], sToll: [140, 328], sTrap: [290, 328], sOutcry: [215, 408],
+      sHeadsman: [500, 88], sGallows: [650, 88], sMoonline: [500, 168], sFoursword: [650, 168], sDraw: [500, 248], sAim: [650, 248], sWing: [500, 328], sSheathe: [650, 328], sMill: [575, 408],
     },
-    links: ['sRend sShade', 'sVital sCyclone', 'sGrave sLunge', 'sTrap sOutcry', 'sHeadsman sGallows', 'sMoonline sFoursword'],
+    links: ['sRend sShade', 'sVital sCyclone', 'sGrave sLunge', 'sToll sTrap', 'sHeadsman sGallows', 'sMoonline sFoursword', 'sDraw sAim', 'sWing sSheathe'],
     shape: (x, y) => inPoly(x, y, [[-170, 40], [-10, 60], [-10, 220], [-170, 200]]) || inPoly(x, y, [[170, 40], [10, 60], [10, 220], [170, 200]]),
   },
   // a ring of sockets round the crown

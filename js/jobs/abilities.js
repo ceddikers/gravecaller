@@ -1104,6 +1104,7 @@
     ua1.call(this, dt);
     const a = this.atk;
     if (!JOB.on || !a || !a.through || this.state !== 'attack' || this.phase() !== 'active') return;
+    if (JOB.on === 'gloam' && a.id === 'ODRAW') return;   // (Oathless Draw: the sword burns instead, jobs/bossskills.js)
     this.sevAcc = (this.sevAcc || 0) + dt;
     const c = Math.cos(this.atkAng), s = Math.sin(this.atkAng);
     while (this.sevAcc > 1 / 30) {

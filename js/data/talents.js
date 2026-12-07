@@ -60,6 +60,17 @@ const VER = {
   ret: { delay: 0.6, k: 0.7 },
   orbit: { time: 5, r: 110, spin: 3.2, mult: 0.4, every: 1 },
   volley: { n: 4, mult: 1.3, gap: 0.08, speed: 1300, life: 0.42 },
+  // (plan 17 step 8: the five boss skills learned last; jobs/bossskills.js)
+  oath2: { most: 1 },
+  long: { k: 2 },
+  fan: { n: 6, mult: 0.9, span: 0.9 },
+  round: { charge: 0.4, mult: 4.5, part: 2.5, speed: 2600, reach: 760 },
+  both: { span: Math.PI * 2 },
+  feather: { n: 7, span: 1.3, life: 6, mult: 0.6, reach: 330 },
+  blossom: { delay: 0.8, k: 0.5 },
+  standSh: { k: 0.5, add: 1, most: 3 },
+  grind: { speed: 170 },
+  throwRing: { mult: 2.5, far: 360, speed: 900 },
 };
 
 const MUTS = {
@@ -115,6 +126,26 @@ const MUTS = {
     { id: 'A', name: 'Orbit', line: 'The four swords stay and circle you, each cutting what it touches.', say: p => [['LASTS', `${VER.orbit.time} s`], ['EACH CUT', `${hit1(p, VER.orbit.mult)}, once a second for each sword`]] },
     { id: 'B', name: 'Volley', line: 'The four swords fly at the cursor one after another, through everything.', say: p => [['EACH SWORD', sum1(p, VER.volley.mult)]] },
   ],
+  odraw: [
+    { id: 'A', name: 'Second Oath', line: 'When it stops a hit (a hit that lands within 0.15 s of pressing it) or counters a boss, it is ready again at once.', say: () => [['COOLDOWN', 'none after a counter or an answer']] },
+    { id: 'B', name: 'Long Draw', line: 'Twice as far, through everything, but it cannot counter, and a hit as you press it still hurts.', say: () => [['REACH', `${ODRAW.move * VER.long.k} units`], ['COUNTERS', 'no']] },
+  ],
+  deadaim: [
+    { id: 'A', name: 'Fan', line: 'Six shots at once, spread across a cone.', say: p => [['EACH SHOT', sum1(p, VER.fan.mult)], ['SHOTS', `${VER.fan.n}`]] },
+    { id: 'B', name: 'One Round', line: 'One charged shot that goes through everything and wears down the part it hits.', say: p => [['DAMAGE', sum1(p, VER.round.mult)], ['PARTS', `${VER.round.part} times the wear`], ['CHARGE', `${VER.round.charge} s`]] },
+  ],
+  bloodwing: [
+    { id: 'A', name: 'Both Wings', line: 'Both wings open and sweep all the way round you. You stay where you are.', say: () => [['REACH', `${BLOODW.range} units all round`]] },
+    { id: 'B', name: 'Feathers', line: 'The wing throws a spread of feathers that stick in what they hit. A heavy attack on that enemy bursts them.', say: p => [['FEATHERS', `${VER.feather.n}, they stay ${VER.feather.life} s`], ['EACH BURST', sum1(p, VER.feather.mult)]] },
+  ],
+  sheathe: [
+    { id: 'A', name: 'Blossom', line: 'The draw leaves its cut hanging in the air, and it strikes again a moment later.', say: () => [['AGAIN', `${Math.round(VER.blossom.k * 100)}% of the draw, ${VER.blossom.delay} s later`]] },
+    { id: 'B', name: 'Standing Sheath', line: 'While sheathed, hits on you are halved, and each one makes the draw stronger.', say: () => [['HITS', `${Math.round(VER.standSh.k * 100)}% damage while sheathed`], ['EACH HIT TAKEN', `+${VER.standSh.add}x to the draw, +${VER.standSh.most}x at most`]] },
+  ],
+  millstone: [
+    { id: 'A', name: 'Grind', line: 'The ring leaves you and follows the cursor slowly.', say: () => [['SPEED', `${VER.grind.speed} units a second`]] },
+    { id: 'B', name: 'Throw', line: 'It ends by flinging the ring outward as one wide cut.', say: p => [['LAST CUT', sum1(p, VER.throwRing.mult)], ['REACH', `${VER.throwRing.far} units`]] },
+  ],
 };
 
 // How many points must already be in a branch for each ring of it: the last is the keystone.
@@ -139,7 +170,7 @@ const BRANCHES = {
   ] },
   phantom: { name: 'Phantom', line: 'Dodging, position and crits', col: '#8ff0ff', open: true, nodes: [
     T_('keen', 'Flank', 0, () => `Hits from an enemy's side get the +${BACK.crit * 100}% crit chance of hits from behind (not the extra damage).`),
-    T_('slip', 'Slipstream', 0, () => `Dashing through an enemy marks it for ${TN.slip} s. Your next hit on it counts as from behind, wherever you stand. It can't get past a guard.`),
+    T_('slip', 'Slipstream', 0, () => `Dashing through an enemy marks it for ${TN.slip} s. Your next hit on it counts as from behind, wherever you stand. Enemies that block still block it.`),
     T_('answer', 'Answer', 0, () => `A counter gives you a pip, and your next attack winds up ${Math.round(TN.answer * 100)}% faster.`),
     T_('wind', 'Late Step', 1, () => `A dash hit in the last ${TN.late.t} s of its dodge, just too late for a perfect dodge, still gives the dash charge back, +${TN.late.mp} mana, half the Authority and ${TN.late.counter} s of OPENING (every hit crits). No slow motion, and no talents that need a perfect dodge.`),
     T_('ghost', 'Ghost Walk', 1, () => `After a perfect dodge, enemies lose you for ${TN.ghost} s. They turn to your shadows, or to where you were standing.`),
@@ -178,7 +209,7 @@ const BRANCHES = {
     T_('moving', 'Moving Edge', 0, () => `You move at ${TN.moving * 100}% speed during light attacks, up from 60%.`),
     T_('launcher', 'Launcher', 1, () => `Rising Fang can launch armoured enemies, though not the largest. Your light attacks hold up anything in the air for longer and deal +${Math.round((TN.launcher.dmg - 1) * 100)}% damage to it. On a boss, which can't be launched, your launching attack deals ${TN.launcher.boss}× Stagger instead.`),
     T_('charged', 'Charged Edge', 0, () => `Hold the heavy attack as it winds up, for up to ${TN.charged.most} s, to charge it: up to ${Math.round(TN.charged.k * 100)}% more damage and Stagger.`),
-    T_('roll', 'Rolling Edge', 1, () => `You can follow any heavy attack with a light attack much sooner. That light attack is the ${['first', 'second', 'third', 'fourth'][TN.roll.pips]} of a chain, so you are at ${TN.roll.pips + 1} pips after it.`),
+    T_('roll', 'Rolling Edge', 1, () => `You can follow any heavy attack with a light attack twice as soon. That light attack is the ${['first', 'second', 'third', 'fourth'][TN.roll.pips]} of a chain, so you are at ${TN.roll.pips + 1} pips after it.`),
     T_('cross', 'Cross Cut', 1, () => `Press light attack just as a heavy attack lands (within ${TN.cross.t} s) to cross it at once with a second cut: ${Math.round(TN.cross.k * 100)}% of your attack.`),
     T_('fifth', 'Fifth Strike', 2, p => `Your chain gains a fifth light attack. At five pips your heavy attack is Severance, a dash that cuts everything in its path a moment later: ${p.atkP} attack × ${SEVER.mult} = ${Math.round(p.atkP * SEVER.mult)}, ${SEVER.stagger} Stagger. You can't be hit during the dash.`),
     T_('aftercut', 'Aftercut', 2, () => `After a heavy attack at four pips or more lands, the same cut strikes again ${TN.aftercut.delay} s later for ${TN.aftercut.k * 100}% damage.`),
@@ -212,9 +243,9 @@ const BRANCHES = {
   // Tempering (docs/plan/17, the user's 'general tree of mixed bonuses'): anything that fits no branch
   tempering: { name: 'Tempering', line: 'Parts, footing, gear and gates', col: '#e8a04a', open: true, nodes: [
     T_('tSunder', 'Sunder', 0, () => `+${Math.round(TN.sunder * 100)}% damage to the parts of bosses. Only hits aimed at a part wear it down.`),
-    T_('tFoot1', 'Sure Footing', 0, () => `STEADY (after you get up, you can't be knocked down) lasts ${Math.round(TN.footing * 100)}% longer, and GET UP is ready sooner.`),
+    T_('tFoot1', 'Sure Footing', 0, () => `STEADY (after you get up, you can't be knocked down) lasts ${Math.round(TN.footing * 100)}% longer, and GET UP is ready ${Math.round((1 - 1 / (1 + TN.footing)) * 100)}% sooner.`),
     T_('tPockets', 'Deep Pockets', 0, 'You carry one more potion.'),
-    T_('tFoot2', 'Surer Footing', 1, () => `STEADY lasts another ${Math.round(TN.footing * 100)}% longer, and GET UP is ready sooner again.`),
+    T_('tFoot2', 'Surer Footing', 1, () => `STEADY lasts another ${Math.round(TN.footing * 100)}% longer, and GET UP is ready ${Math.round((1 - 1 / (1 + 2 * TN.footing)) * 100)}% sooner in all.`),
     T_('tSalt', 'Salt Nose', 1, () => `+${Math.round((TN.salt - 1) * 100)}% Grave Salt from everything.`),
     T_('tTrophy', 'Trophy Hunter', 2, () => `+${Math.round(TN.trophy * 100)}% damage to a boss for each of its parts you have broken.`),
     T_('tHands', 'Steady Hands', 2, () => `Potions heal ${Math.round((TN.hands - 1) * 100)}% more.`),
@@ -225,6 +256,7 @@ const BRANCHES = {
     S_('sRend', 'rend', 'Umbral Rend', 0), S_('sShade', 'shade', 'Shade Step', 0), S_('sVital', 'vital', 'Vital Thrust', 0), S_('sCyclone', 'cyclone', 'Cyclone Cut', 0),
     S_('sGrave', 'grave', 'Gravecall', 0), S_('sLunge', 'lunge', 'Alpha Lunge', 0), S_('sToll', 'toll', 'Toll', 0), S_('sTrap', 'trap', 'Web Trap', 0), S_('sOutcry', 'outcry', 'Outcry', 0),
     S_('sHeadsman', 'headsman', 'Headsman', 0), S_('sGallows', 'gallows', 'Gallows Hook', 0), S_('sMoonline', 'moonline', 'Moonline', 0), S_('sFoursword', 'foursword', 'Four Swords', 0),
+    S_('sDraw', 'odraw', 'Oathless Draw', 0), S_('sAim', 'deadaim', 'Dead Aim', 0), S_('sWing', 'bloodwing', 'Blood Wing', 0), S_('sSheathe', 'sheathe', 'Sheathe', 0), S_('sMill', 'millstone', 'Millstone', 0),
   ] },
 };
 // (numbers the Path talents use; jobs/powers.js reads them too)

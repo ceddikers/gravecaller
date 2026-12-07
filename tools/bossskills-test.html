@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<!-- Checks the five boss skills of plan 17 step 8 (jobs/bossskills.js) in the real game (Thole's arena, him hidden):
+     each one and both its versions are used on three tough foes, and the damage, the cooldown and the special rules are
+     checked (Oathless Draw answering a hit, Dead Aim's three rounds, Blood Wing's health and step back, Sheathe's wait
+     and full draw, Millstone's six cuts and knocking a thrown thing away). &learn=vael|rourke|eschar|chiyo|serpent
+     loads that boss's own fight instead and breaks its part, to check the skill is learned.
+     The title says PASS or FAIL.  Headless: chrome --headless=new --dump-dom http://localhost:PORT/tools/bossskills-test.html -->
+<html><head><meta charset="utf-8"><title>bossskills</title><style>body{margin:0}iframe{width:1280px;height:720px;border:0}</style></head>
+<body><script>
+const Q = new URLSearchParams(location.search), learn = Q.get('learn'), f = document.createElement('iframe');
+const LABS = { vael: ['vael', 'gauntlet', 'vaelSkill', 'odraw'], rourke: ['rourke', 'gunL', 'rourkeSkill', 'deadaim'], eschar: ['eschar', 'crystal', 'escharSkill', 'bloodwing'], chiyo: ['chiyo', 'guard', 'chiyoSkill', 'sheathe'], serpent: ['serpent', 'tail', 'serpentSkill', 'millstone'] };
+f.src = '../index.html?lab=' + (learn ? LABS[learn][0] : 'thole') + '&step';
+f.onload = () => setTimeout(() => {
+  const W = f.contentWindow, ev = c => W.eval(c), bad = [], ok = (c, m) => { if (!c) bad.push(m); }, log = [];
+  const AIM = `(() => { const p = G.player, I = Input, q = { x: p.x + 400, y: p.y }; I.mouse.x = 640 + Cam.zoom * (scrX(q.x, q.y) - Cam.x); I.mouse.y = 360 + Cam.zoom * (scrY(q.x, q.y) - Cam.y); })()`;
+  const step = n => { for (let i = 0; i < n; i++) { ev(`try { if (G.player) ${AIM} } catch (e) {}`); W.frame(1 / 60, false); } };
+  try {
+    ev('Crash.guard = (e) => { (window.__errs = window.__errs || []).push(String(e && e.stack || e)); }; G.settings.tut = false; Tut.on = null; window.__snd = []; Sfx.play = (n) => { window.__snd.push(n); };');
+    step(240);
+    if (learn) {
+      const [, part, flag, id] = LABS[learn];
+      ev(`G.save.${flag} = false; G.save.loadout = [null, null, null, null]; G.boss.breakPart('${part}')`);
+      ok(ev(`G.save.${flag}`) === true, 'breaking the ' + part + ' should teach it');
+      ok(ev(`G.save.loadout.includes('${id}')`), 'it should go on a free key');
+      ok(ev(`ownsSkill(G.save, '${id}')`), 'he should own ' + id);
+    } else {
+      ev(`(() => { const s = G.save, b = G.boss; Object.assign(s, { job: '${Q.get('job') || ''}', level: 20, vaelSkill: true, rourkeSkill: true, escharSkill: true, chiyoSkill: true, serpentSkill: true });
+        if (G.player.recalc) G.player.recalc(); b.update = function () {}; b.hidden = true; b.x = -9999; b.y = -9999; G.lockInput = false; Stage.letterbox(false);
+        for (const a of G.allies) a.dead = true; G.allies.length = 0; for (const sh of s.shadows) sh.deployed = false; G.exam = null; })()`);
+      // three tough foes in a line in front of him, and him turned to them
+      const setup = (m, id) => ev(`(() => { const p = G.player, s = G.save; for (const e of G.enemies) if (!e.isBoss) e.dead = true; G.enemies = G.enemies.filter(e => !e.dead || e.isBoss); G.projectiles.length = 0;
+        s.muts = { ${id}: '${m}' }; for (const k in SOCKETS) delete s.talents[SOCKETS[k]]; if ('${m}') s.talents[SOCKETS['${id}']] = true;
+        s.loadout = ['${id}', null, null, null];
+        p.state = 'move'; p.atk = null; p.cd = {}; p.crit = -1; p.mp = p.maxMp; p.hp = p.maxHp * 0.5; p.skSh = null; p.vx = p.vy = 0; p.iframes = 0; p.dashI = 0;
+        G.__home = G.__home || { x: p.x - 150, y: p.y }; G.lab.god = false; p.warpTo(G.__home.x, G.__home.y, 0); p.aim = 0; p.thU = 0; p.wingBack = null;
+        G.__f = [100, 180, 260].map((dx, i) => { const e = spawnWolf('ridgeback', p.x + dx, p.y + (i - 1) * 14, 'foe'); e.maxHp = e.hp = 1e6; e.state = 'chase'; e.update = function () {}; return e; });
+        G.__x0 = p.x; })()`);
+      const dealt = () => ev('G.__f.reduce((q, e) => q + (e.maxHp - e.hp), 0)');
+      const hitN = () => ev('G.__f.filter(e => e.hp < e.maxHp).length');
+      const use = () => ev('G.player.useSkill(0, false)');
+      const hpLog = t => log.push(t + ' hp ' + ev('[Math.round(G.player.hp), Math.round(G.player.maxHp), G.player.dead].join()'));
+      for (const m of ['', 'A', 'B']) {
+        // ---- Oathless Draw
+        setup(m, 'odraw'); use(); step(70);
+        log.push(`odraw${m} ${Math.round(dealt())} n${hitN()}`);
+        ok(dealt() > 0, `Oathless Draw ${m} dealt nothing`);
+        ok(ev('G.player.cd.odraw') > 0 || m === 'A', `Oathless Draw ${m} has no cooldown`);
+        ok(ev('G.player.x') - ev('G.__x0') > 150, `Oathless Draw ${m} should carry him down the line`);
+        // answering a hit: a blow within the first 0.15 s does nothing, and the cut is stronger
+        if (m !== 'B') {
+          setup(m, 'odraw'); use(); step(3);
+          const r = ev("G.player.takeHit(50, G.__f[0], {})"), hp = ev('G.player.hp');
+          ok(r === 'dodge' && hp === ev('G.player.maxHp') * 0.5, `Oathless Draw ${m} should answer a hit: ${r}`);
+          step(70);
+          log.push(`odraw${m} answered ${Math.round(dealt())}`);
+          if (m === 'A') ok(ev('G.player.cd.odraw') === 0, 'Second Oath: an answer makes it ready again');
+        }
+        // ---- Dead Aim
+        setup(m, 'deadaim'); use(); step(60);
+        const da = ev("window.__snd.filter(n => n === 'daShot' || n === 'daRound').length");
+        log.push(`deadaim${m} ${Math.round(dealt())} n${hitN()} shots`);
+        ok(dealt() > 0, `Dead Aim ${m} dealt nothing`);
+        if (m === 'B') ok(hitN() === 3, 'One Round should go through all three, hit ' + hitN());
+        if (!m) ok(hitN() === 1, 'plain Dead Aim: each round stops at the first, hit ' + hitN());
+        ev('window.__snd.length = 0');
+        // ---- Blood Wing
+        setup(m, 'bloodwing'); const hp0 = ev('G.player.hp'); use(); step(70);
+        log.push(`bloodwing${m} ${Math.round(dealt())} n${hitN()} healed ${Math.round(ev('G.player.hp') - hp0)} moved ${Math.round(ev('G.player.x') - ev('G.__x0'))}`);
+        ok(dealt() > 0, `Blood Wing ${m} dealt nothing`);
+        ok(ev('G.player.hp') > hp0, `Blood Wing ${m} should give back health`);
+        if (m !== 'A') ok(ev('G.player.x') < ev('G.__x0') - 40, `Blood Wing ${m} should carry him back`);
+        if (m === 'B') { step(30); ok(ev('G.__f.some(e => e.featherN > 0)'), 'Feathers should stick'); const d0 = dealt(); ev("(() => { const p = G.player; p.kind = 'smash'; p.strike(G.__f[0], 10, { id: 'H1', finisher: true, kb: 0, stagger: 1, tier: 1 }, false); p.kind = 'light'; })()"); step(30); ok(dealt() > d0 + 10, 'a heavy attack should burst the feathers'); }
+        // ---- Sheathe: sheathed, a wait, then drawn by a light attack; and the full draw after the wait
+        setup(m, 'sheathe'); use(); step(2);
+        ok(ev('!!G.player.skSh'), `Sheathe ${m}: he should be sheathed`);
+        step(30); ok(ev('G.player.skSheath') > 0.8, 'the blade should be gone into the dark');
+        setup(m, 'sheathe'); use(); step(2);
+        ev("G.player.tryAct('light', 0, 0, false)"); step(90);
+        const quick = dealt();
+        setup(m, 'sheathe'); use(); step(200);
+        const full = dealt();
+        log.push(`sheathe${m} quick ${Math.round(quick)} full ${Math.round(full)}`);
+        ok(quick > 0 && full > quick * 1.4, `Sheathe ${m}: waiting should draw harder (${Math.round(quick)} / ${Math.round(full)})`);
+        ok(ev('G.player.skSheath') < 0.05, 'the blade should be back');
+        if (m === 'B') {
+          setup(m, 'sheathe'); use(); step(4);
+          const h0 = ev('G.player.hp'); ev('G.player.takeHit(20, G.__f[0], { shove: 0 })');
+          ok(Math.abs(h0 - ev('G.player.hp') - 10) < 1, 'Standing Sheath: half the hit, took ' + (h0 - ev('G.player.hp')));
+          ok(ev('G.player.skSh && G.player.skSh.add') === 1, 'Standing Sheath: the hit adds to the draw');
+          step(160); ev('G.player.state = "move"; G.player.kn = null');
+        }
+        // ---- Millstone: the foes moved round him onto the ring
+        setup(m, 'millstone');
+        ev("(() => { const p = G.player; G.__f.forEach((e, i) => { const q = i * 2.1; e.x = p.x + Math.cos(q) * MILL.r; e.y = p.y + Math.sin(q) * MILL.r; }); })()");
+        // a thrown thing coming at him across the ring
+        ev(`(() => { const p = G.player; G.__thrown = { team: 'foe', x: p.x + 300, y: p.y, z: 30, r: 10, dead: false, update(dt) { this.x -= 500 * dt; }, draw() {} }; })()`);
+        use(); step(14); ev('G.projectiles.push(G.__thrown)'); step(170);
+        log.push(`millstone${m} ${Math.round(dealt())} n${hitN()} knocked ${ev('G.__thrown.dead')}`);
+        ok(dealt() > 0, `Millstone ${m} dealt nothing`);
+        if (m !== 'A') ok(ev('G.__thrown.dead'), `Millstone ${m} should knock the thrown thing away`);
+      }
+      // Long Draw never answers
+      setup('B', 'odraw'); use(); step(3);
+      ok(ev("G.player.takeHit(10, G.__f[0], { shove: 0 })") !== 'dodge', 'Long Draw should not answer');
+      step(120); log.push('after ' + ev('[G.player.state, G.player.dead, G.sub].join()'));
+      // not in exams
+      setup('', 'deadaim'); ev("G.exam = { id: 'D' }"); use(); step(30); ok(dealt() === 0, 'Dead Aim in an exam'); ev('G.exam = null');
+      // the shadows join in: Vael's shadow out, Oathless Draw
+      setup('', 'odraw');
+      ev(`(() => { const s = G.save; let sh = s.shadows.find(q => q.type === 'vael'); if (!sh) { sh = { type: 'vael', grade: 2, level: 15, xp: 0 }; s.shadows.push(sh); } sh.deployed = true; const p = G.player; G.__v = spawnWolf('vael', p.x - 60, p.y + 80, 'ally', 2, sh); G.__v.state = 'chase'; })()`);
+      step(30); ev("window.__join = []; const j0 = bskJoin; bskJoin = function (...a) { j0(...a); window.__join.push(a[4] + ' ' + a[0].mv + ' ' + a[0].state); }"); use(); step(30);
+      ok(ev("window.__join.join()") === 'draw draw windup', 'Vael shadow should draw with it: ' + ev("window.__join.join()"));
+    }
+    ok(!(W.__errs && W.__errs.length), 'errors: ' + (W.__errs || []).join(' / ').slice(0, 600));
+  } catch (e) { bad.push(String(e.stack || e).slice(0, 500)); }
+  document.title = (bad.length ? 'FAIL ' + bad.join(' | ') : 'PASS') + ' || ' + log.join(' ; ');
+}, 2500);
+document.body.appendChild(f);
+</script></body></html>
