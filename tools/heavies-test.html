@@ -47,8 +47,8 @@ f.onload = () => setTimeout(() => {
         ok(ev(`G.__f[0].x`) < C.x ? kx > 20 : kx < -20, 'Black Star: a small one should be pulled toward it');
         ok(big < 5, 'Black Star: the large one should not be pulled');
         ok(dealt() === 0, 'Black Star: nothing is hit while it pulls');
-        step(66);
-        ok(dealt() > 0, 'Black Star: the burst should hit');
+        step(90);
+        ok(dealt() > 0, 'Black Star: the slam should hit');
         ok(ev("window.__snd.includes('hvStarBoom')"), 'Black Star: the burst sound');
       } else if (id === 'MN3') {
         ev('JOB.threads.set(G.__f[0], { t: 0, seed: 1, n: 3 })');

@@ -6,8 +6,9 @@
 //   Gloamblade   Night Lance (12)  a thrust; the shadow blade shoots out 270 in a straight line. Counters
 //                Dusk Cleave (16)  an overhead cleave; a line of shadow blade opens along the floor in front and
 //                                  bursts up a moment later
-//                Black Star  (19)  the user's: he stands still and holds his shadow hand out; a black star forms in
-//                                  his palm and slowly pulls enemies in, then it collapses and bursts
+//                Black Star  (19)  the user's: he stands still and holds his shadow hand up; a black star forms at
+//                                  his fingertips and slowly pulls enemies in; then he hops forward and drives the
+//                                  arm down into the floor, and it bursts there in black fire
 //   Mourncaller  Grave Snare (12)  the scythe driven down; pale hands come up under what is in front and hold the
 //                                  small ones. Counters
 //                Procession  (16)  a wide sweep, and a line of pale breath walks on from it
@@ -22,9 +23,10 @@ const HEAVY = {
     2: { lvl: 16, id: 'GN2', name: 'DUSK CLEAVE', wind: 0.16, hold: 0.05, active: 0.09, rec: 0.46, span: 1.3, range: 150, mult: 2.2, stagger: 10, kb: 200, tier: 3, step: 20,
       line: { len: 320, w: 64, delay: 0.35, mult: 1.8, stagger: 8 } },
     // (active: how long the hand is held out; it bursts at the end of it. ahead: how far in front of him his palm is, where the star is.
-    // r: the burst. pull: how far it reaches, and how fast the small ones are pulled at first and at the end)
-    3: { lvl: 19, id: 'GN3', name: 'BLACK STAR', wind: 0.2, hold: 0.04, active: 1.3, rec: 0.5, mult: 7.5, stagger: 22, kb: 480, tier: 4, plant: true, hitAt: 1,
-      star: { ahead: 40, r: 170, pull: 300, v0: 90, v1: 380 } },
+    // r: the burst. pull: how far it reaches, and how fast the small ones are pulled at first and at the end.
+    // slam: the hop at the end (up to leap toward the cursor), and how far in front of where he lands the arm hits)
+    3: { lvl: 19, id: 'GN3', name: 'BLACK STAR', wind: 0.2, hold: 0.04, active: 1.3, rec: 0.01, mult: 7.5, stagger: 22, kb: 480, tier: 4, plant: true, hitAt: 1,
+      star: { ahead: 40, r: 170, pull: 300, v0: 90, v1: 380 }, slam: { leap: 70, ahead: 44 } },
   },
   mourn: {
     1: { lvl: 12, id: 'MN1', name: 'GRAVE SNARE', wind: 0.15, hold: 0.03, active: 0.09, rec: 0.42, span: 1.1, range: 200, mult: 2.8, stagger: 10, kb: 1, tier: 3, plant: true, counter: true, snare: 1.4 },
@@ -39,7 +41,7 @@ const STRINGS = { 1: 'L-H', 2: 'L-L-H', 3: 'L-L-L-H' };
 const HEAVY_SAY = {
   GN1: H => [`A thrust. The shadow blade shoots out ${H.range} in a straight line and hits everything on it.`, ['DAMAGE', `× ${H.mult}`], ['COUNTERS', 'Yes: start it while a blue diamond shows']],
   GN2: H => [`An overhead cleave in front of you. A line of shadow blade ${H.line.len} long opens on the floor in front of you and bursts ${H.line.delay} s later.`, ['DAMAGE', `× ${H.mult}, then × ${H.line.mult} on the line`]],
-  GN3: H => [`You stand still and hold your shadow hand out for ${H.active} s. A black star forms in your palm and pulls small enemies within ${H.star.pull} in toward you, then it bursts.`, ['DAMAGE', `× ${H.mult} to everything within ${H.star.r} of your hand`], ['WATCH OUT', 'You can be hit while your hand is out']],
+  GN3: H => [`You stand still and hold your shadow hand up for ${H.active} s. A black star forms at your fingertips and pulls small enemies within ${H.star.pull} in toward you. Then you hop forward up to ${H.slam.leap} and slam it into the floor, where it bursts.`, ['DAMAGE', `× ${H.mult} to everything within ${H.star.r} of where it hits`], ['WATCH OUT', 'You can be hit while your hand is up']],
   MN1: H => [`The scythe is driven down. Pale hands come up under enemies in front of you, out to ${H.range}, and hold small ones in place for ${H.snare} s.`, ['DAMAGE', `× ${H.mult}`], ['COUNTERS', 'Yes: start it while a blue diamond shows']],
   MN2: H => [`A wide sweep. A line of pale breath ${H.wave.w} wide walks on from it, out to ${H.wave.len}, and hits each enemy once.`, ['DAMAGE', `× ${H.mult}, then × ${H.wave.mult} from the line`]],
   MN3: H => [`Three rings of pale breath, one after another, out to ${H.rites.r.join(', ')}. The last one uses up each enemy's grave threads.`, ['DAMAGE', `× ${H.mult} for each ring that reaches it, + × ${H.rites.thread} for each grave thread`]],
@@ -60,7 +62,11 @@ const heavyOn = n => { const H = heavyOpen(n); return H && G.save.heavy && G.sav
   const BS_G = pz({ st: stn(10, -3, 0, 0, [9, -5], [-8, 5]), crouch: 10, leanF: 0, twist: -0.4, hR: { f: -12, s: 18, u: 44 }, hL: { f: 6, s: -8, u: 72 }, bYaw: 2.7, bPitch: -0.45 });
   const BS_S = pz({ st: stn(9, 4, 6, 2, [13, -5], [-9, 5]), crouch: 13, leanF: 0.3, twist: 0.6, hR: { f: -10, s: 18, u: 42 }, hL: { f: 34, s: -4, u: 100 }, bYaw: 2.7, bPitch: -0.45 });
   const BS_F = pz({ st: stn(8.5, 4, 6, 2, [13, -5], [-9, 5]), crouch: 15, leanF: 0.3, twist: 0.62, hR: { f: -10, s: 19, u: 40 }, hL: { f: 32, s: -4, u: 104 }, bYaw: 2.7, bPitch: -0.45 });
+  // the slam (the user's): a little hop forward with the arm thrown higher, then swung down into the floor
+  const BS_A = pz({ st: stn(12, -2, -2, 0, [8, -5], [-8, 5]), crouch: 4, leanF: 0.05, twist: 0.5, hR: { f: -12, s: 18, u: 46 }, hL: { f: 16, s: -4, u: 118 }, bYaw: 2.7, bPitch: -0.45 });
+  const BS_D = pz({ st: stn(6, 3, 8, 4, [13, -5], [-8, 4, 1]), crouch: 24, leanF: 0.62, twist: 0.5, hR: { f: -10, s: 20, u: 40 }, hL: { f: 34, s: -4, u: 4 }, bYaw: 2.7, bPitch: -0.45 });
   Object.assign(AP, {
+    GN3S: { G: BS_F, A: BS_A, S: BS_D, F: mod(BS_D, { crouch: 21, leanF: 0.55 }), E: BS_G },
     GN1: { G: AP.LASH.G, S: AP.LASH.S, F: AP.LASH.F },
     GN2: { G: AP.HEAVY.G, S: AP.HEAVY.S, F: AP.HEAVY.F, E: AP.HEAVY.E },
     GN3: { G: BS_G, S: BS_S, F: BS_F, strikeT: 0.12, holdF: true, shake: 0.7 },
@@ -72,8 +78,12 @@ const heavyOn = n => { const H = heavyOpen(n); return H && G.save.heavy && G.sav
     GN2: { ...SLASHES.HEAVY, w: 54, cols: LSK.gloam, shade: true },
     MN2: { ...SLASHES.ML1, w: 46, big: true },
   });
-  SHOW_BLADE = new RegExp(SHOW_BLADE.source.replace('GH\\d|', 'GH\\d|GN\\d|MN\\d|'));
+  SHOW_BLADE = new RegExp(SHOW_BLADE.source.replace('GH\\d|', 'GH\\d|GN3S|GN\\d|MN\\d|'));
 }
+
+// Black Star's slam: its own attack, started when the hand has been up long enough (pos: none, a hop toward the
+// cursor, not onto an enemy)
+const GN3S = { id: 'GN3S', wind: 0.08, hold: 0, air: 0.2, active: 0.06, rec: 0.5, leap: HEAVY.gloam[3].slam.leap, height: 34, pos: 'none', mult: HEAVY.gloam[3].mult, stagger: 22, kb: 480, tier: 4 };
 
 // ---------------------------------------------------------------- in a fight
 {
@@ -90,7 +100,8 @@ const heavyOn = n => { const H = heavyOpen(n); return H && G.save.heavy && G.sav
 
   P0.doHit = function (a) {
     const G1 = H('gloam', 1), G2 = H('gloam', 2), G3 = H('gloam', 3), M1 = H('mourn', 1), M2 = H('mourn', 2), M3 = H('mourn', 3);
-    if (a === G3) { this.starBurst(a); return; }
+    if (a === G3) { this.bsSlam = true; return; }
+    if (a === GN3S) { this.starBurst(G3); return; }
     if (a === M3) { this.ritesStart(a); return; }
     hit0.call(this, a);
     const ang = this.atkAng;
@@ -122,7 +133,10 @@ const heavyOn = n => { const H = heavyOpen(n); return H && G.save.heavy && G.sav
   P0.starAt = function () { const a = H('gloam', 3); return { x: this.x + Math.cos(this.atkAng) * a.star.ahead, y: this.y + Math.sin(this.atkAng) * a.star.ahead }; };
   P0.update = function (dt) {
     up0.call(this, dt);
+    // the hand has been up long enough: the hop and the slam, the star carried down with the arm
+    if (this.bsSlam) { this.bsSlam = false; const st = this.star; if (this.state === 'attack' && !this.dead) { this.startAttack(GN3S, 'smash', false); this.star = st; Sfx.play('hvStarHop'); } }
     const a = this.atk, S3 = H('gloam', 3);
+    if (this.state === 'attack' && a === GN3S && !this.dead) return;
     if (this.state !== 'attack' || a !== S3 || this.dead) { this.star = null; return; }
     const T = atkTimes(a), S = a.star;
     if (this.t < T.h) return;
@@ -148,7 +162,7 @@ const heavyOn = n => { const H = heavyOpen(n); return H && G.save.heavy && G.sav
   };
 
   P0.starBurst = function (a) {
-    const c = this.star ? { x: this.star.cx, y: this.star.cy } : this.starAt(), S = a.star, x = c.x, y = c.y, shape = Shape.circle(x, y, S.r), dmg = this.atkP * a.mult;
+    const c = { x: this.x + Math.cos(this.atkAng) * a.slam.ahead, y: this.y + Math.sin(this.atkAng) * a.slam.ahead }, S = a.star, x = c.x, y = c.y, shape = Shape.circle(x, y, S.r), dmg = this.atkP * a.mult;
     let first = null;
     for (const e of [...G.enemies]) {
       if (e.dead || (e.z || 0) > 70 || !Shape.hits(shape, e)) continue;
@@ -160,7 +174,7 @@ const heavyOn = n => { const H = heavyOpen(n); return H && G.save.heavy && G.sav
     this.strikeRoom(shape, a, true, true);
     if (first) { this.landFinisher(a); this.aftercut(shape, dmg, a); this.bondFinisher(first, shape, dmg, a); }
     feel(a.tier, first);
-    if (this.star) this.star.burst(); else new BlackStar(this, x, y, a).burst();
+    if (this.star) { this.star.cx = x; this.star.cy = y; this.star.Z = 4; this.star.burst(); } else new BlackStar(this, x, y, a).burst();
     Cam.shake(first ? 14 : 11, 0.4); Cam.punch(0.05);
     Sfx.play('hvStarBoom');
   };
@@ -243,12 +257,12 @@ class DuskLine {
 // ---------------------------------------------------------------- Black Star
 // In his palm (the user, 2026-12-08: it should come from his hand): a black star with a violet rim, growing, three arms
 // of the shadow blade's fire wound round it and turning faster and faster, grit and dark motes spiralling into it from
-// all round. At the end it shrinks to a bright point and bursts: a ring of black fire, cuts thrown out every way and
-// the floor broken. (cx, cy: where it is. Its y, for the drawing order, puts it in front of him unless his hand is on
+// all round. Then he carries it down in the slam, and where his arm hits the floor it bursts: black fire bursting up
+// and rolling outward, a ring of the shadow blade's fire, cuts thrown out every way and the floor broken. (cx, cy: where it is. Its y, for the drawing order, puts it in front of him unless his hand is on
 // the far side of him)
 class BlackStar {
   constructor(p, x, y, a) { Object.assign(this, { p, a, cx: x, cy: y, x, y: y + (y >= p.y ? 30 : -4), z: 0, t: 0, dead: false, team: 'none', motes: [], boom: -1, seed: rand(9) }); JobFX.add('pool', { x, y, r: 40, life: a.active + 0.4, seed: rand(9) }); }
-  get k() { const T = atkTimes(this.a), p = this.p; return clamp((p.t - T.h) / (T.act - T.h), 0, 1); }
+  get k() { const T = atkTimes(this.a), p = this.p; return p.atk === GN3S ? 1 : clamp((p.t - T.h) / (T.act - T.h), 0, 1); }
   burst() {
     const x = this.cx, y = this.cy, r = this.a.star.r;
     this.boom = 0;
@@ -261,13 +275,30 @@ class BlackStar {
     FX.crack(x, y, r * 0.7);
     FX.dust(x, y, 18, null, { speed: 340, size: 10, up: 140, life: 0.8 });
     FX.bitBurst(x, y, 40, 22, { speed: 460, up: 380, life: 0.7, cols: ['#f0e6ff', '#9a70ff', '#3a1a86', '#7a6c62'] });
+    // the flames: tall tongues of black fire bursting up where it hit, then a wave of them rolling out to the edge
+    for (let i = 0; i < 14; i++) { const q = rand(TAU), d = rand(0, r * 0.35); JobFX.fire(x + Math.cos(q) * d, y + Math.sin(q) * d * 0.6, rand(84, 124), rand(12, 15), rand(0.45, 0.7)); }
+    JobFX.add('emit', { life: 0.4, acc: 0, tick: (q, dt) => {
+      q.acc += dt;
+      while (q.acc >= 1 / 30) {
+        q.acc -= 1 / 30;
+        const rr = 30 + (r - 30) * Math.min(1, q.t / 0.32);
+        for (let i = 0; i < 2; i++) { const qa = rand(TAU), d = rr + rand(-12, 6); JobFX.fire(x + Math.cos(qa) * d, y + Math.sin(qa) * d, rand(50, 76) * (1 - q.t), rand(9, 12), rand(0.35, 0.5)); }
+      }
+    } });
   }
   update(dt) {
     this.t += dt;
     if (this.boom >= 0) { if ((this.boom += dt) > 0.22) this.dead = true; return; }
     const p = this.p;
     // let go of before the burst (he was hit): it fades out
-    if (p.state !== 'attack' || p.atk !== this.a || p.dead) { this.gone = (this.gone || 0) + dt; if (this.gone > 0.25) this.dead = true; return; }
+    if (p.state !== 'attack' || (p.atk !== this.a && p.atk !== GN3S) || p.dead) { this.gone = (this.gone || 0) + dt; if (this.gone > 0.25) this.dead = true; return; }
+    // in the slam: carried with his hand, thrown higher as he hops and then swung down to the floor in front of him
+    if (p.atk === GN3S) {
+      const T = atkTimes(GN3S), u = clamp((p.t - T.air + 0.06) / 0.12, 0, 1), c = Math.cos(p.atkAng), n = Math.sin(p.atkAng), d = lerp(36, this.a.slam.ahead, u);
+      this.cx = p.x + c * d; this.cy = p.y + n * d; this.y = this.cy + (this.cy >= p.y ? 30 : -4);
+      this.Z = lerp(70, 4, u * u) + (p.z || 0) * (1 - u);
+      return;
+    }
     // motes and grit drawn in from all round, more as it grows
     const k = this.k, S = this.a.star;
     for (let i = 0; i < 1 + Math.floor(k * 3); i++) this.motes.push({ a: rand(TAU), r: rand(S.pull * 0.6, S.pull), z: rand(0, 70), grit: Math.random() < 0.35, px: null, py: null });
@@ -276,7 +307,7 @@ class BlackStar {
     if (Math.random() < 0.3 + k * 0.5) FX.dust(this.cx + rand(-S.pull, S.pull) * 0.6, this.cy + rand(-S.pull, S.pull) * 0.35, 1, null, { speed: 40, size: 6, up: 20, life: 0.4 });
   }
   draw(ctx) {
-    const L = PixLayer.begin(ctx), x = this.cx, y = this.cy, Z = 62, fade = 1 - clamp((this.gone || 0) / 0.25, 0, 1);
+    const L = PixLayer.begin(ctx), x = this.cx, y = this.cy, Z = this.Z === undefined ? 62 : this.Z, fade = 1 - clamp((this.gone || 0) / 0.25, 0, 1);
     const P = (wx, wy, z) => [scrX(wx, wy) * ART_S, scrY(wx, wy, z) * ART_S], C = P(x, y, Z), cx = Math.round(C[0]), cy = Math.round(C[1]);
     const disk = (r, col) => { for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy)); L.row(cx - w, cy + dy, w * 2 + 1, col); } };
     if (this.boom >= 0) {
@@ -286,7 +317,7 @@ class BlackStar {
       disk(Math.round(r * 0.7), lskPk('#9a70ff', Math.round(200 * (1 - b))));
       L.end(); return;
     }
-    const k = this.k, end = clamp((k - 0.9) / 0.1, 0, 1), grow = easeOut(clamp(k / 0.25, 0, 1)) * fade;
+    const k = this.k, end = 0, grow = easeOut(clamp(k / 0.25, 0, 1)) * fade;
     // the motes: a dark fleck with a lit head and a short tail behind it, round the star
     for (const m of this.motes) {
       const wx = x + Math.cos(m.a) * m.r, wy = y + Math.sin(m.a) * m.r, q = P(wx, wy, m.z), t2 = P(x + Math.cos(m.a - 0.12) * (m.r + 14), y + Math.sin(m.a - 0.12) * (m.r + 14), m.z);
@@ -434,6 +465,7 @@ function drawHeavyPick(x, y, w) {
     hvDuskGo() { burst({ dur: 0.4, f: 300, f1: 1400, type: 'bandpass', vol: 0.4 }); thump({ f0: 90, f1: 40, dur: 0.4, vol: 0.45 }); },
     // Black Star: a low drone that rises the whole time his hand is out; then the collapse and the burst
     hvStarOpen() { tone(55, 110, 1.3, 'sawtooth', 0.05); noise(1.3, 200, 1600, 0.08, 1.4, 'bandpass'); tone(110, 220, 1.3, 'sine', 0.06); },
+    hvStarHop() { swish({ dur: 0.22, f0: 300, fp: 1600, f1: 500, q: 1.4, vol: 0.4 }); },
     hvStarBoom() {
       tone(880, 220, 0.08, 'sine', 0.08);
       thump({ t: 0.04, f0: 140, f1: 28, dur: 0.9, vol: 0.85 }); burst({ t: 0.04, dur: 0.5, f: 2000, f1: 100, type: 'lowpass', vol: 0.6 });

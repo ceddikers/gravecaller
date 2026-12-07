@@ -8,7 +8,7 @@ const CHANGES = [
   { v: '0.91.0', name: 'Black Star', lines: [
     ['Gloamblade and Mourncaller each get a new heavy attack for L-H at level 12, for L-L-H at level 16 and for L-L-L-H at level 19. Pick the old or the new one for each string on the Path tab of the Throne. Changing is free.', s => !!s.job && s.level >= 12],
     ['Gloamblade: NIGHT LANCE (L-H) thrusts the shadow blade 270 units in a straight line, and counters. DUSK CLEAVE (L-L-H) leaves a line of shadow blade on the floor that bursts 0.35 s later.', s => s.job === 'gloam' && s.level >= 12],
-    ['Gloamblade: BLACK STAR (L-L-L-H). Hold your shadow hand out for 1.3 s. A black star forms in your palm, pulls small enemies within 300 units in toward you, then bursts for 7.5x. You can be hit while your hand is out.', s => s.job === 'gloam' && s.level >= 19],
+    ['Gloamblade: BLACK STAR (L-L-L-H). Hold your shadow hand up for 1.3 s. A black star forms at your fingertips and pulls small enemies within 300 units in toward you. Then you hop forward and slam it into the floor, where it bursts in black fire for 7.5x. You can be hit while your hand is up.', s => s.job === 'gloam' && s.level >= 19],
     ['Mourncaller: GRAVE SNARE (L-H) holds small enemies in front of you for 1.4 s, and counters. PROCESSION (L-L-H) sends a line of pale breath 340 units on from the sweep.', s => s.job === 'mourn' && s.level >= 12],
     ['Mourncaller: LAST RITES (L-L-L-H). Three rings of pale breath, out to 120, 180 and 240 units. The last one uses up grave threads for more damage.', s => s.job === 'mourn' && s.level >= 19],
   ] },
