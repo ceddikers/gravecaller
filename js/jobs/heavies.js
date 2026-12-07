@@ -7,8 +7,8 @@
 //                Dusk Cleave (16)  an overhead cleave; a line of shadow blade opens along the floor in front and
 //                                  bursts up a moment later
 //                Black Star  (19)  the user's: he stands still and holds his shadow hand up; a black star forms at
-//                                  his fingertips and slowly pulls enemies in; then he hops forward and drives the
-//                                  arm down into the floor, and it bursts there in black fire
+//                                  his fingertips and slowly pulls enemies in, then closes into his fist; then he hops
+//                                  forward and drives the fist down into the floor, and it bursts there in black fire
 //   Mourncaller  Grave Snare (12)  the scythe driven down; pale hands come up under what is in front and hold the
 //                                  small ones. Counters
 //                Procession  (16)  a wide sweep, and a line of pale breath walks on from it
@@ -23,10 +23,11 @@ const HEAVY = {
     2: { lvl: 16, id: 'GN2', name: 'DUSK CLEAVE', wind: 0.16, hold: 0.05, active: 0.09, rec: 0.46, span: 1.3, range: 150, mult: 2.2, stagger: 10, kb: 200, tier: 3, step: 20,
       line: { len: 320, w: 64, delay: 0.35, mult: 1.8, stagger: 8 } },
     // (active: how long the hand is held out; it bursts at the end of it. ahead: how far in front of him his palm is, where the star is.
-    // r: the burst. pull: how far it reaches, and how fast the small ones are pulled at first and at the end.
+    // r: the burst. pull: how far it reaches, and how fast the small ones are pulled at first and at the end. clench:
+    // how far through the hold it stops pulling and closes into his fist.
     // slam: the hop at the end (up to leap toward the cursor), and how far in front of where he lands the arm hits)
     3: { lvl: 19, id: 'GN3', name: 'BLACK STAR', wind: 0.2, hold: 0.04, active: 1.3, rec: 0.01, mult: 7.5, stagger: 22, kb: 480, tier: 4, plant: true, hitAt: 1,
-      star: { ahead: 40, r: 170, pull: 300, v0: 90, v1: 380 }, slam: { leap: 70, ahead: 44 } },
+      star: { ahead: 40, r: 170, pull: 300, v0: 90, v1: 380, clench: 0.8 }, slam: { leap: 70, ahead: 44 } },
   },
   mourn: {
     1: { lvl: 12, id: 'MN1', name: 'GRAVE SNARE', wind: 0.15, hold: 0.03, active: 0.09, rec: 0.42, span: 1.1, range: 200, mult: 2.8, stagger: 10, kb: 1, tier: 3, plant: true, counter: true, snare: 1.4 },
@@ -41,7 +42,7 @@ const STRINGS = { 1: 'L-H', 2: 'L-L-H', 3: 'L-L-L-H' };
 const HEAVY_SAY = {
   GN1: H => [`A thrust. The shadow blade shoots out ${H.range} in a straight line and hits everything on it.`, ['DAMAGE', `× ${H.mult}`], ['COUNTERS', 'Yes: start it while a blue diamond shows']],
   GN2: H => [`An overhead cleave in front of you. A line of shadow blade ${H.line.len} long opens on the floor in front of you and bursts ${H.line.delay} s later.`, ['DAMAGE', `× ${H.mult}, then × ${H.line.mult} on the line`]],
-  GN3: H => [`You stand still and hold your shadow hand up for ${H.active} s. A black star forms at your fingertips and pulls small enemies within ${H.star.pull} in toward you. Then you hop forward up to ${H.slam.leap} and slam it into the floor, where it bursts.`, ['DAMAGE', `× ${H.mult} to everything within ${H.star.r} of where it hits`], ['WATCH OUT', 'You can be hit while your hand is up']],
+  GN3: H => [`You stand still and hold your shadow hand up for ${H.active} s. A black star forms at your fingertips and pulls small enemies within ${H.star.pull} in toward you, then closes into your fist. Then you hop forward up to ${H.slam.leap} and slam it into the floor, where it bursts.`, ['DAMAGE', `× ${H.mult} to everything within ${H.star.r} of where it hits`], ['WATCH OUT', 'You can be hit while your hand is up']],
   MN1: H => [`The scythe is driven down. Pale hands come up under enemies in front of you, out to ${H.range}, and hold small ones in place for ${H.snare} s.`, ['DAMAGE', `× ${H.mult}`], ['COUNTERS', 'Yes: start it while a blue diamond shows']],
   MN2: H => [`A wide sweep. A line of pale breath ${H.wave.w} wide walks on from it, out to ${H.wave.len}, and hits each enemy once.`, ['DAMAGE', `× ${H.mult}, then × ${H.wave.mult} from the line`]],
   MN3: H => [`Three rings of pale breath, one after another, out to ${H.rites.r.join(', ')}. The last one uses up each enemy's grave threads.`, ['DAMAGE', `× ${H.mult} for each ring that reaches it, + × ${H.rites.thread} for each grave thread`]],
@@ -149,6 +150,8 @@ const GN3S = { id: 'GN3S', wind: 0.08, hold: 0, air: 0.2, active: 0.06, rec: 0.5
     }
     if (this.t >= T.act) return;
     const c = { x: this.star.cx, y: this.star.cy }, k = clamp((this.t - T.h) / (T.act - T.h), 0, 1), v = lerp(S.v0, S.v1, k * k);
+    // (the user's) at the end it stops pulling and closes into his fist, and only then does he hop
+    if (k >= S.clench) { if (!this.star.clenched) { this.star.clenched = true; Sfx.play('hvStarClench'); } return; }
     for (const e of G.enemies) {
       if (!verLive(e)) continue;
       const d = dist(e, c);
@@ -294,14 +297,18 @@ class BlackStar {
     if (p.state !== 'attack' || (p.atk !== this.a && p.atk !== GN3S) || p.dead) { this.gone = (this.gone || 0) + dt; if (this.gone > 0.25) this.dead = true; return; }
     // in the slam: carried with his hand, thrown higher as he hops and then swung down to the floor in front of him
     if (p.atk === GN3S) {
-      const T = atkTimes(GN3S), u = clamp((p.t - T.air + 0.06) / 0.12, 0, 1), c = Math.cos(p.atkAng), n = Math.sin(p.atkAng), d = lerp(36, this.a.slam.ahead, u);
+      // (the fist: raised a little higher as he hops, then brought down in one arc, gathering speed as it falls, as
+      // the pose swings his arm: G to A in the air, then S from just before the hit)
+      const T = atkTimes(GN3S), up = smooth(clamp(p.t / (T.air - 0.07), 0, 1)), u = clamp((p.t - (T.air - 0.07)) / 0.11, 0, 1), c = Math.cos(p.atkAng), n = Math.sin(p.atkAng), d = lerp(40, this.a.slam.ahead, smooth(u));
       this.cx = p.x + c * d; this.cy = p.y + n * d; this.y = this.cy + (this.cy >= p.y ? 30 : -4);
-      this.Z = lerp(70, 4, u * u) + (p.z || 0) * (1 - u);
+      this.Z = lerp(62 + 10 * up, 4, u * u) + (p.z || 0) * (1 - u);
+      (this.trail = this.trail || []).push({ x: this.cx, y: this.cy, z: this.Z });
+      if (this.trail.length > 5) this.trail.shift();
       return;
     }
     // motes and grit drawn in from all round, more as it grows
     const k = this.k, S = this.a.star;
-    for (let i = 0; i < 1 + Math.floor(k * 3); i++) this.motes.push({ a: rand(TAU), r: rand(S.pull * 0.6, S.pull), z: rand(0, 70), grit: Math.random() < 0.35, px: null, py: null });
+    if (!this.clenched) for (let i = 0; i < 1 + Math.floor(k * 3); i++) this.motes.push({ a: rand(TAU), r: rand(S.pull * 0.6, S.pull), z: rand(0, 70), grit: Math.random() < 0.35, px: null, py: null });
     for (const m of this.motes) { m.r -= (120 + 520 * k) * dt * (1 + 60 / Math.max(20, m.r)); m.a += (1.6 + 3 * k) * dt * 120 / Math.max(40, m.r); m.z += (46 - m.z) * dt * 3; }
     this.motes = this.motes.filter(m => m.r > 10);
     if (Math.random() < 0.3 + k * 0.5) FX.dust(this.cx + rand(-S.pull, S.pull) * 0.6, this.cy + rand(-S.pull, S.pull) * 0.35, 1, null, { speed: 40, size: 6, up: 20, life: 0.4 });
@@ -317,7 +324,16 @@ class BlackStar {
       disk(Math.round(r * 0.7), lskPk('#9a70ff', Math.round(200 * (1 - b))));
       L.end(); return;
     }
-    const k = this.k, end = 0, grow = easeOut(clamp(k / 0.25, 0, 1)) * fade;
+    // end: how far it has closed into his fist (all the way in the slam)
+    const k = this.k, slam = this.p.atk === GN3S, end = slam ? 1 : smooth(clamp((k - this.a.star.clench) / (1 - this.a.star.clench) * 1.6, 0, 1)), grow = easeOut(clamp(k / 0.25, 0, 1)) * fade;
+    // the fist's path down through the slam: a short streak of violet behind it
+    if (slam && this.trail) for (let i = 1; i < this.trail.length; i++) {
+      const a = P(this.trail[i - 1].x, this.trail[i - 1].y, this.trail[i - 1].z), b = P(this.trail[i].x, this.trail[i].y, this.trail[i].z);
+      for (const o of [-1, 1]) L.line(a[0] + o, a[1], b[0] + o, b[1], lskPk('#3a1a86', 160));
+      L.line(a[0], a[1], b[0], b[1], lskPk(i > 2 ? '#b898ff' : '#7040e0'));
+    }
+    // closing: a ring of violet drawn in to it
+    if (end > 0 && end < 1) { const rr = 46 * (1 - end), N = 24; for (let i = 0; i < N; i++) { const q = i / N * TAU + this.t * 6; L.dot(Math.round(cx + Math.cos(q) * rr), Math.round(cy + Math.sin(q) * rr * 0.85), lskPk(i % 2 ? '#9a70ff' : '#e6dcff')); } }
     // the motes: a dark fleck with a lit head and a short tail behind it, round the star
     for (const m of this.motes) {
       const wx = x + Math.cos(m.a) * m.r, wy = y + Math.sin(m.a) * m.r, q = P(wx, wy, m.z), t2 = P(x + Math.cos(m.a - 0.12) * (m.r + 14), y + Math.sin(m.a - 0.12) * (m.r + 14), m.z);
@@ -343,7 +359,7 @@ class BlackStar {
       }
     }
     // the star itself: a black heart with a violet rim; at the very end it shrinks to a hot white point
-    const r = Math.max(1, Math.round((1 + 3 * grow) * (1 - end * 0.85)));
+    const r = Math.max(1, Math.round((1 + 3 * grow) * (1 - end * 0.6)));
     disk(r + 3, lskPk('#3a1a86', Math.round(60 * fade)));
     disk(r + 2, lskPk('#3a1a86', Math.round(200 * fade)));
     disk(r + 1, lskPk('#7040e0', Math.round(255 * fade)));
@@ -465,6 +481,7 @@ function drawHeavyPick(x, y, w) {
     hvDuskGo() { burst({ dur: 0.4, f: 300, f1: 1400, type: 'bandpass', vol: 0.4 }); thump({ f0: 90, f1: 40, dur: 0.4, vol: 0.45 }); },
     // Black Star: a low drone that rises the whole time his hand is out; then the collapse and the burst
     hvStarOpen() { tone(55, 110, 1.3, 'sawtooth', 0.05); noise(1.3, 200, 1600, 0.08, 1.4, 'bandpass'); tone(110, 220, 1.3, 'sine', 0.06); },
+    hvStarClench() { tone(220, 880, 0.18, 'sine', 0.05); noise(0.18, 1600, 300, 0.07, 1.4, 'bandpass'); burst({ t: 0.18, dur: 0.04, f: 1200, q: 3, vol: 0.2 }); },
     hvStarHop() { swish({ dur: 0.22, f0: 300, fp: 1600, f1: 500, q: 1.4, vol: 0.4 }); },
     hvStarBoom() {
       tone(880, 220, 0.08, 'sine', 0.08);
