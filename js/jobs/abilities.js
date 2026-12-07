@@ -274,7 +274,7 @@
     JobFX.add('maw', { src: d, e, a, life: 0.6, claw: true });
     breathAt(e.x, e.y, 30, 8, { dr: -rand(10, 20), r0: rand(26, 36) });
     emit(0.5, () => {
-      if (e.dead) return;
+      if (e.dead || e.isBoss) return;   // (a boss has no such state: it would never get out of it)
       e.x = hold.x; e.y = hold.y; e.kx = e.ky = 0; e.state = 'recover'; e.t = -9; e.move = null;
       if (Math.random() < 0.5) JobFX.add('breath', { cx: e.x, cy: e.y, a: rand(TAU), spin: 1, speed: rand(5, 8), span: rand(1, 1.6), seed: rand(TAU), r0: e.r + 12, dr: -6, z: rand(8, 40), vz: 0, climb: rand(-6, 6), w: 2, dense: 1.05, life: 0.3 });
     });
@@ -730,7 +730,7 @@
       if (e && dist(was, e) < 220) {
         const hold = { x: e.x, y: e.y };
         JobFX.add('maw', { src: was, e, a: angTo(was, e), life: 0.5, claw: true });
-        emit(0.5, () => { if (!e.dead) { e.x = hold.x; e.y = hold.y; e.kx = e.ky = 0; e.state = 'recover'; e.t = -9; } });
+        emit(0.5, () => { if (!e.dead && !e.isBoss) { e.x = hold.x; e.y = hold.y; e.kx = e.ky = 0; e.state = 'recover'; e.t = -9; } });
       }
     } else {
       for (const sd of [-1, 1]) later(0.18 + (sd > 0 ? 0.06 : 0), () => {

@@ -413,6 +413,8 @@ function drawShadowsPanel(x, y, w, h) {
     ...(T ? [['LEVEL 5', `${T.name}: ${T.say(T)}`, lv(5)]] : []),
     ...(T && WOLF[sh.type] ? [['LEVEL 10', `Second Bite: after a lunge, bites whatever is in reach for × ${GNASH.mult} damage`, lv(10)]] : []),
     ...(SIGS[sh.type].say && sigSay(sh.type, true) !== sigSay(sh.type) ? [['LEVEL 15', SIGS[sh.type].grow ? `${SIGS[sh.type].name} ${SIGS[sh.type].grow(SIGS[sh.type])}` : `${SIGS[sh.type].name} grows: ${sigSay(sh.type, true)}`, lv(15)]] : []),
+    // (a Mourncaller's gift from it, only once found: jobs/powers.js)
+    ...(KIN[sh.type] && s.kin && s.kin[sh.type] ? [['GRAVE KIN', KIN[sh.type].say, s.job === 'mourn', () => [['Grave Kin', 'title'], ['A Mourncaller gets this while this shadow is in the squad.']]]] : []),
     ...(def.boss ? [] : [['GRADES', `${[8, 14, 20].map((n, i) => `${GRADES[i + 1]} at ${n} (× ${SMALL_GRADE_MULT[i + 1]})`).join(', ')}`, true]]),
   ];
   // the rows must end above the cost line: if they would not, the lines and gaps close up

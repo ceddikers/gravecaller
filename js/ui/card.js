@@ -33,6 +33,7 @@ const HunterCard = {
       ['SHADOWS', `${(s.shadows || []).length} RAISED   ·   ${s.command} COMMAND`],
     ];
     if (best) out.push(['STRONGEST SHADOW', `${(best.name || SHADOW_DEFS[best.type].name).toUpperCase()}   ${GRADES[best.grade].toUpperCase()}   LV ${best.level}`]);
+    if (s.kin && Object.keys(s.kin).length) out.push(['GRAVE KIN', `${Object.keys(s.kin).length} FOUND`]);   // (jobs/powers.js)
     out.push(['MEMORIES FOUND', String((s.mems || []).length)]);
     if (gradePct(s)) out.push(['FIGHT GRADES', `+${gradePct(s)}% ALL STATS`]);   // (boss/grade.js)
     if (red) out.push(['TITLES', String(red)]);

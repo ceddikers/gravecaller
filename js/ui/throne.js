@@ -7,6 +7,22 @@
 
 // Small pictures, 9 pixels square. w: bright, c: the branch's colour, d: dark.
 const GLYPHS = {
+  gBank: ['....c....', '...ccc...', '..cc.cc..', '..c.w.c..', '.c.www.c.', '.c.www.c.', '..c.w.c..', '.wwwwwww.', 'w.......w'],
+  gArm: ['wwww.....', 'w..ww....', '.w...ww..', '..w...ww.', '...c...ww', '...cc..w.', '..c.cc...', '.c...c...', 'c.....c..'],
+  gBlack: ['..c...c..', '.cc..cc..', '.c.c.c.c.', 'c..ccc..c', 'c...c...c', '.c.....c.', '..ccccc..', '.........', 'wwwwwwwww'],
+  gAnswer: ['w.......c', '.w.....cc', '..w...c.c', '...w.c...', '....c....', '...c.w...', '..c...w..', '.c.....w.', 'c.......w'],
+  gKindle: ['....w....', '...wcw...', '...wcw...', '..wc.cw..', '..wc.cw..', '.c.w.w.c.', '.c..w..c.', '..ccccc..', '....w....'],
+  gSixth: ['.w.w.w...', '.........', '.w.w.w...', '.........', '......c..', '.....ccc.', '....c.c.c', '......c..', '......c..'],
+  gTide: ['ccccccccc', 'c.......c', 'c.wwwww.c', 'c.w...w.c', 'c.w.c.w.c', 'c.w...w.c', 'c.wwwww.c', 'c.......c', 'ccccccccc'],
+  gSun: ['c...c...c', '.c.www.c.', '..wcccw..', '.wc...cw.', 'cwc...cwc', '.wc...cw.', '..wcccw..', '.c.www.c.', 'c...c...c'],
+  mLong: ['w........', '.w.......', '..w......', '...c.....', '....c....', '.....c...', '......w..', '.......w.', '........w'],
+  mKept: ['...www...', '..w...w..', '.w.c.c.w.', '.w.....w.', '.w..c..w.', '.w.....w.', '.w.w.w.w.', '..w.w.w..', '.........'],
+  mTug: ['c........', '.c.......', '..c......', '...cccc..', '......c..', '......c..', '..wwww.c.', '.w....w..', 'w......w.'],
+  mBreath: ['..www....', '.w...w...', 'w.....w..', '....c.w..', '...ccc...', '..c.c.c..', '....c....', '....c....', '....c....'],
+  mPall: ['w...w...w', '.w..w..w.', '..w.w.w..', '...www...', 'ccccccccc', '.c.....c.', '.c.....c.', '.c.....c.', '.c.....c.'],
+  mKnot: ['c.......c', '.c.....c.', '..c...c..', '...www...', '..ww.ww..', '...www...', '..c...c..', '.c.....c.', 'c.......c'],
+  mMourn: ['....w....', '...www...', '....w....', '.........', '..c...c..', '.c.c.c.c.', 'c...c...c', '.........', 'ccccccccc'],
+  mCortege: ['....w....', '.c..w..c.', '..c.w.c..', '....w....', 'cc.www.cc', '....w....', '..c.w.c..', '.c..w..c.', '....w....'],
   whet: ['.......ww', '......wwc', '.....wwc.', '....wwc..', '...wwc...', 'c.wwc....', '.cwc.....', 'c.cc.....', '.c..c....'],
   moving: ['..w......', '..ww.....', 'c.wcw....', '..w.cw...', 'cc..w....', '...ww.c..', 'c.w..w.c.', '.w....w..', 'ww....ww.'],
   launcher: ['....w....', '...www...', '..wwcww..', '....c....', '....c....', '..w.c.w..', '.w..c..w.', '....c....', '.ccccccc.'],
@@ -54,7 +70,8 @@ const SEALED_GLYPH = {
 // the further up, the more points it takes), and the tabs in order.
 const THRONE = {
   x: 38, y: 178, w: 792, h: 486, rows: [424, 328, 234, 140, 50],
-  tabs: ['blade', 'phantom', 'sunder', 'footing', 'shadows', 'sovereign', 'umbra', 'vessel'],
+  // (the Path tree, for the job he walks, comes after the two first branches; with no job there is no tab for it)
+  get tabs() { const j = G.save && jobOf(G.save); return ['blade', 'phantom', ...(j ? [j] : []), 'sunder', 'footing', 'shadows', 'sovereign', 'umbra', 'vessel']; },
   pick: 'whet', last: {}, over: null, armed: 0, flash: null,
 };
 // at: each talent's place, from the tree's corner. links: the ways between them (only for show: what a
@@ -126,6 +143,28 @@ const TREES = {
     },
     links: ['well echo', 'well sigil', 'overflow sigil', 'sSky sGrasp', 'echo chainSp', 'echo ublade', 'sigil ublade', 'sigil burn', 'sGrasp sQuick', 'chainSp seal5', 'ublade seal5', 'seal5 price'],
     shape: (x, y) => inRound(x, y, -18, 121, 114) && !inRound(x, y, 34, 98, 96) || [[92, 60], [126, 108], [84, 150], [150, 44]].some(([a, c]) => Math.abs(x - a) + Math.abs(y - c) < 4),
+  },
+  // a tongue of black fire
+  gloam: {
+    at: {
+      gBank: [296, 424], gArm: [496, 424],
+      gBlack: [276, 328], gAnswer: [516, 328],
+      gKindle: [306, 234], gSixth: [486, 234],
+      gTide: [306, 140], gSun: [486, 140],
+    },
+    links: ['gBank gBlack', 'gArm gAnswer', 'gBlack gKindle', 'gAnswer gSixth', 'gKindle gTide', 'gSixth gSun', 'gTide gSun'],
+    shape: (x, y) => { const c = 168, r = 64; if (inRound(x, y, 0, c, r)) return true; if (y >= c || y < 4) return false; const k = (c - y) / (c - 4), w = r * (1 - k) ** 0.7, bend = Math.sin(k * 3.2) * 34 * k; return Math.abs(x - bend) < w; },
+  },
+  // a scythe: the blade's curve over a long haft
+  mourn: {
+    at: {
+      mLong: [296, 424], mKept: [496, 424],
+      mTug: [256, 328], mBreath: [456, 328],
+      mPall: [226, 234], mKnot: [436, 234],
+      mMourn: [256, 140], mCortege: [456, 140],
+    },
+    links: ['mLong mTug', 'mKept mBreath', 'mTug mPall', 'mBreath mKnot', 'mPall mMourn', 'mKnot mCortege', 'mMourn mCortege'],
+    shape: (x, y) => Math.abs(x - 40 + y * 0.18) < 6 && y > 20 && y < 236 || inRound(x, y, -40, 150, 136) && !inRound(x, y, -62, 172, 138) && y < 110 && x > -180 && x < 44,
   },
   // a heart
   vessel: {
@@ -229,8 +268,8 @@ function drawThronePanel() {
   // a tab for each tree, with the points spent in it
   const now = treeOf(T.pick), gap = 4, tw = Math.floor((T.w - gap * (T.tabs.length - 1)) / T.tabs.length / 2) * 2;
   T.tabs.forEach((id, i) => {
-    const bx = T.x + i * (tw + gap), name = (id === 'shadows' ? 'Sockets' : treeInfo(id).name).toUpperCase(), n = treeNodes(id).filter(q => s.talents[q.id]).length, sealed = treeSealed(id);
-    if (btn(bx, y + 66, tw, 30, name, { size: txtWidth(name, 10) > tw - 12 ? 9 : 10, gap: 0, active: id === now }) && id !== now) { T.last[now] = T.pick; T.pick = T.last[id] || treeNodes(id)[0].id; T.over = null; T.armed = 0; }
+    const bx = T.x + i * (tw + gap), name = (id === 'shadows' ? 'Sockets' : BRANCHES[id] && BRANCHES[id].job ? 'Path' : treeInfo(id).name).toUpperCase(), n = treeNodes(id).filter(q => s.talents[q.id]).length, sealed = treeSealed(id);
+    if (btn(bx, y + 66, tw, 30, name, { size: txtWidth(name, 10) > tw - 12 ? (txtWidth(name, 9) > tw - 10 ? 8 : 9) : 10, gap: 0, active: id === now }) && id !== now) { T.last[now] = T.pick; T.pick = T.last[id] || treeNodes(id)[0].id; T.over = null; T.armed = 0; }
     if (!sealed) box(bx + 8, y + 98, tw - 16, 2, id === now ? treeInfo(id).col : toneOf(treeInfo(id).col, 0.45));
     if (n) {
       const bw = Math.ceil(txtWidth(String(n), 10) / 2) * 2 + 8, cx = bx + tw - bw;
@@ -245,6 +284,7 @@ function drawThronePanel() {
   txt(info.name.toUpperCase(), T.x + 4, T.y + 14, 16, sealed ? '#8290bc' : info.col, 'left', 800, 3, 'line');
   txtWrap(sealed ? 'Sealed for now' : tree.say || info.line, T.x + 4, T.y + 34, tree.seal ? 150 : 190, 11, sealed ? '#8290bc' : '#c4d8f8', 'left', 0, 15);
   if (!tree.plain) T.rows.forEach((ry, i) => {
+    if (!nodes.some(n => n.ring === i)) return;   // (a Path tree has no 8-point row)
     const need = RING_NEED[i], met = got >= need && !sealed;
     if (i < 4) txt(i ? `${need} POINTS` : 'START', T.x + 4, T.y + ry + 4, 10, met ? info.col : '#8290bc', 'left', 700, 0, 'line');
     else txt(`${need} POINTS`, T.x + T.w - 8, T.y + ry + 4, 10, met ? info.col : '#8290bc', 'right', 700, 0, 'line');

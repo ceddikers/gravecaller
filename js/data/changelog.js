@@ -5,6 +5,13 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.79.0', name: 'Two Paths, Two Trees', lines: [
+    ["The Throne has a PATH tab: eight talents for the path you walk, in four rows. Changing path moves your points to the same places on the other path's tree.", s => jobOpen(s)],
+    ["Gloamblade's tree: slower motes, a longer Grasp, black fire on the floor, the arm answering your counters, harder hits while Kindled, a sixth mote, pulling Gloam Rising and Eclipse, and Black Sun.", s => jobOf(s) === 'gloam'],
+    ["Mourncaller's tree: longer threads, a wraith on your light attacks, a harder Return, mana from your shadows, the wraith with Reaping Order, Knot, Mourning and Cortege.", s => jobOf(s) === 'mourn'],
+    ['Grave Kin you have found are listed on your hunter card and under each shadow.', s => !!s.kin && Object.keys(s.kin).length > 0],
+    "Fixed: the Gloamblade's shadow-arm grabs could freeze a boss for good.",
+  ] },
   { v: '0.78.0', name: 'Threads and Motes', lines: [
     'Dashing no longer clears your pips. A second dash within 1.5 s still does.',
     ["Gloamblade: a heavy attack spends all your motes, and each one adds 4% to its damage. At five motes your light attacks reach 15% further. Motes fade one at a time after 6 s without a hit.", s => jobOpen(s)],

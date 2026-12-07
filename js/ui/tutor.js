@@ -152,6 +152,8 @@ const TUT_HOME = {
   wStatus: { title: 'STATUS', at: [520, 340, 680, 250], win: 'status', say: () => ['Each level gives points. Rest the mouse on a stat to see exactly what one more point does.', 'They can be reset here at home for nothing.'] },
   wSkills: { title: 'SKILLS', at: [512, 136, 696, 60], win: 'skills', say: () => ['These four are on your keys. Pick a skill below to read its exact numbers, and PUT IT ON a key.', 'The lower rows explain heavy attacks, counters, flanking, parts and the crown.'] },
   wThrone: { title: 'THE THRONE', at: [32, 132, 800, 44], win: 'throne', say: () => ['A tab for each tree. A talent opens once the one before it is learned and the tree holds enough points.', 'Click one to read it, then LEARN.'] },
+  // (once he walks a path, and only after the Throne's own tip)
+  wPath: { title: 'YOUR PATH', at: [32, 132, 800, 44], win: 'throne', when: s => !!jobOf(s) && !!s.tut.wThrone, say: () => ['PATH is a tree for the path you walk. Changing path moves its points to the same places on the other tree.'] },
   wForge: { title: 'THE FORGE', at: [512, 130, 276, 34], win: 'forge', say: () => ['Three kinds, a tab each. A gold diamond marks something you can make now.', 'Picking a weapon or armour shows it on him before you make it.'] },
   wShadows: { title: 'SHADOWS', at: [512, 136, 696, 34], win: 'shadows', say: () => ['Each shadow costs Command to bring; the diamonds show how much you have. One can LEAD, which costs 1 and gives its bond.', 'A shadow grows with you, and learns more at levels 5, 10 and 15.'] },
   wFeats: { title: 'MASTERY', at: [520, 200, 680, 266], win: 'feats', say: () => ['Five challenges for every boss. Each is worth a stat point, and all five a talent point.', 'Every kill gets a fight grade, D to SSS. Your best of S or better with each boss adds to all your stats.'] },
@@ -208,7 +210,7 @@ const Tut = {
       const g = GatePicker.sel;
       return !s.tut.omens && !GatePicker.omens && g && g.kind === 'gate' && !GatePicker.red(g) && GatePicker.can(g) && Omens.open(s, g.id) ? 'omens' : null;
     }
-    if (Hub.win) { const k = Object.keys(TUT_HOME).find(q => TUT_HOME[q].win === G.hubTab); return k && !s.tut[k] ? k : null; }
+    if (Hub.win) { const k = Object.keys(TUT_HOME).find(q => TUT_HOME[q].win === G.hubTab && !s.tut[q] && (!TUT_HOME[q].when || TUT_HOME[q].when(s))); return k || null; }
     if (Talk.on || LowGate.on || Slate.on || Chest.on || JobPick.wanted(s) || (Hub.haul && Hub.haul.length) || Hub.arrive > 0) return null;
     this.homeT += 1 / 60;
     const c = { s, home: true, homeT: this.homeT, seen: k => this.seen(k) };

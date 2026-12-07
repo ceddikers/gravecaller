@@ -34,7 +34,10 @@ function kinFound(type) {
   if (p) FX.text(p.x, p.y, 'GRAVE KIN: ' + KIN[type].say.toUpperCase(), '#d6c8f0', 13, 110);
   if (!G.lab) writeSave();
 }
-const threadLife = () => (kinOn('matron') ? 12 : JOBK.thread);
+const threadLife = () => (kinOn('matron') ? 12 : JOBK.thread) + (tal('mLong') ? 5 : 0);
+// the Path talents' own state (data/talents.js has their words and numbers)
+const moteMax = () => (tal('gSixth') ? 6 : JOBK.motes);
+const sunNow = () => tal('gSun') && G.player && G.player.sunT > G.simTime;
 const standing = () => G.allies.filter(a => !a.dead && !a.temp);
 
 // ---------------------------------------------------------------- shadows' blows (combat/combat.js)
@@ -50,6 +53,8 @@ allyLanded = (src, t) => {
   if (kinOn('ashfang')) kinFound('ashfang');
   if (kinOn('serpent') && !(p.kinHealAt > G.simTime)) { p.kinHealAt = G.simTime + 0.5; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.005); kinFound('serpent'); }
   if (kinOn('twinHollow')) { p.mp = Math.min(p.maxMp, p.mp + 2); kinFound('twinHollow'); }
+  if (tal('mBreath')) p.mp = Math.min(p.maxMp, p.mp + PATHK.breath);
+  if (tal('mCortege')) { p.pips = Math.min(chainMax(), p.pips + 1); p.chainT = Math.max(p.chainT, 1); }
 };
 // they go for a threaded enemy first
 {
@@ -86,10 +91,19 @@ function wraithStrike(e, k = JOBK.wraith, delay = 0.12) {
   const near = (p, ang, reach) => G.enemies.filter(e => !e.dead && dist(p, e) < reach + e.r && Math.abs(angDiff(ang, angTo(p, e))) < 0.9).sort((a, b) => dist(p, a) - dist(p, b))[0] || null;
 
   Player.prototype.startAttack = function (a, kind, moving) {
-    this.moteK = 1;
-    if (JOB.on === 'gloam' && kind === 'smash') { this.moteK = 1 + JOB.motes * JOBK.moteDmg; JOB.motes = 0; }
-    // Kindled: at five motes his light attacks reach further
-    if (JOB.on === 'gloam' && kind === 'light' && JOB.motes >= JOBK.motes && a && a.range) a = { ...a, range: a.range * JOBK.kindledReach };
+    this.moteK = 1; this.firmSmash = false;
+    if (JOB.on === 'gloam' && kind === 'smash') {
+      const n = JOB.motes;
+      this.moteK = 1 + n * JOBK.moteDmg; JOB.motes = 0;
+      if (tal('gSixth') && n >= 6) this.firmSmash = true;   // (it can't be interrupted)
+      if (tal('gSun') && n >= 5) { this.sunT = G.simTime + PATHK.sun; FX.ring(this.x, this.y, 20, 90, '#7a5cff', 0.4, 6); }
+      if (tal('gBlack') && n >= 3) this.blackFire = true;
+    }
+    // Kindled: at full motes his light attacks reach further
+    this.kindled = JOB.on === 'gloam' && kind === 'light' && JOB.motes >= JOBK.motes;
+    if (this.kindled && a && a.range) a = { ...a, range: a.range * JOBK.kindledReach };
+    // Kept Wraith: every fourth light attack, with no shadow standing
+    if (JOB.on === 'mourn' && kind === 'light' && tal('mKept') && !standing().length && (this.keptN = (this.keptN || 0) + 1) % 4 === 0) this.keptNow = true;
     this.quickNow = this.quick || 0; this.quick = 0;
     start0.call(this, a, kind, moving);
   };
@@ -100,6 +114,7 @@ function wraithStrike(e, k = JOBK.wraith, delay = 0.12) {
   };
   Player.prototype.strike = function (e, dmg, a, isSkill) {
     if (JOB.on === 'gloam' && this.kind === 'smash' && !isSkill && this.moteK > 1) dmg *= this.moteK;
+    if (JOB.on === 'gloam' && this.kind === 'light' && !isSkill && this.kindled && tal('gKindle')) dmg *= 1 + PATHK.kindle;
     if (JOB.on === 'mourn') {
       dmg *= 1 + JOBK.host * Math.min(JOBK.hostMost, standing().length);   // the Mourning Host
       if (JOB.threads.has(e)) {
@@ -107,21 +122,33 @@ function wraithStrike(e, k = JOBK.wraith, delay = 0.12) {
         if (kinOn('vorn') && this.kind === 'smash' && !isSkill) { dmg *= 1.15; kinFound('vorn'); }
       }
     }
-    return strike0.call(this, e, dmg, a, isSkill);
+    const r = strike0.call(this, e, dmg, a, isSkill);
+    // Knot: a third thread holds it
+    const th = r && JOB.on === 'mourn' && tal('mKnot') && JOB.threads.get(e);
+    if (th && th.n >= 3 && !(e.knotAt > G.simTime)) { e.knotAt = G.simTime + PATHK.knotGap; th.n = 0; knot(e); }
+    return r;
   };
   Player.prototype.doHit = function (a) {
     // the threads Reaping Order will spend, before the move takes them
     const reaped = JOB.on === 'mourn' && a.fx === 'order' ? [...JOB.threads.keys()].filter(e => !e.dead) : [];
     doHit0.call(this, a);
+    if (JOB.on === 'gloam') gloamHit(this, a);
+    if (JOB.on === 'mourn' && this.keptNow) { this.keptNow = false; const e = near(this, this.atkAng, 200); if (e) wraithStrike(e, JOBK.wraith, 0.1); }
     if (JOB.on !== 'mourn' || !a.fx) return;
     const ang = this.atkAng, none = !standing().length;
     // each thread it spends is cut through, by a shadow or the wraith
     const hale = kinOn('twinHale'); if (hale && reaped.length) kinFound('twinHale');
-    reaped.forEach((e, i) => wraithStrike(e, (hale ? 1.2 : JOBK.reap) + (none ? JOBK.wraith : 0), 0.18 + i * 0.06));
+    reaped.forEach((e, i) => wraithStrike(e, (hale ? 1.2 : JOBK.reap) + (none || tal('mPall') ? JOBK.wraith : 0), 0.18 + i * 0.06));
     // the summoned half of the move: his shadow's lunge carries it, or the wraith comes when none is standing
     if (a.fx === 'pass' || a.fx === 'pin' || a.fx === 'fling' || a.fx === 'beneath') { const e = near(this, ang, 220); if (e) wraithStrike(e, JOBK.wraith, a.fx === 'fling' ? 0.18 : 0.12); }
     if (a.fx === 'circle') { const e = near(this, ang, 220) || G.enemies.filter(q => !q.dead && dist(q, this) < 240)[0]; if (e) wraithStrike(e, JOBK.wraith, 0.2); }
     if (a.fx === 'order' && !reaped.length) { const e = near(this, ang, 220); if (e) wraithStrike(e, JOBK.wraith, 0.18); }
+  };
+  // Sixth Mote: a heavy attack that spends six isn't thrown out of
+  const knock0 = Player.prototype.knockFrom;
+  Player.prototype.knockFrom = function (a, shove, opts) {
+    if (this.firmSmash && this.state === 'attack' && this.kind === 'smash') return;
+    return knock0.call(this, a, shove, opts);
   };
   Player.prototype.takeHit = function (dmg, src, opts) {
     if (kinOn('thole') && standing().length) { dmg *= 0.9; if (src && !this.dead) kinFound('thole'); }
@@ -142,6 +169,58 @@ function wraithStrike(e, k = JOBK.wraith, delay = 0.12) {
   simStep = function (dt) {
     sim0(dt);
     if (JOB.on !== 'gloam' || !JOB.motes) return;
-    if (G.simTime - (JOB.moteAt || 0) > JOBK.moteFade) { JOB.motes--; JOB.moteAt = G.simTime - JOBK.moteFade + JOBK.moteEvery; }
+    const fade = JOBK.moteFade * (tal('gBank') ? 2 : 1), every = JOBK.moteEvery * (tal('gBank') ? 2 : 1);
+    if (G.simTime - (JOB.moteAt || 0) > fade) { JOB.motes--; JOB.moteAt = G.simTime - fade + every; }
   };
+}
+
+// ---------------------------------------------------------------- the Path talents' own moments
+// The Gloamblade, as one of his attacks lands: Long Arm, Gloam Tide and Black Fire
+function gloamHit(p, a) {
+  const ang = p.atkAng;
+  if (a.fx === 'claw' && tal('gArm')) {
+    const e = G.enemies.filter(q => !q.dead && dist(p, q) < 190 + q.r && Math.abs(angDiff(ang, angTo(p, q))) < 0.6).sort((q1, q2) => dist(p, q1) - dist(p, q2))[0];
+    if (e && e.isBoss) { const d = Math.max(0, dist(p, e) - e.r - p.r - 24); p.kx = Math.cos(ang) * d * 5; p.ky = Math.sin(ang) * d * 5; }
+    else if (e) { const to = angTo(e, p); e.kx = Math.cos(to) * 240; e.ky = Math.sin(to) * 240; }
+  }
+  if ((a.fx === 'rise' || a.fx === 'eclipse') && tal('gTide'))
+    for (const e of G.enemies) if (!e.dead && !e.isBoss && dist(e, p) < (a.aoe || 200) * 1.6) { const to = angTo(e, p); e.kx = Math.cos(to) * 420; e.ky = Math.sin(to) * 420; }
+  if (p.blackFire && p.kind === 'smash') {
+    p.blackFire = false;
+    const x = p.x + Math.cos(ang) * 80, y = p.y + Math.sin(ang) * 80, R = 90;
+    JobFX.add('pool', { x, y, r: R, life: 3, seed: rand(9) });
+    JobFX.add('emit', { life: 3, acc: 0, tick: (q, dt) => {
+      if (Math.random() < dt * 10) JobFX.fire(x + rand(-R, R) * 0.8, y + rand(-R, R) * 0.5, rand(30, 54), rand(8, 11), rand(0.4, 0.6));
+      q.acc += dt; if (q.acc < 0.5) return; q.acc -= 0.5;
+      for (const e of G.enemies) if (!e.dead && dist(e, { x, y }) < R + e.r) e.takeHit(p.atkP * PATHK.black, p, { ang: angTo({ x, y }, e), kb: 0, stagger: 0.5, tier: 1 });
+    } });
+  }
+}
+// Knot: hands of the dead hold it
+function knot(e) {
+  JobFX.add('pin', { e, life: 1 });
+  FX.ring(e.x, e.y, 8, e.r + 30, '#d6c8f0', 0.35, 4);
+  if (e.isBoss) { if (e.addStagger) e.addStagger(PATHK.knot); return; }
+  e.kx = e.ky = 0; e.state = 'recover'; e.t = -1;
+}
+{
+  const sim1 = simStep;
+  simStep = function (dt) {
+    sim1(dt);
+    const p = G.player;
+    if (!p || p.dead || !JOB.on) return;
+    // The Arm Answers: a counter, as a perfect dodge, makes the arm lash at what was countered
+    const c = (G.run && G.run.counters) || 0;
+    if (c > (p.ctrSeen || 0) && JOB.on === 'gloam' && tal('gAnswer')) {
+      const e = G.boss && !G.boss.dead ? G.boss : null;
+      if (e && dist(p, e) < 300) { JobFX.add('claw', { x: p.x, y: p.y, z: 40, a: angTo(p, e), len: Math.min(210, dist(p, e)), life: 0.3 }); e.takeHit(p.atkP * 0.5, p, { ang: angTo(p, e), kb: 0, stagger: 3, tier: 2 }); }
+    }
+    p.ctrSeen = c;
+    // Cortege: no shadow strays far from him
+    if (JOB.on === 'mourn' && tal('mCortege')) for (const w of standing()) { const d = dist(w, p); if (d > 300) { const to = angTo(w, p); w.x += Math.cos(to) * (d - 300); w.y += Math.sin(to) * (d - 300); } }
+    // Mourning: faster for a while after a shadow falls
+    if (JOB.on === 'mourn' && tal('mMourn') && p.mournT > G.simTime && p.state === 'attack') p.t += dt * p.aspd * p.haste * PATHK.mourn;
+  };
+  const fell0 = shadowFell;
+  shadowFell = function (w) { const r = fell0(w); if (G.player && JOB.on === 'mourn' && tal('mMourn')) G.player.mournT = G.simTime + 6; return r; };
 }

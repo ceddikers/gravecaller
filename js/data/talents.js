@@ -139,7 +139,31 @@ const BRANCHES = {
     T_('rhythm', 'Heavy Rhythm', 3, () => `Land ${TN.rhythm} different heavy attacks in a row to ready a Flourish. With fewer than four pips, your next heavy attack becomes your four-pip heavy attack and spends none. A Flourish doesn't count towards the next one.`),
     T_('unbroken', 'Unbroken Chain', 4, () => `Dashing no longer clears your pips, and they don't fade while an enemy is within ${TN.unbroken} units.`),
   ] },
+  // The Path trees (docs/plan/17 section 5.7): one for each job, shown only to the hunter who walks it. Changing path
+  // moves each point to the talent in the same place on the other tree (jobs/jobs.js). What they do: jobs/powers.js.
+  gloam: { name: 'Gloamblade', line: 'Motes and the shadow arm', col: '#9a7cff', open: true, job: 'gloam', nodes: [
+    T_('gBank', 'Banked Fire', 0, 'Your motes fade half as fast.'),
+    T_('gArm', 'Long Arm', 0, 'Grasp (your second light attack) drags large enemies a short way too, and pulls you to a boss.'),
+    T_('gBlack', 'Black Fire', 1, () => `A heavy attack that spends 3 motes or more leaves black fire on the floor for 3 s. It burns enemies in it for ${Math.round(PATHK.black * 100)}% of your attack each half second.`),
+    T_('gAnswer', 'The Arm Answers', 1, 'The shadow arm lashes back when you counter, as it does on a perfect dodge.'),
+    T_('gKindle', 'Kindled Edge', 2, () => `While Kindled (at full motes), your light attacks deal ${Math.round(PATHK.kindle * 100)}% more.`),
+    T_('gSixth', 'Sixth Mote', 2, "You can hold six motes. A heavy attack that spends six can't be interrupted."),
+    T_('gTide', 'Gloam Tide', 3, 'Gloam Rising and Eclipse pull small enemies in before they throw them.'),
+    T_('gSun', 'Black Sun', 3, () => `Spending five motes or more starts ${PATHK.sun} s where every hit adds two motes.`, { kind: 'key' }),
+  ] },
+  mourn: { name: 'Mourncaller', line: 'Threads and the wraith', col: '#d6c8f0', open: true, job: 'mourn', nodes: [
+    T_('mLong', 'Long Thread', 0, 'Threads last 5 s longer, and your skills tie them too.'),
+    T_('mKept', 'Kept Wraith', 0, 'With no shadow standing, the wraith also strikes with every fourth light attack.'),
+    T_('mTug', 'Tug', 1, 'Return (your second light attack) pulls threaded enemies twice as hard.'),
+    T_('mBreath', 'Shared Breath', 1, () => `When a shadow hits a threaded enemy, you gain ${PATHK.breath} mana.`),
+    T_('mPall', 'Pallbearers', 2, 'Reaping Order sends the wraith as well as your shadows.'),
+    T_('mKnot', 'Knot', 2, () => `An enemy threaded three times is knotted: held for 1 s (a boss takes ${PATHK.knot} Stagger instead). Once every ${PATHK.knotGap} s on each enemy.`),
+    T_('mMourn', 'Mourning', 3, () => `When one of your shadows falls, you attack ${Math.round(PATHK.mourn * 100)}% faster for 6 s.`),
+    T_('mCortege', 'Cortege', 3, 'Your shadows never stray more than 300 units from you, and their hits on threaded enemies fill your pips.', { kind: 'key' }),
+  ] },
 };
+// (numbers the Path talents use; jobs/powers.js reads them too)
+const PATHK = { black: 0.3, kindle: 0.15, sun: 5, breath: 2, knot: 8, knotGap: 8, mourn: 0.2 };
 
 // Short lines outside the branches, so any build can take them. Each talent needs the one before it, and
 // none of them counts toward a branch. steps: their names.
@@ -217,6 +241,7 @@ function talentBlock(s, id) {
   if (talentSealed(n)) return 'Not in the game yet';
   if (socketHidden(s, n)) return 'It opens once you know its skill';
   if (s.talents[id]) return 'Learned';
+  if (n.branch && BRANCHES[n.branch].job && BRANCHES[n.branch].job !== jobOf(s)) return `Walk the ${BRANCHES[n.branch].name} path first`;
   if (n.kind === 'shadow') { if (!s.shadows.some(q => (n.shadows || [n.boss]).includes(q.type))) return `Raise ${n.need || SHADOW_DEFS[n.boss].name} as a shadow first`; }
   else if (n.line) { const q = LINES[n.line].nodes[n.ring - 1]; if (q && !s.talents[q.id]) return `Learn ${q.name} first`; }
   else {

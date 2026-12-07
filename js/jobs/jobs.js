@@ -152,6 +152,8 @@ const JobPick = {
       if (this.armed !== job || this.armedT < G.time) { this.armed = job; this.armedT = G.time + 3; return; }
       s.mats.salt -= JOB_SWITCH.salt;
     }
+    // the points in the old Path tree move to the talents in the same places on the new one
+    if (was && BRANCHES[was] && BRANCHES[job]) BRANCHES[was].nodes.forEach((n, i) => { if (s.talents[n.id]) { delete s.talents[n.id]; s.talents[BRANCHES[job].nodes[i].id] = true; } });
     s.job = job;
     writeSave();
     this.on = false; this.armed = null;

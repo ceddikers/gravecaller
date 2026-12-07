@@ -514,9 +514,9 @@ const JobFX = {
   };
   Player.prototype.strike = function (e, dmg, a, isSkill) {
     const r = strike0.call(this, e, dmg, a, isSkill);
-    if (r && JOB.on === 'gloam') { JOB.motes = Math.min(JOBK.motes, JOB.motes + 1); JOB.moteAt = G.simTime; }
-    if (r && JOB.on === 'mourn' && !isSkill) JOB.threads.set(e, { t: 0, seed: rand(9) });
-    if (r && JOB.on === 'mourn' && a && a.fx === 'pull') { const to = angTo(e, this); e.kx = Math.cos(to) * 260; e.ky = Math.sin(to) * 260; }
+    if (r && JOB.on === 'gloam') { JOB.motes = Math.min(moteMax(), JOB.motes + (sunNow() ? 2 : 1)); JOB.moteAt = G.simTime; }
+    if (r && JOB.on === 'mourn' && (!isSkill || tal('mLong'))) { const th = JOB.threads.get(e); JOB.threads.set(e, { t: 0, seed: th ? th.seed : rand(9), n: (th ? th.n || 1 : 0) + 1 }); }
+    if (r && JOB.on === 'mourn' && a && a.fx === 'pull') { const to = angTo(e, this), v = tal('mTug') && JOB.threads.has(e) ? 520 : 260; e.kx = Math.cos(to) * v; e.ky = Math.sin(to) * v; }
     return r;
   };
   Player.prototype.startAttack = function (a, kind, moving) {
