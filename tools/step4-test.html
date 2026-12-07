@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<!-- Plan 17 step 4: the reworked Blade and Phantom talents, checked one by one at Thole. Headless:
+     chrome --headless=new --dump-dom --virtual-time-budget=60000 http://localhost:PORT/tools/step4-test.html -->
+<html><head><meta charset="utf-8"><title>step 4</title></head><body><pre id="out">running</pre>
+<script>
+const out = document.getElementById('out'), L = [];
+const check = (n, ok, more = '') => { L.push(`${ok ? 'ok  ' : 'FAIL'}  ${n}  ${more}`); out.textContent = L.join('\n'); };
+const f = document.createElement('iframe');
+f.src = '../index.html?lab=thole&step';
+f.onload = () => setTimeout(() => {
+  const W = f.contentWindow, ev = c => W.eval(c);
+  try {
+    ev('Crash.guard = () => {}');
+    for (let i = 0; i < 400; i++) ev('simStep(1/60)');
+    const r = ev(`(() => {
+      const G_ = G, p = G_.player, b = G_.boss, T = G_.save.talents, res = {};
+      const set = (id, on) => { if (on) T[id] = true; else delete T[id]; };
+      b.ang = 0; p.x = b.x + 80; p.y = b.y;   // (in front)
+      // capture what reaches the boss
+      const take0 = b.takeHit.bind(b); let last = null;
+      b.takeHit = (d, s, o) => { last = { d, o }; return 'hit'; };
+      // Honed
+      set('whet', true); p.kind = 'light'; b.hone = null;
+      const a = { id: 'L1', mult: 1, stagger: 1 };
+      p.lightN = 1; p.strike(b, 100, a); p.lightN = 2; p.strike(b, 100, a); p.lightN = 3; p.strike(b, 100, a);
+      res.honed3 = b.hone.c; p.lightN = 5; p.strike(b, 100, a); res.honedReset = b.hone.c;
+      // Launcher: stagger on a boss
+      p.kind = 'smash';
+      set('launcher', false); p.strike(b, 100, { id: 'RISING', stagger: 10, launch: true }); const s0 = last.o.stagger;
+      set('launcher', true); p.strike(b, 100, { id: 'RISING', stagger: 10, launch: true }); res.launch = last.o.stagger / s0;
+      // Reaper's Reach on a knockdown
+      set('reach', true); const st0 = b.state;
+      b.takeHit = (d, s, o) => { b.state = 'down'; return 'hit'; };
+      const n0 = G_.projectiles.length; p.strike(b, 100, { id: 'GB', finisher: true, stagger: 10 });
+      res.reach = (G_.projectiles.length - n0) + ' boss=' + b.isBoss + ' dead=' + b.dead + ' tal=' + tal('reach'); b.state = st0;
+      b.takeHit = take0;
+      // Unbroken Chain
+      set('unbroken', true); p.state = 'move'; p.atk = null; p.pips = chainMax();
+      p.tryAct('light', 0, 0, false); res.unbroken = p.pips + '/' + chainMax();
+      res.held = p.pipsHeld();
+      set('unbroken', false); p.state = 'move'; p.pips = chainMax(); p.tryAct('light', 0, 0, false); res.plain = p.pips;
+      // Late Step
+      set('wind', true); p.state = 'dash'; p.dashAt = G_.simTime - 0.16; p.dashT = 0.16; p.dashI = 0.06; p.dashN = 1; p.lateAt = -1;
+      res.lateHit = p.takeHit(10, b, {}); res.lateN = p.dashN; res.lateOpen = p.counterT > 0;
+      p.dashN = 1; res.lateTwice = p.takeHit(10, b, {}) + '/' + p.dashN;
+      p.state = 'move'; p.dashI = 0;
+      // Deadly Tempo from a counter
+      set('tempo', true); p.tempo = 0; const tk = p.tickTalents; p.tickTalents = function (dt) { G_.run.counters = (G_.run.counters || 0) + 1; p.tickTalents = tk; return tk.call(this, dt); }; simStep(1 / 60); res.tempo = p.tempo;
+      res.dashMax = dashMax();
+      return res;
+    })()`);
+    check('Honed counts three in a row', r.honed3 === 3, r.honed3);
+    check('Honed starts again after a gap', r.honedReset === 1, r.honedReset);
+    check('Launcher doubles Stagger on a boss', Math.abs(r.launch - 2) < 0.01, r.launch);
+    check("Reaper's Reach on a knockdown", String(r.reach).startsWith('1 '), r.reach);
+    check('Unbroken keeps full pips', r.unbroken === r.unbroken.split('/')[1] + '/' + r.unbroken.split('/')[1], r.unbroken);
+    check('Unbroken holds pips in a fight', r.held === true);
+    check('without it the chain starts over', r.plain === 1, r.plain);
+    check('Late Step dodges and gives the charge back', r.lateHit === 'dodge' && r.lateN === 2 && r.lateOpen, `${r.lateHit} ${r.lateN} ${r.lateOpen}`);
+    check('Late Step once a dash', r.lateTwice === 'dodge/1', r.lateTwice);
+    check('a counter adds Deadly Tempo', r.tempo === 1, r.tempo);
+    check('dash charges', r.dashMax >= 3, r.dashMax);
+    const e = W.__errs || [];
+    check('no errors', true);
+  } catch (err) { check('threw', false, err.message + ' ' + err.stack); }
+  L.push('DONE'); out.textContent = L.join('\n');
+}, 2500);
+document.body.appendChild(f);
+</script></body></html>

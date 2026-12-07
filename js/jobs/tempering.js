@@ -89,3 +89,47 @@
     if (c > c0 && p && tal('answer')) { p.pips = Math.min(chainMax(), p.pips + 1); p.quick = Math.max(p.quick || 0, TN.answer); FX.text(p.x, p.y, 'ANSWER', '#8ff0ff', 13, 100); }
   };
 }
+// Plan 17 step 4: the reworked Blade and Phantom talents. Honed, Reaper's Reach on breaks and knockdowns, Late Step,
+// and counters adding to Deadly Tempo. (Flank, Launcher on bosses and Unbroken Chain are in player.js.)
+{
+  const P0 = Player.prototype, strike0 = P0.strike, hurt0 = P0.takeHit;
+  P0.strike = function (e, dmg, a, isSkill) {
+    // Honed: every third light attack in a row on the same enemy
+    if (tal('whet') && this.kind === 'light' && !isSkill && !a.echo && !a.finisher) {
+      const n = this.lightN || 0, h = e.hone && (e.hone.s === n || e.hone.s === n - 1) ? e.hone : { c: 0, s: -9 };
+      if (h.s !== n) { h.c++; h.s = n; }
+      e.hone = h;
+      if (h.c % TN.honed.every === 0) { dmg *= 1 + TN.honed.k; FX.ring(e.x, e.y, 8, 40, '#ffe08a', 0.18, 3); }
+    }
+    // Reaper's Reach: a heavy attack that breaks a part or knocks a boss down
+    const fin = a.finisher || (this.kind === 'smash' && !isSkill && !!a.id), watch = fin && tal('reach') && e.isBoss;
+    const broke0 = watch && e.parts ? Object.values(e.parts).filter(q => q.broken).length : 0, down0 = watch && !!e.down;
+    const res = strike0.call(this, e, dmg, a, isSkill);
+    if (watch && res && !e.dead && ((e.parts && Object.values(e.parts).filter(q => q.broken).length > broke0) || (!down0 && e.down))) this.reaper(e, angTo(this, e));
+    return res;
+  };
+  // Late Step: hit just after the perfect-dodge window, at the end of the dash's dodge
+  P0.takeHit = function (dmg, src, opts = {}) {
+    const since = G.simTime - (this.dashAt ?? -99), perfectEnd = DASH.perfect * this.memPerfectK();
+    if (tal('wind') && !this.dead && !opts.hazard && this.lateAt !== this.dashAt && this.dashI > 0 && since >= Math.max(perfectEnd, DASH.iframes - TN.late.t) && since < DASH.iframes + 0.02) {
+      this.lateAt = this.dashAt;
+      this.dashN = Math.min(dashMax(), this.dashN + 1);
+      this.mp = Math.min(this.maxMp, this.mp + TN.late.mp);
+      this.gainAuth(AUTH.dodge / 2);
+      this.counterT = Math.max(this.counterT, TN.late.counter);
+      this.pips = Math.max(this.pips, this.savedPips);
+      FX.ring(this.x, this.y, 8, 80, '#8ff0ff', 0.35, 4);
+      FX.text(this.x, this.y, 'LATE STEP', '#8ff0ff', 12, 100);
+      Sfx.play('slip');
+    }
+    return hurt0.call(this, dmg, src, opts);
+  };
+  // Deadly Tempo: counters add to it too
+  const sim0 = simStep;
+  simStep = function (dt) {
+    const c0 = (G.run && G.run.counters) || 0;
+    sim0(dt);
+    const c = (G.run && G.run.counters) || 0, p = G.player;
+    if (c > c0 && p && tal('tempo')) { p.tempo = Math.min(TN.tempo.most, p.tempo + 1); Sfx.play('tempo', p.tempo); }
+  };
+}

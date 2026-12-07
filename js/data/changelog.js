@@ -5,6 +5,12 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.81.0', name: 'Honed', lines: [
+    "Reworked Blade talents. Whetted is now Honed: every third light attack in a row on the same enemy deals 30% more. Launcher doubles the Stagger of your launching attack on a boss. Reaper's Reach also fires when a heavy attack breaks a boss's part or knocks a boss down.",
+    'Unbroken Chain: your pips never fade during a fight, and at full pips your light attacks go on as the last of the chain until you spend them.',
+    'Reworked Phantom talents. Keen is now Flank: hits from the side get the crit chance of hits from behind. Second Wind is now Late Step: a dash hit just too late for a perfect dodge still gives the charge back and a short opening. Deadly Tempo now also grows when you counter.',
+    'Your points stay where they were: the talents kept their places.',
+  ] },
   { v: '0.80.0', name: 'Tempered', lines: [
     'The Throne changed shape, so every talent point has been given back once. Spend them again as you like.',
     'New SKILLS tab: one talent for each skill that has other versions. The sockets are gone from the other trees.',

@@ -2,7 +2,7 @@
 // What talents do in a fight. Their numbers and rules are in data/talents.js; the Player calls these.
 
 const chainMax = () => (tal('fifth') ? 5 : 4);
-const dashMax = () => DASH.charges + (tal('wind') ? 1 : 0) + memCharges();   // (memCharges: player/memories.js)
+const dashMax = () => DASH.charges + memCharges();   // (memCharges: player/memories.js)
 const twinStep = () => mutOf('shade') === 'B';
 const wolfBite = () => { const sh = owned_('ashfang'); return sh ? shadowStats('ashfang', sh.grade, sh.level).dmg * TN.wolf.k[sh.grade] : 0; };
 const SHADE_COLS = ['#f0e6ff', '#8a5cff', '#2a1478'];
@@ -32,7 +32,7 @@ Object.assign(Player.prototype, {
     const free = this.flourish && this.pips < 4;
     return { free, n: free ? 4 : this.pips };
   },
-  pipsHeld() { return tal('unbroken') && G.enemies.some(e => !e.dead && !e.hidden && e.state !== 'corpse' && dist(this, e) - e.r < TN.unbroken); },
+  pipsHeld() { return tal('unbroken') && G.enemies.some(e => !e.dead && e.state !== 'corpse'); },   // (while a fight goes on)
 
   // A finisher has hit something.
   landFinisher(a) {
@@ -133,7 +133,7 @@ Object.assign(Player.prototype, {
     this.pips = Math.min(chainMax(), Math.max(this.pips, this.savedPips) + 1);
     this.chainT = 0.6;
   },
-  lightDmg(mult) { return this.atkP * mult * (tal('whet') ? TN.whetted : 1); },
+  lightDmg(mult) { return this.atkP * mult; },
 
   // Predator. A spot is a part of a boss, or a side of anything else.
   spotOf(e) { return e.partFor ? e.partFor(this) : this.sideOf(e) || 'side'; },

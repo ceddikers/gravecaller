@@ -314,9 +314,9 @@ class Player {
     if ((type === 'light' || type === 'smash') && this.riposte()) return true;
     if (type === 'light') {
       if (tal('roll') && this.state === 'attack' && this.kind === 'smash') this.pips = Math.max(this.pips, TN.roll.pips);
-      if (this.pips >= chainMax()) this.pips = 0;
+      if (this.pips >= chainMax()) this.pips = tal('unbroken') ? chainMax() - 1 : 0;   // (Unbroken Chain: the last light again)
       this.startAttack(this.nextLight(), 'light', moving);
-      this.pips++;
+      this.pips++; this.lightN = (this.lightN || 0) + 1;   // (Honed counts them)
       this.memLight();
       return true;
     }
@@ -325,6 +325,7 @@ class Player {
       this.spent = n; this.freeSwing = free;
       this.startAttack(smashFor(n), 'smash', moving);
       if (free) this.flourish = false; else this.pips = 0;
+      this.lightN = (this.lightN || 0) + 2;   // (a heavy attack breaks Honed's count)
       return true;
     }
     if (type === 'skill') { this.useSkill(slot, moving); return true; }   // a press it can't use is swallowed
@@ -565,7 +566,7 @@ class Player {
     const slip = e.slipT > G.simTime, open = this.memOpen(a, isSkill), side = a.back || slip || open ? 'back' : this.sideOf(e), back = side === 'back';
     const light = this.kind === 'light' && !isSkill, fin = a.finisher || (this.kind === 'smash' && !isSkill && !!a.id), air = light && tal('launcher');
     const spot = tal('predator') ? this.spotOf(e) : null;
-    let crit = Math.random() < this.crit + (back ? BACK.crit + (tal('keen') ? TN.keen : 0) : 0);
+    let crit = Math.random() < this.crit + (back || (side === '' && tal('keen')) ? BACK.crit : 0);   // (Flank)
     if ((a.vital && back) || (spot && this.exposed(e, spot)) || open || this.memSure(a)) crit = true;
     if (air && e.state === 'air') dmg *= TN.launcher.dmg;
     if (back) dmg *= BACK.dmg;
@@ -579,7 +580,7 @@ class Player {
     this.finNow = fin && !isSkill;   // (for Sentence: data/talents.js)
     const res = e.takeHit(dmg, this, {
       ang, kb: a.kb || 110, crit, tier, launch: !!a.launch, armourToo: ['RISING', 'GH1', 'MH1'].includes(a.id) && tal('launcher'), hold: air ? TN.launcher.hold : 0, counter: !!a.counter, ctrAt: this.ctrAt, ctrOf: this.ctrOf, echo: !!a.echo, smash: fin ? a.id : null,
-      stagger: (a.stagger || 1.5) * (side === 'front' ? HEAD.stagger : 1) * (a.vital && back ? 2 : 1) * (isSkill ? 1 : this.gearStagger(e, a)) * this.memStagger(fin && !isSkill),
+      stagger: (a.stagger || 1.5) * (side === 'front' ? HEAD.stagger : 1) * (a.vital && back ? 2 : 1) * (e.isBoss && ['RISING', 'GH1', 'MH1'].includes(a.id) && tal('launcher') ? TN.launcher.boss : 1) * (isSkill ? 1 : this.gearStagger(e, a)) * this.memStagger(fin && !isSkill),
     });
     this.finNow = false;
     if (!res) return false;

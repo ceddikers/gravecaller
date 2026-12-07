@@ -217,7 +217,7 @@ const ITEMS = {
   },
   leash: {
     name: 'Broken Leash', slot: 'charm', col: '#ff9a4a', icon: 'iLeash', cost: { salt: 80, pelt: 8, shackle: 1 },
-    say: p => `After you run for ${GEAR.leash.run} s, your next light attack is a low, pouncing cut: ${p.atkP} attack × ${PROWL.mult}${tal('whet') ? ` × ${TN.whetted}` : ''} = ${Math.round(p.lightDmg(PROWL.mult))}. It still fills a pip.`,
+    say: p => `After you run for ${GEAR.leash.run} s, your next light attack is a low, pouncing cut: ${p.atkP} attack × ${PROWL.mult} = ${Math.round(p.lightDmg(PROWL.mult))}. It still fills a pip.`,
   },
   chain: {
     name: 'Loose Chain', slot: 'charm', col: '#a8e8cc', icon: 'iChain', cost: { salt: 120, silt: 8, reelLink: 1 },
