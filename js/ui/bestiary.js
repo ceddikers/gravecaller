@@ -318,7 +318,7 @@ function startWatch(type) {
   const e = examOfBoss(type);
   if (e) startExam(e);
   else { G.gate = gateOfBoss(type); startRun(gateNow().rooms.length - 1); }
-  G.player.potions = 3;
+  G.player.potions = potionStart();
 }
 function endWatch() {
   G.watch = null; G.lab = null; G.exam = null; G.lockInput = false;

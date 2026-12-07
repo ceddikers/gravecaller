@@ -28,7 +28,7 @@ const Again = {
     G.again = { boss: type, red, act, on: false, from };
     G.redStart = red;
     startRun(gateNow().rooms.length - 1);
-    G.player.potions = 3;
+    G.player.potions = potionStart();
   },
   retry() { const A = G.again; if (A) this.start(A.boss, A.red, A.act, A.from); },
   label() { const A = G.again; return `${BOSSES[A.boss].name.toUpperCase()}${A.red ? '   RED' : ''}${A.act > 1 ? `   FROM ACT ${ROMAN[A.act]}` : ''}`; },

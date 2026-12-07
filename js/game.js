@@ -259,7 +259,7 @@ function startRun(at = 0, keep = null, from = null) {
   Hub.leave();
   if (from) {
     const p = G.player;
-    p.hp = clamp(from.hp || p.maxHp, 1, p.maxHp); p.hpLag = p.hp; p.mp = clamp(from.mp ?? p.maxMp, 0, p.maxMp); p.potions = clamp(from.potions ?? 3, 0, potionCap());
+    p.hp = clamp(from.hp || p.maxHp, 1, p.maxHp); p.hpLag = p.hp; p.mp = clamp(from.mp ?? p.maxMp, 0, p.maxMp); p.potions = clamp(from.potions ?? potionStart(), 0, potionCap());
     if (from.at === 'boss') enterRoom(gateNow().rooms.length - 1);
     else { G.run.owes = G.run.floorXp || 0; Floor.start(G.run.dseed, from.at); }
     return;

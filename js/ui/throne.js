@@ -58,6 +58,20 @@ const GLYPHS = {
   cyclone: ['..wwwww..', '.w.....w.', 'w..ccc..w', 'w.c...c.w', 'w.c.w...w', 'w.c..www.', '.w.c.....', '..w.ccc..', '...www...'],
   shade: ['..c..www.', '.ccc.www.', '.ccc.www.', 'ccccc.w..', 'cc.ccwww.', 'ccccc.ww.', '.ccc..ww.', '.c.c..w.w', '.......w.'],
   vital: ['......www', '.......ww', '......w.w', '.....w...', '.c..w..c.', '...w.....', '.cw...c..', '.cc......', 'cc.c.....'],
+  charged: ['....w....', '...www...', '...wcw...', '..wcccw..', '..wcccw..', '...wcw...', '....w....', '...ccc...', '..ccccc..'],
+  cross: ['w.......w', '.w.....w.', '..w...w..', '...w.w...', '....c....', '...w.w...', '..w...w..', '.w.....w.', 'w.......w'],
+  whetstone: ['.......w.', '......w..', '.....w...', '....w....', '...w.....', '.........', 'ccccccccc', 'cwcwcwcwc', 'ccccccccc'],
+  answer: ['w...c....', '.w..c....', '..w.c....', '...wc....', 'ccccwcccc', '....cw...', '....c.w..', '....c..w.', '....c...w'],
+  read: ['.........', '..ccccc..', '.c.....c.', 'c..www..c', 'c..wcw..c', 'c..www..c', '.c.....c.', '..ccccc..', '.........'],
+  backstep: ['....w....', '...ww....', '..wwwwwww', '...ww....', '....w..c.', '......cc.', '.....ccc.', '....cccc.', '...ccccc.'],
+  tSunder: ['.......ww', '......wwc', '...c.wwc.', '..cc.wc..', '.ccc.w...', 'cccc..c..', 'ccccc.cc.', '.ccc...c.', '..c......'],
+  tFoot1: ['.........', '...www...', '...wcw...', '...wcw...', '...wccw..', '..wccccw.', '.wcccccw.', '.wwwwwww.', 'c.c.c.c.c'],
+  tFoot2: ['...www...', '...wcw...', '...wccw..', '..wccccw.', '.wwwwwww.', '.........', 'ccccccccc', '.........', 'c.c.c.c.c'],
+  tPockets: ['...www...', '....w....', '...wcw...', '..wcccw..', '..wcccw..', '..wcccw..', '...www...', '.........', '.........'],
+  tSalt: ['....w....', '...www...', '..wwcww..', '.wwcccww.', '..wwcww..', '...www...', '....w....', '.........', 'c.c.c.c.c'],
+  tTrophy: ['.c.....c.', '.cc...cc.', '..ccccc..', '..cwcwc..', '..ccccc..', '...ccc...', '....w....', '...www...', '..wwwww..'],
+  tHands: ['..w.w.w..', '..w.w.w..', '.ww.w.ww.', '.wwwwwww.', '.wwwwwww.', '..wwwww..', '...ccc...', '..ccccc..', '...ccc...'],
+  tTempered: ['.wwwwwww.', '.wwwwwww.', '....w....', '....w....', '....w....', 'ccccccccc', '.ccccccc.', '...ccc...', '.ccccccc.'],
   lock: ['...ccc...', '..c...c..', '..c...c..', '.ccccccc.', '.cccdccc.', '.ccdddcc.', '.cccdccc.', '.ccccccc.', '.........'],
 };
 const SEALED_GLYPH = {
@@ -71,7 +85,7 @@ const SEALED_GLYPH = {
 const THRONE = {
   x: 38, y: 178, w: 792, h: 486, rows: [424, 328, 234, 140, 50],
   // (the Path tree, for the job he walks, comes after the two first branches; with no job there is no tab for it)
-  get tabs() { const j = G.save && jobOf(G.save); return ['blade', 'phantom', ...(j ? [j] : []), 'sunder', 'footing', 'shadows', 'sovereign', 'umbra', 'vessel']; },
+  get tabs() { const j = G.save && jobOf(G.save); return ['blade', 'phantom', ...(j ? [j] : []), 'skills', 'tempering', 'shadows', 'sovereign', 'umbra', 'vessel']; },
   pick: 'whet', last: {}, over: null, armed: 0, flash: null,
 };
 // at: each talent's place, from the tree's corner. links: the ways between them (only for show: what a
@@ -83,38 +97,41 @@ const TREES = {
   // a longsword, point up
   blade: {
     at: {
-      whet: [246, 424], moving: [396, 436], sRend: [546, 424],
-      launcher: [276, 328], roll: [396, 340], sCyclone: [516, 328],
-      aftercut: [166, 240], fifth: [322, 228], reach: [470, 228], sCuts: [626, 240],
+      whet: [246, 424], moving: [396, 436], charged: [546, 424],
+      launcher: [276, 328], roll: [396, 340], cross: [516, 328],
+      aftercut: [166, 240], fifth: [322, 228], reach: [470, 228], whetstone: [626, 240],
       rhythm: [396, 140], unbroken: [396, 46],
     },
-    links: ['whet launcher', 'moving roll', 'sRend sCyclone', 'launcher aftercut', 'launcher fifth', 'roll fifth', 'roll reach', 'sCyclone reach', 'sCyclone sCuts', 'fifth rhythm', 'reach rhythm', 'rhythm unbroken'],
+    links: ['whet launcher', 'moving roll', 'charged cross', 'launcher aftercut', 'launcher fifth', 'roll fifth', 'roll reach', 'cross reach', 'cross whetstone', 'fifth rhythm', 'reach rhythm', 'rhythm unbroken'],
     shape: (x, y) => { const d = Math.abs(x); return y > 6 && y < 176 && d < Math.min(26, (y - 6) * 0.8) && (d > 2 || y < 30) || y >= 176 && y < 188 && d < 116 - Math.abs(y - 182) * 3 || y >= 188 && y < 226 && d < 9 && y % 8 < 6 || inRound(x, y, 0, 232, 10); },
   },
   // three crescents, each further on than the last: it bends away and back
   phantom: {
     at: {
-      keen: [150, 424], slip: [300, 436], sShade: [450, 430],
-      wind: [222, 334], ghost: [380, 340], sVital: [540, 328],
-      twin: [256, 240], blink: [400, 246], predator: [548, 234], sVeil: [694, 222],
+      keen: [150, 424], slip: [300, 436], answer: [450, 430],
+      wind: [222, 334], ghost: [380, 340], read: [540, 328],
+      twin: [256, 240], blink: [400, 246], predator: [548, 234], backstep: [694, 222],
       tempo: [610, 134], after: [450, 48],
     },
-    links: ['keen wind', 'slip wind', 'slip ghost', 'sShade sVital', 'wind twin', 'ghost twin', 'ghost blink', 'sVital predator', 'sVital sVeil', 'blink predator', 'predator tempo', 'sVeil tempo', 'tempo after'],
+    links: ['keen wind', 'slip wind', 'slip ghost', 'answer read', 'wind twin', 'ghost twin', 'ghost blink', 'read predator', 'read backstep', 'blink predator', 'predator tempo', 'backstep tempo', 'tempo after'],
     shape: (x, y) => [-70, -8, 54].some(c => inRound(x, y, c + 24, 121, 112) && !inRound(x, y, c - 8, 112, 114)),
   },
-  // a shield, split down the middle
-  sunder: {
-    plain: true, say: 'Break the parts of bosses faster. These don\'t belong to a branch, so any build can take them.',
-    at: { sunder1: [248, 350], sunder2: [396, 244], sunder3: [544, 138] },
-    links: ['sunder1 sunder2', 'sunder2 sunder3'],
-    shape: (x, y) => inPoly(x, y, [[-104, 26], [-50, 34], [0, 24], [50, 34], [104, 26], [100, 124], [62, 186], [0, 228], [-62, 186], [-100, 124]]) && Math.abs(x - (Math.abs((y + 14) % 52 - 26) - 13) * 1.1) > 2.5 + y * 0.02,
+  // a hammer over an anvil: the tree of mixed bonuses any build can take
+  tempering: {
+    at: {
+      tSunder: [246, 424], tFoot1: [396, 436], tPockets: [546, 424],
+      tFoot2: [296, 328], tSalt: [496, 328],
+      tTrophy: [296, 234], tHands: [496, 234],
+      tTempered: [396, 140],
+    },
+    links: ['tSunder tFoot2', 'tFoot1 tFoot2', 'tFoot1 tSalt', 'tPockets tSalt', 'tFoot2 tTrophy', 'tSalt tHands', 'tTrophy tTempered', 'tHands tTempered'],
+    shape: (x, y) => inPoly(x, y, [[-150, 150], [150, 150], [120, 176], [60, 184], [70, 230], [-70, 230], [-60, 184], [-120, 176]]) || y > 20 && y < 70 && Math.abs(x) < 70 || Math.abs(x) < 9 && y >= 70 && y < 140,
   },
-  // a boot planted on the ground
-  footing: {
-    plain: true, say: "Get up from a knockdown sooner, and stay up longer. These don't belong to a branch, so any build can take them.",
-    at: { footing1: [300, 330], footing2: [492, 200] },
-    links: ['footing1 footing2'],
-    shape: (x, y) => inPoly(x, y, [[-46, 20], [26, 20], [26, 120], [60, 136], [118, 150], [138, 172], [138, 206], [-46, 206]]) && !(y > 190 && y < 196) || y > 214 && y < 222 && Math.abs(x) < 170 && x % 12 < 8,
+  // the skill book: one socket per skill with versions, no rows
+  skills: {
+    at: { sRend: [216, 200], sShade: [216, 350], sVital: [576, 200], sCyclone: [576, 350] },
+    links: ['sRend sShade', 'sVital sCyclone'],
+    shape: (x, y) => inPoly(x, y, [[-170, 40], [-10, 60], [-10, 220], [-170, 200]]) || inPoly(x, y, [[170, 40], [10, 60], [10, 220], [170, 200]]),
   },
   // a ring of sockets round the crown
   shadows: {
@@ -125,23 +142,23 @@ const TREES = {
   // a crown
   sovereign: {
     at: {
-      roster1: [246, 424], roster2: [396, 430], sDread: [546, 424],
-      fury: [196, 328], roster3: [396, 334], sLink1: [596, 328],
-      form: [150, 228], rearise: [312, 246], exchange: [480, 246], sLink2: [642, 228],
+      roster1: [246, 424], roster2: [396, 430],
+      fury: [196, 328], roster3: [396, 334],
+      form: [150, 228], rearise: [312, 246], exchange: [480, 246],
       first: [396, 142], legion: [396, 48],
     },
-    links: ['roster1 fury', 'roster2 roster3', 'sDread sLink1', 'fury form', 'roster3 rearise', 'roster3 exchange', 'sLink1 sLink2', 'rearise first', 'exchange first', 'first legion'],
+    links: ['roster1 fury', 'roster2 roster3', 'fury form', 'roster3 rearise', 'roster3 exchange', 'rearise first', 'exchange first', 'first legion'],
     shape: (x, y) => inPoly(x, y, [[-160, 62], [-92, 132], [-54, 92], [0, 14], [54, 92], [92, 132], [160, 62], [128, 190], [-128, 190]]) || y > 198 && y < 214 && Math.abs(x) < 128,
   },
   // a crescent moon
   umbra: {
     at: {
-      well: [320, 436], overflow: [470, 430], sSky: [620, 414],
-      echo: [220, 340], sigil: [370, 336], sGrasp: [520, 328],
-      chainSp: [150, 242], ublade: [296, 238], burn: [442, 234], sQuick: [588, 228],
+      well: [320, 436], overflow: [470, 430],
+      echo: [220, 340], sigil: [370, 336],
+      chainSp: [150, 242], ublade: [296, 238], burn: [442, 234],
       seal5: [270, 142], price: [430, 50],
     },
-    links: ['well echo', 'well sigil', 'overflow sigil', 'sSky sGrasp', 'echo chainSp', 'echo ublade', 'sigil ublade', 'sigil burn', 'sGrasp sQuick', 'chainSp seal5', 'ublade seal5', 'seal5 price'],
+    links: ['well echo', 'well sigil', 'overflow sigil', 'echo chainSp', 'echo ublade', 'sigil ublade', 'sigil burn', 'chainSp seal5', 'ublade seal5', 'seal5 price'],
     shape: (x, y) => inRound(x, y, -18, 121, 114) && !inRound(x, y, 34, 98, 96) || [[92, 60], [126, 108], [84, 150], [150, 44]].some(([a, c]) => Math.abs(x - a) + Math.abs(y - c) < 4),
   },
   // a tongue of black fire
@@ -169,12 +186,12 @@ const TREES = {
   // a heart
   vessel: {
     at: {
-      hardy: [276, 416], devour: [396, 440], sFree1: [516, 416],
-      stone: [222, 328], rally: [396, 344], sFree2: [570, 328],
-      alch: [150, 234], charge: [314, 244], iron: [478, 244], sFree3: [642, 234],
+      hardy: [276, 416], devour: [396, 440],
+      stone: [222, 328], rally: [396, 344],
+      alch: [150, 234], charge: [314, 244], iron: [478, 244],
       berserk: [270, 140], lone: [522, 56],
     },
-    links: ['hardy stone', 'devour rally', 'sFree1 sFree2', 'stone alch', 'rally charge', 'rally iron', 'sFree2 sFree3', 'alch berserk', 'charge berserk', 'berserk lone'],
+    links: ['hardy stone', 'devour rally', 'stone alch', 'rally charge', 'rally iron', 'alch berserk', 'charge berserk', 'berserk lone'],
     shape: (x, y) => { const a = x / 100, c = (124 - y) / 94; return (a * a + c * c - 1) ** 3 - a * a * c ** 3 < 0; },
   },
 };

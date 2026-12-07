@@ -5,6 +5,14 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.80.0', name: 'Tempered', lines: [
+    'The Throne changed shape, so every talent point has been given back once. Spend them again as you like.',
+    'New SKILLS tab: one talent for each skill that has other versions. The sockets are gone from the other trees.',
+    'New TEMPERING tree for any build: Sunder, Sure Footing and Surer Footing moved here, with Deep Pockets (one more potion), Salt Nose (+15% Grave Salt), Trophy Hunter (+5% damage to a boss for each part broken), Steady Hands (potions heal 30% more) and Tempered (+2 to every stat).',
+    'New Blade talents: Charged Edge (hold the heavy attack to charge it), Cross Cut (light attack just as a heavy attack lands to cut again) and Whetstone Turn (a heavy attack soon after a dash starts with two pips).',
+    'New Phantom talents: Answer (a counter gives a pip and a quicker next attack), Read (each counter gives you longer to counter) and Backstep (dashing away from a close enemy cuts it).',
+    "Renamed: the Rally talent is Blood Back, Cyclone Cut's Maelstrom is Whirl, and the memories Quicksilver, Afterimage and Thousand Cuts are Courier's Legs, Trailing Shade and Tailor's Cuts.",
+  ] },
   { v: '0.79.1', name: 'Kindled', lines: [
     ['At full motes the Gloamblade is Kindled: his sword burns as a blade of black fire, fire bursts round him as it lights, and his light attacks leave black flame along their cuts.', s => jobOf(s) === 'gloam'],
     ['New Gloamblade talents: Ember Step (your dash leaves black fire) and Shadow Twin (while Kindled, the shadow arm cuts again every third light attack).', s => jobOf(s) === 'gloam'],

@@ -7,8 +7,8 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.79.1';
-const BUILD_NAME = 'Kindled';
+const GAME_VERSION = '0.80.0';
+const BUILD_NAME = 'Tempered';
 
 // Marshal, the fifth, is only won in a Red Gate (world/red.js), and only by a boss's shadow
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander', 'Marshal'];
@@ -189,7 +189,7 @@ function newSave() {
     mats: {}, items: {}, worn: newWorn(),  // what he has gathered, made and is wearing (data/gear.js)
     keep: {},              // how many wins in a row each boss has left no keepsake (never shown)
     job: null,             // 'gloam' or 'mourn': the path chosen after Eschar (jobs/jobs.js)
-    talents: {}, muts: {},                 // learned talents, and which version of each skill is used (data/talents.js)
+    talents: {}, muts: {}, throneV: 2,               // learned talents, and which version of each skill is used (data/talents.js)
     said: {}, homes: 0,    // which lines he has heard at home, and how many times he has come home (data/talk.js)
     away: [],              // shadows sent through the Low Gate: [{ gate, types }] (shadows/dispatch.js)
     met: {},               // every kind he has killed, to call into the yard (world/yard.js)

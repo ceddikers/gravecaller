@@ -159,9 +159,9 @@ Object.assign(MEM, {
 Object.assign(MEMS, {
   lungs: { name: 'DEEP LUNGS', icon: 'yLungs', on: 'dash', who: 'DIVER OSK', line: '',
     say: () => `Your dash holds ${MEM.lungs.n} more charge.` },
-  quick: { name: 'QUICKSILVER', icon: 'yQuick', on: 'dash', who: 'COURIER BEL', line: '',
+  quick: { name: "COURIER'S LEGS", icon: 'yQuick', on: 'dash', who: 'COURIER BEL', line: '',
     say: () => `Dash charges come back ${pctOf(1 - MEM.quick.k)} sooner, but every dash costs ${MEM.quick.mp} mana.` },
-  after: { name: 'AFTERIMAGE', icon: 'yAfter', on: 'dash', who: 'MIRROR-EYED SUNE', line: '',
+  after: { name: 'TRAILING SHADE', icon: 'yAfter', on: 'dash', who: 'MIRROR-EYED SUNE', line: '',
     say: () => `Dashing with your last charge leaves a burst where you stood: ${pctOf(MEM.after.k)} of your attack to enemies close by, and they are ${pctOf(1 - MEM.after.slow)} slower for ${MEM.after.time} seconds.` },
   momentum: { name: 'MOMENTUM', icon: 'yMomentum', on: 'dash', who: 'RUNNER HAVA', line: '',
     say: () => `Each dash charge you spent in the last ${MEM.momentum.time} seconds makes your next light attack deal ${pctOf(MEM.momentum.per)} more, up to ${pctOf(MEM.momentum.per * MEM.momentum.most)}.` },
@@ -173,7 +173,7 @@ Object.assign(MEMS, {
     say: () => `A light attack you press after the last one lands (not held down) deals ${pctOf(MEM.beat.k - 1)} more. A small ring shows when you hit the beat.` },
   flurry: { name: 'FLURRY', icon: 'yFlurry', on: 'light', who: 'BLADE-DANCER KIRO', line: '',
     say: () => `When every light attack of a chain lands, you attack ${pctOf(MEM.flurry.per)} faster and your light attacks deal ${pctOf(MEM.flurry.per)} more for ${MEM.flurry.time} seconds. Up to ${MEM.flurry.most} times at once.` },
-  cuts: { name: 'THOUSAND CUTS', icon: 'yCuts', on: 'light', who: 'TAILOR WEN', line: '',
+  cuts: { name: "TAILOR'S CUTS", icon: 'yCuts', on: 'light', who: 'TAILOR WEN', line: '',
     say: () => `Every light attack that lands leaves a cut on the enemy. At ${MEM.cuts.need} cuts they all open at once: ${pctOf(MEM.cuts.k)} of your attack. Cuts fade after ${MEM.cuts.time} seconds without a new one.` },
   siphon: { name: 'SIPHON', icon: 'ySiphon', on: 'light', who: 'LEECH-HAND ORO', line: '',
     say: () => `Every light attack that lands gives you ${MEM.siphon.mp} mana, and every finisher that lands gives you ${MEM.siphon.fin}.` },
@@ -242,5 +242,7 @@ const LIGHTS = { arise: 10, reach: 1100 };
 
 const hasMem = id => !!(G.run && G.run.mems && G.run.mems.includes(id));
 const hasDeal = id => !!(G.run && G.run.deals && G.run.deals.includes(id));
-const potionCap = () => REWARD.potions + (hasDeal('flask') ? 1 : 0);
+const potionCap = () => REWARD.potions + (hasDeal('flask') ? 1 : 0) + (tal('tPockets') ? 1 : 0);
+// (how many he starts a fight with: Deep Pockets adds one)
+const potionStart = () => 3 + (tal('tPockets') ? 1 : 0);
 const lightsAll = () => !!(G.run && G.run.lights && G.run.lights.length === 3 && G.run.lights.every(Boolean));

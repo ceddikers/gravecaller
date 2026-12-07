@@ -23,6 +23,8 @@ const TN = {
   predator: { hits: 5, gap: 4, time: 3, rest: 6 },
   tempo: { k: 0.05, most: 5 },
   after: { hits: 3, k: 0.5, life: 10, reach: 420, lag: 0.14 },
+  charged: { most: 0.8, k: 0.4 }, cross: { t: 0.15, k: 1.5 }, whetstone: 0.5, answer: 0.25, read: { k: 0.03, most: 0.12 }, backstep: 0.8,
+  trophy: 0.05, salt: 1.15, hands: 1.3,
   // by the shadow's grade: Common to Marshal (Marshal only from a Red Gate)
   wolf: { k: [0.4, 0.5, 0.6, 0.75, 0.9], speed: 1250, reach: 440 },
   mirror: { k: [0.4, 0.5, 0.6, 0.75, 0.9], delay: 0.17 },
@@ -55,7 +57,7 @@ const MUTS = {
     { id: 'B', name: 'Impale', line: 'Leaves a blade of shade in the wound. It pins small enemies. On a boss it only tears at the part it struck.', say: p => [['SMALL', `${hit1(p, IMPALE.mult)} every ${IMPALE.every} s for ${IMPALE.time} s`], ['BOSS PART', `${hit1(p, IMPALE.part)} every ${IMPALE.every} s for ${IMPALE.time} s`]] },
   ],
   cyclone: [
-    { id: 'A', name: 'Maelstrom', line: 'Drags small enemies in as you spin. Large ones stay where they are.', say: () => [['PULLS FROM', `${MAELSTROM.r} units`]] },
+    { id: 'A', name: 'Whirl', line: 'Drags small enemies in as you spin. Large ones stay where they are.', say: () => [['PULLS FROM', `${MAELSTROM.r} units`]] },
     { id: 'B', name: 'Rising Cyclone', line: 'Ends in an upward cut that throws enemies into the air and fills two pips.', say: p => [['LAST CUT', sum1(p, RISE.mult)], ['STAGGER', `${RISE.stagger}`], ['PIPS', `+${RISE.pips}`]] },
   ],
 };
@@ -72,70 +74,61 @@ const BRANCHES = {
   sovereign: { name: 'Sovereign', line: 'The army', col: '#b49cff', nodes: [
     T_('roster1', 'Deep Roster I', 0, '+1 Command point.'),
     T_('roster2', 'Deep Roster II', 0, '+1 Command point.'),
-    S_('sDread', 'howl', 'Dread Howl', 0),
     T_('fury', 'Shared Fury', 1, 'A four-pip heavy attack makes every shadow attack at once.'),
     T_('roster3', 'Deep Roster III', 1, '+1 Command point.'),
-    { ...S_('sLink1', 'link', 'any link skill', 1), name: 'Link Socket' },
     T_('form', 'Formations', 2, 'Unlocks the three formations.'),
     T_('rearise', 'Rearise', 2, 'Shadows re-form in 10 s, and re-forming one by hand is free.'),
     T_('exchange', 'Shadow Exchange', 2, 'The wheel can also swap your place with a shadow.'),
-    { ...S_('sLink2', 'link', 'any link skill', 2), name: 'Link Socket' },
     T_('first', 'First Command', 3, 'The first signature in each fight is free, and signatures add 20 Stagger.'),
     T_('legion', 'Legion', 4, 'You have two more points of Command.'),
   ] },
   phantom: { name: 'Phantom', line: 'Dodging, position and crits', col: '#8ff0ff', open: true, nodes: [
     T_('keen', 'Keen', 0, () => `+${Math.round(TN.keen * 100)}% crit chance from behind, on top of the usual ${BACK.crit * 100}%.`),
     T_('slip', 'Slipstream', 0, () => `Dashing through an enemy marks it for ${TN.slip} s. Your next hit on it counts as from behind, wherever you stand. It can't get past a guard.`),
-    S_('sShade', 'shade', 'Shade Step', 0),
+    T_('answer', 'Answer', 0, () => `A counter gives you a pip, and your next attack winds up ${Math.round(TN.answer * 100)}% faster.`),
     T_('wind', 'Second Wind', 1, p => `Your dash holds one more charge (${dashMax()} in all). One comes back every ${p.dashCdMax.toFixed(2)} s.`),
     T_('ghost', 'Ghost Walk', 1, () => `After a perfect dodge, enemies lose you for ${TN.ghost} s. They turn to your shadows, or to where you were standing.`),
-    S_('sVital', 'vital', 'Vital Thrust', 1),
+    T_('read', 'Read', 1, () => `Each counter you land in a fight gives you ${TN.read.k} s longer to counter, up to ${TN.read.most} s more.`),
     T_('twin', 'Twin Riposte', 2, () => `One perfect dodge readies two Ripostes. The second must also start within ${RIPOSTE.window} s.`),
     T_('blink', 'Blink Strike', 2, p => `Hold left click as you dash to cut through everything in your way: ${p.atkP} attack × ${TN.blink.mult}${tal('whet') ? ` × ${TN.whetted}` : ''} = ${Math.round(p.atkP * TN.blink.mult * (tal('whet') ? TN.whetted : 1))}. It keeps your chain and fills a pip.`),
     T_('predator', 'Predator', 2, () => `Hit the same side of an enemy, or the same part of a boss, ${TN.predator.hits} times in a row to expose it. Your hits there always crit for ${TN.predator.time} s. The same enemy can't be exposed again for ${TN.predator.rest} s after that.`),
-    S_('sVeil', 'veil', 'Mirror Veil', 2),
+    T_('backstep', 'Backstep', 2, () => `Dashing straight away from a nearby enemy cuts it as you go (${Math.round(TN.backstep * 100)}% of your attack) and keeps you facing it.`),
     T_('tempo', 'Deadly Tempo', 3, () => `Each perfect dodge makes you move and attack ${TN.tempo.k * 100}% faster, up to ${TN.tempo.most} times. Being hit, or leaving the room, ends it.`),
     T_('after', 'Afterimage', 4, () => `A perfect dodge leaves a shade of you for ${TN.after.life} s. It appears across from you and repeats your next ${TN.after.hits} light attacks, heavy attacks or Ripostes for ${TN.after.k * 100}% of their normal damage. It can't crit or break parts, and enemies ignore it.`),
   ] },
   umbra: { name: 'Umbra', line: 'Skills and mana', col: '#6a8cff', nodes: [
     T_('well', 'Deep Well', 0, '+20 maximum mana.'),
     T_('overflow', 'Overflow', 0, 'Mana gained at full becomes Authority.'),
-    S_('sSky', 'sky', 'Skybreaker', 0),
     T_('echo', 'Echo Cast', 1, 'After a skill, your next light attack also fires a small shadow bolt.'),
     T_('sigil', 'Sigil', 1, 'Skills leave a sigil on the floor. Standing in it restores mana.'),
-    S_('sGrasp', 'grasp', 'Ruler\'s Grasp', 1),
     T_('chainSp', 'Spell Chain', 2, 'Three different skills in a row refund the first one\'s cooldown.'),
     T_('ublade', 'Umbral Blade', 2, 'After you spend 50 mana, your light attacks fire short slashes for a while.'),
     T_('burn', 'Chain Burn', 2, 'A skill used at four pips spends them: it is free, and can counter.'),
-    S_('sQuick', 'quick', 'Quicksilver', 2),
     T_('seal5', 'Fifth Seal', 3, 'A fifth skill slot.'),
     T_('price', 'Blood Price', 4, 'Skills cost health instead of mana, and heal you for some of their damage.'),
   ] },
   vessel: { name: 'Vessel', line: 'Survival, risk and items', col: '#ff8a6a', nodes: [
     T_('hardy', 'Hardy', 0, '+8% maximum health.'),
     T_('devour', 'Devour', 0, 'Killing a small enemy with a heavy attack restores 4% of your health.'),
-    { ...S_('sFree1', 'free', 'any hunter skill', 0), name: 'Free Socket' },
     T_('stone', 'Stoneblood', 1, 'Nothing can make you flinch while you wind up a heavy attack.'),
-    T_('rally', 'Rally', 1, 'Win back some of the health you lose by hitting back quickly.'),
-    { ...S_('sFree2', 'free', 'any hunter skill', 1), name: 'Free Socket' },
+    T_('rally', 'Blood Back', 1, 'Win back some of the health you lose by hitting back quickly.'),
     T_('alch', 'Field Alchemy', 2, 'Potions are thrown, and heal your shadows too. +1 potion.'),
     T_('charge', 'Break Charges', 2, 'Adds the Break Charge, which damages a boss\'s parts.'),
     T_('iron', 'Iron Will', 2, 'Once a fight, a killing blow leaves you at 1 health.'),
-    { ...S_('sFree3', 'free', 'any hunter skill', 2), name: 'Free Socket' },
     T_('berserk', 'Berserk', 3, 'Below 35% health you are faster and gain Authority twice as quickly.'),
     T_('lone', 'Lone Monarch', 4, 'With no shadows out, unused Command points make you stronger.'),
   ] },
   blade: { name: 'Blade', line: 'Light and heavy attacks', col: '#ffd75a', open: true, nodes: [
     T_('whet', 'Whetted', 0, () => `+${Math.round((TN.whetted - 1) * 100)}% damage from light attacks.`),
     T_('moving', 'Moving Edge', 0, () => `You move at ${TN.moving * 100}% speed during light attacks, up from 60%.`),
-    S_('sRend', 'rend', 'Umbral Rend', 0),
     T_('launcher', 'Launcher', 1, () => `Rising Fang can launch armoured enemies, though not the largest. Your light attacks hold up anything in the air for longer and deal +${Math.round((TN.launcher.dmg - 1) * 100)}% damage to it.`),
+    T_('charged', 'Charged Edge', 0, () => `Hold the heavy attack as it winds up, for up to ${TN.charged.most} s, to charge it: up to ${Math.round(TN.charged.k * 100)}% more damage and Stagger.`),
     T_('roll', 'Rolling Edge', 1, () => `You can follow any heavy attack with a light attack much sooner. That light attack is the ${['first', 'second', 'third', 'fourth'][TN.roll.pips]} of a chain, so you are at ${TN.roll.pips + 1} pips after it.`),
-    S_('sCyclone', 'cyclone', 'Cyclone Cut', 1),
+    T_('cross', 'Cross Cut', 1, () => `Press light attack just as a heavy attack lands (within ${TN.cross.t} s) to cross it at once with a second cut: ${Math.round(TN.cross.k * 100)}% of your attack.`),
     T_('fifth', 'Fifth Strike', 2, p => `Your chain gains a fifth light attack. At five pips your heavy attack is Severance, a dash that cuts everything in its path a moment later: ${p.atkP} attack × ${SEVER.mult} = ${Math.round(p.atkP * SEVER.mult)}, ${SEVER.stagger} Stagger. You can't be hit during the dash.`),
     T_('aftercut', 'Aftercut', 2, () => `After a heavy attack at four pips or more lands, the same cut strikes again ${TN.aftercut.delay} s later for ${TN.aftercut.k * 100}% damage.`),
     T_('reach', 'Reaper\'s Reach', 2, p => `When a heavy attack kills, a crescent flies on from the body: ${p.atkP} attack × ${TN.reach.mult} = ${Math.round(p.atkP * TN.reach.mult)} to everything in its path.`),
-    S_('sCuts', 'cuts', 'Thousand Cuts', 2),
+    T_('whetstone', 'Whetstone Turn', 2, () => `A heavy attack with no pips, started within ${TN.whetstone} s of a dash, gives you two pips.`),
     T_('rhythm', 'Heavy Rhythm', 3, () => `Land ${TN.rhythm} different heavy attacks in a row to ready a Flourish. With fewer than four pips, your next heavy attack becomes your four-pip heavy attack and spends none. A Flourish doesn't count towards the next one.`),
     T_('unbroken', 'Unbroken Chain', 4, () => `Dashing no longer clears your pips, and they don't fade while an enemy is within ${TN.unbroken} units.`),
   ] },
@@ -161,18 +154,27 @@ const BRANCHES = {
     T_('mMourn', 'Mourning', 3, () => `When one of your shadows falls, you attack ${Math.round(PATHK.mourn * 100)}% faster for 6 s.`),
     T_('mCortege', 'Cortege', 3, 'Your shadows never stray more than 300 units from you, and their hits on threaded enemies fill your pips.', { kind: 'key' }),
   ] },
+  // Tempering (docs/plan/17, the user's 'general tree of mixed bonuses'): anything that fits no branch
+  tempering: { name: 'Tempering', line: 'Parts, footing, gear and gates', col: '#e8a04a', open: true, nodes: [
+    T_('tSunder', 'Sunder', 0, () => `+${Math.round(TN.sunder * 100)}% damage to the parts of bosses. Only hits aimed at a part wear it down.`),
+    T_('tFoot1', 'Sure Footing', 0, () => `STEADY (after you get up, you can't be knocked down) lasts ${Math.round(TN.footing * 100)}% longer, and GET UP is ready sooner.`),
+    T_('tPockets', 'Deep Pockets', 0, 'You carry one more potion.'),
+    T_('tFoot2', 'Surer Footing', 1, () => `STEADY lasts another ${Math.round(TN.footing * 100)}% longer, and GET UP is ready sooner again.`),
+    T_('tSalt', 'Salt Nose', 1, () => `+${Math.round((TN.salt - 1) * 100)}% Grave Salt from everything.`),
+    T_('tTrophy', 'Trophy Hunter', 2, () => `+${Math.round(TN.trophy * 100)}% damage to a boss for each of its parts you have broken.`),
+    T_('tHands', 'Steady Hands', 2, () => `Potions heal ${Math.round((TN.hands - 1) * 100)}% more.`),
+    T_('tTempered', 'Tempered', 3, '+2 to every stat.', { kind: 'key' }),
+  ] },
+  // the versions of each skill: one talent opens both, with no row rule (docs/plan/17 section 5.8)
+  skills: { name: 'Skills', line: 'Two more versions of each skill', col: '#6ac8ff', open: true, nodes: [
+    S_('sRend', 'rend', 'Umbral Rend', 0), S_('sShade', 'shade', 'Shade Step', 0), S_('sVital', 'vital', 'Vital Thrust', 0), S_('sCyclone', 'cyclone', 'Cyclone Cut', 0),
+  ] },
 };
 // (numbers the Path talents use; jobs/powers.js reads them too)
 const PATHK = { black: 0.3, twin: 0.6, sun: 5, puppet: 8, puppetMost: 3, knot: 8, knotGap: 8, mourn: 0.2 };
 
-// Short lines outside the branches, so any build can take them. Each talent needs the one before it, and
-// none of them counts toward a branch. steps: their names.
-const LINES = {
-  sunder: { name: 'Sunder', col: '#e8a04a', nodes: ['sunder1', 'sunder2', 'sunder3'].map((id, i) => T_(id, 'Sunder ' + 'I'.repeat(i + 1), i,
-    () => `+${Math.round(TN.sunder * 100)}% damage to the parts of bosses${i ? `, for +${Math.round(TN.sunder * (i + 1) * 100)}% in all` : ''}. Only hits aimed at a part wear it down.`)) },
-  footing: { name: 'Footing', col: '#c8b48a', nodes: ['footing1', 'footing2'].map((id, i) => T_(id, 'Sure Footing ' + 'I'.repeat(i + 1), i,
-    () => { const k = 1 + TN.footing * (i + 1); return `STEADY (after you get up, you can't be knocked down) lasts ${Math.round(TN.footing * 100)}% longer, and your GET UP cooldown is ${Math.round((1 - (1 + TN.footing * i) / (1 + TN.footing * (i + 1))) * 100)}% shorter. ${i ? `With both: STEADY ${(KNOCK.guard * k).toFixed(1)} s, GET UP every ${(KNOCK.cd / k).toFixed(1)} s` : `With it: STEADY ${(KNOCK.guard * k).toFixed(1)} s, GET UP every ${(KNOCK.cd / k).toFixed(1)} s`} (${KNOCK.guard} s and ${KNOCK.cd} s without).`; })) },
-};
+// Lines outside the branches (none now: Sunder and Footing are in Tempering).
+const LINES = {};
 
 // The ring of shadow sockets: one for each boss whose shadow has one. The rest stay unnamed until they are in the game.
 const owned_ = type => G.save.shadows.find(s => s.type === type);
@@ -218,11 +220,11 @@ const tal = id => G.save.talents[id] === true;
 // How much longer something stays down.
 const holdFast = (small) => (tal('rHold') ? TN.hold[gradeOf('thole')] : 0) + (typeof blockHold === 'function' ? blockHold(!small) : 0);   // (+ The Block, Hale's bond: boss/twins-shadow.js)
 // How much harder his hits are on a boss's parts.
-const sunderK = () => 1 + TN.sunder * LINES.sunder.nodes.filter(n => tal(n.id)).length;
+const sunderK = () => 1 + (tal('tSunder') ? TN.sunder : 0);
 // Sentence: his heavy attacks on a staggered boss wear its parts down faster (player.js says when a heavy attack is landing)
 const sentenceK = (b, name) => (tal('rSentence') && G.player && G.player.finNow && (b.partDown ? b.partDown(name) : b.down) ? TN.sentence[gradeOfAny(['twinHale', 'twinHollow'])] : 1);
 // How much longer he can't be knocked down after getting up, from Sure Footing.
-const footingK = () => TN.footing * LINES.footing.nodes.filter(n => tal(n.id)).length;
+const footingK = () => TN.footing * ((tal('tFoot1') ? 1 : 0) + (tal('tFoot2') ? 1 : 0));
 // Which version of a skill he uses: 'A', 'B' or '' for the plain one.
 const mutOf = id => (socketFor(id) ? G.save.muts[id] || '' : '');
 const SOCKETS = {};
@@ -282,6 +284,8 @@ function dropTalent(s, id) {
 function fixTalents(s) {
   const was = s.talents && typeof s.talents === 'object' ? s.talents : {}, muts = s.muts && typeof s.muts === 'object' ? s.muts : {};
   s.talents = {}; s.muts = {};
+  // (v0.80.0: the Throne changed shape, so every talent is given back once)
+  if ((s.throneV || 0) < 2) { for (const k in was) delete was[k]; s.throneV = 2; }
   for (const id in MUTS) if (MUTS[id].some(m => m.id === muts[id])) s.muts[id] = muts[id];
   const keep = { ...s.muts };
   for (const n of Object.values(TALENTS).sort((a, b) => a.ring - b.ring)) if (was[n.id] === true) learnTalent(s, n.id);

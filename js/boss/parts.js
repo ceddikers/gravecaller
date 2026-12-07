@@ -87,7 +87,9 @@ const bossBlue = b => !!(b && !b.dead && BLUE_NOW[b.type] && BLUE_NOW[b.type](b)
 // blue move but it never works"): a move that can counter, started while the flash is on, still counters if it lands
 // within COUNTER_LATE seconds, even if the flash has ended by then. Rising Fang takes about 0.2 s to land.
 const COUNTER_LATE = 0.35;
-const lateCounter = (b, opts) => !!opts.counter && opts.ctrOf === b && G.simTime - opts.ctrAt <= COUNTER_LATE && !b.down && !b.staged;
+// (Read, a Phantom talent: each counter landed in the fight gives longer)
+const readK = () => (tal('read') ? Math.min(TN.read.most, TN.read.k * ((G.run && G.run.counters) || 0)) : 0);
+const lateCounter = (b, opts) => !!opts.counter && opts.ctrOf === b && G.simTime - opts.ctrAt <= COUNTER_LATE + readK() && !b.down && !b.staged;
 
 // Four small corners round the part he is aiming at.
 function drawAimedPart(g) {

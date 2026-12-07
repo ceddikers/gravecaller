@@ -651,7 +651,7 @@ const Floor = {
     const pall = hasDeal('pall') && !r.pallUsed && keep ? { x: keep.x, y: keep.y } : null;
     if (pall) r.pallUsed = true;
     G.player = new Player();
-    G.player.potions = r.fire ? r.firePots : 3;
+    G.player.potions = r.fire ? r.firePots : potionStart();
     G.sub = 'play';
     this.enter(pall || r.fire || r.start, false);
     G.player.hurtFlash = 0;
