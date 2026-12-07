@@ -5,6 +5,10 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.86.0', name: 'Red Blossoms', lines: [
+    ['The Unswept Garden has a Red Gate. Red Chiyo has more health, hits harder and fights in new ways. You get 3 tries.', s => redOpen(s, 'garden')],
+    ['The Drowned Grove has a Red Gate. The Red Living Sheath has more health, hits harder and fights in new ways. You get 3 tries.', s => redOpen(s, 'grove')],
+  ] },
   { v: '0.85.0', name: 'Aspects', lines: [
     ['Every shadow in your squad gives you an Aspect: stat points or a bonus, shown on its card in SHADOWS. Whoever leads gives double. You keep it if the shadow falls. Not in exams.', s => s.shadows.length > 0],
     ['Boss shadows give a large Aspect that grows with their grade. Small shadows give one small fixed bonus for each type, however many bodies it stands as.', s => s.shadows.some(q => SHADOW_DEFS[q.type] && SHADOW_DEFS[q.type].boss)],

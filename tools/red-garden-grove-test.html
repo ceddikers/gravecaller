@@ -1,0 +1,146 @@
+<!doctype html>
+<meta charset="utf-8"><title>Red Chiyo and the Red Living Sheath</title>
+<canvas id="game"></canvas>
+<pre id="out"></pre>
+<script>
+// Red Chiyo and the Red Living Sheath in the real game (what they gain: docs/plan/SPOILERS-red-gates.md only). Nothing is stored.
+// ?only=word[,word]   just the tests whose name has one.   ?shot=chiyo|serpent&move=id&at=s   one frame of a Red move (never shown)
+const Q = new URLSearchParams(location.search), ONLY = Q.get('only') || '';
+let sn = 5; Math.random = () => { sn = (sn + 0x6D2B79F5) | 0; let t = Math.imul(sn ^ (sn >>> 15), 1 | sn); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const STORE = {};
+Storage.prototype.setItem = (k, v) => { STORE[k] = v; };
+Storage.prototype.getItem = k => STORE[k] ?? null;
+Storage.prototype.removeItem = k => { delete STORE[k]; };
+const list = new XMLHttpRequest(); list.open('GET', '../index.html', false); list.send();
+for (const m of list.responseText.matchAll(/src="(js\/[^"?]+)/g)) document.write(`<script src="../${m[1]}?t=${Date.now()}"><\/script>`);
+window.errs = []; addEventListener('error', e => { errs.push(e.message); log('ERROR ' + e.message + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno); });
+const lines = []; function log(s) { lines.push(s); console.log(s); const o = document.getElementById('out'); if (o) o.textContent = lines.join('\n'); }
+</script>
+<script>
+addEventListener('load', () => {
+  Sfx.play = () => {}; Sfx.intensity = () => {}; frame = () => {};
+  let bad = 0, ran = 0, P, b, ctrl = {};
+  const want = (what, ok, more = '') => { ran++; if (!ok) bad++; log(`${ok ? 'ok ' : 'BAD'} ${what} ${more}`); };
+  const test = (name, fn) => { if (ONLY && !ONLY.split(',').some(w => name.includes(w))) return; try { fn(); } catch (e) { bad++; log(`BAD ${name} ERROR ${e.stack.split('\n').slice(0, 6).join(' | ')}`); } };
+  readCtrl = () => ({ mx: 0, my: 0, aim: { x: P.x + 100, y: P.y }, light: false, lightHeld: false, smash: false, dash: false, q: false, e: false, r: false, t: false, potion: false, held: [], ...ctrl });
+  canvas.width = 1280; canvas.height = 720;
+  const GATE = { chiyo: 'garden', serpent: 'grove' };
+  const start = (type, red = true, act = 1) => {
+    G.lab = null; G.trial = null; G.again = null; G.yard = null; G.save = { ...newSave(), level: 20, rank: 3, ariseUnlocked: true, command: 6 };
+    G.save.bosses.chiyo = { clears: 1, best: 400 }; G.save.bosses.serpent = { clears: 1, best: 400 };
+    G.gate = GATE[type]; startRun(); G.run.red = red; enterRoom(gateNow().rooms.length - 1);
+    b = G.boss; P = G.player; ctrl = {};
+    b.go('idle'); b.gapT = 999; Stage.reset(); G.lockInput = false;
+    if (act > 1) b.labForm(act);
+    P.maxHp = P.hp = 1e7; P.mp = P.maxMp = 999;
+    return b;
+  };
+  const go = (t, each) => {
+    for (let i = 0, n = Math.round(t / STEP); i < n; i++) {
+      G.time += STEP; Stage.update(STEP); simStep(STEP); FX.update(STEP);
+      if (i % 6 === 0) render(1);
+      if (!isFinite(b.x + b.y + b.ang + b.hp)) throw new Error('not a number in ' + b.state + ' ' + b.move);
+      if (P.hp < 1e6) P.hp = 1e7;
+      if (each && each(i) === 'stop') return true;
+    }
+    return false;
+  };
+  const actOf = (type, id) => type === 'chiyo' ? (['rFall', 'rPetal3'].includes(id) ? 3 : CH_ACTS[id].phase === 2 ? 2 : 1) : (['rCross', 'rChop', 'rWheel'].includes(id) ? 2 : 1);
+  // one Red move, from the start, the hunter a little in front
+  const play = (type, id) => {
+    start(type, true, actOf(type, id));
+    P.place(b.x + Math.cos(b.body.dir) * 220, b.y + Math.sin(b.body.dir) * 220, b.body.dir + Math.PI);
+    b.queue = [id]; b.gapT = 0;
+    let began = false;
+    const ended = go(16, () => { if (b.move === id) began = true; return began && b.move !== id ? 'stop' : 0; });
+    return { began, ended };
+  };
+
+  if (Q.has('shot')) {
+    Object.assign(view, { s: 1, ox: 0, oy: 0 }); canvas.style.cssText = 'position:fixed;left:0;top:0;width:1280px;height:720px';
+    const type = Q.get('shot'), id = Q.get('move');
+    start(type, true, actOf(type, id)); P.place(b.x + Math.cos(b.body.dir) * 220, b.y + Math.sin(b.body.dir) * 220, b.body.dir + Math.PI);
+    b.queue = [id]; b.gapT = 0; go(+Q.get('at') || 1);
+    G.fade = 0; for (let i = 0; i < 150; i++) updateCamera(STEP, 1); Cam.snap(scrX((b.x + P.x) / 2, (b.y + P.y) / 2), scrY((b.x + P.x) / 2, (b.y + P.y) / 2, 50), +(Q.get('zoom') || 0.9)); render(1);
+    log('STATE ' + b.state + ' ' + b.move); log('SHOT ' + canvas.toDataURL('image/png'));
+    return;
+  }
+
+  for (const type of ['chiyo', 'serpent']) test(type + ': red and normal', () => {
+    const HP = type === 'chiyo' ? CH_FIGHT.hp : SP_FIGHT.hp;
+    start(type, false);
+    want(type + ': a normal fight is not red', !b.red && b.maxHp === HP);
+    const n = b.barName, m = b.dmgMult;
+    start(type, true);
+    want(type + ': a Red one has more health', b.red && b.maxHp === Math.round(HP * RED.bossHp), b.maxHp);
+    want(type + ': hits harder', Math.abs(b.dmgMult - m * RED.bossDmg) < 1e-6);
+    want(type + ': has a Red name', b.barName !== n && /RED/.test(b.barName), b.barName);
+    want(type + ': is a Red boss with a feat', RED_BOSSES.includes(type) && RED_FEATS.some(f => f.boss === type) && !!RED_EARNED[type]);
+    const s = G.save, g = GATE[type];
+    want(type + ': its Red Gate opens at B rank', redOpen(s, g) && !redOpen({ ...s, rank: 2 }, g));
+  });
+
+  test('chiyo: every Red move', () => {
+    const bad1 = [];
+    for (const id of Object.keys(CHI_RED_MOVES)) { const r = play('chiyo', id); if (!r.began || !r.ended) bad1.push(id + (r.began ? '(no end)' : '(never began)')); }
+    want('chiyo: all ' + Object.keys(CHI_RED_MOVES).length + ' play out and end', !bad1.length, bad1.join(','));
+    want('chiyo: no errors', !errs.length, errs.slice(0, 2).join(' | '));
+  });
+  test('chiyo: buds', () => {
+    for (const id of ['rFirst', 'rPetal', 'rSleeves', 'rHanami', 'rBough']) {
+      start('chiyo', true, actOf('chiyo', id));
+      P.place(b.x + Math.cos(b.body.dir) * 220, b.y + Math.sin(b.body.dir) * 220, b.body.dir + Math.PI);
+      b.queue = [id]; b.gapT = 0;
+      let buds = 0, bloomed = false;
+      go(12, () => { buds = Math.max(buds, b.boughs.length); if (b.opened && b.move === id) bloomed = true; return bloomed ? 'stop' : 0; });
+      want('chiyo: ' + id + ' leaves buds, and they open as the sword clicks home', buds > 0 && bloomed, buds);
+    }
+  });
+  test('chiyo: the feat', () => {
+    start('chiyo', true);
+    want('chiyo: not lost yet', RED_EARNED.chiyo(G.run));
+    b.blow(P, CH_BLOWS.bloom, { ang: 0, shove: 0 });
+    want('chiyo: a bloom that catches you loses it', !RED_EARNED.chiyo(G.run));
+  });
+  test('chiyo: the Red sets', () => {
+    start('chiyo', true); const seen = new Set();
+    for (let a = 1; a <= 3; a++) { b.act = a; for (let i = 0; i < 40; i++) { b.nextSet(); b.queue.forEach(m => seen.add(m)); } }
+    const red = Object.keys(CHI_RED_MOVES).filter(id => seen.has(id));
+    want('chiyo: her Red moves come up', red.length >= 7, red.join(','));
+    start('chiyo', false); const plain = new Set();
+    for (let a = 1; a <= 3; a++) { b.act = a; for (let i = 0; i < 40; i++) { b.nextSet(); b.queue.forEach(m => plain.add(m)); } }
+    want('chiyo: never in a normal fight', !Object.keys(CHI_RED_MOVES).some(id => plain.has(id)));
+  });
+
+  test('serpent: every Red move', () => {
+    const bad1 = [];
+    for (const id of Object.keys(SP_RED_MOVES)) { const r = play('serpent', id); if (!r.began || !r.ended) bad1.push(id + (r.began ? '(no end)' : '(never began)')); }
+    want('serpent: all ' + Object.keys(SP_RED_MOVES).length + ' play out and end', !bad1.length, bad1.join(','));
+    want('serpent: no errors', !errs.length, errs.slice(0, 2).join(' | '));
+  });
+  test('serpent: venom', () => {
+    for (const [id, least] of [['rRain', 6], ['rStrike', 2], ['rSlam', 7], ['rChop', 2], ['rCross', 5], ['rWheel', 6]]) {
+      start('serpent', true, actOf('serpent', id));
+      P.place(b.x + Math.cos(b.body.dir) * 220, b.y + Math.sin(b.body.dir) * 220, b.body.dir + Math.PI);
+      b.queue = [id]; b.gapT = 0;
+      const seen = new Set(); let spurt = 0;
+      go(9, () => { for (const q of G.projectiles) if (q instanceof Stray && !seen.has(q)) seen.add(q); spurt = [...seen].filter(q => q.done).length; });
+      want('serpent: ' + id + ' brings up venom, and it spurts', seen.size >= least && spurt >= least, seen.size + ' / ' + spurt);
+    }
+  });
+  test('serpent: the feat', () => {
+    start('serpent', true);
+    want('serpent: not lost yet', RED_EARNED.serpent(G.run));
+    spPoison(P, 2); spPoison(P, 2);
+    want('serpent: poisoned four deep loses it', !RED_EARNED.serpent(G.run));
+  });
+  test('serpent: the Red sets', () => {
+    start('serpent', true); const seen = new Set();
+    for (let a = 1; a <= 3; a++) { b.labForm(a); b.queue = []; for (let i = 0; i < 40; i++) { b.queue = []; b.seam(); b.queue.forEach(m => seen.add(m)); } }
+    const red = Object.keys(SP_RED_MOVES).filter(id => seen.has(id));
+    want('serpent: its Red moves come up', red.length >= 6, red.join(','));
+  });
+
+  log(`${bad ? 'FAILED' : 'ALL OK'}: ${ran} checks, ${bad} bad, errors ${errs.length}`);
+});
+</script>
