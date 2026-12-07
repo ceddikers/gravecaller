@@ -468,7 +468,7 @@ CHANGES entry, add first-time tips for anything new, and check all 8 facings for
 | 12 | Signature impact (section 7) | Sets the staging pair skills reuse **Built as v0.87.0 "Answered"** (shadows/sigfx.js; tools/sigfx-test.html, ?poses for the three call poses in 8 facings). The aura is a violet floor glow and bright eyes, not a 1.2× body (scaling pixel art blurs it); the dim and the strip are always on |
 | 13 | Pair skills: the gauge and Ashfang's first, shown to the user before the other nine | The biggest animation job; get one right first |
 | 14 | Sovereign (5.4) | Last, since it needs Aspects and pair skills **Built as v0.93.0 "Sovereign"** (jobs/sovereign.js, numbers SV in data/talents.js, Command with talents is cmdOf in data/data.js; tools/sovereign-test.html). 12 talents. Changes from 5.4: Formations was never designed, so its place went to **Close Ranks** (+20% damage from shadows within 260 units); Shadow Exchange is a Command tap while it cools down (swap with the lead, every 8 s), not a wheel option; Second Aspect takes the best-graded boss shadow not deployed (no picker) |
-| 15 | Bot fights again, tune, and a tutorial pass | |
+| 15 | Bot fights again, tune, and a tutorial pass | **Started in v0.93.1**: tips the first time Umbra, Vessel and Sovereign are opened and the first time a skill is on the fifth key; the potion tip finds its slot with five keys. Bot numbers in 11c |
 
 About 20 to 25 versions in all.
 
@@ -505,6 +505,25 @@ gets nothing extra from them: threads do not work (as the audit found). One Gloa
 43 s with Thole stuck in `recover` (seed 1); this needs looking at apart from this plan.
 Also found and fixed: the Gloamblade's Shade Step decoy crashed any boss fight (code from the film forced the nearest
 enemy to lunge at it; bosses have no lunge).
+
+## 11c. Step 15 bot check of the new trees (2026-12-08)
+
+Same tool as 11b (`tools/duel.html?step&god&dps&lvl=18&time=90`), boss damage a second, seeds 1-2 (1-3 with &wild).
+Umbra set: well, overflow, long, echo, sigil, cold, chainSp, ublade, burn (9 points). Sovereign: all but Shadow Exchange
+(11 points). Squad as in 11b.
+
+| Boss, path | none | Umbra | squad | squad + Sovereign |
+|---|---|---|---|---|
+| Thole, Gloamblade | 415 | 430 | 493 | 535 |
+| Thole, Mourncaller | 431 | 417 | 505 | 584 |
+| Vorn, Gloamblade | 468 | 459 | 595 | 561 |
+| Vorn, Mourncaller | 430 | 438 | 620 | 674 |
+
+With &wild (skills used as often as they are ready): Gloamblade 323 to 400 (Thole) and 350 to 410 (Vorn) with Umbra;
+Mourncaller 336 to 344 and 318 to 360. What it says: Sovereign adds about 10% with a squad, Umbra about 15% for a
+skill-heavy player and nothing for one who rarely casts, which is what the trees are for. Blood Price read lower but
+the seeds spread too far (218 to 377 on one fight) to tell from three runs; the bot may also play safer as its health
+drops. Nothing tuned from this yet.
 
 ## 12. What the user needs to pick
 

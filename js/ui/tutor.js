@@ -21,8 +21,11 @@ const TUT_FIGHT = {
     say: () => [`${keyWords('dash')} to dash. Red on the floor is about to hurt: leave it.`, 'Dash just as a blow would land for a PERFECT DODGE: time slows, your pips are kept, and your next hits strike harder.'] },
   skill: { title: 'SKILLS', at: () => [334 + 3 * 66 - 4, VH - 82, 4 * 66 + 2, 62], when: c => c.seen('heavy') && c.near(520) && c.t > 22,
     say: () => ['Skills cost mana (the blue bar) and then rest a while. Mana comes back as you land hits.', 'You win more of them from bosses, and choose four at home.'] },
-  potion: { title: 'POTIONS', at: () => SLOT_AT(8), when: c => c.p.hp < c.p.maxHp * 0.55 && c.p.potions > 0,
+  potion: { title: 'POTIONS', at: () => SLOT_AT(4 + SLOT_KEYS.length), when: c => c.p.hp < c.p.maxHp * 0.55 && c.p.potions > 0,
     say: () => [`${keyWords('potion')} to drink. Three a gate, and they don't come back until you go home.`] },
+  // (Fifth Seal, in Umbra: the fifth key, the first time something is on it)
+  seal5: { title: 'A FIFTH SKILL', at: () => SLOT_AT(7), when: c => tal('seal5') && !!c.s.loadout[4] && c.near(600),
+    say: () => [`${Bind.label('skill5')} uses the skill in your fifth slot. Fifth Seal gave you this key; it can be changed under CONTROLS.`] },
   level: { title: 'LEVEL UP', at: [20, VH - 104, 300, 34], when: c => c.s.points > 0,
     say: () => [`${keyWords('status')} to open your status and spend the points. It stops the fight while it's open.`, 'Strength hits harder, Agility is speed and crits, Vitality is health, Intellect is mana and skills.'] },
   map: { title: 'THE FLOOR', at: [1020, 200, 244, 204], when: c => !!c.r.floor && c.t > 3 && c.seen('move'),
@@ -156,6 +159,10 @@ const TUT_HOME = {
   wThrone: { title: 'THE THRONE', at: [32, 132, 800, 44], win: 'throne', say: () => ['A tab for each tree. A talent opens once the one before it is learned and the tree holds enough points.', 'Click one to read it, then LEARN.'] },
   // (once he walks a path, and only after the Throne's own tip)
   wPath: { title: 'YOUR PATH', at: [32, 132, 800, 44], win: 'throne', when: s => !!jobOf(s) && !!s.tut.wThrone, say: () => ['PATH is a tree for the path you walk. Changing path moves its points to the same places on the other tree.'] },
+  // (the first time each of these trees is the one shown)
+  wUmbra: { title: 'UMBRA', at: [32, 176, 800, 486], win: 'throne', when: s => !!s.tut.wThrone && treeOf(THRONE.pick) === 'umbra', say: () => ['UMBRA is for skills and mana: cheaper skills, more of them, and skills paid for in health.', 'Fifth Seal adds a fifth skill key. Twin Versions lets one skill use both of its versions.'] },
+  wVessel: { title: 'VESSEL', at: [32, 176, 800, 486], win: 'throne', when: s => !!s.tut.wThrone && treeOf(THRONE.pick) === 'vessel', say: () => ['VESSEL is for staying alive: less damage from the first hit and the next, health back, potions that heal more.', 'Its last talents pay off when you are low on health or fight without shadows.'] },
+  wSovereign: { title: 'SOVEREIGN', at: [32, 176, 800, 486], win: 'throne', when: s => !!s.tut.wThrone && treeOf(THRONE.pick) === 'sovereign', say: () => ['SOVEREIGN is for your shadows: more Command, stronger Aspects, cheaper signatures and a faster Pair bar.', 'Deep Roster and Legion add Command, so more shadows can come with you.'] },
   wForge: { title: 'THE FORGE', at: [512, 130, 276, 34], win: 'forge', say: () => ['Three kinds, a tab each. A gold diamond marks something you can make now.', 'Picking a weapon or armour shows it on him before you make it.'] },
   wShadows: { title: 'SHADOWS', at: [512, 136, 696, 34], win: 'shadows', say: () => ['Each shadow costs Command to bring; the diamonds show how much you have. One can LEAD, which costs 1 and gives its bond.', 'A shadow grows with you, and learns more at levels 5, 10 and 15.'] },
   wFeats: { title: 'MASTERY', at: [520, 200, 680, 266], win: 'feats', say: () => ['Five challenges for every boss. Each is worth a stat point, and all five a talent point.', 'Every kill gets a fight grade, D to SSS. Your best of S or better with each boss adds to all your stats.'] },

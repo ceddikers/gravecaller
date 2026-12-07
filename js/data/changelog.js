@@ -5,6 +5,9 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.93.1', name: 'Sovereign', lines: [
+    ['A tip the first time you open Umbra, Vessel or Sovereign in the Throne, and the first time a skill is on your fifth key.', s => throneOpen(s)],
+  ] },
   { v: '0.93.0', name: 'Sovereign', lines: [
     ['The SOVEREIGN tree (the army) opens in the Throne, with 12 talents.', s => throneOpen(s)],
     ['Deep Roster (+1 Command), Kinship (your lead shadow gives 3x its Aspect instead of 2x), Standing Order (shadows you send keep to their mark until it dies, +15% damage to it).', s => throneOpen(s)],
