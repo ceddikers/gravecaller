@@ -131,39 +131,56 @@ const VORN2 = {
   ],
 };
 
-// VORN · FORM 3 · "What Remains". D minor, 4/4, 76 bpm. Piano alone, nothing else. A low D tolls; a lonely tune over
-// broken chords; then the same tune in octaves over rolling sixteenths, hammered chords at its top; a crash of
-// falling chords; and the tune again, high and quiet, almost nothing under it. The E flat from form 2 stays in it.
+// VORN · FORM 3 · "What Remains". D minor, 4/4, 76 bpm. Piano and a men's choir (the user, 2026-12-07: "piano but also
+// mens baritone choir, intermixed beautifully, using the choir during the very intense moments"). A low D tolls under
+// a hum; a lonely tune over broken chords, the men humming low under it; then the tune in octaves over rolling
+// sixteenths with the choir singing out in full chords and taking the tune an octave down; a crash of falling chords
+// where the choir is cut off with each one; and the tune again, high and quiet, the hum under it. The E flat from
+// form 2 stays in it. The choir stays in a baritone's range (A2 to E4).
 const W_CH = ['D3 F3 A3 D4', 'C3 F3 A3 D4', 'Bb2 D3 F3 Bb3', 'A2 C#3 E3 A3', 'G2 Bb2 D3 G3', 'F2 A2 D3 F3', 'Eb3 G3 Bb3 Eb4', 'A2 C#3 E3 G3'];
 const W_LOW = ['D1+D2', 'C1+C2', 'Bb0+Bb1', 'A0+A1', 'G1+G2', 'F1+F2', 'Eb1+Eb2', 'A0+A1'];
 const W_TUNE = 'A4.8 D5.4 E5.4 | F5.12 E5.4 | D5.8 Bb4.8 | C#5.16 | D5.6 E5.2 F5.4 G5.4 | A5.12 F5.4 | G5.4 F5.4 Eb5.4 D5.4 | C#5.12 A4.4';
+// the men's voicings: close, low, the third on top where it sings
+const W_MEN = ['D3 A3 D4 F4', 'C3 A3 D4 F4', 'Bb2 F3 Bb3 D4', 'A2 E3 A3 C#4', 'G2 D3 G3 Bb3', 'F2 D3 F3 A3', 'Eb3 Bb3 Eb4 G4', 'A2 E3 G3 C#4'].map(c => c.split(' ').filter(n => midi(n) <= midi('E4')).join(' '));
 const oct = str => str.replace(/([A-G][#b]?)(\d)\.(\d+)/g, (m, nn, o, l) => `${nn}${o}+${nn}${+o + 1}.${l}`);
-const W_MIX = { piano: 0.62 };
+const W_MIX = { piano: 0.6, gmchoir: 0.42, gmoohs: 0.34 };
+// a hum: each chord swells in slowly and lets go slowly
+// (the hum's recordings start at C3: anything lower goes up an octave)
+const hum = (chs, bar, dyn, inst = 'gmoohs') => chs.flatMap((c, i) => c.split(' ').map(n => ({ ...n16(inst, n, bar + i, 0, B16, dyn, { oct: midi(n) < 48 ? 1 : 0 }), swell: 1, o: z({ attack: 1.2, release: 0.9 }) })));
+// the choir singing out: full chords on the bar, held, a breath before the next
+const sing = (chs, bar, dyn) => chs.flatMap((c, i) => c.split(' ').map(n => ({ ...n16('gmchoir', n, bar + i, 0, B16 - 1, dyn), o: z({ attack: 0.12, release: 0.5 }) })));
 const VORN3 = {
-  title: 'VORN · FORM 3', name: 'What Remains', info: 'D minor · 4/4 · 76 bpm · piano alone: a tolling low D, a lonely tune over broken chords, the tune in octaves over rolling sixteenths, falling chords', bpm: 76, barLen: B16, cls: 'boss', loop: 1, gain: 0.84,
+  title: 'VORN · FORM 3', name: 'What Remains', info: "D minor · 4/4 · 76 bpm · piano and a men's choir: a tolling low D under a hum, a lonely tune over broken chords, then the choir singing out over rolling octaves, falling chords cut off", bpm: 76, barLen: B16, cls: 'boss', loop: 1, gain: 0.84,
   mix: W_MIX,
   sections: [
-    { name: 'TOLL', bars: 2, build: () => [...seq('f D1+D2.16 | D1+D2.8 D1+D2.8', 'piano', 0, z()), n16('piano', 'D6', 0, 8, 8, 'p'), n16('piano', 'A5', 1, 8, 8, 'pp')] },
+    { name: 'TOLL', bars: 2, build: () => [...seq('f D1+D2.16 | D1+D2.8 D1+D2.8', 'piano', 0, z()), n16('piano', 'D6', 0, 8, 8, 'p'), n16('piano', 'A5', 1, 8, 8, 'pp'), ...hum(['D3 A3', 'D3 A3'], 0, 'pp')] },
     { name: 'A', bars: 8, build: () => [
       ...W_LOW.map((b, i) => seq('mf ' + b + '.16', 'piano', i, z())).flat(),
       ...arp(W_CH, [0, 1, 2, 3, 2, 1, 2, 1], 'piano', 0, z({ every: 2, dyn: 'mp', hold: 4 })),
       ...seq('mf ' + W_TUNE, 'piano', 0, z({ oct: 1 })),
+      // the men humming under it, from the fifth bar
+      ...hum(W_MEN.slice(4), 4, 'p'),
     ] },
     { name: 'B', bars: 8, build: () => [
       ...W_LOW.map((b, i) => seq('f ' + b + '.8 ' + b + '.8', 'piano', i, z())).flat(),
       ...arp(W_CH, [0, 1, 2, 3, 4, 3, 2, 1, 0, 1, 2, 3, 4, 5, 4, 3], 'piano', 0, z({ every: 1, dyn: 'mf', hold: 2 })),
       ...seq('f ' + oct(W_TUNE), 'piano', 0, z({ oct: 1 })),
-      // the top of it: the last two bars hammered as chords on every eighth
+      // the choir sings out: the chords, and the tune an octave below the piano's
+      ...sing(W_MEN, 0, 'f'),
+      ...seq('f ' + W_TUNE, 'gmchoir', 0, z({ oct: -1, attack: 0.1, release: 0.4 })),
       ...[6, 7].flatMap(b => [0, 2, 4, 6, 8, 10, 12, 14].map(s => W_CH[b].split(' ').map(x => n16('piano', x, b, s, 2, s % 4 ? 'f' : 'ff', { oct: 1 })))).flat(),
     ] },
     { name: 'FALL', bars: 4, build: () => [
       ...['D5 F5 A5 D6', 'C5 Eb5 G5 C6', 'Bb4 D5 F5 Bb5', 'A4 C#5 E5 A5'].flatMap((c, i) => [0, 4, 8, 12].flatMap(s => c.split(' ').map(x => n16('piano', x, i, s, 4, i < 2 ? 'ff' : 'f', { oct: s >= 8 ? -1 : 0 })))),
       ...seq('ff D1+D2.16 | C1+C2.16 | Bb0+Bb1.16 | A0+A1.16', 'piano', 0, z()),
+      // the choir with each falling chord, cut off short
+      ...['D3 A3 D4', 'C3 G3 Eb4', 'Bb2 F3 D4', 'A2 E3 C#4'].flatMap((c, i) => [0, 8].flatMap(st => c.split(' ').map(n => ({ ...n16('gmchoir', n, i, st, 3, i < 2 ? 'ff' : 'f'), o: z({ attack: 0.03, release: 0.12 }) })))),
     ] },
     { name: "A'", bars: 8, build: () => [
       ...W_LOW.map((b, i) => seq('p ' + b + '.16', 'piano', i, z({ oct: 1 }))).flat(),
       ...arp(W_CH, [0, -1, 2, -1, 3, -1, -1, -1], 'piano', 0, z({ every: 2, dyn: 'pp', oct: 1, hold: 6 })),
       ...seq('mp ' + W_TUNE, 'piano', 0, z({ oct: 2 })),
+      ...hum(W_MEN, 0, 'pp'),
     ] },
   ],
 };
