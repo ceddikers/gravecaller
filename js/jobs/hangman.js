@@ -112,7 +112,7 @@ const isDrop = a => !!a && (a.wfin === 'verdict' || !!a.verdict);
       if (this.mp < S.cost && !this.sunReady()) { Sfx.play('deny'); return; }
       this.mp -= this.gearSkill(S.cost);
       if (G.run) (G.run.skillN = G.run.skillN || {})[id] = (G.run.skillN[id] || 0) + 1;
-      this.cd[id] = S.cd;
+      this.cd[id] = S.cd * (1 - (typeof aspectOf === 'function' ? aspectOf('cd') : 0));
       this.bondSkill();
       this.gest = null; this.brakeT = 0; this.skidT = 0;
       if (id === 'headsman') { this.startAttack(HEADSMAN, 'skill', moving); Sfx.play('twWhet', 0.7); }

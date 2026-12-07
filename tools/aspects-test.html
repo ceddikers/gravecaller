@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<!-- Checks Aspects (js/shadows/aspects.js): stat points and mana from the squad, the lead's double, nothing in an exam,
+     shorter cooldowns, crit/heavy/counter damage and Stagger, health won back by a heavy attack, and the screens drawing.
+     The title says PASS or FAIL. &shot=status|shadows leaves that hub window up for a picture.
+     Headless: chrome --headless=new --window-size=1280,720 --screenshot=out.png http://localhost:PORT/tools/aspects-test.html -->
+<html><head><meta charset="utf-8"><title>aspects</title><style>body{margin:0}iframe{width:1280px;height:720px;border:0}</style></head>
+<body><script>
+const Q = new URLSearchParams(location.search), f = document.createElement('iframe');
+f.src = '../index.html?lab=thole&step';
+f.onload = () => setTimeout(() => {
+  const W = f.contentWindow, ev = c => W.eval(c), bad = [], ok = (c, m) => { if (!c) bad.push(m); };
+  try {
+    ev('G.settings.tut = false; Tut.on = null; Sfx.play = () => {};');
+    for (let i = 0; i < 200; i++) W.frame(1 / 60, false);
+    ev('(b => { b.update = function () {}; b.hidden = true; b.x = -9999; b.y = -9999; })(G.boss)');
+    // a squad: Thole (Knight) leads, Ashfang (Elite) and a pack of fanglings out
+    ev(`(() => { const s = G.save; s.stats = { str: 2, agi: 0, vit: 0, int: 0 }; s.command = 20;
+      s.shadows = [{ type: 'thole', grade: 2, level: 10, xp: 0 }, { type: 'ashfang', grade: 1, level: 10, xp: 0 }, { type: 'fangling', grade: 0, level: 5, xp: 0, out: 3 }, { type: 'toller', grade: 0, level: 5, xp: 0 }];
+      G.exam = null; })()`);
+    const base = JSON.parse(ev(`(() => { for (const q of G.save.shadows) q.deployed = false; const p = new Player(); p.recalc(); return JSON.stringify([p.atkP, p.crit, p.maxMp]); })()`));
+    ev(`(() => { const s = G.save; for (const q of s.shadows) q.deployed = true; s.shadows[0].lead = true; })()`);
+    const A = JSON.parse(ev('JSON.stringify(aspectsNow())'));
+    ok(A.str === 10, 'Thole leading should give +10 Strength (5 doubled), got ' + A.str);
+    ok(A.agi === 5, 'Ashfang Elite + fanglings should give +5 Agility, got ' + A.agi);
+    ok(A.mana === 10, 'the toller should give +10 mana, got ' + A.mana);
+    const now = JSON.parse(ev('(() => { const p = new Player(); p.recalc(); return JSON.stringify([p.atkP, p.crit, p.maxMp, G.save.stats.str]); })()'));
+    ok(Math.abs(now[0] - base[0] - 10 * ev('STATS.strAtk')) < 1e-6, 'attack should rise by 10 Strength');
+    ok(now[1] > base[1], 'crit should rise with Agility');
+    ok(Math.abs(now[2] - base[2] - 10 - 5 * 0) < 1e-6 || now[2] === base[2] + 10, 'mana should rise by 10');
+    ok(now[3] === 2, 'the saved stat points must not change, got ' + now[3]);
+    // the lead's double moves with the lead
+    ev('(() => { const s = G.save; delete s.shadows[0].lead; s.shadows[1].lead = true; })()');
+    const B = JSON.parse(ev('JSON.stringify(aspectsNow())'));
+    ok(B.str === 5 && B.agi === 9, 'with Ashfang leading: +5 Strength and +9 Agility, got ' + B.str + ' / ' + B.agi);
+    // nothing in an exam
+    ev("G.exam = { id: 'D' }");
+    ok(ev('Object.keys(aspectsNow()).length') === 0, 'Aspects in an exam');
+    ev('G.exam = null');
+    // percentages: Hollow cooldowns, Chiyo crits, Vorn heavies, Hale Stagger, Vael counters, the serpent's health
+    ev(`(() => { const s = G.save; s.shadows = [{ type: 'twinHollow', grade: 4, level: 10, xp: 0, deployed: true, lead: true }, { type: 'chiyo', grade: 0, level: 10, xp: 0, deployed: true },
+      { type: 'vorn', grade: 0, level: 10, xp: 0, deployed: true }, { type: 'twinHale', grade: 0, level: 10, xp: 0, deployed: true }, { type: 'vael', grade: 0, level: 10, xp: 0, deployed: true }, { type: 'serpent', grade: 4, level: 10, xp: 0, deployed: true }]; })()`);
+    const C = JSON.parse(ev('JSON.stringify(aspectsNow())'));
+    ok(Math.abs(C.cd - 0.2) < 1e-9, 'Hollow Marshal leading: cooldowns 20% shorter, got ' + C.cd);
+    const r = JSON.parse(ev(`(() => { const p = G.player, a = { id: 'X', stagger: 2 };
+      p.kind = 'light'; p.counterT = 0; const plain = p.aspectHit(a, false, false, false, 100, 1);
+      const crit = p.aspectHit(a, false, false, true, 100, 1);
+      p.kind = 'smash'; const heavy = p.aspectHit(a, false, true, false, 100, 1);
+      p.kind = 'riposte'; const counter = p.aspectHit(a, false, false, false, 100, 1); p.kind = 'light';
+      return JSON.stringify([plain, crit, heavy, counter]); })()`));
+    ok(Math.abs(r[0][0] - 100) < 1e-9 && Math.abs(r[0][1] - 1.06) < 1e-9, 'plain hit: no damage change, Stagger +6%, got ' + r[0]);
+    ok(Math.abs(r[1][0] - 108) < 1e-9, 'crit +8%, got ' + r[1][0]);
+    ok(Math.abs(r[2][0] - 105) < 1e-9, 'heavy +5%, got ' + r[2][0]);
+    ok(Math.abs(r[3][0] - 108) < 1e-9, 'counter +8%, got ' + r[3][0]);
+    // a real skill press: Umbral Rend's cooldown is shorter
+    const cd = JSON.parse(ev(`(() => { const p = G.player; p.recalc(); p.state = 'move'; p.cd.rend = 0; p.mp = p.maxMp;
+      const k = SKILLS.rend.cd; let i = G.save.loadout.indexOf('rend'); if (i < 0) { i = 0; G.save.loadout[0] = 'rend'; } p.useSkill(i, false); return JSON.stringify([p.cd.rend, k]); })()`));
+    if (cd[0] > 0) ok(Math.abs(cd[0] - cd[1] * 0.8) < 0.05, 'Umbral Rend cooldown should be 80%: ' + cd);
+    // health won back by a heavy attack that lands (Living Sheath Marshal: 2.5%)
+    const heal = JSON.parse(ev(`(() => { const p = G.player; p.recalc(); p.hp = 10; p.leechAt = -9; p.kind = 'smash';
+      const e = spawnWolf('fangling', p.x + 40, p.y, 'foe'); e.maxHp = e.hp = 1e6;
+      for (let i = 0; i < 40; i++) frame(1 / 60, false); p.hp = 10;
+      const r = p.strike(e, 10, { id: 'H1', finisher: true, kb: 0, stagger: 1, tier: 1 }, false); p.kind = 'light'; e.dead = true;
+      return JSON.stringify([p.hp, Math.round(p.maxHp * 0.025), r, p.dead, p.maxHp]); })()`));
+    ok(heal[0] === 10 + heal[1], 'a heavy should win back 2.5% health: ' + heal);
+    // the screens draw
+    ev(`(() => { const s = G.save; s.shadows = [{ type: 'thole', grade: 2, level: 10, xp: 0, deployed: true, lead: true }, { type: 'ashfang', grade: 1, level: 10, xp: 0, deployed: true }, { type: 'fangling', grade: 0, level: 5, xp: 0, deployed: true }]; s.stats = { str: 2, agi: 0, vit: 0, int: 0 }; })()`);
+    const shot = Q.get('shot') || 'status';
+    ev(`Hub.enter('${shot}'); Hub.win = true; Tut.on = null;`);
+    if (shot === 'shadows') ev("Hub.shadow = G.save.shadows[0]");
+    for (let i = 0; i < 4; i++) W.frame(1 / 60, true);
+    ok(!(W.__errs && W.__errs.length), 'errors: ' + (W.__errs || []).join(' / '));
+  } catch (e) { bad.push(String(e.stack || e).slice(0, 400)); }
+  document.title = bad.length ? 'FAIL ' + bad.join(' | ') : 'PASS';
+}, 2500);
+document.body.appendChild(f);
+</script></body></html>

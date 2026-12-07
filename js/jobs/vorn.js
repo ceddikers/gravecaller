@@ -66,7 +66,7 @@ const VORN_FX = {
       if (this.mp < this.gearSkill(S.cost) && !this.sunReady()) { Sfx.play('deny'); return; }
       this.mp -= this.gearSkill(S.cost);
       if (G.run) (G.run.skillN = G.run.skillN || {})[id] = (G.run.skillN[id] || 0) + 1;
-      this.cd[id] = S.cd;
+      this.cd[id] = S.cd * (1 - (typeof aspectOf === 'function' ? aspectOf('cd') : 0));
       this.bondSkill();
       this.gest = null; this.brakeT = 0; this.skidT = 0;
       if (id === 'moonline') { this.startAttack(MOONLINE, 'skill', true); Sfx.play('dmSink', 0.8); }

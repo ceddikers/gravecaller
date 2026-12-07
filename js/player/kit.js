@@ -122,7 +122,7 @@ Object.assign(Player.prototype, {
     this.mp -= this.gearSkill(S.cost);
     if (twin) this.shadeN--;
     if (G.run) (G.run.skillN = G.run.skillN || {})[id] = (G.run.skillN[id] || 0) + 1;   // (what he leans on: Red Vael reads it)
-    if (this.cd[id] <= 0) this.cd[id] = S.cd;
+    if (this.cd[id] <= 0) this.cd[id] = S.cd * (1 - (typeof aspectOf === 'function' ? aspectOf('cd') : 0));   // (Aspects: shadows/aspects.js)
     this.bondSkill();
     this.gest = null; this.brakeT = 0; this.skidT = 0;
     if (id === 'rend') this.startAttack(REND, 'skill', moving);

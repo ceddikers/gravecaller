@@ -409,6 +409,8 @@ function drawShadowsPanel(x, y, w, h) {
   tipFor(cx + 10 + half, y + 212, half, 22, () => [['Damage', 'title'], [`${base.dmg}, ${mult} = ${Math.round(q.dmg * 10) / 10}`, 'num'], [`Doubled when you tap ${Bind.label('command')} to order a strike. Your own stats never change it.`]]);
   const rows = [
     ...(big ? [['BOND', `${B.name}: ${B.say(B, sh.grade)}`, !sh.deployed || sh === lead, () => [[B.name, 'title'], ['Only the bond of whoever leads is on.'], ...GRADES.map((g, i) => [`${g}: ${B.by(B, i)}`, i === sh.grade ? 'num' : 'text'])]]] : []),
+    // (what it gives him while it is in the squad: shadows/aspects.js)
+    ...(typeof aspectRow === 'function' && aspectRow(sh, lead) ? [['ASPECT', aspectRow(sh, lead).text, sh.deployed && !G.exam, aspectRow(sh, lead).tip]] : []),
     ['SIGNATURE', `${SIGS[sh.type].name}: ${sigSay(sh.type, lv(15))}`, true],
     ...(T ? [['LEVEL 5', `${T.name}: ${T.say(T)}`, lv(5)]] : []),
     ...(T && WOLF[sh.type] ? [['LEVEL 10', `Second Bite: after a lunge, bites whatever is in reach for × ${GNASH.mult} damage`, lv(10)]] : []),

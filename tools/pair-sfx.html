@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Gravecaller · pair skill sounds</title>
+<style>
+  body { background: #0d0b12; color: #d9d2e6; font: 15px/1.45 monospace; margin: 24px; }
+  h1 { font-size: 18px; letter-spacing: 2px; color: #f0e6ff; margin: 0 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; max-width: 1240px; }
+  button { background: #241d31; color: #efe6ff; border: 2px solid #43385a; padding: 8px 10px; cursor: pointer; font: inherit; text-align: left; }
+  button:hover { border-color: #8d6cd0; } button span { display: block; color: #8f86a3; font-size: 12px; }
+</style></head><body>
+<h1>PAIR SKILL SOUNDS</h1>
+<p><button id="all">▶ PLAY THEM ALL</button></p>
+<div class="grid" id="list"></div>
+<!-- Each pair skill's own sounds (js/core/sfx-pair.js). ?check plays every one silently and puts PASS or FAIL in the title. -->
+<script>
+'use strict';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const G = { settings: { vol: { master: 80 } } };
+const JOB = { on: null };
+</script>
+<script src="../js/core/audio.js?v=pair"></script>
+<script src="../js/core/sfx-new.js?v=pair"></script>
+<script src="../js/core/sfx-pair.js?v=pair"></script>
+<script>
+const LIST = [
+  ['pairGo', 'starting any pair skill'], ['pairZip', 'a blink with afterimages'], ['pairGift', "Rourke's gift reaching you"],
+  ['rdLand', 'Run Down: the vault landing'], ['bsFling', 'Bell Swing: let go'], ['ccRip', 'Cocoon Cut: the cocoon torn open'],
+  ['coStorm', 'Crossed Oath: a maelstrom blade', 1], ['fsCharge', 'Father and Son: the charge'], ['fsBeam', 'Father and Son: the beam'],
+  ['cdDash', 'Cross Draw: the dash'], ['cdTick', 'Cross Draw: a cut (of ten)', 5], ['cdLast', 'Cross Draw: the last cut'],
+  ['sbWave', 'Shed Blade: the crescent'], ['lsRelease', 'Long Swing: off the rope'], ['sdSnap', 'Short Drop: the drop'], ['tfQuake', 'Twin Fall: the wave'],
+];
+let woke = false; const wake = () => { if (!woke) { woke = true; Sfx.init(); Sfx.hushDrone && Sfx.hushDrone(true); } };
+const list = document.getElementById('list');
+for (const [n, d, a] of LIST) {
+  const b = document.createElement('button'); b.innerHTML = `▶ ${n}<span>${d}</span>`;
+  b.onclick = () => { wake(); if (n === 'cdTick') for (let i = 0; i < 10; i++) setTimeout(() => Sfx.play(n, i), i * 90); else if (n === 'coStorm') for (let i = 0; i < 10; i++) setTimeout(() => Sfx.play(n, i % 3 ? 1 : 0), i * 72); else Sfx.play(n, a); };
+  list.appendChild(b);
+}
+document.getElementById('all').onclick = () => { wake(); [...list.children].forEach((b, i) => setTimeout(() => b.onclick(), i * 1500)); };
+if (location.search.includes('check')) {
+  const bad = [];
+  try { wake(); G.settings.vol.master = 0; Sfx.volumes && Sfx.volumes(); } catch (e) { bad.push('init ' + e.message); }
+  for (const [n, , a] of LIST) { if (!Sfx.has(n)) { bad.push('missing ' + n); continue; } try { const tr = Sfx.route(n, a); if (!tr || !tr.length) bad.push('silent ' + n); } catch (e) { bad.push(n + ': ' + e.message); } }
+  document.title = bad.length ? 'FAIL ' + bad.join(' | ') : 'PASS ' + LIST.length + ' sounds';
+}
+</script></body></html>

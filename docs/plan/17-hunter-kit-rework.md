@@ -123,7 +123,7 @@ boss's own style, not new boss ideas.**
 | Vael | Gauntlet | **Oathless Draw** (already planned in 02) | A draw-cut down a line, 4×. Pressed within 0.15 s of an incoming hit, it counters for 6× | Vael draws from the far end of the line |
 | Rourke | Either gun | **Dead Aim** | The shadow hand becomes a pistol: three aimed shots at range, 1.3× each, the third knocks back. The first true ranged skill that is fast | (Rourke has no shadow. See section 12) |
 | Eschar | Crystal | **Blood Wing** | One wing of shade opens and sweeps a wide arc in front, 3.5×, then carries him back a short way. Heals 3% for each enemy hit, 8% at most | (Eschar has no shadow. See section 12) |
-| Chiyo | **Cross Draw** (the user's sketch, replaces Draw Relay) | He and Chiyo start level with the target on opposite sides and dash across it through each other; they sheathe together, and on the click ten cuts open on it, holding a boss in place |
+| Chiyo | Sword guard | **Sheathe** | He sheathes. For up to 2 s the next press draws: one cut, 2.5× to 5.5× by how long it was held. A perfect dodge while sheathed makes it the full cut at once. Follows the user's rule that she sheathes after her moves | Chiyo draws with him from the other side |
 | The Living Sheath | Tail | **Millstone** (the user's move) | A turning ring of coils round him for 2.5 s: six hits of 0.7×, and thrown things that touch it are knocked away | The serpent coils the same ring, wider |
 
 Rourke's and Eschar's skills are locked in exams like everything else that is. Each new skill needs its own sound,
@@ -344,8 +344,8 @@ node for node. Eight talents each, rows at 0, 2, 4 and 6 points.
 | Bell Warden | Vitality | +3, 4, 5, 7, 9 |
 | Matron Silk | Intellect | +3, 4, 5, 7, 9 |
 | Vael | Counter damage | +8, 10, 12, 16, 20% |
-| Thole | **Mirror Outcry** or **Father and Son** (both built, user picks) | Thole's shadow goes into his corrupted form for both and fires his Outcry the phase-2 way. Mirror: he stands behind on the hunter's line and fires into his back; it goes on out of the blade on the same line. Father and Son (the user's idea): they blink to each other's sides with afterimages, charge together, and fire side by side; the two beams meet and go on as one |
-| Chiyo | **Cross Draw** (the user's sketch, replaces Draw Relay) | He and Chiyo start level with the target on opposite sides and dash across it through each other; they sheathe together, and on the click ten cuts open on it, holding a boss in place |
+| Thole | Strength | +3, 4, 5, 7, 9 |
+| Chiyo | Crit damage | +8, 10, 12, 16, 20% |
 | The Living Sheath | Health won back by heavy attacks | 1, 1.2, 1.5, 2, 2.5% |
 | Hale | Stagger dealt | +6, 8, 10, 13, 16% |
 | Hollow | Skill cooldowns | 4, 5, 6, 8, 10% shorter |
@@ -438,7 +438,7 @@ Rourke and Eschar stay without pair skills (they have no shadows).
 | Bell Warden | **Bell Swing** | He grabs the bell and the Warden swings him round in a wide circle; the bell and his blade hit everything in the ring |
 | Matron Silk | **Cocoon Cut** | She wraps the target in silk and lifts it; he cuts the cocoon open in one big slash; what falls out is stunned. On a boss (the user's ask): it picks the boss first, cancels its current pattern and holds it in place for about 2 s (never during a mechanic) |
 | Vael | **Crossed Oath** | Back to back, they draw at once and pass through the target from both sides; after the dash a maelstrom of shadow blades spins where they crossed (many small hits, the user's ask); they sheathe and the X opens |
-| Thole | **Mirror Outcry** or **Father and Son** (both built, user picks) | Thole's shadow goes into his corrupted form for both and fires his Outcry the phase-2 way. Mirror: he stands behind on the hunter's line and fires into his back; it goes on out of the blade on the same line. Father and Son (the user's idea): they blink to each other's sides with afterimages, charge together, and fire side by side; the two beams meet and go on as one |
+| Thole | **Mirror Outcry** or **Father and Son** (both built; the user picked Father and Son, ?tholepair=mirror plays the other) | Thole's shadow goes into his corrupted form for both and fires his Outcry the phase-2 way. Mirror: he stands behind on the hunter's line and fires into his back; it goes on out of the blade on the same line. Father and Son (the user's idea): they blink to each other's sides with afterimages, charge together, and fire side by side; the two beams meet and go on as one |
 | Chiyo | **Cross Draw** (the user's sketch, replaces Draw Relay) | He and Chiyo start level with the target on opposite sides and dash across it through each other; they sheathe together, and on the click ten cuts open on it, holding a boss in place |
 | The Living Sheath | **Shed Blade** (the user's design) | The serpent tosses its sword to him. He cuts three slashes with it and ends with a giant shadow-flame crescent wave; then the sword comes apart into shadow and flows back to the snake |
 | Hale | **Long Swing** (the user's team move) | Hale swings the hunter round on the axe's rope in a wide ring, and lets him go into a cleave |
@@ -464,7 +464,7 @@ CHANGES entry, add first-time tips for anything new, and check all 8 facings for
 | 8 | The five missing boss skills with their versions (3.3) | One boss per version if they run long |
 | 9 | Level skills: Mirror Veil and Dread Howl, then Skybreaker and Thousand Cuts, then Ruler's Grasp and Quicksilver | Three versions |
 | 10 | Vessel, then Umbra (5.5, 5.6) | Umbra needs most of the skills to exist |
-| 11 | Aspects (section 6) | Before Sovereign, which builds on them |
+| 11 | Aspects (section 6) | Before Sovereign, which builds on them **Built as v0.85.0 "Aspects"** (shadows/aspects.js; small-shadow table there; checked by tools/aspects-test.html). Not done: Lone Monarch's Aspect of choice, and Aspects on the hunter card |
 | 12 | Signature impact (section 7) | Sets the staging pair skills reuse |
 | 13 | Pair skills: the gauge and Ashfang's first, shown to the user before the other nine | The biggest animation job; get one right first |
 | 14 | Sovereign (5.4) | Last, since it needs Aspects and pair skills |
@@ -492,9 +492,9 @@ the two seeds.
 
 | Boss | Shadows | Base | Gloamblade | Mourncaller |
 |---|---|---|---|---|
-| Thole | **Mirror Outcry** or **Father and Son** (both built, user picks) | Thole's shadow goes into his corrupted form for both and fires his Outcry the phase-2 way. Mirror: he stands behind on the hunter's line and fires into his back; it goes on out of the blade on the same line. Father and Son (the user's idea): they blink to each other's sides with afterimages, charge together, and fire side by side; the two beams meet and go on as one |
-| Thole | **Mirror Outcry** or **Father and Son** (both built, user picks) | Thole's shadow goes into his corrupted form for both and fires his Outcry the phase-2 way. Mirror: he stands behind on the hunter's line and fires into his back; it goes on out of the blade on the same line. Father and Son (the user's idea): they blink to each other's sides with afterimages, charge together, and fire side by side; the two beams meet and go on as one |
-| Thole | **Mirror Outcry** or **Father and Son** (both built, user picks) | Thole's shadow goes into his corrupted form for both and fires his Outcry the phase-2 way. Mirror: he stands behind on the hunter's line and fires into his back; it goes on out of the blade on the same line. Father and Son (the user's idea): they blink to each other's sides with afterimages, charge together, and fire side by side; the two beams meet and go on as one |
+| Thole | none | 386 | 432 | 321 |
+| Thole | Thole | 445 | 458 | 395 |
+| Thole | squad | 499 | 468 | 402 |
 | Vorn | none | 413 | 452 | 358 |
 | Vorn | Thole | 469 | 495 | 341 |
 | Vorn | squad | 576 | 515 | 499 |

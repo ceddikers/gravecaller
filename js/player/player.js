@@ -574,6 +574,8 @@ class Player {
     if (this.counterT > 0) { crit = true; dmg *= DODGE_BONUS; }
     if (crit) dmg *= CRIT;
     dmg *= this.gearDmg(e) * this.memDmg(e, a, isSkill, fin) * rand(0.93, 1.07);   // (memories: player/memories.js)
+    const asp = this.aspectHit ? this.aspectHit(a, isSkill, fin, crit, dmg, 1) : [dmg, 1];   // (Aspects: shadows/aspects.js)
+    dmg = asp[0];
     const owed = this.memDebt(fin, a);   // (Blood Debt)
     dmg += owed;
     const ang = angTo(this, e);
@@ -581,7 +583,7 @@ class Player {
     this.finNow = fin && !isSkill;   // (for Sentence: data/talents.js)
     const res = e.takeHit(dmg, this, {
       ang, kb: a.kb || 110, crit, tier, launch: !!a.launch, armourToo: ['RISING', 'GH1', 'MH1'].includes(a.id) && tal('launcher'), hold: air ? TN.launcher.hold : 0, counter: !!a.counter, ctrAt: this.ctrAt, ctrOf: this.ctrOf, echo: !!a.echo, smash: fin ? a.id : null,
-      stagger: (a.stagger || 1.5) * (side === 'front' ? HEAD.stagger : 1) * (a.vital && back ? 2 : 1) * (e.isBoss && ['RISING', 'GH1', 'MH1'].includes(a.id) && tal('launcher') ? TN.launcher.boss : 1) * (isSkill ? 1 : this.gearStagger(e, a)) * this.memStagger(fin && !isSkill),
+      stagger: (a.stagger || 1.5) * (side === 'front' ? HEAD.stagger : 1) * (a.vital && back ? 2 : 1) * (e.isBoss && ['RISING', 'GH1', 'MH1'].includes(a.id) && tal('launcher') ? TN.launcher.boss : 1) * (isSkill ? 1 : this.gearStagger(e, a)) * this.memStagger(fin && !isSkill) * asp[1],
     });
     this.finNow = false;
     if (!res) return false;

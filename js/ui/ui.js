@@ -378,7 +378,10 @@ function drawStatusPanel(x, y, w, h) {
     tipFor(x + 40, yy, w - 80, 48, () => statTip(st, p, s.stats));
     txt(st.name, x + 60, yy + 30, 15, '#cfeaff', 'left', 700, 4);
     txt(String(s.stats[st.id]), x + 250, yy + 32, 22, '#ffffff', 'left', 800);
-    txt(st.desc, x + 310, yy + 30, 12, 'rgba(200,220,255,0.8)');
+    // (what his shadows add, in violet: shadows/aspects.js)
+    const asp = typeof aspectsNow === 'function' ? aspectsNow()[st.id] || 0 : 0, ax = x + 250 + txtWidth(String(s.stats[st.id]), 22, 0) + 6;
+    if (asp) txt('+' + asp, ax, yy + 30, 14, '#b49cff', 'left', 800, 1);
+    txt(st.desc, Math.max(x + 310, ax + (asp ? txtWidth('+' + asp, 14, 1) + 12 : 0)), yy + 30, 12, 'rgba(200,220,255,0.8)');
     if (btn(x + w - 100, yy + 6, 44, 36, '+', { disabled: s.points <= 0, size: 20 })) {
       s.stats[st.id]++; s.points--;
       if (G.state === 'run') {
@@ -400,7 +403,8 @@ function statTip(st, p, n) {
   q.recalc();
   G.save = real;
   const N = STATS, then = (a, b) => (a === b ? `${a} (as high as it goes)` : `${a}, then ${b}`);
-  return [[st.name[0] + st.name.slice(1).toLowerCase(), 'title'], ...{
+  const asp = typeof aspectsNow === 'function' ? aspectsNow()[st.id] || 0 : 0;
+  return [[st.name[0] + st.name.slice(1).toLowerCase(), 'title'], ...(asp ? [[`+${asp} from your shadows' Aspects, counted in the numbers below`, 'num']] : []), ...{
     str: () => [[`Attack: +${N.strAtk} a point`], [then(Math.round(p.atkP), Math.round(q.atkP)), 'num']],
     agi: () => [[`Attack speed: +${pc(N.agiSpd)} a point, up to +${pc(N.spdMax)}`], [then(pc(p.aspd), pc(q.aspd)), 'num'], [`Crit chance: +${pc(N.agiCrit)} a point`], [then(pc(p.crit), pc(q.crit)), 'num'], [`Dash charge back: -${N.agiDash} s a point, down to ${N.dashMin} s`], [then(p.dashCdMax.toFixed(3) + ' s', q.dashCdMax.toFixed(3) + ' s'), 'num']],
     vit: () => [[`Health: +${N.vitHp} a point`], [then(p.maxHp, q.maxHp), 'num']],

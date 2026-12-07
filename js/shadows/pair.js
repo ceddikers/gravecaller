@@ -53,7 +53,7 @@ const Pair = {
     if (w.kit) w.stop(); else { w.move = null; w.rig.paw = null; }
     w.sig = null; w.sigNext = null;
     P.def.start(p, w, P);
-    Sfx.play('signature');
+    Sfx.play('pairGo');
     FX.ring(p.x, p.y, 10, 120, PAIR.col, 0.45, 8);
     return true;
   },
@@ -398,7 +398,7 @@ PAIRS.ashfang = {
     FX.dust(q.x, q.y, 18, null, { speed: 320, size: 12, life: 0.8, up: 120 });
     FX.bitBurst(q.x, q.y, 10, 22, { speed: 380, up: 320, cols: ['#e8dcff', '#8a6cff', '#2a1660'] });
     for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; FX.flame(q.x + Math.cos(a) * F.r * 0.6, q.y + Math.sin(a) * F.r * 0.6, { h: rand(30, 56), w: rand(8, 12), life: rand(0.35, 0.6) }); }
-    Sfx.play('slam'); Sfx.play('slashHeavy');
+    Sfx.play('slam'); Sfx.play('slashHeavy'); Sfx.play('rdLand');
     Cam.shake(16, 0.45);
     feel(4);
   },
@@ -531,7 +531,7 @@ PAIRS.bell = {
       if ((P.ringT = (P.ringT || 0) - dt) <= 0) { P.ringT = 0.22; FX.ring(P.C.x, P.C.y, B.r - 8, B.r + 30, PAIR.col, 0.22, 4); Sfx.play('swing', 3); }
     } else {
       // let go: flung along the way he was going, down into a cut
-      if (!P.flung) { P.flung = true; const th = this.theta(P, P.t2); P.out = { x: p.x, y: p.y, a: th + P.dir * Math.PI / 2, z: p.z }; P.letGo = p.rig.J ? hunterHandL(p.rig.J) : null; Sfx.play('dash'); }
+      if (!P.flung) { P.flung = true; const th = this.theta(P, P.t2); P.out = { x: p.x, y: p.y, a: th + P.dir * Math.PI / 2, z: p.z }; P.letGo = p.rig.J ? hunterHandL(p.rig.J) : null; Sfx.play('dash'); Sfx.play('bsFling'); }
       const k = clamp((t - P.t2) / (B.fly * 0.55), 0, 1), o = P.out, d = B.flyD * (1 - (1 - k) * (1 - k));
       x = o.x + Math.cos(o.a) * d; y = o.y + Math.sin(o.a) * d; z = lerp(o.z, 0, k) + Math.sin(Math.PI * k) * 26;
       face = o.a;
@@ -769,7 +769,7 @@ PAIRS.matron = {
     FX.cut(c.x, c.y, z, -1.15, 120, 5, { c: '#e8dcff', dark: '#1a0c3a', life: 0.24 });
     FX.bitBurst(c.x, c.y, z, 34, { speed: 320, up: 280, life: 0.9, cols: SILK_COLS });
     FX.ring(c.x, c.y, 20, C.burst.r, PAIR.col, 0.4, 7);
-    Sfx.play('webCut', 2); Sfx.play('slashHeavy'); Cam.shake(9, 0.3); feel(3);
+    Sfx.play('webCut', 2); Sfx.play('slashHeavy'); Sfx.play('ccRip'); Cam.shake(9, 0.3); feel(3);
   },
   end(p, w, P) {
     const e = P.e;
@@ -826,7 +826,7 @@ class PairStorm {
     const a = rand(0, Math.PI * 2), r = rand(0, o.r * 0.7);
     FX.cut(this.x + Math.cos(a) * r, this.y + Math.sin(a) * r, rand(20, 70), a + rand(-1, 1), rand(90, 150), 3, { c: '#d8ccff', dark: '#05030f', life: 0.14 });
     if (Math.random() < 0.5) shadeBurst(this.x + rand(-1, 1) * o.r * 0.6, this.y + rand(-1, 1) * o.r * 0.4, 2, 24, 10);
-    Sfx.play('slash', any ? 1 : 0.5);
+    Sfx.play('coStorm', any ? 1 : 0);
     if (any) feel(1);
   }
   draw(ctx) {
@@ -1170,7 +1170,7 @@ class PairEcho {
   }
 }
 function pairZip(who, to) {
-  G.projectiles.push(new PairEcho(who, { x: to.x, y: to.y }));
+  G.projectiles.push(new PairEcho(who, { x: to.x, y: to.y })); Sfx.play('pairZip');
   FX.ring(to.x, to.y, 8, 60, PAIR.col, 0.25, 4);
   FX.dust(who.x, who.y, 4, null, { speed: 120, size: 7 });
 }
@@ -1247,6 +1247,7 @@ PAIR_THOLE.son = {
     if (i > P.zi) { pairZip(p, P.hs[i]); P.zi = i; Sfx.play('dash'); }
     const T = P.hs[i];
     if (t >= F.charge && t < F.fire) {
+      if (!P.chg) { P.chg = true; Sfx.play('fsCharge'); }
       // it gathers in both of them: the floor shakes harder and harder, and the dark is pulled in
       const k = (t - F.charge) / (F.fire - F.charge);
       Cam.shake(1 + 4 * k, 0.1);
@@ -1254,7 +1255,7 @@ PAIR_THOLE.son = {
       if (Math.random() < dt * 12) FX.dust(p.x + rand(-60, 60), p.y + rand(-30, 30), 1, null, { speed: 60, size: 7 });
       if (!P.rang && k > 0.3) { P.rang = true; FX.ring((p.x + w.x) / 2, (p.y + w.y) / 2, 10, 170, PAIR.col, 0.6, 6); Sfx.play('thSteel'); }
     }
-    if (t >= F.fire && !P.fired) { P.fired = true; Sfx.play('thBeam'); Sfx.play('thSlam', 1); Cam.shake(12, 0.4); feel(3); const M = this.meet(p, w, P); FX.ring(M.x, M.y, 20, 200, PAIR.col, 0.5, 10); FX.burst(M.x, M.y, 20, '#e4d8ff', { z: M.u, speed: 320 }); FX.crack(p.x, p.y, 70); }
+    if (t >= F.fire && !P.fired) { P.fired = true; Sfx.play('thBeam'); Sfx.play('thSlam', 1); Sfx.play('fsBeam'); Cam.shake(12, 0.4); feel(3); const M = this.meet(p, w, P); FX.ring(M.x, M.y, 20, 200, PAIR.col, 0.5, 10); FX.burst(M.x, M.y, 20, '#e4d8ff', { z: M.u, speed: 320 }); FX.crack(p.x, p.y, 70); }
     if (t >= F.fire && t < P.t2) {
       const H = F.hit, M = this.meet(p, w, P), c = { x: (p.x + w.x) / 2, y: (p.y + w.y) / 2 }, len = Math.min(F.len + F.meet, rayToEdge(c.x, c.y, P.f));
       pairLane(P, c.x, c.y, P.f, len, H.wide, H.every, e => { if (p.strike(e, p.atkP * H.mult * p.skillP * P.k, { id: 'FATHERSON', kb: H.kb, stagger: H.stagger, tier: H.tier, ang: P.f }, true)) feel(1, e); landBlow(true, e, w.dmg * 0.4 * P.k, w, { ang: P.f, kb: 0, stagger: 0, tier: 1 }); });
@@ -1432,7 +1433,7 @@ PAIRS.chiyo = {
     if (t >= R.glint && !P.glint) { P.glint = true; Sfx.play('chClick'); FX.ring(P.A.x, P.A.y, 10, 80, PAIR.col, 0.3, 4); FX.ring(P.B.x, P.B.y, 10, 80, '#e4d8ff', 0.3, 4); }
     if (t >= R.go && t < R.go + R.dash) {
       if (!P.went) {
-        P.went = true; Sfx.play('chDash'); Sfx.play('dash'); Sfx.play('slashHeavy');
+        P.went = true; Sfx.play('chDash'); Sfx.play('cdDash'); Sfx.play('slashHeavy');
         // the two runs light up all at once, end to end
         G.projectiles.push(new PairEcho({ x: P.A.x, y: P.A.y }, P.Ae), new PairEcho({ x: P.B.x, y: P.B.y }, P.Be));
         for (const [a, b] of [[P.A, P.Ae], [P.B, P.Be]]) FX.dust(a.x, a.y, 10, angTo(a, b) + Math.PI, { speed: 320, size: 10 });
@@ -1484,14 +1485,14 @@ PAIRS.chiyo = {
     if (!last) {
       FX.cut(T.x + rand(-14, 14), T.y + rand(-8, 8), rand(30, 70), Math.atan2(Math.sin(a) * TILT, Math.cos(a)), rand(110, 160), 3, { c: i % 2 ? '#f4ecff' : '#b49cff', dark: '#05030f', life: 0.18 });
       chShadePetals(T.x, T.y, rand(30, 70), 4, 160);
-      Sfx.play('slash', i % 3);
+      Sfx.play('cdTick', i);
       Cam.shake(3, 0.08); G.hitstop = Math.max(G.hitstop || 0, 0.025);
     } else {
       for (const k of [-1, 1]) FX.cut(T.x, T.y, 50, k * 0.35, 260, 7, { c: k > 0 ? '#f4ecff' : '#b49cff', dark: '#05030f', life: 0.34 });
       FX.ring(T.x, T.y, 20, R.last.r * 1.5, PAIR.col, 0.45, 9);
       chShadePetals(T.x, T.y, 50, 30, 260);
       FX.crack(T.x, T.y, 60);
-      Sfx.play('slashHeavy'); Sfx.play('chScatter'); Cam.shake(9, 0.3); feel(3);
+      Sfx.play('cdLast'); Sfx.play('chScatter'); Cam.shake(9, 0.3); feel(3);
     }
   },
   end(p, w, P) { if (!w.dead) { w.m.sword = 'home'; w.state = 'chase'; w.t = 0; w.move = null; } },
@@ -1608,7 +1609,7 @@ PAIRS.serpent = {
       G.projectiles.push(new PairCrescent(P, p.x + Math.cos(P.f) * 50, p.y + Math.sin(P.f) * 50, P.f, { R: 115, speed: 950, range: 600, hit: S.crescent }));
       FX.slash({ src: p, ang: P.f, z: 40, ...SLASHES.HEAVY, r: 140, w: 60, cols: VS.cols, sweep: 0.05, life: 0.3 });
       FX.crack(p.x + Math.cos(P.f) * 60, p.y + Math.sin(P.f) * 60, 70);
-      Sfx.play('slashHeavy'); Sfx.play('thBeam'); Cam.shake(11, 0.35); feel(3);
+      Sfx.play('slashHeavy'); Sfx.play('sbWave'); Cam.shake(11, 0.35); feel(3);
     }
     // it comes apart, from the point down, and goes home to the serpent as shadow
     if (t >= S.unmake && P.blade) {
@@ -1763,7 +1764,7 @@ PAIRS.twinHale = {
         const d = dist(P.out, P.L);
         P.mid = { x: P.out.x + Math.cos(P.out.a) * d * 0.45, y: P.out.y + Math.sin(P.out.a) * d * 0.45 };
         P.cleaveA = P.ang;
-        Sfx.play('dash'); Sfx.play('twTwang'); Cam.shake(5, 0.2);
+        Sfx.play('lsRelease'); Sfx.play('twTwang'); Cam.shake(5, 0.2);
         FX.ring(p.x, p.y, 10, 90, PAIR.col, 0.35, 6);
       }
       const k = clamp((t - P.t2) / S.fly, 0, 1), o = P.out, M = P.mid, L = P.L, j = 1 - k;
@@ -1975,7 +1976,7 @@ PAIRS.twinHollow = {
     FX.crack(x, y, 110); FX.dust(x, y, 16, null, { speed: 300, size: 11, life: 0.7 });
     for (let d = 0; d < 140; d += 28) FX.flame(x + Math.cos(a) * d + rand(-10, 10), y + Math.sin(a) * d + rand(-6, 6), { h: rand(40, 70), w: rand(9, 13), life: rand(0.45, 0.8), rise: 40 });
     FX.slash({ x: h.x, y: h.y, ang: a, z: 30, thrust: true, w: 30, len: S_AXE_LEN(), sweep: 0.04, life: 0.3, cols: VS.cols, big: true });
-    Sfx.play('twAxeStone'); Sfx.play('slashHeavy'); Cam.shake(13, 0.4); feel(3);
+    Sfx.play('twAxeStone'); Sfx.play('sdSnap'); Cam.shake(13, 0.4); feel(3);
   },
 
   step(p, w, P, dt) {
@@ -2178,7 +2179,7 @@ PAIRS.vorn = {
     for (const o of [p, w]) { const x = o.x + Math.cos(a) * 46, y = o.y + Math.sin(a) * 46; FX.crack(x, y, 70); FX.dust(x, y, 8, a, { speed: 200, size: 9 }); }
     FX.slash({ src: p, ang: a, z: 30, ...SLASHES.HEAVY, r: 140, w: 60, cols: VS.cols, big: true, sweep: 0.04, life: 0.28 });
     FX.ring(mx, my, 20, 160, PAIR.col, 0.4, 8); shadeBurst(mx, my, 24, 100, 30);
-    Sfx.play('slashHeavy'); Sfx.play('dmCrack'); Sfx.play('dmStone'); Cam.shake(14, 0.45); Cam.punch && Cam.punch(0.04); feel(3);
+    Sfx.play('slashHeavy'); Sfx.play('dmCrack'); Sfx.play('tfQuake'); Cam.shake(14, 0.45); Cam.punch && Cam.punch(0.04); feel(3);
   },
   end(p, w, P) {
     if (w.dead) return;
@@ -2244,7 +2245,7 @@ class PairGift {
         this.done = true; this.dead = true;
         FX.ring(p.x, p.y, 10, 130, PAIR.col, 0.5, 8); FX.ring(p.x, p.y, 8, 90, '#cfeaff', 0.4, 5);
         FX.burst(p.x, p.y, 22, '#e4d8ff', { z: 46, speed: 260 });
-        Sfx.play('crown'); Sfx.play('signature'); Cam.shake(4, 0.2);
+        Sfx.play('crown'); Sfx.play('pairGift'); Cam.shake(4, 0.2);
       }
     }
     this.x = x; this.y = y; this.u = u;

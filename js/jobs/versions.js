@@ -14,7 +14,7 @@ function verPay(p, id) {
   if (p.mp < p.gearSkill(S.cost) && !p.sunReady()) { Sfx.play('deny'); return false; }
   p.mp -= p.gearSkill(S.cost);
   if (G.run) (G.run.skillN = G.run.skillN || {})[id] = (G.run.skillN[id] || 0) + 1;
-  p.cd[id] = S.cd;
+  p.cd[id] = S.cd * (1 - (typeof aspectOf === 'function' ? aspectOf('cd') : 0));
   p.bondSkill();
   p.gest = null; p.brakeT = 0; p.skidT = 0;
   return true;

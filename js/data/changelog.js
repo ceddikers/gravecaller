@@ -5,6 +5,12 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.85.0', name: 'Aspects', lines: [
+    ['Every shadow in your squad gives you an Aspect: stat points or a bonus, shown on its card in SHADOWS. Whoever leads gives double. You keep it if the shadow falls. Not in exams.', s => s.shadows.length > 0],
+    ['Boss shadows give a large Aspect that grows with their grade. Small shadows give one small fixed bonus for each type, however many bodies it stands as.', s => s.shadows.some(q => SHADOW_DEFS[q.type] && SHADOW_DEFS[q.type].boss)],
+    ['Stat points from Aspects show in violet beside your own in STATUS.', s => s.shadows.length > 0],
+    ['Each pair skill has its own sounds.', s => typeof pairUnlocked === 'function' && pairUnlocked(s)],
+  ] },
   { v: '0.84.0', name: 'The Reading Hall', lines: [
     ['A new promotion: the B-RANK PROMOTION opens once you have beaten the boss of the Moon Hall.', s => !!(s.bosses.demon && s.bosses.demon.clears)],
     ['Rank-up fights let you bring one boss shadow, no more.', s => (s.rank || 0) >= 1],
