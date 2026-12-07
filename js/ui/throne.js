@@ -53,6 +53,19 @@ const GLYPHS = {
   footing1: ['.........', '...www...', '...wcw...', '...wcw...', '...wccw..', '..wccccw.', '.wcccccw.', '.wwwwwww.', 'c.c.c.c.c'],
   footing2: ['ww.......', 'wcw..www.', 'wcw..wcw.', 'wccw.wcw.', 'wcccwwccw', 'wcccwcccw', 'wwwwwcccw', '.....wwww', 'c.c.c.c.c'],
   sunder3: ['c..w...cc', 'cc..w.ccc', '.c..ww.c.', '...ww....', 'wwwwwwwww', '....ww...', '.c..ww.c.', 'ccc..w.cc', 'cc...w..c'],
+  // Sovereign
+  roster1: ['....w....', '...wcw...', '....w....', '.w.....w.', 'wcw...wcw', '.w..w..w.', '...wcw...', '..c.w.c..', '.c.....c.'],
+  kin: ['c...w...c', 'cc.www.cc', 'ccccccccc', '.ccccccc.', '.........', '..w...w..', '.www.www.', '..w...w..', '.w.w.w.w.'],
+  order: ['w........', '.w.......', '..w......', '...wcccc.', '....c...c', '...c.www.', '..c..wcw.', '.....www.', '.........'],
+  fury: ['w...c...w', '.w..c..w.', '..w.c.w..', '...www...', 'ccwwcwwcc', '...www...', '..w.c.w..', '.w..c..w.', 'w...c...w'],
+  rearise: ['....w....', '...www...', '..w.w.w..', '....w....', '..ccccc..', '.cc...cc.', '.c..w..c.', '.cc...cc.', '..ccccc..'],
+  quick: ['.ww...cc.', 'w..w.c..c', 'w..wwc..c', '.ww.cc.c.', '...wwc...', '.c.cc.ww.', 'c..cww..w', 'c..c.w..w', '.cc...ww.'],
+  ranks: ['.........', '.c..w..c.', 'ccc.w.ccc', '.c.www.c.', '...www...', '.c..w..c.', 'ccc...ccc', '.c.....c.', '.........'],
+  exchange: ['ww.......', 'w.w....cc', '.w.w..c.c', '..w.wc...', '...wcw...', '...cw.w..', 'c.c..w.w.', 'cc....w.w', '.......ww'],
+  second: ['.wwwwwww.', 'w.......w', 'w..ccc..w', 'w.c...c.w', 'w.....c.w', 'w...cc..w', 'w..c....w', 'w.ccccc.w', '.wwwwwww.'],
+  encore: ['...www...', '..w...w..', '.w.c.c.w.', '.w.....w.', '.w.ccc.w.', '..w...w..', '...www...', '.c.....c.', 'c.......c'],
+  first: ['c...c...c', 'cc.ccc.cc', 'ccccccccc', 'ccccwcccc', '.ccwwwcc.', '.cccwccc.', '.........', '.ccccccc.', '.........'],
+  legion: ['c.c.c.c.c', '.........', 'w.w.w.w.w', 'wwwwwwwww', 'w.w.w.w.w', '.........', 'c.c.c.c.c', 'ccccccccc', 'c.c.c.c.c'],
   // Umbra and Vessel
   well: ['.wwwwwww.', 'w.......w', 'wcccccccw', 'wc.c.c.cw', 'wcccccccw', '.wcccccw.', '..wcccw..', '...www...', '....c....'],
   overflow: ['...c.c...', '..c.c.c..', '.wwwwwww.', 'w.cccccdw', 'wcccccccw', 'wcccccccw', '.wcccccw.', '..wwwww..', '.........'],
@@ -192,12 +205,12 @@ const TREES = {
   // a crown
   sovereign: {
     at: {
-      roster1: [246, 424], roster2: [396, 430],
-      fury: [196, 328], roster3: [396, 334],
-      form: [150, 228], rearise: [312, 246], exchange: [480, 246],
+      roster1: [246, 424], kin: [396, 436], order: [546, 424],
+      fury: [226, 334], rearise: [396, 340], quick: [566, 334],
+      ranks: [150, 240], exchange: [300, 246], second: [492, 246], encore: [642, 240],
       first: [396, 142], legion: [396, 48],
     },
-    links: ['roster1 fury', 'roster2 roster3', 'fury form', 'roster3 rearise', 'roster3 exchange', 'rearise first', 'exchange first', 'first legion'],
+    links: ['roster1 fury', 'kin rearise', 'order quick', 'fury ranks', 'fury exchange', 'rearise exchange', 'rearise second', 'quick second', 'quick encore', 'exchange first', 'second first', 'first legion'],
     shape: (x, y) => inPoly(x, y, [[-160, 62], [-92, 132], [-54, 92], [0, 14], [54, 92], [92, 132], [160, 62], [128, 190], [-128, 190]]) || y > 198 && y < 214 && Math.abs(x) < 128,
   },
   // a crescent moon
@@ -333,9 +346,14 @@ function drawThronePanel() {
   }
 
   // a tab for each tree, with the points spent in it
-  const now = treeOf(T.pick), gap = 4, tw = Math.floor((T.w - gap * (T.tabs.length - 1)) / T.tabs.length / 2) * 2;
+  // (each tab as wide as its name needs, sharing out what is left, so long names fit)
+  const now = treeOf(T.pick), gap = 4, tabName = id => (id === 'shadows' ? 'Sockets' : BRANCHES[id] && BRANCHES[id].job ? 'Path' : treeInfo(id).name).toUpperCase();
+  const need = T.tabs.map(id => txtWidth(tabName(id), 10) + 14), spare = (T.w - gap * (T.tabs.length - 1) - need.reduce((a, b) => a + b, 0)) / T.tabs.length;
+  const tws = need.map(q => Math.floor((q + spare) / 2) * 2);
+  let tx = T.x;
   T.tabs.forEach((id, i) => {
-    const bx = T.x + i * (tw + gap), name = (id === 'shadows' ? 'Sockets' : BRANCHES[id] && BRANCHES[id].job ? 'Path' : treeInfo(id).name).toUpperCase(), n = treeNodes(id).filter(q => s.talents[q.id]).length, sealed = treeSealed(id);
+    const tw = tws[i], bx = tx, name = tabName(id), n = treeNodes(id).filter(q => s.talents[q.id]).length, sealed = treeSealed(id);
+    tx += tw + gap;
     if (btn(bx, y + 66, tw, 30, name, { size: txtWidth(name, 10) > tw - 12 ? (txtWidth(name, 9) > tw - 10 ? 8 : 9) : 10, gap: 0, active: id === now }) && id !== now) { T.last[now] = T.pick; T.pick = T.last[id] || treeNodes(id)[0].id; T.over = null; T.armed = 0; }
     if (!sealed) box(bx + 8, y + 98, tw - 16, 2, id === now ? treeInfo(id).col : toneOf(treeInfo(id).col, 0.45));
     if (n) {

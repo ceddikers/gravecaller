@@ -30,10 +30,10 @@ function drawHud() {
   // his Command: how much the shadows out cost, of how much he has (as in the Shadows window)
   const cmdOn = (s.ariseUnlocked || s.shadows.length > 0) && !G.exam && !G.watch, top = cmdOn ? 108 : 84;
   if (cmdOn) {
-    const used = squadCost(s.shadows), nums = `${used} / ${s.command}`, nx = 28 + txtWidth('COMMAND', 11, 2) + 10;
+    const used = squadCost(s.shadows), nums = `${used} / ${cmdOf(s)}`, nx = 28 + txtWidth('COMMAND', 11, 2) + 10;
     txt('COMMAND', 28, 88, 11, '#8fb4e8', 'left', 700, 2, 'line');
-    txt(nums, nx, 88, 11, used > s.command ? '#ff7a6a' : '#ffffff', 'left', 800, 0, 'line');
-    for (let i = 0, d = nx + txtWidth(nums, 11) + 14; i < s.command; i++) diamond(d + i * 14, 84, 3, '#8a6cff', '#04050f', i < used ? 1 : 0, '#1c1448');
+    txt(nums, nx, 88, 11, used > cmdOf(s) ? '#ff7a6a' : '#ffffff', 'left', 800, 0, 'line');
+    for (let i = 0, d = nx + txtWidth(nums, 11) + 14; i < cmdOf(s); i++) diamond(d + i * 14, 84, 3, '#8a6cff', '#04050f', i < used ? 1 : 0, '#1c1448');
   }
   squad.forEach((a, i) => {
     const fallen = !a.maxHp, sh = a.sh, y = top + i * 26 + (bondAt && i ? 16 : 0);

@@ -202,15 +202,19 @@ const T_ = (id, name, ring, say, o = {}) => ({ id, name, ring, say: typeof say =
 const S_ = (id, skill, name, ring) => ({ id, name, ring, kind: 'socket', skill, say: () => `Opens both versions of ${name}. Use one at a time, and change it here or under Skills whenever you like.` });
 
 const BRANCHES = {
-  sovereign: { name: 'Sovereign', line: 'The army', col: '#b49cff', nodes: [
-    T_('roster1', 'Deep Roster I', 0, '+1 Command point.'),
-    T_('roster2', 'Deep Roster II', 0, '+1 Command point.'),
-    T_('fury', 'Shared Fury', 1, 'A four-pip heavy attack makes every shadow attack at once.'),
-    T_('roster3', 'Deep Roster III', 1, '+1 Command point.'),
-    T_('form', 'Formations', 2, 'Unlocks the three formations.'),
-    T_('rearise', 'Rearise', 2, 'Shadows re-form in 10 s, and re-forming one by hand is free.'),
-    T_('exchange', 'Shadow Exchange', 2, 'The wheel can also swap your place with a shadow.'),
-    T_('first', 'First Command', 3, 'The first signature in each fight is free, and signatures add 20 Stagger.'),
+  // Sovereign (docs/plan/17 section 5.4, step 14). What they do: jobs/sovereign.js; numbers: SV.
+  sovereign: { name: 'Sovereign', line: 'The army', col: '#b49cff', open: true, nodes: [
+    T_('roster1', 'Deep Roster', 0, '+1 Command point.'),
+    T_('kin', 'Kinship', 0, () => `Your lead shadow's Aspect is ${Math.round((SV.kin - 1) * 100)}% stronger (3x its Aspect in all, instead of 2x).`),
+    T_('order', 'Standing Order', 0, () => `Shadows you send at an enemy with a tap of Command keep to it until it dies, and deal ${Math.round((SV.order - 1) * 100)}% more damage to it.`),
+    T_('fury', 'Shared Fury', 1, () => `A heavy attack that spends four pips or more sends every shadow at what it hit, at ${SV.fury}x damage for their next attack.`),
+    T_('rearise', 'Rearise', 1, () => `Fallen shadows re-form by themselves in ${SV.rearise} s instead of ${REFORM_TIME} s, and re-forming one by hand costs no mana.`),
+    T_('quick', 'Quick Call', 1, () => `The Pair bar fills ${Math.round((SV.quick - 1) * 100)}% faster.`),
+    T_('ranks', 'Close Ranks', 2, () => `Shadows within ${SV.ranks.r} units of you deal ${Math.round((SV.ranks.k - 1) * 100)}% more damage.`),
+    T_('exchange', 'Shadow Exchange', 2, () => `Tap Command while it is cooling down to swap places with your lead shadow. You can't be hit for ${SV.exchange.safe} s as you do. Once every ${SV.exchange.cd} s.`),
+    T_('second', 'Second Aspect', 2, () => `The boss shadow with the highest grade that you own but have not deployed also gives its Aspect, at half.`),
+    T_('encore', 'Encore', 2, () => `For ${SV.encore} s after a pair skill, signatures cost no Authority.`),
+    T_('first', 'First Command', 3, () => `The first signature in each fight costs no Authority, and every signature that hits a boss adds ${SV.first} Stagger.`),
     T_('legion', 'Legion', 4, 'You have two more points of Command.'),
   ] },
   phantom: { name: 'Phantom', line: 'Dodging, position and crits', col: '#8ff0ff', open: true, nodes: [
@@ -312,6 +316,9 @@ const BRANCHES = {
     S_('sDraw', 'odraw', 'Oathless Draw', 0), S_('sAim', 'deadaim', 'Dead Aim', 0), S_('sWing', 'bloodwing', 'Blood Wing', 0), S_('sSheathe', 'sheathe', 'Sheathe', 0), S_('sMill', 'millstone', 'Millstone', 0),
   ] },
 };
+// (numbers the Sovereign talents use: jobs/sovereign.js)
+const SV = { kin: 1.5, order: 1.15, fury: 1.5, rearise: 10, quick: 1.3, ranks: { r: 260, k: 1.2 }, exchange: { safe: 0.3, cd: 8 }, encore: 6, first: 20 };
+const REFORM_TIME = 20;
 // (numbers the Umbra and Vessel talents use: jobs/umbra-vessel.js)
 const UV = {
   well: 2, overflow: 0.5, long: 1.25,

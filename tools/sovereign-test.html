@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<!-- Checks the Sovereign talents (plan 17 step 14: jobs/sovereign.js) in the real game (Thole's arena, him hidden).
+     The tree opens with a picture and a place for every talent; Deep Roster and Legion add Command; Kinship and Second
+     Aspect change Aspects; Rearise; Standing Order and Close Ranks raise shadow damage; Shadow Exchange swaps places
+     with the lead; First Command makes the first signature free; Shared Fury sends the shadows; Quick Call fills the bar.
+     The title says PASS or FAIL.  Headless: chrome --headless=new --dump-dom http://localhost:PORT/tools/sovereign-test.html -->
+<html><head><meta charset="utf-8"><title>sovereign</title><style>body{margin:0}iframe{width:1280px;height:720px;border:0}</style></head>
+<body><script>
+const f = document.createElement('iframe');
+f.src = '../index.html?lab=thole&step';
+f.onload = () => setTimeout(() => {
+  const W = f.contentWindow, ev = c => W.eval(c), bad = [], ok = (c, m) => { if (!c) bad.push(m); }, log = [];
+  const step = n => { for (let i = 0; i < n; i++) W.frame(1 / 60, false); };
+  try {
+    ev('Crash.guard = (e) => { (window.__errs = window.__errs || []).push(String(e && e.stack || e)); }; G.settings.tut = false; Tut.on = null;');
+    step(240);
+    ev(`(() => { const s = G.save, b = G.boss; Object.assign(s, { job: 'gloam', level: 20, ariseUnlocked: true });
+      b.update = function () {}; b.hidden = true; b.x = -9999; b.y = -9999; G.lockInput = false; Stage.letterbox(false);
+      for (const a of G.allies) a.dead = true; G.allies.length = 0; G.exam = null; G.lab.god = true; })()`);
+    step(5);
+    ok(ev('BRANCHES.sovereign.open') === true, 'Sovereign should be open');
+    ok(ev('BRANCHES.sovereign.nodes.length') === 12, 'Sovereign should have 12 talents');
+    const miss = ev('BRANCHES.sovereign.nodes.filter(n => !GLYPHS[n.id] || !TREES.sovereign.at[n.id]).map(n => n.id).join()');
+    ok(!miss, 'no picture or place for ' + miss);
+    const set = tl => ev(`(() => { const s = G.save; s.talents = ${JSON.stringify(tl)}; G.player.recalc(); G.player.resetTalents(); })()`);
+
+    set({}); const c0 = ev('cmdOf(G.save)');
+    set({ roster1: true }); ok(ev('cmdOf(G.save)') === c0 + 1, 'Deep Roster: +1 Command');
+    set({ roster1: true, legion: true }); ok(ev('cmdOf(G.save)') === c0 + 3, 'Legion: +2 more');
+
+    ev(`G.save.shadows = [{ type: 'ashfang', grade: 0, level: 1, deployed: true, lead: true, out: 1 }, { type: 'thole', grade: 2, level: 1 }]`);
+    set({}); const a1 = ev("aspectOf('agi')"), s1 = ev("aspectOf('str')");
+    set({ kin: true }); const a2 = ev("aspectOf('agi')");
+    set({ second: true }); const s2 = ev("aspectOf('str')");
+    log.push(`agi ${a1}->${a2} str ${s1}->${s2}`);
+    ok(a2 === Math.floor(a1 * 1.5), 'Kinship: the lead\'s Aspect half again');
+    ok(s2 === s1 + Math.floor(5 * 0.5), 'Second Aspect: a shadow not out, at half');
+
+    set({}); const t0 = ev('REFORM.time'), r0 = ev('REFORM.cost');
+    set({ rearise: true });
+    ok(ev('REFORM.time') === 10 && t0 === 20, 'Rearise: back in 10 s');
+    ok(ev('REFORM.cost') === 0 && r0 > 0, 'Rearise: free by hand');
+
+    // shadow damage
+    set({ order: true, ranks: true });
+    const kFar = ev('(() => { const t = { x: 0, y: 0 }; return allyK({ order: t, x: 1e5, y: 1e5, team: "ally" }, t, {}); })()');
+    const kNear = ev('(() => { const t = { x: 0, y: 0 }; return allyK({ x: G.player.x + 20, y: G.player.y, team: "ally" }, t, {}); })()');
+    log.push(`order ${kFar.toFixed(2)} ranks ${kNear.toFixed(2)}`);
+    ok(Math.abs(kFar - 1.15) < 0.001, 'Standing Order: +15% on its mark');
+    ok(Math.abs(kNear - 1.2) < 0.001, 'Close Ranks: +20% near you');
+
+    // a real lead shadow and an enemy
+    ev(`(() => { const p = G.player, s = G.save; s.shadows = [{ type: 'ridgeback', grade: 0, level: 1, deployed: true, lead: true, out: 1 }];
+      G.__w = spawnWolf('ridgeback', p.x + 200, p.y + 80, 'ally', 0, s.shadows[0]);
+      G.__e = spawnWolf('ridgeback', p.x + 120, p.y, 'foe'); G.__e.maxHp = G.__e.hp = 1e6; G.__e.state = 'chase'; G.__e.update = function () {}; })()`);
+    step(30);
+    set({ exchange: true });
+    const before = ev('JSON.stringify([G.player.x, G.player.y, G.__w.x, G.__w.y])');
+    ev('G.player.cd.f = 5; G.player.cd.exch = 0; orderStrike();');
+    const after = JSON.parse(ev('JSON.stringify([G.player.x, G.player.y, G.__w.x, G.__w.y])')), B = JSON.parse(before);
+    log.push(`swap ${B.map(Math.round)} -> ${after.map(Math.round)}`);
+    ok(Math.abs(after[0] - B[2]) < 30 && Math.abs(after[2] - B[0]) < 30, 'Shadow Exchange: places swapped with the lead');
+
+    set({ first: true });
+    log.push('pre ' + ev('JSON.stringify([tal("first"), String(G.player.firstSigRoom), !!G.room, G.__w.state, G.__w.dead, !!G.__e, G.__e.dead])'));
+    ev(`(() => { const p = G.player; p.auth = 0; G.__w.sig = null; G.__w.sigNext = null; G.__w.state = 'chase'; G.wheel = { list: [{ type: 'ridgeback', w: G.__w }], sel: 0, target: G.__e }; closeWheel(); })()`);
+    log.push('first ' + ev('JSON.stringify([!!G.__w.sigNext, G.player.auth, G.__w.dead, G.__w.sig, typeof G.__w.sigNext])'));
+    ok(ev('!!G.__w.sigNext') && ev('G.player.auth') === 0, 'First Command: the first signature costs nothing');
+    ev(`(() => { const p = G.player; p.auth = 0; G.__w.sigNext = null; G.wheel = { list: [{ type: 'ridgeback', w: G.__w }], sel: 0, target: G.__e }; closeWheel(); })()`);
+    ok(!ev('G.__w.sigNext'), 'First Command: only the first');
+    log.push('dbg ' + ev(`(() => { const p = G.player, o = []; p.firstSigRoom = null; p.auth = 100; G.__w.sigNext = null; const e = { type: 'ridgeback', w: G.__w }; o.push(canFire(e, G.__e)); G.wheel = { list: [e], sel: 0, target: G.__e }; closeWheel(); o.push(p.auth, !!G.__w.sigNext); return JSON.stringify(o); })()`));
+
+    set({ fury: true });
+    ev(`(() => { const p = G.player; p.pips = 4; p.state = 'move'; p.atk = null; G.__w.forced = null; G.__w.sigNext = null; G.__w.sig = null; G.__w.state = 'chase';
+      p.warpTo(G.__e.x - 80, G.__e.y, 0); p.aim = 0; p.atkAng = 0; p.tryAct('smash', 0, 0, false); })()`);
+    log.push('fury st ' + ev('G.player.state + " " + (G.player.atk && G.player.atk.id) + " spent " + G.player.spent'));
+    step(50);
+    log.push('fury forced ' + ev('G.__w.forced === G.__e') + ' dealt ' + ev('Math.round(G.__e.maxHp - G.__e.hp)') + ' wforced ' + ev('G.__w.forced && G.__w.forced.type') + ' allies ' + ev('G.allies.length'));
+    ok(ev('G.__w.forced === G.__e'), 'Shared Fury: a four-pip heavy attack sends the shadows at what it hit');
+
+    ev('G.__lead0 = Pair.lead; Pair.lead = () => G.__w;');
+    set({}); ev('G.player.pairG = 0; Pair.gain(10)'); const g1 = ev('G.player.pairG');
+    set({ quick: true }); ev('G.player.pairG = 0; Pair.gain(10)'); const g2 = ev('G.player.pairG');
+    ev('Pair.lead = G.__lead0;');
+    log.push(`pair ${g1} ${g2}`);
+    ok(g1 > 0 && Math.abs(g2 - g1 * 1.3) < 0.01, 'Quick Call: the bar fills faster');
+
+    ok(!(W.__errs && W.__errs.length), 'errors: ' + (W.__errs || []).join(' / ').slice(0, 600));
+  } catch (e) { bad.push(String(e.stack || e).slice(0, 500)); }
+  document.title = (bad.length ? 'FAIL ' + bad.join(' | ') : 'PASS') + ' || ' + log.join(' ; ');
+}, 2500);
+document.body.appendChild(f);
+</script></body></html>

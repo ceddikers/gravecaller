@@ -46,12 +46,17 @@ function aspectsNow(save = G.save) {
   for (const sh of save.shadows) {
     if (!sh.deployed || !ASPECTS[sh.type]) continue;
     const k = ASPECTS[sh.type].k;
-    o[k] = (o[k] || 0) + aspectOne(sh) * (sh === lead ? 2 : 1);
+    o[k] = (o[k] || 0) + aspectOne(sh) * (sh === lead ? 2 * (save.talents && save.talents.kin === true ? SV.kin : 1) : 1);
   }
+  // Second Aspect (Sovereign): the best-graded boss shadow he owns that isn't out, at half
+  const spare = save.talents && save.talents.second === true ? secondAspect(save) : null;
+  if (spare) { const k = ASPECTS[spare.type].k; o[k] = (o[k] || 0) + aspectOne(spare) * 0.5; }
+  for (const k in ASPECT_STATS) if (o[k]) o[k] = Math.floor(o[k]);
   if (o.cd) o.cd = Math.min(ASPECT_CD_MOST, o.cd);
   return o;
 }
 const aspectOf = k => aspectsNow()[k] || 0;
+const secondAspect = save => save.shadows.filter(sh => !sh.deployed && ASPECTS[sh.type] && Array.isArray(ASPECTS[sh.type].v)).sort((a, b) => (b.grade | 0) - (a.grade | 0))[0] || null;
 // in words: '+3 Agility', '+10% crit damage'
 function aspectSay(k, v) {
   const pc = Math.round(v * 1000) / 10 + '%';

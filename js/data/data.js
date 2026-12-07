@@ -7,8 +7,8 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.92.0';
-const BUILD_NAME = 'Umbra and Vessel';
+const GAME_VERSION = '0.93.0';
+const BUILD_NAME = 'Sovereign';
 
 // Marshal, the fifth, is only won in a Red Gate (world/red.js), and only by a boss's shadow
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander', 'Marshal'];
@@ -383,13 +383,15 @@ const leadOf = shadows => shadows.find(s => s.deployed && s.lead) || dearest(sha
 const squadCost = (shadows, lead = leadOf(shadows)) => shadows.reduce((sum, s) => sum + (s.deployed ? costAs(s, lead) : 0), 0);
 function setLead(save, lead) { for (const s of save.shadows) if (s === lead) s.lead = true; else delete s.lead; }
 
+// His Command: what ranks and runs gave him, and the Sovereign talents (Deep Roster +1, Legion +2).
+const cmdOf = s => (s.command || 0) + (s.talents && s.talents.roster1 === true ? 1 : 0) + (s.talents && s.talents.legion === true ? 2 : 0);
 // Whether it could lead those out now.
-const canLead = (save, sh) => sh.deployed && squadCost(save.shadows, sh) <= save.command;
+const canLead = (save, sh) => sh.deployed && squadCost(save.shadows, sh) <= cmdOf(save);
 // Who would lead if it came out, or null if it can't: whoever leads now, unless it is the first champion
 // out, or it only fits if somebody else does.
 function leadWith(save, sh) {
   const out = save.shadows.filter(s => s.deployed && s !== sh), now = leadOf(out), all = [...out, sh];
-  const fits = l => l && all.reduce((sum, s) => sum + costAs(s, l), 0) <= save.command;
+  const fits = l => l && all.reduce((sum, s) => sum + costAs(s, l), 0) <= cmdOf(save);
   return (isChampion(sh.type) && !(now && isChampion(now.type)) ? [sh, now] : [now, sh]).concat(dearest(all)).find(fits) || null;
 }
 // Whether it's away working (shadows/dispatch.js): then it can't come out until it's back.
@@ -409,7 +411,7 @@ function deployShadow(save, sh) {
 function setBodies(save, sh, n) {
   const was = sh.out;
   sh.out = clamp(n, 1, SHADOW_DEFS[sh.type].field || 1);
-  if (sh.deployed && squadCost(save.shadows) > save.command) { sh.out = was; return false; }
+  if (sh.deployed && squadCost(save.shadows) > cmdOf(save)) { sh.out = was; return false; }
   return true;
 }
 function recallShadow(save, sh) {
@@ -422,8 +424,8 @@ function fixSquad(save, lead = leadOf(save.shadows)) {
   let sent = 0;
   for (const s of save.shadows) if (s.deployed && isAway(save, s)) { s.deployed = false; sent++; }
   if (lead && !lead.deployed) lead = leadOf(save.shadows);
-  if (lead) while (lead.out > 1 && costAs(lead, lead) > save.command) lead.out--;
-  let left = save.command - (lead ? costAs(lead, lead) : 0);
+  if (lead) while (lead.out > 1 && costAs(lead, lead) > cmdOf(save)) lead.out--;
+  let left = cmdOf(save) - (lead ? costAs(lead, lead) : 0);
   for (const s of [...save.shadows].filter(q => q.deployed && q !== lead).sort((a, b) => costOf(a) - costOf(b) || b.grade - a.grade)) {
     while (s.out > 1 && costAs(s, lead) > left) s.out--;
     if (costAs(s, lead) <= left) left -= costAs(s, lead); else { s.deployed = false; sent++; }

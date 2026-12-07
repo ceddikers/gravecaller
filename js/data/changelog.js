@@ -5,6 +5,13 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.93.0', name: 'Sovereign', lines: [
+    ['The SOVEREIGN tree (the army) opens in the Throne, with 12 talents.', s => throneOpen(s)],
+    ['Deep Roster (+1 Command), Kinship (your lead shadow gives 3x its Aspect instead of 2x), Standing Order (shadows you send keep to their mark until it dies, +15% damage to it).', s => throneOpen(s)],
+    ['Shared Fury (a heavy attack of four pips or more sends every shadow at what it hit), Rearise (fallen shadows re-form in 10 s, free by hand), Quick Call (the Pair bar fills 30% faster).', s => throneOpen(s)],
+    ['Close Ranks (+20% shadow damage near you), Shadow Exchange (tap Command while it cools down to swap places with your lead), Second Aspect, Encore (free signatures for 6 s after a pair skill), First Command, Legion (+2 Command).', s => throneOpen(s)],
+    ["The Throne's tabs are sized to their names, so every name fits.", s => throneOpen(s)],
+  ] },
   { v: '0.92.0', name: 'Umbra and Vessel', lines: [
     ['Two more trees open in the Throne: UMBRA (skills and mana) and VESSEL (survival, risk and items), with 12 talents each.', s => throneOpen(s)],
     ['Umbra: Deep Well, Overflow and Long Shadow; Echo Cast, Sigil and Cold Cast; Spell Chain, Umbral Blade, Chain Burn and Twin Versions; Fifth Seal (a fifth skill slot, on V); Blood Price (skills cost health).', s => throneOpen(s)],

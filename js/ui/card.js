@@ -30,7 +30,7 @@ const HunterCard = {
       ...(s.job && JOB_INFO[s.job] ? [['PATH', JOB_INFO[s.job].name]] : []),
       ['BOSSES SLAIN', String(beaten)],
       ['GATES CLEARED', String(s.clears || 0)],
-      ['SHADOWS', `${(s.shadows || []).length} RAISED   ·   ${s.command} COMMAND`],
+      ['SHADOWS', `${(s.shadows || []).length} RAISED   ·   ${cmdOf(s)} COMMAND`],
     ];
     if (best) out.push(['STRONGEST SHADOW', `${(best.name || SHADOW_DEFS[best.type].name).toUpperCase()}   ${GRADES[best.grade].toUpperCase()}   LV ${best.level}`]);
     if (s.kin && Object.keys(s.kin).length) out.push(['GRAVE KIN', `${Object.keys(s.kin).length} FOUND`]);   // (jobs/powers.js)

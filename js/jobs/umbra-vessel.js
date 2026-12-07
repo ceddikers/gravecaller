@@ -103,7 +103,7 @@
   P0.perfectDodge = function (src, opts) { this.coldAt = now(); return dodge0.call(this, src, opts); };
   P0.strike = function (e, dmg, a, isSkill) {
     if (isSkill && this.burnCtrT > now() && !a.counter) a = { ...a, counter: true };
-    if (!alliesUp() && tal('lone') && G.enemies.length) dmg *= 1 + UV.lone.dmg * (G.save.command || 0);
+    if (!alliesUp() && tal('lone') && G.enemies.length) dmg *= 1 + UV.lone.dmg * cmdOf(G.save);
     const full = this.mp >= this.maxMp - 0.01, fin = a.finisher || (this.kind === 'smash' && !isSkill && !!a.id), wasDead = e.dead;
     const res = strike0.call(this, e, dmg, a, isSkill);
     if (!res || res === 'block') return res;
@@ -146,7 +146,7 @@
     if (hardy) k *= UV.hardy;
     if (tal('scar') && this.scarT > now()) k *= 1 - UV.scar.k;
     if (tal('grit') && this.kdGuard > 0) k *= 1 - UV.grit;
-    if (tal('lone') && !alliesUp()) k *= Math.max(0.5, 1 - UV.lone.taken * (G.save.command || 0));
+    if (tal('lone') && !alliesUp()) k *= Math.max(0.5, 1 - UV.lone.taken * cmdOf(G.save));
     this.stoneNow = tal('stone') && this.state === 'attack' && this.kind === 'smash' && this.phase() === 'wind';
     if (this.stoneNow) opts = { ...opts, shove: 0 };
     const hp0 = this.hp, r = take0.call(this, dmg * k, src, opts);

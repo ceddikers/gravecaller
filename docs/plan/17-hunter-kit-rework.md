@@ -467,7 +467,7 @@ CHANGES entry, add first-time tips for anything new, and check all 8 facings for
 | 11 | Aspects (section 6) | Before Sovereign, which builds on them **Built as v0.85.0 "Aspects"** (shadows/aspects.js; small-shadow table there; checked by tools/aspects-test.html). Not done: Lone Monarch's Aspect of choice, and Aspects on the hunter card |
 | 12 | Signature impact (section 7) | Sets the staging pair skills reuse **Built as v0.87.0 "Answered"** (shadows/sigfx.js; tools/sigfx-test.html, ?poses for the three call poses in 8 facings). The aura is a violet floor glow and bright eyes, not a 1.2× body (scaling pixel art blurs it); the dim and the strip are always on |
 | 13 | Pair skills: the gauge and Ashfang's first, shown to the user before the other nine | The biggest animation job; get one right first |
-| 14 | Sovereign (5.4) | Last, since it needs Aspects and pair skills |
+| 14 | Sovereign (5.4) | Last, since it needs Aspects and pair skills **Built as v0.93.0 "Sovereign"** (jobs/sovereign.js, numbers SV in data/talents.js, Command with talents is cmdOf in data/data.js; tools/sovereign-test.html). 12 talents. Changes from 5.4: Formations was never designed, so its place went to **Close Ranks** (+20% damage from shadows within 260 units); Shadow Exchange is a Command tap while it cools down (swap with the lead, every 8 s), not a wheel option; Second Aspect takes the best-graded boss shadow not deployed (no picker) |
 | 15 | Bot fights again, tune, and a tutorial pass | |
 
 About 20 to 25 versions in all.

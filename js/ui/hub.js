@@ -367,8 +367,8 @@ function drawShadowsPanel(x, y, w, h) {
   // his Command, and who leads
   const lead = leadOf(s.shadows), used = squadCost(s.shadows), bond = lead && BONDS[lead.type];
   txt('COMMAND', x + 40, y + 88, 13, '#8fb4e8', 'left', 700, 2);
-  for (let i = 0; i < s.command; i++) diamond(x + 142 + i * 20, y + 83, 4, '#8a6cff', '#04050f', i < used ? 1 : 0, '#1c1448');
-  txt(`${used} / ${s.command}`, x + 144 + s.command * 20, y + 88, 13, '#ffffff', 'left', 800, 1);
+  for (let i = 0; i < cmdOf(s); i++) diamond(x + 142 + i * 20, y + 83, 4, '#8a6cff', '#04050f', i < used ? 1 : 0, '#1c1448');
+  txt(`${used} / ${cmdOf(s)}`, x + 144 + cmdOf(s) * 20, y + 88, 13, '#ffffff', 'left', 800, 1);
   if (lead) txt(`LEAD: ${SHADOW_DEFS[lead.type].name.toUpperCase()}`, x + w - 40, y + 88, 13, '#ffd88a', 'right', 700, 1);
   tipFor(x + 30, y + 70, w - 60, 26, () => [['Your squad', 'title'], [`One shadow leads, and costs ${LEAD_COST} Command whatever its type costs. The rest cost what they cost, so add small ones, or another champion when you have enough.`], [bond ? `Now: ${SHADOW_DEFS[lead.type].name} leads, with ${bond.name}.` : 'If a champion leads, its bond changes how you fight while it stands.'], [`With no champion out, the fallen come back ${PACK_REFORM} times as fast while another stands.`], ['Each rank exam you pass gives 1 more Command.', 'num']]);
 
@@ -452,7 +452,7 @@ function drawShadowsPanel(x, y, w, h) {
     if (btn(sx, sy, 30, 28, '-', { size: 14, disabled: n <= 1 })) { setBodies(s, sh, n - 1); writeSave(); }
     txt(`${n}/${def.field}`, sx + 54, sy + 20, 13, '#ffffff', 'center', 800, 1);
     txt('BODIES', sx + 54, sy - 6, 9, '#b49cff', 'center', 700, 0);
-    const more = n < def.field && (!sh.deployed || squadCost(s.shadows) + costOf(sh) <= s.command);
+    const more = n < def.field && (!sh.deployed || squadCost(s.shadows) + costOf(sh) <= cmdOf(s));
     if (btn(sx + 78, sy, 30, 28, '+', { size: 14, disabled: !more })) { setBodies(s, sh, n + 1); writeSave(); }
     tipFor(sx, sy, 108, 28, () => [['Bodies', 'title'], [`One ${def.name} entry can stand as up to ${def.field} bodies. They share its level, grade and experience.`], [`Each body costs ${def.cost} Command (if it leads, its first body costs ${LEAD_COST}).`, 'num']]);
   }
@@ -461,7 +461,7 @@ function drawShadowsPanel(x, y, w, h) {
     txt(leads ? `LEADS: COSTS ${costAs(sh, sh)}` : `COSTS ${costAs(sh, lead)}`, cx + 16, by + 23, 12, leads ? '#ffd88a' : '#c8b4ff', 'left', 700, 0);
     if (btn(cx + cw - 126, by, 110, 34, 'RECALL', { size: 13 })) { recallShadow(s, sh); writeSave(); }
     if (!leads && btn(cx + cw - 246, by, 112, 34, 'MAKE LEAD', { size: 12, disabled: !can })) { setLead(s, sh); writeSave(); }
-    if (!leads && !can) tipFor(cx + cw - 246, by, 112, 34, () => [['Make lead', 'title'], [`With it leading, your squad would cost ${squadCost(s.shadows, sh)}. You have ${s.command}.`]]);
+    if (!leads && !can) tipFor(cx + cw - 246, by, 112, 34, () => [['Make lead', 'title'], [`With it leading, your squad would cost ${squadCost(s.shadows, sh)}. You have ${cmdOf(s)}.`]]);
   } else {
     const next = leadWith(s, sh);
     // it must stop short of the button: two lines if it can't
