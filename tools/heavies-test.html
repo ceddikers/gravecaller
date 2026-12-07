@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<!-- Checks the new heavy attacks (plan 17 step 10: jobs/heavies.js) in the real game (Thole's arena, him hidden), on
+     three foes in front of him (the last one made large). &job=gloam|mourn. For each string: the old one until it is
+     picked and its level is reached, the new one after; each lands. Black Star pulls the small ones and not the large
+     one, then bursts; Grave Snare holds the small ones; Last Rites uses up grave threads.
+     The title says PASS or FAIL.  Headless: chrome --headless=new --dump-dom http://localhost:PORT/tools/heavies-test.html?job=gloam -->
+<html><head><meta charset="utf-8"><title>heavies</title><style>body{margin:0}iframe{width:1280px;height:720px;border:0}</style></head>
+<body><script>
+const Q = new URLSearchParams(location.search), f = document.createElement('iframe'), JOBN = Q.get('job') || 'gloam';
+f.src = '../index.html?lab=thole&step';
+f.onload = () => setTimeout(() => {
+  const W = f.contentWindow, ev = c => W.eval(c), bad = [], ok = (c, m) => { if (!c) bad.push(m); }, log = [];
+  const AIM = `(() => { const p = G.player, I = Input, q = { x: p.x + 400, y: p.y }; I.mouse.x = 640 + Cam.zoom * (scrX(q.x, q.y) - Cam.x); I.mouse.y = 360 + Cam.zoom * (scrY(q.x, q.y) - Cam.y); })()`;
+  const step = n => { for (let i = 0; i < n; i++) { ev(`try { if (G.player) ${AIM} } catch (e) {}`); W.frame(1 / 60, false); } };
+  try {
+    ev('Crash.guard = (e) => { (window.__errs = window.__errs || []).push(String(e && e.stack || e)); }; G.settings.tut = false; Tut.on = null; window.__snd = []; Sfx.play = (n) => { window.__snd.push(n); };');
+    step(240);
+    ev(`(() => { const s = G.save, b = G.boss; Object.assign(s, { job: '${JOBN}', level: 20, heavy: {} });
+      if (G.player.recalc) G.player.recalc(); b.update = function () {}; b.hidden = true; b.x = -9999; b.y = -9999; G.lockInput = false; Stage.letterbox(false);
+      for (const a of G.allies) a.dead = true; G.allies.length = 0; for (const sh of s.shadows) sh.deployed = false; G.exam = null; })()`);
+    step(5);
+    ok(ev('JOB.on') === JOBN, 'the path should be on: ' + ev('JOB.on'));
+    const setup = () => ev(`(() => { const p = G.player; for (const e of G.enemies) if (!e.isBoss) e.dead = true; G.enemies = G.enemies.filter(e => !e.dead || e.isBoss); G.projectiles.length = 0;
+      p.state = 'move'; p.atk = null; p.crit = -1; p.hp = p.maxHp; p.vx = p.vy = 0; p.iframes = 0; p.pips = 0; JOB.threads.clear();
+      G.__home = G.__home || { x: p.x - 150, y: p.y }; G.lab.god = true; p.warpTo(G.__home.x, G.__home.y, 0); p.aim = 0; p.atkAng = 0;
+      G.__f = [100, 160, 220].map((dx, i) => { const e = spawnWolf('ridgeback', p.x + dx, p.y + (i - 1) * 40, 'foe'); e.maxHp = e.hp = 1e6; e.state = 'chase'; e.update0 = e.update; e.update = function () {}; return e; });
+      G.__f[2].def = { ...G.__f[2].def, heavy: true }; window.__snd.length = 0; })()`);
+    const dealt = () => ev('G.__f.reduce((q, e) => q + (e.maxHp - e.hp), 0)');
+    const go = n => ev(`(() => { const p = G.player; p.atkAng = 0; p.startAttack(smashFor(${n}), 'smash', false); })()`);
+    const ids = JOBN === 'gloam' ? ['GN1', 'GN2', 'GN3'] : ['MN1', 'MN2', 'MN3'];
+    for (const n of [1, 2, 3]) {
+      const id = ids[n - 1];
+      ok(ev(`smashFor(${n}).id`) !== id, `${id}: not picked, the old one should be used`);
+      ev(`G.save.heavy[${n}] = 1; G.save.level = HEAVY['${JOBN}'][${n}].lvl - 1`);
+      ok(ev(`smashFor(${n}).id`) !== id, `${id}: below its level, the old one should be used`);
+      ev(`G.save.level = 20`);
+      ok(ev(`smashFor(${n}).id`) === id, `${id}: picked, it should be used (${ev(`smashFor(${n}).id`)})`);
+      setup(); go(n);
+      if (id === 'GN3') {
+        step(44);
+        ok(ev('!!G.player.star'), 'Black Star: the star should be up');
+        // (the foes don't move by themselves here: their push is what is read)
+        const c = ev('JSON.stringify(G.player.starAt())'), C = JSON.parse(c);
+        log.push(`star ${Math.round(C.x)} foe ${Math.round(ev('G.__f[0].x'))}`);
+        const kx = ev('G.__f[0].kx'), big = ev('Math.hypot(G.__f[2].kx || 0, G.__f[2].ky || 0)');
+        log.push(`pull ${Math.round(kx)} big ${Math.round(big)}`);
+        ok(ev(`G.__f[0].x`) < C.x ? kx > 20 : kx < -20, 'Black Star: a small one should be pulled toward it');
+        ok(big < 5, 'Black Star: the large one should not be pulled');
+        ok(dealt() === 0, 'Black Star: nothing is hit while it pulls');
+        step(66);
+        ok(dealt() > 0, 'Black Star: the burst should hit');
+        ok(ev("window.__snd.includes('hvStarBoom')"), 'Black Star: the burst sound');
+      } else if (id === 'MN3') {
+        ev('JOB.threads.set(G.__f[0], { t: 0, seed: 1, n: 3 })');
+        step(70);
+        const a = ev('G.__f[0].maxHp - G.__f[0].hp'), b = ev('G.__f[1].maxHp - G.__f[1].hp');
+        log.push(`rites ${Math.round(a)} / ${Math.round(b)}`);
+        ok(a > b * 1.2, 'Last Rites: the threaded one should take more');
+        ok(!ev('JOB.threads.has(G.__f[0])'), 'Last Rites: the threads should be used up');
+        ok(ev("window.__snd.filter(s => s === 'hvToll').length") === 3, 'Last Rites: three tolls');
+      } else {
+        step(60);
+        if (id === 'MN1') ok(ev("JobFX.list.filter(q => q.kind === 'pin' && G.__f.includes(q.e)).map(q => G.__f.indexOf(q.e)).sort().join()") === '0,1', `Grave Snare: the small ones held, not the large (${ev("JobFX.list.filter(q => q.kind === 'pin').map(q => G.__f.indexOf(q.e)).join()")})`);
+        if (id === 'GN2' || id === 'MN2') { const a = dealt(); step(30); ok(dealt() >= a, ''); }
+      }
+      step(40);
+      log.push(`${id} ${Math.round(dealt())}`);
+      ok(dealt() > 0, `${id} dealt nothing`);
+      ok(ev("G.player.state") !== 'attack', `${id}: he should be done`);
+    }
+    ok(!(W.__errs && W.__errs.length), 'errors: ' + (W.__errs || []).join(' / ').slice(0, 600));
+  } catch (e) { bad.push(String(e.stack || e).slice(0, 500)); }
+  document.title = (bad.length ? 'FAIL ' + bad.join(' | ') : 'PASS') + ' || ' + log.join(' ; ');
+}, 2500);
+document.body.appendChild(f);
+</script></body></html>

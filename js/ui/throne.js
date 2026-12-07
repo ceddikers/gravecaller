@@ -359,6 +359,8 @@ function drawThronePanel() {
       else for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, r = half + easeOut(k) * 26; box(nx + Math.cos(a) * r - 1, ny + Math.sin(a) * r - 1, k < 0.6 ? 4 : 2, k < 0.6 ? 4 : 2, i % 2 ? '#ffffff' : col); }
     }
   }
+  // (a Path tab: the pick of heavy attacks, in the space beside the tree: jobs/heavies.js)
+  if (BRANCHES[id] && BRANCHES[id].job && typeof drawHeavyPick === 'function') drawHeavyPick(T.x + 612, T.y + 128, 176);
   drawTalentCard(T.over || T.pick, 846, y + 74, 390, h - 92);
 }
 
