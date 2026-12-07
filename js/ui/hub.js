@@ -303,20 +303,32 @@ function drawSkillsPanel(x, y, w, h) {
   });
 
   // what there is to look at
-  const tile = (id, def, i, top, owned) => {
-    const xx = x + 30 + i % 3 * 89, yy = top + Math.floor(i / 3) * 68, on = Hub.skill === id, dim = on ? '#c4d0ec' : '#7886a8', key = slotOf(s, id);
+  // what there is to look at: the skills he knows, then his moves, three to a row. More than fit scroll with the wheel
+  // (there are more than twenty), with a bar beside them
+  const ids = Object.keys(SKILLS).filter(id => ownsSkill(s, id)), techs = Object.keys(TECHS).filter(id => !TECHS[id].owned || TECHS[id].owned(s));
+  if (!ids.includes(Hub.skill) && !techs.includes(Hub.skill)) Hub.skill = ids[0] || techs[0];
+  const rowH = 68, top = y + 134, fit = Math.floor((y + h - 14 - top) / rowH), sRows = Math.ceil(ids.length / 3), lines = sRows + Math.ceil(techs.length / 3) + 1;
+  const most = Math.max(0, lines - fit);
+  if (Input.mouse.wheel && Input.mouse.x > x + 20 && Input.mouse.x < x + 300 && Input.mouse.y > top) { Hub.skTop = (Hub.skTop || 0) + Math.sign(Input.mouse.wheel); Input.mouse.wheel = 0; }
+  Hub.skTop = clamp(Hub.skTop || 0, 0, most);
+  const tile = (id, def, row, col, owned) => {
+    const r = row - Hub.skTop;
+    if (r < 0 || r >= fit) return;
+    const xx = x + 30 + col * 89, yy = top + r * rowH, on = Hub.skill === id, dim = on ? '#c4d0ec' : '#7886a8', key = slotOf(s, id);
     if (btn(xx, yy, 84, 63, '', { active: on })) Hub.skill = id;
     stamp(iconArt(def.icon || id, !owned), xx + 24, yy + 5);
     txt((def.label || def.name).toUpperCase(), xx + 42, yy + 56, 10, owned ? '#ffffff' : dim, 'center', 700, 0);
     if (key >= 0) txt(slotKey(key), xx + 77, yy + 17, 12, '#ffe08a', 'right', 800);
     else if (!owned && def.lvl) txt(String(def.lvl), xx + 77, yy + 16, 10, dim, 'right', 700);
   };
-  // only what he knows: a skill or move he hasn't learned yet isn't shown at all (the user, 2026-12-05)
-  const ids = Object.keys(SKILLS).filter(id => ownsSkill(s, id)), techs = Object.keys(TECHS).filter(id => !TECHS[id].owned || TECHS[id].owned(s)), mid = y + 150 + Math.ceil(ids.length / 3) * 68;
-  if (!ids.includes(Hub.skill) && !techs.includes(Hub.skill)) Hub.skill = ids[0] || techs[0];
-  ids.forEach((id, i) => tile(id, SKILLS[id], i, y + 134, true));
-  techs.forEach((id, i) => tile(id, TECHS[id], i, mid, true));
-  txt('MORE SKILLS COME LATER', x + 30 + 133, mid + Math.ceil(techs.length / 3) * 68 + 14, 10, '#5c6890', 'center', 700, 2);
+  ids.forEach((id, i) => tile(id, SKILLS[id], Math.floor(i / 3), i % 3, true));
+  // (his moves below, after a gap row with a line across it)
+  { const r = sRows - Hub.skTop; if (r >= 0 && r < fit) { box(x + 34, top + r * rowH + 30, 258, 2, '#2c3e78'); txt('MOVES', x + 30 + 133, top + r * rowH + 24, 10, '#7886a8', 'center', 700, 2); } }
+  techs.forEach((id, i) => tile(id, TECHS[id], sRows + 1 + Math.floor(i / 3), i % 3, true));
+  if (most > 0) {
+    const bh = y + h - 14 - top, kh = Math.max(24, bh * fit / lines), ky = top + (bh - kh) * (Hub.skTop / most);
+    box(x + 300, top, 3, bh, '#1c2850'); box(x + 299, Math.round(ky), 5, Math.round(kh), '#6a8ad8');
+  }
 
   // the one picked
   const id = Hub.skill, S = SKILLS[id], D = S || TECHS[id] || SKILLS.rend, cx = x + 308, cw = w - 338, owned = S ? ownsSkill(s, id) : !D.owned || D.owned(s);

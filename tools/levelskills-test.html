@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<!-- Checks Mirror Veil and Dread Howl (plan 17 step 9, jobs/levelskills.js) in the real game (Thole's arena, him
+     hidden): each one and both its versions, on three foes in front of him (the last one made large).
+     Mirror Veil: a hit in the stance does nothing and is answered; a grab goes through; held to the end it just ends;
+     Long Veil stops two; Veil Break slows. Dread Howl: small ones stunned, the large one marked and hit harder by
+     shadows; Call Out orders the shadows; Terror makes them run and burst. &job=gloam|mourn for the paths.
+     The title says PASS or FAIL.  Headless: chrome --headless=new --dump-dom http://localhost:PORT/tools/levelskills-test.html -->
+<html><head><meta charset="utf-8"><title>levelskills</title><style>body{margin:0}iframe{width:1280px;height:720px;border:0}</style></head>
+<body><script>
+const Q = new URLSearchParams(location.search), f = document.createElement('iframe');
+f.src = '../index.html?lab=thole&step';
+f.onload = () => setTimeout(() => {
+  const W = f.contentWindow, ev = c => W.eval(c), bad = [], ok = (c, m) => { if (!c) bad.push(m); }, log = [];
+  const AIM = `(() => { const p = G.player, I = Input, q = { x: p.x + 400, y: p.y }; I.mouse.x = 640 + Cam.zoom * (scrX(q.x, q.y) - Cam.x); I.mouse.y = 360 + Cam.zoom * (scrY(q.x, q.y) - Cam.y); })()`;
+  const step = n => { for (let i = 0; i < n; i++) { ev(`try { if (G.player) ${AIM} } catch (e) {}`); W.frame(1 / 60, false); } };
+  try {
+    ev('Crash.guard = (e) => { (window.__errs = window.__errs || []).push(String(e && e.stack || e)); }; G.settings.tut = false; Tut.on = null; window.__snd = []; Sfx.play = (n) => { window.__snd.push(n); };');
+    step(240);
+    ev(`(() => { const s = G.save, b = G.boss; Object.assign(s, { job: '${Q.get('job') || ''}', level: 20 });
+      if (G.player.recalc) G.player.recalc(); b.update = function () {}; b.hidden = true; b.x = -9999; b.y = -9999; G.lockInput = false; Stage.letterbox(false);
+      for (const a of G.allies) a.dead = true; G.allies.length = 0; for (const sh of s.shadows) sh.deployed = false; G.exam = null; })()`);
+    ok(ev("ownsSkill(G.save, 'veil') && ownsSkill(G.save, 'howl')"), 'level 20 should own both');
+    ok(ev("(() => { G.save.level = 10; const r = ownsSkill(G.save, 'veil') && !ownsSkill(G.save, 'howl'); G.save.level = 20; return r; })()"), 'level 10: the veil, not the howl');
+    const setup = (m, id) => ev(`(() => { const p = G.player, s = G.save; for (const e of G.enemies) if (!e.isBoss) e.dead = true; G.enemies = G.enemies.filter(e => !e.dead || e.isBoss); G.projectiles.length = 0;
+      for (const a of G.allies) a.dead = true; G.allies.length = 0;
+      s.muts = { ${id}: '${m}' }; for (const k in SOCKETS) delete s.talents[SOCKETS[k]]; if ('${m}') s.talents[SOCKETS['${id}']] = true;
+      s.loadout = ['${id}', null, null, null];
+      p.state = 'move'; p.atk = null; p.cd = {}; p.crit = -1; p.mp = p.maxMp; p.hp = p.maxHp * 0.5; p.veil = null; p.vx = p.vy = 0; p.iframes = 0; p.dashI = 0;
+      G.__home = G.__home || { x: p.x - 150, y: p.y }; G.lab.god = false; p.warpTo(G.__home.x, G.__home.y, 0); p.aim = 0; p.thU = 0;
+      G.__f = [100, 160, 220].map((dx, i) => { const e = spawnWolf('ridgeback', p.x + dx, p.y + (i - 1) * 40, 'foe'); e.maxHp = e.hp = 1e6; e.state = 'chase'; e.update0 = e.update; e.update = function () {}; return e; });
+      G.__f[2].def = { ...G.__f[2].def, heavy: true };
+      G.__x0 = p.x; })()`);
+    const dealt = () => ev('G.__f.reduce((q, e) => q + (e.maxHp - e.hp), 0)');
+    const use = () => ev('G.player.useSkill(0, false)');
+    const half = () => ev('G.player.maxHp * 0.5');
+    for (const m of ['', 'A', 'B']) {
+      // ---- Mirror Veil: a hit in the stance
+      setup(m, 'veil'); use(); step(10);
+      ok(ev('!!G.player.veil && G.player.atk && G.player.atk.stance'), `Mirror Veil ${m}: he should be in the stance`);
+      let r = ev('G.player.takeHit(50, G.__f[0], {})');
+      ok(r === 'dodge' && ev('G.player.hp') === half(), `Mirror Veil ${m} should stop the hit: ${r}`);
+      ok(ev("G.player.atk && G.player.atk.id") === 'VEILCUT', `Mirror Veil ${m} should answer with the cut`);
+      step(40);
+      log.push(`veil${m} ${Math.round(dealt())}`);
+      ok(dealt() > 0, `Mirror Veil ${m}: the answer dealt nothing`);
+      ok(ev('G.player.cd.veil') > 0, `Mirror Veil ${m} has no cooldown`);
+      if (m === 'A') {
+        ok(ev('!!G.player.veil && G.player.atk && G.player.atk.stance'), 'Long Veil: back in the stance after the first');
+        r = ev('G.player.takeHit(50, G.__f[0], {})');
+        ok(r === 'dodge' && ev('G.player.hp') === half(), 'Long Veil should stop a second hit: ' + r);
+        step(40);
+        r = ev('G.player.takeHit(20, G.__f[0], {})');
+        ok(r !== 'dodge', 'Long Veil: not a third');
+      } else {
+        step(10);
+        r = ev('G.player.takeHit(20, G.__f[0], {})');
+        ok(r !== 'dodge', `Mirror Veil ${m}: only one hit`);
+      }
+      if (m === 'B') ok(ev('G.__f[0].webT > G.simTime && G.__f[0].webK < 1'), 'Veil Break should slow what struck him');
+      // held to the end with nothing coming
+      setup(m, 'veil'); use(); step(m === 'A' ? 170 : 90);
+      ok(!ev('G.player.veil') && ev('G.player.state') !== 'attack', `Mirror Veil ${m}: it should end by itself`);
+      ok(ev('G.player.takeHit(10, G.__f[0], {})') !== 'dodge', `Mirror Veil ${m}: nothing stopped after it ends`);
+      // a grab goes through
+      setup(m, 'veil'); use(); step(10);
+      ok(ev('G.player.takeHit(10, G.__f[0], { grab: true })') !== 'dodge', `Mirror Veil ${m}: a grab should go through`);
+
+      // ---- Dread Howl
+      setup(m, 'howl');
+      if (m === 'A') ev(`(() => { const p = G.player; G.__w = spawnWolf('ridgeback', p.x - 60, p.y + 60, 'ally'); G.__w.state = 'chase'; window.__cmd = []; const c0 = G.__w.command; G.__w.command = function (t, b) { window.__cmd.push(b); return c0.call(this, t, b); }; })()`);
+      use(); step(30);
+      log.push(`howl${m} stun ${ev("G.__f.filter(e => e.howlStun > G.simTime).length")} mark ${ev("G.__f.filter(e => e.howlT > G.simTime).length")}`);
+      ok(ev("G.__f[0].howlStun > G.simTime && G.__f[0].state === 'stumble'"), `Dread Howl ${m} should stun a small one`);
+      ok(ev("G.__f[2].howlT > G.simTime && !(G.__f[2].howlStun > G.simTime)"), `Dread Howl ${m} should mark the large one, not stun it`);
+      ok(ev("allyK({}, G.__f[2], {}) > 1.1 && allyK({}, G.__f[1], {}) < 1.01"), `Dread Howl ${m}: shadows hit the marked one harder`);
+      ok(ev('G.player.cd.howl') > 0, `Dread Howl ${m} has no cooldown`);
+      ok(ev('G.projectiles.some(q => q instanceof HowlMark)'), `Dread Howl ${m}: the mark should show`);
+      if (m === 'A') ok(ev('window.__cmd.length') === 1 && ev('window.__cmd[0]') === ev('VER.callOut.boost'), 'Call Out should order the shadow: ' + ev('JSON.stringify(window.__cmd)'));
+      if (m === 'B') {
+        const x0 = ev('G.__f[0].x'); step(30);
+        ok(ev('G.__f[0].x') > x0 + 20, 'Terror: the stunned should run from him');
+        const d0 = ev('G.__f[1].maxHp - G.__f[1].hp');
+        ev('(() => { const e = G.__f[0]; e.x = G.__f[1].x + 30; e.y = G.__f[1].y; e.hp = 0; e.dead = true; })()'); step(5);
+        ok(ev('G.__f[1].maxHp - G.__f[1].hp') > d0, 'Terror: a stunned one dying should burst on its neighbour');
+      }
+      if (!m) { step(110); ok(!(ev('G.__f[0].howlStun') > ev('G.simTime')), 'the stun should end'); }
+    }
+    ok(!(W.__errs && W.__errs.length), 'errors: ' + (W.__errs || []).join(' / ').slice(0, 600));
+  } catch (e) { bad.push(String(e.stack || e).slice(0, 500)); }
+  document.title = (bad.length ? 'FAIL ' + bad.join(' | ') : 'PASS') + ' || ' + log.join(' ; ');
+}, 2500);
+document.body.appendChild(f);
+</script></body></html>

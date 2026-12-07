@@ -58,6 +58,22 @@ const GLYPHS = {
   cyclone: ['..wwwww..', '.w.....w.', 'w..ccc..w', 'w.c...c.w', 'w.c.w...w', 'w.c..www.', '.w.c.....', '..w.ccc..', '...www...'],
   shade: ['..c..www.', '.ccc.www.', '.ccc.www.', 'ccccc.w..', 'cc.ccwww.', 'ccccc.ww.', '.ccc..ww.', '.c.c..w.w', '.......w.'],
   vital: ['......www', '.......ww', '......w.w', '.....w...', '.c..w..c.', '...w.....', '.cw...c..', '.cc......', 'cc.c.....'],
+  veil: ['..wwwww..', '.wc...cw.', '.wc....w.', '.w..c..w.', '.w.....w.', '..wwwww..', '....w....', '....w....', '...www...'],
+  howl: ['w......c.', 'ww....c..', 'www..c..c', 'wwww...c.', 'wwwww.c..', 'wwww...c.', 'www..c..c', 'ww....c..', 'w......c.'],
+  grave: ['...www...', '..w...w..', '.w..c..w.', '.w.ccc.w.', '.w..c..w.', '.w..c..w.', '.w.....w.', 'wwwwwwwww', 'c.c.c.c.c'],
+  lunge: ['.........', 'c....w...', '.....ww..', 'cc.wwwww.', '...wwwwww', 'cc.wwwww.', '.....ww..', 'c....w...', '.........'],
+  toll: ['....w....', '...www...', '..wcccw..', '..wcccw..', '.wcccccw.', '.wcccccw.', 'wwwwwwwww', '....w....', 'c..www..c'],
+  trap: ['c...c...c', '.c..c..c.', '..wwwww..', '.cw.c.wc.', 'ccccwcccc', '.cw.c.wc.', '..wwwww..', '.c..c..c.', 'c...c...c'],
+  outcry: ['..ww.....', '.wwww....', 'wwdww....', 'wwww.cccc', 'www.wwwww', 'wwww.cccc', '.www.....', '..ww.....', '.........'],
+  headsman: ['....ww...', '.ccccw...', 'cccccw...', 'cccccw...', '.ccccw...', '....ww...', '....w....', '....w....', '....w....'],
+  gallows: ['...www...', '....w....', '....w....', '....c....', '....c....', '.c..c....', '.cc.c....', '..ccc....', '.........'],
+  moonline: ['...www...', '..ww.....', '.ww......', '.ww......', 'cwwcccccc', '.ww......', '.ww......', '..ww.....', '...www...'],
+  foursword: ['.w.w.w.w.', '.w.w.w.w.', '.w.w.w.w.', '.w.w.w.w.', '.w.w.w.w.', 'ccccccccc', '.c.c.c.c.', '.c.c.c.c.', '.........'],
+  odraw: ['.........', '......ww.', '.....ww..', '....ww...', '...ww....', '..cww....', '.ccc.....', 'ccc......', 'cc.......'],
+  deadaim: ['.........', 'wwwwwww..', 'wwwwwww.c', '.wwc.....', '.ww...c..', '.ww......', 'www....c.', '.........', '.........'],
+  bloodwing: ['c........', 'cc.......', 'ccc......', 'cwcc.....', 'cwwcc....', 'cwwwcc...', '.cwwwccc.', '..cwwwwcc', '...ccccc.'],
+  sheathe: ['....w....', '...www...', '....w....', '..wwwww..', '...ccc...', '...ccc...', '...ccc...', '...ccc...', '....c....'],
+  millstone: ['..cwcwc..', '.c.....c.', 'w.......w', 'c...w...c', 'w..www..w', 'c...w...c', 'w.......w', '.c.....c.', '..cwcwc..'],
   charged: ['....w....', '...www...', '...wcw...', '..wcccw..', '..wcccw..', '...wcw...', '....w....', '...ccc...', '..ccccc..'],
   cross: ['w.......w', '.w.....w.', '..w...w..', '...w.w...', '....c....', '...w.w...', '..w...w..', '.w.....w.', 'w.......w'],
   whetstone: ['.......w.', '......w..', '.....w...', '....w....', '...w.....', '.........', 'ccccccccc', 'cwcwcwcwc', 'ccccccccc'],
@@ -127,14 +143,16 @@ const TREES = {
     links: ['tSunder tFoot2', 'tFoot1 tFoot2', 'tFoot1 tSalt', 'tPockets tSalt', 'tFoot2 tTrophy', 'tSalt tHands', 'tTrophy tTempered', 'tHands tTempered'],
     shape: (x, y) => inPoly(x, y, [[-150, 150], [150, 150], [120, 176], [60, 184], [70, 230], [-70, 230], [-60, 184], [-120, 176]]) || y > 20 && y < 70 && Math.abs(x) < 70 || Math.abs(x) < 9 && y >= 70 && y < 140,
   },
-  // the skill book: one socket per skill with versions, no rows
+  // the skill book: one socket per skill with versions, no rows. The left page has the level skills and Gravecall (room
+  // for the four still to come), the right page the boss skills
   skills: {
     at: {
-      sRend: [140, 88], sShade: [290, 88], sVital: [140, 168], sCyclone: [290, 168], sGrave: [140, 248], sLunge: [290, 248], sToll: [140, 328], sTrap: [290, 328], sOutcry: [215, 408],
-      sHeadsman: [500, 88], sGallows: [650, 88], sMoonline: [500, 168], sFoursword: [650, 168], sDraw: [500, 248], sAim: [650, 248], sWing: [500, 328], sSheathe: [650, 328], sMill: [575, 408],
+      sRend: [78, 88], sShade: [198, 88], sVital: [318, 88], sCyclone: [78, 168], sVeil: [198, 168], sHowl: [318, 168], sGrave: [198, 408],
+      sLunge: [470, 88], sToll: [594, 88], sTrap: [718, 88], sOutcry: [470, 168], sHeadsman: [594, 168], sGallows: [718, 168],
+      sMoonline: [470, 248], sFoursword: [594, 248], sDraw: [718, 248], sAim: [470, 328], sWing: [594, 328], sSheathe: [718, 328], sMill: [594, 408],
     },
-    links: ['sRend sShade', 'sVital sCyclone', 'sGrave sLunge', 'sToll sTrap', 'sHeadsman sGallows', 'sMoonline sFoursword', 'sDraw sAim', 'sWing sSheathe'],
-    shape: (x, y) => inPoly(x, y, [[-170, 40], [-10, 60], [-10, 220], [-170, 200]]) || inPoly(x, y, [[170, 40], [10, 60], [10, 220], [170, 200]]),
+    links: ['sRend sShade', 'sShade sVital', 'sCyclone sVeil', 'sVeil sHowl', 'sLunge sToll', 'sToll sTrap', 'sOutcry sHeadsman', 'sHeadsman sGallows', 'sMoonline sFoursword', 'sFoursword sDraw', 'sAim sWing', 'sWing sSheathe'],
+    shape: (x, y) => inPoly(x, y, [[-194, 40], [-14, 60], [-14, 222], [-194, 202]]) || inPoly(x, y, [[194, 40], [14, 60], [14, 222], [194, 202]]),
   },
   // a ring of sockets round the crown
   shadows: {

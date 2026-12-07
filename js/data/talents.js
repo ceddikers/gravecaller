@@ -69,6 +69,14 @@ const VER = {
   feather: { n: 7, span: 1.3, life: 6, mult: 0.6, reach: 330 },
   blossom: { delay: 0.8, k: 0.5 },
   standSh: { k: 0.5, add: 1, most: 3 },
+  // Mirror Veil's: Long Veil (time: the stance, answers: how many hits it stops); Veil Break (slow: how much slower
+  // what struck him is, boss: a boss, for time seconds)
+  veilLong: { time: 2.5, answers: 2 },
+  veilBreak: { slow: 0.4, boss: 0.25, time: 3 },
+  // Dread Howl's: Call Out (boost: how much harder the shadows' ordered attacks land); Terror (time: how long a
+  // stunned one stays marked, burst: what it deals when it dies in that time, r: how far, flee: how fast it runs)
+  callOut: { boost: 1.5 },
+  terror: { time: 8, burst: 1.5, r: 110, flee: 150 },
   grind: { speed: 170 },
   throwRing: { mult: 2.5, far: 360, speed: 900 },
 };
@@ -141,6 +149,14 @@ const MUTS = {
   sheathe: [
     { id: 'A', name: 'Blossom', line: 'The draw leaves its cut hanging in the air, and it strikes again a moment later.', say: () => [['AGAIN', `${Math.round(VER.blossom.k * 100)}% of the draw, ${VER.blossom.delay} s later`]] },
     { id: 'B', name: 'Standing Sheath', line: 'While sheathed, hits on you are halved, and each one makes the draw stronger.', say: () => [['HITS', `${Math.round(VER.standSh.k * 100)}% damage while sheathed`], ['EACH HIT TAKEN', `+${VER.standSh.add}x to the draw, +${VER.standSh.most}x at most`]] },
+  ],
+  veil: [
+    { id: 'A', name: 'Long Veil', line: `The stance lasts ${VER.veilLong.time} s and stops ${VER.veilLong.answers} hits, answering each one.`, say: () => [['STANCE', `${VER.veilLong.time} s`], ['HITS STOPPED', `${VER.veilLong.answers}`]] },
+    { id: 'B', name: 'Veil Break', line: `When it stops a hit, whatever struck you moves and attacks ${Math.round(VER.veilBreak.slow * 100)}% slower for ${VER.veilBreak.time} s (a boss ${Math.round(VER.veilBreak.boss * 100)}% slower).`, say: () => [['SLOWED', `${Math.round(VER.veilBreak.slow * 100)}% for ${VER.veilBreak.time} s, a boss ${Math.round(VER.veilBreak.boss * 100)}%`]] },
+  ],
+  howl: [
+    { id: 'A', name: 'Call Out', line: `Every shadow you have out attacks at once: the boss if the howl reached it, otherwise the nearest enemy it reached. Those attacks deal ${Math.round((VER.callOut.boost - 1) * 100)}% more.`, say: () => [['SHADOWS', `attack at once, +${Math.round((VER.callOut.boost - 1) * 100)}% damage`]] },
+    { id: 'B', name: 'Terror', line: `Small enemies it stuns run away from you instead of standing still. If one dies within ${VER.terror.time} s, it bursts and hits enemies within ${VER.terror.r} units.`, say: p => [['BURST', `${hit1(p, VER.terror.burst)} to enemies within ${VER.terror.r} units, if it dies within ${VER.terror.time} s`]] },
   ],
   millstone: [
     { id: 'A', name: 'Grind', line: 'The ring leaves you and follows the cursor slowly.', say: () => [['SPEED', `${VER.grind.speed} units a second`]] },
@@ -256,6 +272,7 @@ const BRANCHES = {
     S_('sRend', 'rend', 'Umbral Rend', 0), S_('sShade', 'shade', 'Shade Step', 0), S_('sVital', 'vital', 'Vital Thrust', 0), S_('sCyclone', 'cyclone', 'Cyclone Cut', 0),
     S_('sGrave', 'grave', 'Gravecall', 0), S_('sLunge', 'lunge', 'Alpha Lunge', 0), S_('sToll', 'toll', 'Toll', 0), S_('sTrap', 'trap', 'Web Trap', 0), S_('sOutcry', 'outcry', 'Outcry', 0),
     S_('sHeadsman', 'headsman', 'Headsman', 0), S_('sGallows', 'gallows', 'Gallows Hook', 0), S_('sMoonline', 'moonline', 'Moonline', 0), S_('sFoursword', 'foursword', 'Four Swords', 0),
+    S_('sVeil', 'veil', 'Mirror Veil', 0), S_('sHowl', 'howl', 'Dread Howl', 0),
     S_('sDraw', 'odraw', 'Oathless Draw', 0), S_('sAim', 'deadaim', 'Dead Aim', 0), S_('sWing', 'bloodwing', 'Blood Wing', 0), S_('sSheathe', 'sheathe', 'Sheathe', 0), S_('sMill', 'millstone', 'Millstone', 0),
   ] },
 };

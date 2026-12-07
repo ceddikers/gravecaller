@@ -5,6 +5,12 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.89.0', name: 'Veil and Howl', lines: [
+    ['A new skill at level 9, MIRROR VEIL: stand ready for 1.2 s. The first hit on you in that time does no damage, and you answer it with a cut. Grabs go through it. Answering a boss\'s hit counts as a counter.', s => s.level >= 9],
+    ['A new skill at level 11, DREAD HOWL: small enemies within 260 units are stunned for 2 s, and bosses and large enemies are marked for 8 s. Your shadows deal 15% more damage to anything marked.', s => s.level >= 11],
+    ['Both have two versions in the Throne. The Skills tree there now has the level skills on its left page and the boss skills on its right.', s => throneOpen(s)],
+    ['The SKILLS list scrolls with the mouse wheel when there are more than fit.', s => s.level >= 9],
+  ] },
   { v: '0.88.0', name: 'Five Skills', lines: [
     ["Breaking Vael's gauntlet teaches OATHLESS DRAW: a draw-cut straight down a line. If a hit lands on you just after you press it, you take no damage and the cut deals more.", s => bossBeaten(s, 'vael')],
     ["Breaking one of Rourke's guns teaches DEAD AIM: your shadow hand becomes a pistol for three quick shots.", s => bossBeaten(s, 'rourke')],

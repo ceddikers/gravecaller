@@ -984,6 +984,7 @@ Object.assign(ICONS, {
       if (ph < 0.8) L.dot(Math.round(E[k][0]), Math.round(E[k][1] - 1 - ph * 6), col(ph < 0.35 ? '#3a1a86' : '#1c0b44'));
     }
   };
+  window.bskShadeBand = shadeBand;   // (Mirror Veil and Dread Howl draw with it too: jobs/levelskills.js)
   const ds0 = FX.drawSlashes;
   FX.drawSlashes = function (ctx, st) {
     if (!this.slashes.some(s => s.shade) && !this.cuts.some(s => s.shade)) return ds0.call(this, ctx, st);
