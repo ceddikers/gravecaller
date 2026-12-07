@@ -42,6 +42,7 @@
         G: mod(AP.OUTCRY.G, { hL: { f: -6, s: -12, u: 62 }, hR: { f: -6, s: 18, u: 46 }, bYaw: 2.6, bPitch: -0.6 }),
         S: mod(AP.OUTCRY.S, { hL: { f: 34, s: -2, u: 62 }, hR: { f: -8, s: 18, u: 46 }, bYaw: 2.7, bPitch: -0.6 }),
         F: mod(AP.OUTCRY.F, { hL: { f: 31, s: -3, u: 60 }, hR: { f: -8, s: 18, u: 46 }, bYaw: 2.7, bPitch: -0.6 }),
+        G2: mod(AP.OUTCRY.G2, { hL: { f: -10, s: -8, u: 58 }, hR: { f: -8, s: 18, u: 44 }, bYaw: 2.7, bPitch: -0.6 }), strikeT: 0.1, holdF: true, shake: 1.1,
       },
       CALL: BASE.CALL,
     },
@@ -68,7 +69,7 @@
         F: mod(AP.TRAP.F, { hR: { f: 22, s: 4, u: 60 }, hL: { f: 16, s: -4, u: 62 }, bYaw: 0.1, bPitch: 0.35 }),
       },
       // Outcry: the scythe held out level in both hands, its edge to the front
-      OUTCRY: { G: mod(AP.OUTCRY.G, { bYaw: 0.5, bPitch: 0.5 }), S: mod(AP.OUTCRY.S, { bYaw: 0.4, bPitch: 0.45 }), F: mod(AP.OUTCRY.F, { bYaw: 0.4, bPitch: 0.45 }) },
+      OUTCRY: { G: mod(AP.OUTCRY.G, { bYaw: 0.5, bPitch: 0.5 }), G2: mod(AP.OUTCRY.G2, { bYaw: 2.4, bPitch: 0.7 }), S: mod(AP.OUTCRY.S, { bYaw: 0.4, bPitch: 0.45 }), F: mod(AP.OUTCRY.F, { bYaw: 0.4, bPitch: 0.45 }), strikeT: 0.12, holdF: true, shake: 1.1 },
       // Gravecall: down on one knee, his hand on the floor; then the scythe raised high in both hands
       CALL: { G: AP.CALL.G, S: mod(AP.CALL.S, { hR: { f: 6, s: 10, u: 112 }, hL: { f: 6, s: 2, u: 104 }, bYaw: 0.3, bPitch: 1.4 }), F: mod(AP.CALL.F, { hR: { f: 6, s: 10, u: 108 }, hL: { f: 6, s: 2, u: 100 }, bYaw: 0.3, bPitch: 1.4 }) },
     },
@@ -492,8 +493,12 @@
     const out = KNELL.r / KNELL.speed;
     if (JOB.on === 'gloam') {
       // the fist goes into the floor, and a ring of black fire runs out from it
-      JobFX.add('pool', { x, y, r: 50, life: 0.7, seed: rand(9) });
-      for (let i = 0; i < 5; i++) JobFX.fire(x + rand(-14, 14), y + rand(-8, 8), rand(50, 80), 9, 0.45);
+      // (plan 17 step 7: the flames burst up round where the fist went in, out ahead of him and kept low, so that they
+      // never stand up over him and hide him; before, five tall ones rose on his own spot)
+      const fx = this.x + Math.cos(this.atkAng) * 44, fy = this.y + Math.sin(this.atkAng) * 44;
+      JobFX.add('pool', { x: fx, y: fy, r: 44, life: 0.6, seed: rand(9) });
+      for (let i = 0; i < 6; i++) { const a = this.atkAng + (i - 2.5) * 0.55, d = rand(16, 28); JobFX.fire(fx + Math.cos(a) * d, fy + Math.sin(a) * d * 0.7, rand(22, 34), 7, 0.32); }
+      FX.bitBurst(fx, fy, 6, 10, { speed: 220, up: 220, life: 0.5, cols: ['#f6ecff', '#b070ff', '#2a0c4c'] });
       emit(out, (t) => { const r = 36 + KNELL.speed * t; for (let i = 0; i < 9; i++) { const a = rand(TAU); JobFX.fire(x + Math.cos(a) * r, y + Math.sin(a) * r, rand(16, 30), 6, 0.26); } });
     } else {
       // the haft goes into the floor and the blade rings: pale rings, one after another, with breath on the first

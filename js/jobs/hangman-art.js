@@ -165,17 +165,38 @@ const HEAD_UP = mod(AP.HEAVY.G, { bPitch: 1.1, bYaw: 2.9, leanF: -0.2, twist: 0.
 // from behind; and it stops short of the ground, so that it is never cut off at his feet)
 const DROP_S = mod(AP.HEAVY.S, { crouch: 21, twist: -0.1, hR: { f: 30, s: 8, u: 44 }, hL: { f: 27, s: 3, u: 46 }, bYaw: 0.75, bPitch: -0.72 });
 const DROP_F = mod(AP.HEAVY.F, { crouch: 22, twist: -0.2, hR: { f: 26, s: 10, u: 44 }, hL: { f: 24, s: 5, u: 46 }, bYaw: 0.9, bPitch: -0.6 });
+// Headsman, reworked (plan 17 step 7): both hands on the grip above his head and a little in front of it, so the
+// grip shows from every side; the blade tipped back over his sword shoulder (pitch past upright, yaw a little to the
+// other side, so it leans back and to the right). Through the wind-up it keeps climbing and tipping further back while
+// he leans away and sinks. It comes down in front of him, straight along the line of the cut (yaw near 0): through
+// an upright blade over his hands (HS_MID), to the tip on the floor out ahead where the split starts. It stays there
+// for the hit, then he drags it up out of the floor.
+const HS_UP0 = mod(AP.HEAVY.G, { bYaw: -0.25, bPitch: 1.75, leanF: -0.05, twist: 0.25, crouch: 6, hR: { f: 3, s: 7, u: 98 }, hL: { f: 4, s: 1, u: 96 } });
+const HS_UP = mod(AP.HEAVY.G, { bYaw: -0.32, bPitch: 2.4, leanF: -0.26, twist: 0.35, crouch: 13, hR: { f: 5, s: 4, u: 116 }, hL: { f: 5, s: -1, u: 114 } });
+const HS_MID = mod(AP.HEAVY.G, { bYaw: 0.04, bPitch: 1.15, leanF: 0.12, twist: 0.05, crouch: 15, hR: { f: 17, s: 5, u: 104 }, hL: { f: 16, s: 0, u: 102 } });
+const HS_DOWN = mod(DROP_S, { bYaw: 0.04, bPitch: -0.5, leanF: 0.36, twist: -0.06, crouch: 22, hR: { f: 31, s: 5, u: 44 }, hL: { f: 28, s: 0, u: 46 } });
+const HS_HOLD = mod(HS_DOWN, { bPitch: -0.58, leanF: 0.4, crouch: 23, hR: { f: 33, s: 5, u: 40 }, hL: { f: 30, s: 0, u: 42 } });
+const HS_OUT = mod(AP.HEAVY.E || HS_DOWN, { bYaw: 0.45, bPitch: -0.25, leanF: 0.16, twist: 0.12, crouch: 11, hR: { f: 20, s: 10, u: 58 }, hL: { f: 14, s: -6, u: 60 } });
+// Gallows Hook, its own throw (plan 17 step 7; it used Web Trap's): the hook drawn back high behind his head in his
+// free hand while he turns away and leans back, then thrown overhand, his whole body going after it, the arm left out
+// along the rope (and pulled along it, when the hook bites something big)
+const GAL_G = mod(AP.TRAP.G, { crouch: 8, leanF: -0.12, twist: -0.7, hR: { f: 6, s: 16, u: 50 }, hL: { f: -14, s: -10, u: 86 }, bYaw: 0.9, bPitch: -0.6 });
+const GAL_G2 = mod(GAL_G, { crouch: 10, leanF: -0.2, twist: -0.88, hL: { f: -19, s: -7, u: 94 } });
+const GAL_S = mod(AP.TRAP.S, { crouch: 12, leanF: 0.4, twist: 0.45, hR: { f: -8, s: 18, u: 50 }, hL: { f: 35, s: -2, u: 72 }, bYaw: 2.3, bPitch: -0.5 });
+const GAL_F = mod(AP.TRAP.F, { crouch: 11, leanF: 0.32, twist: 0.4, hR: { f: -8, s: 18, u: 50 }, hL: { f: 31, s: -4, u: 64 }, bYaw: 2.3, bPitch: -0.5 });
+const GAL_POSE = { G: GAL_G, G2: GAL_G2, S: GAL_S, F: GAL_F };
+const HS_POSE = { G: HS_UP0, G2: HS_UP, mid: HS_MID, S: HS_DOWN, F: HS_HOLD, E: HS_OUT, lead: 0.12, strain: 0.9 };
 Object.assign(AP, {
   DROP: { G: DROP_UP, S: DROP_S, F: DROP_F, E: AP.HEAVY.E },
-  HEADSMAN: { G: HEAD_UP, S: mod(DROP_S, { crouch: 22, leanF: 0.6 }), F: mod(DROP_F, { crouch: 22, leanF: 0.5 }), E: AP.HEAVY.E },
-  GALLOWS: AP.TRAP,
+  HEADSMAN: HS_POSE,
+  GALLOWS: GAL_POSE,
   // the Gloamblade raises his shadow hand beside the blade; the Mourncaller stands the scythe upright, then drives it down
   GF_DROP: { G: mod(DROP_UP, { hL: { f: 12, s: -10, u: 104 } }), S: DROP_S, F: DROP_F, E: AP.HEAVY.E },
   MF_DROP: { G: AP.MH1.G, S: AP.MH1.S, F: AP.MH1.F },
 });
 Object.assign(SLASHES, {
   DROP: { a0: 1.9, a1: -0.25, tilt: 1.45, w: 30, r: 210, big: true, life: 0.26 },
-  HEADSMAN: { a0: 2.1, a1: -0.3, tilt: 1.45, w: 36, r: 220, big: true, life: 0.28 },
+  HEADSMAN: { a0: 1.75, a1: -0.5, tilt: 1.45, w: 16, r: 54, z: 26, big: true, life: 0.3 },   // (over his head and down to the floor in front, the blade's own path)
   GF_DROP: { a0: 1.9, a1: -0.25, tilt: 1.45, w: 34, r: 220, big: true, life: 0.28, cols: DARK_SLASH },
   MF_DROP: { a0: 1.9, a1: -0.25, tilt: 1.45, w: 34, r: 200, big: true, life: 0.28, cols: GHOST_SLASH },
 });
@@ -184,8 +205,8 @@ FIN.mourn.verdict = { id: 'MF_DROP', name: 'LONG DROP', wind: 0.24, hold: 0.14, 
 {
   // each job's own Headsman and Gallows Hook, put in place with the rest of its poses
   const SKH = {
-    gloam: { HEADSMAN: { G: mod(HEAD_UP, { hL: { f: 10, s: -12, u: 100 } }), S: mod(DROP_S, { crouch: 22, leanF: 0.6 }), F: mod(DROP_F, { crouch: 22, leanF: 0.5 }), E: AP.HEAVY.E }, sH: { ...SLASHES.HEADSMAN, cols: DARK_SLASH } },
-    mourn: { HEADSMAN: { G: AP.MH1.G, S: AP.MH1.S, F: AP.MH1.F }, sH: { ...SLASHES.HEADSMAN, cols: GHOST_SLASH } },
+    gloam: { HEADSMAN: HS_POSE, sH: { ...SLASHES.HEADSMAN, cols: DARK_SLASH } },
+    mourn: { HEADSMAN: HS_POSE, sH: { ...SLASHES.HEADSMAN, cols: GHOST_SLASH } },
   };
   const BASEH = { HEADSMAN: AP.HEADSMAN, sH: SLASHES.HEADSMAN };
   const use0 = jobUse;
@@ -193,6 +214,6 @@ FIN.mourn.verdict = { id: 'MF_DROP', name: 'LONG DROP', wind: 0.24, hold: 0.14, 
     use0(job);
     const S = SKH[job] || BASEH;
     AP.HEADSMAN = S.HEADSMAN; SLASHES.HEADSMAN = S.sH;
-    AP.GALLOWS = AP.TRAP;
+    AP.GALLOWS = GAL_POSE;
   };
 }

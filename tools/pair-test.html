@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<!-- Plays a pair skill (shadows/pair.js) in the real game (Thole's arena, him hidden) with a few enemies along its way, and
+     films it into a sheet: &wrap= frames a line, a frame every &every= game frames, cropped round the hunter.
+       ?pair=ashfang &job=base|gloam|mourn &dir=0..7 &n=66 &every=2 &cw=400 &ch=300 &wrap=11 &boss (a big foe at the end) &solo (no small foes; one, without &boss) &also=twinHale (another shadow out, not the lead) &realboss (the arena's own boss, put ahead of him)
+     The page title says PASS or FAIL with what went wrong (errors, it never ended, nothing was hit).
+     Headless: chrome --headless=new --window-size=W,H --screenshot=out.png http://localhost:PORT/tools/pair-test.html?pair=ashfang -->
+<html><head><meta charset="utf-8"><title>pair</title>
+<style>body{margin:0;background:#0b0e1a;overflow:hidden}iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;visibility:hidden}canvas{position:absolute;left:0;top:0}</style></head>
+<body><canvas id="sheet"></canvas><script>
+const Q = new URLSearchParams(location.search), num = (k, d) => (Q.has(k) ? +Q.get(k) : d);
+const type = Q.get('pair') || 'ashfang', job = Q.get('job') || 'base', dir = num('dir', 0), N = num('n', 66), every = num('every', 2), CW = num('cw', 400), CH = num('ch', 300), WRAP = num('wrap', 11), LBL = 18, boss = Q.has('boss');
+const sheet = document.getElementById('sheet'); sheet.width = WRAP * CW; sheet.height = Math.ceil(N / WRAP) * CH + LBL;
+const g = sheet.getContext('2d'); g.imageSmoothingEnabled = false;
+g.fillStyle = '#0b0e1a'; g.fillRect(0, 0, sheet.width, sheet.height);
+g.font = 'bold 13px monospace'; g.fillStyle = '#cfe0ff';
+const f = document.createElement('iframe');
+f.src = '../index.html?lab=thole&step' + (Q.has('tholepair') ? '&tholepair=' + Q.get('tholepair') : '');
+f.onload = () => setTimeout(() => { try { run(); } catch (err) { document.title = 'FAIL ' + (err && err.stack || err).toString().slice(0, 600) + ' :: ' + (() => { try { return f.contentWindow.eval("JSON.stringify((p => [p.x, p.y, p.z, p.thU, p.state, p.pairOn && p.pairOn.t])(G.player))"); } catch (e) { return ''; } })(); } }, 2500);
+function run() {
+  const W = f.contentWindow, ev = c => W.eval(c), canvas = W.document.getElementById('game'), errs = [];
+  W.addEventListener('error', e => errs.push(e.message));
+  const step = (n, draw) => { for (let i = 0; i < n; i++) W.frame(1 / 60, draw && i === n - 1); };
+  ev('Crash.guard = (e) => { (window.__errs = window.__errs || []).push(String(e && e.stack || e)); }; G.settings.tut = false; Tut.on = null; Sfx.play = () => {};');
+  step(300);
+  ev(`(() => { const s = G.save, b = G.boss; Object.assign(s, { level: 20, job: '${job === 'base' ? '' : job}', ariseUnlocked: true }); s.bosses = s.bosses || {}; s.bosses.rourke = s.bosses.rourke || { clears: 1, best: null };
+    G.home = { x: b.x, y: b.y }; if (!${Q.has('realboss')}) { b.update = function () {}; b.hidden = true; b.x = -9999; b.y = -9999; }
+    for (const a of G.allies) a.dead = true; G.allies.length = 0;
+    for (const sh of s.shadows) { sh.deployed = false; delete sh.lead; }
+    let sh = s.shadows.find(q => q.type === '${type}'); if (!sh) { sh = { type: '${type}', grade: 2, level: 15, xp: 0 }; s.shadows.push(sh); }
+    sh.deployed = true; sh.lead = true;
+    const p = G.player, h = G.home, a = ${dir} * Math.PI / 4;
+    p.warpTo(h.x - Math.cos(a) * 300, h.y - Math.sin(a) * 300, a); p.aim = a;
+    G.__a = a; G.__aim = { x: p.x + Math.cos(a) * 500, y: p.y + Math.sin(a) * 500 };
+    const w = spawnWolf('${type}', p.x - Math.cos(a + 1) * 160, p.y - Math.sin(a + 1) * 160, 'ally', sh.grade, sh);
+    if ('${Q.get('also') || ''}') { let s2 = s.shadows.find(q => q.type === '${Q.get('also')}'); if (!s2) { s2 = { type: '${Q.get('also')}', grade: 2, level: 15, xp: 0 }; s.shadows.push(s2); } s2.deployed = true; spawnWolf(s2.type, p.x - Math.cos(a - 1) * 160, p.y - Math.sin(a - 1) * 160, 'ally', s2.grade, s2); }
+    for (const [d, sd] of ${Q.has('solo')} ? (${boss} ? [] : [[300, 0]]) : [[160, 110], [260, -120], [380, 100], [470, -90], [60, 140]]) {
+      const e = spawnWolf('fangling', p.x + Math.cos(a) * d - Math.sin(a) * sd, p.y + Math.sin(a) * d + Math.cos(a) * sd, 'foe');
+      e.maxHp = e.hp = 1e6; }
+    if (${boss}) { const e = spawnWolf('ridgeback', p.x + Math.cos(a) * ${Q.has('solo') ? 330 : 520}, p.y + Math.sin(a) * ${Q.has('solo') ? 330 : 520}, 'foe'); e.isBoss = true; e.maxHp = e.hp = 1e6; }
+    if (${Q.has('realboss')}) { b.x = p.x + Math.cos(a) * 300; b.y = p.y + Math.sin(a) * 300; b.hp = b.maxHp = 1e6; }
+    p.pairG = PAIR.max; })()`);
+  const AIM = `(() => { const q = G.__aim, I = Input; I.mouse.x = 640 + Cam.zoom * (scrX(q.x, q.y) - Cam.x); I.mouse.y = 360 + Cam.zoom * (scrY(q.x, q.y) - Cam.y); })()`;
+  for (let i = 0; i < 30; i++) { ev(AIM); step(1); }
+  const used = ev(`(() => { G.player.aim = G.__a; return Pair.use(); })()`);
+  const hp0 = JSON.parse(ev('JSON.stringify(G.enemies.map(e => e.hp))'));
+  let ended = -1;
+  g.fillText(`${type} · ${job} · dir ${dir} · a frame every ${every}/60 s`, 6, 13);
+  for (let c = 0; c < N; c++) {
+    for (let i = 0; i < every; i++) { ev(AIM); W.frame(1 / 60, i === every - 1); }
+    if (ended < 0 && ev("G.player.state !== 'pair'")) ended = c;
+    if (Q.has('realboss')) (window.__bs = window.__bs || []).push(ev("(b => [Math.round(b.x), Math.round(b.y), b.state, !!b.pairPin].join(','))(G.boss)"));
+    const k = canvas.width / 1280, s = JSON.parse(ev(`JSON.stringify((() => { const p = G.player; return [640 + Cam.zoom * (scrX(p.x, p.y) - Cam.x), 360 + Cam.zoom * (scrY(p.x, p.y, 30) - Cam.y)]; })())`));
+    g.drawImage(canvas, (s[0] - CW / 2) * k, (s[1] - CH / 2) * k, CW * k, CH * k, (c % WRAP) * CW, LBL + Math.floor(c / WRAP) * CH, CW, CH);
+  }
+  const hp1 = JSON.parse(ev('JSON.stringify(G.enemies.map(e => e.hp))')), hurt = hp1.filter((h, i) => h < hp0[i]).length;
+  const bad = [...errs, ...(W.__errs || [])];
+  if (!used) bad.push('Pair.use refused');
+  if (ended < 0) bad.push('still in the pair state after the film ' + ev("JSON.stringify((() => { const P = G.player.pairOn; return P && [P.t, P.dur, P.L, P.t1, P.t2, P.t3, G.player.state]; })())"));
+  if (!hurt) bad.push('nothing was hit');
+  document.title = (bad.length ? 'FAIL ' + bad.join(' | ') : `PASS hit ${hurt} ended at frame ${ended}`) + (window.__bs ? ' BOSS ' + window.__bs.filter((x, i) => i % 6 === 0).join(' ; ') : '');
+  console.log(document.title);
+}
+document.body.appendChild(f);
+</script></body></html>

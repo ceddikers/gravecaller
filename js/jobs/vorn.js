@@ -70,7 +70,7 @@ const VORN_FX = {
       this.bondSkill();
       this.gest = null; this.brakeT = 0; this.skidT = 0;
       if (id === 'moonline') { this.startAttack(MOONLINE, 'skill', true); Sfx.play('dmSink', 0.8); }
-      else { this.startAttack(FOURSW, 'skill', moving); Sfx.play('dmDraw', 0.6); }
+      else { this.startAttack(FOURSW, 'skill', moving); Sfx.play('dmDraw', 0.6); if (!mutOf('foursword')) G.projectiles.push(new FourSwordsFx(this)); }
     },
 
     // into his shadow: it pools under him and he goes dark
@@ -89,7 +89,7 @@ const VORN_FX = {
     },
     // Four Swords: the shadow swords' second turn round him, a moment after the first
     fourSwords(a) {
-      for (let i = 0; i < 4; i++) { const q = this.atkAng + i * Math.PI / 2; FX.cut(this.x + Math.cos(q) * 90, this.y + Math.sin(q) * 90, 34, Math.atan2(Math.sin(q + 1.57) * TILT, Math.cos(q + 1.57)), 150, 3, { c: VORN_FX.slash[2], dark: VORN_FX.slash[0], life: 0.3 }); }
+      // (the swords themselves are FourSwordsFx, below)
       Sfx.play('dmSpin', 0.7);
       const me = this, x = this.x, y = this.y;
       G.projectiles.push({
@@ -101,13 +101,74 @@ const VORN_FX = {
           if (me.dead) return;
           const shape = Shape.circle(me.x, me.y, a.range), dmg = me.atkP * a.mult * (me.skillP || 1);
           for (const e of [...G.enemies]) if (!e.dead && e.team !== 'ally' && e.takeHit && Shape.hits(shape, e)) me.strike(e, dmg, a, true);
-          for (let i = 0; i < 4; i++) { const q = me.atkAng + Math.PI / 4 + i * Math.PI / 2; FX.cut(me.x + Math.cos(q) * 90, me.y + Math.sin(q) * 90, 34, Math.atan2(Math.sin(q + 1.57) * TILT, Math.cos(q + 1.57)), 150, 3, { c: VORN_FX.slash[3], dark: VORN_FX.slash[0], life: 0.3 }); }
           Sfx.play('dmSpin', 0.8);
         },
         draw() {},
       });
     },
   });
+}
+
+// Four Swords, what you see (plan 17 step 7; it was only thin lines before): four shadow swords come up out of the
+// floor round him while he winds up, sweep once all the way round with his spin, hang a moment, sweep round again as
+// the second cut lands, then break apart. Looks only: the damage is the spin's and fourSwords' second cut.
+class FourSwordsFx {
+  constructor(p) {
+    const a = FOURSW, T = atkTimes(a), hit = T.air + a.active * a.hitAt;
+    Object.assign(this, { p, t: 0, x: p.x, y: p.y, z: 0, dead: false, a0: p.atkAng, light: [255, 60, 80], trail: [] });
+    // (spin turns the way his spin does, as the clock goes)
+    this.T = { up: T.air, one: [T.air, T.act], two: [hit + a.again - 0.13, hit + a.again + 0.11], end: hit + a.again + 0.24 };
+    for (let i = 0; i < 4; i++) { const q = this.a0 + i * Math.PI / 2; FX.bitBurst(p.x + Math.cos(q) * 64, p.y + Math.sin(q) * 64, 2, 5, { speed: 90, up: 160, life: 0.4, cols: VORN_FX.shade }); }
+  }
+  get turn() {
+    const t = this.t * (this.p.aspd || 1), [a1, b1] = this.T.one, [a2, b2] = this.T.two;
+    return -TAU * (smooth(clamp((t - a1) / (b1 - a1), 0, 1)) + smooth(clamp((t - a2) / (b2 - a2), 0, 1)));
+  }
+  swords() {
+    const t = this.t * (this.p.aspd || 1), up = smooth(clamp(t / this.T.up, 0, 1)), r = 58 + 10 * up, q0 = this.a0 + this.turn;
+    return [0, 1, 2, 3].map(i => { const q = q0 + i * Math.PI / 2; return { q, x: this.p.x + Math.cos(q) * r, y: this.p.y + Math.sin(q) * r, z: 6 + 30 * up }; });
+  }
+  update(dt) {
+    const P = this.p;
+    this.t += dt; this.x = P.x; this.y = P.y;
+    if (P.dead || this.t * (P.aspd || 1) > this.T.end) {
+      this.dead = true;
+      for (const s of this.swords()) { FX.bitBurst(s.x, s.y, s.z, 10, { speed: 180, up: 140, life: 0.5, cols: VORN_FX.slash }); FX.flame(s.x, s.y, { h: 20, w: 7, life: 0.35, cols: VORN_FX.shade }); }
+      return;
+    }
+    this.trail.push({ q: this.a0 + this.turn, t: this.t });
+    while (this.trail.length && this.t - this.trail[0].t > 0.1) this.trail.shift();
+  }
+  draw(ctx) {
+    const L = PixLayer.begin(ctx), P = this.p, dark = packRGB(5, 3, 10), deep = packRGB(42, 10, 20), red = packRGB(255, 58, 74), pale = packRGB(255, 216, 216);
+    const S = this.swords(), r = Math.hypot(S[0].x - P.x, S[0].y - P.y);
+    // the red wake each one leaves along the circle as it sweeps, thinning out behind it
+    if (this.trail.length > 1) for (let i = 0; i < 4; i++) for (let j = 1; j < this.trail.length; j++) {
+      const q0 = this.trail[j - 1].q + i * Math.PI / 2, q1 = this.trail[j].q + i * Math.PI / 2, k = j / this.trail.length;
+      if (Math.abs(q1 - q0) < 0.01) continue;
+      for (let n = 0; n < 3; n++) {
+        const qa = lerp(q0, q1, n / 3), qb = lerp(q0, q1, (n + 1) / 3), z = S[i].z;
+        const ax = scrX(P.x + Math.cos(qa) * (r + 24), P.y + Math.sin(qa) * (r + 24)) * ART_S, ay = scrY(P.x + Math.cos(qa) * (r + 24), P.y + Math.sin(qa) * (r + 24), z) * ART_S;
+        const bx = scrX(P.x + Math.cos(qb) * (r + 24), P.y + Math.sin(qb) * (r + 24)) * ART_S, by = scrY(P.x + Math.cos(qb) * (r + 24), P.y + Math.sin(qb) * (r + 24), z) * ART_S;
+        L.line(ax, ay + 1, bx, by + 1, deep); if (k > 0.35) L.line(ax, ay, bx, by, k > 0.75 ? pale : red);
+      }
+    }
+    for (const s of S) {
+      // a long black blade lying along the circle, point first the way it turns: dark under it, a red edge, a pale
+      // line along it, and a crossguard and grip at the back end
+      const tq = s.q - Math.PI / 2, len = 54, x0 = s.x - Math.cos(tq) * len * 0.5, y0 = s.y - Math.sin(tq) * len * 0.5, x1 = s.x + Math.cos(tq) * len * 0.5, y1 = s.y + Math.sin(tq) * len * 0.5;
+      const ax = scrX(x0, y0) * ART_S, ay = scrY(x0, y0, s.z) * ART_S, bx = scrX(x1, y1) * ART_S, by = scrY(x1, y1, s.z) * ART_S;
+      L.line(ax, ay + 2, bx, by + 2, dark); L.line(ax, ay + 1, bx, by + 1, deep); L.line(ax, ay, bx, by, red); L.line(lerp(ax, bx, 0.3), lerp(ay, by, 0.3) - 1, bx, by - 1, pale);
+      const gx = lerp(ax, bx, 0.18), gy = lerp(ay, by, 0.18), nx = -(by - ay), ny = bx - ax, nl = Math.hypot(nx, ny) || 1;
+      L.line(gx - nx / nl * 5, gy - ny / nl * 5, gx + nx / nl * 5, gy + ny / nl * 5, dark);
+      L.line(gx - nx / nl * 4, gy - ny / nl * 4 - 1, gx + nx / nl * 4, gy + ny / nl * 4 - 1, red);
+      L.dot(Math.round(bx), Math.round(by), pale);
+      // its shadow on the floor
+      const fx0 = scrX(x0, y0) * ART_S, fy0 = scrY(x0, y0, 0) * ART_S, fx1 = scrX(x1, y1) * ART_S, fy1 = scrY(x1, y1, 0) * ART_S;
+      L.line(fx0, fy0, fx1, fy1, packRGB(0, 0, 0, 110));
+    }
+    L.end();
+  }
 }
 
 // ---------------------------------------------------------------- learning the skills

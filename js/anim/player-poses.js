@@ -234,6 +234,10 @@ const AP = {
     G: pz({ st: stn(8, -4, -2, 1, [8, -5], [-9, 5]), crouch: 14, leanF: 0.14, twist: 0.35, hR: { f: 4, s: 16, u: 56 }, hL: { f: 8, s: 6, u: 60 }, bYaw: 0.3, bPitch: -0.1 }),
     S: pz({ st: stn(8, 1, 5, 2, [13, -5], [-10, 5]), crouch: 13, leanF: 0.34, twist: 0.1, hR: { f: 28, s: 5, u: 62 }, hL: { f: 27, s: -3, u: 60 }, bYaw: 0, bPitch: 0.02 }),
     F: pz({ st: stn(8.5, 0, 4, 2, [13, -5], [-10, 5]), crouch: 11, leanF: 0.26, twist: 0.1, hR: { f: 25, s: 6, u: 60 }, hL: { f: 24, s: -4, u: 58 }, bYaw: 0.05, bPitch: -0.1 }),
+    // (plan 17 step 7) through the gather the sword is drawn back to his hip, point to the front, and he coils lower and
+    // turns away; it goes out in one quick thrust as the beam starts, then he leans into it, shaking, until it ends
+    G2: pz({ st: stn(7, -5, -3, 1, [9, -5], [-10, 5]), crouch: 19, leanF: 0.04, twist: 0.7, hR: { f: -7, s: 15, u: 50 }, hL: { f: -3, s: 8, u: 54 }, bYaw: 0.12, bPitch: 0.04 }),
+    strikeT: 0.1, holdF: true, shake: 1.1,
   },
   // Gravecall: down on one knee with his free hand flat on the floor, then he hauls the dead up with it.
   CALL: {

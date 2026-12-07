@@ -8,8 +8,8 @@ const SHADE_RAY = ['#05021a', '#1c1060', '#4a2aa8', '#7c5cff', '#b49cff', '#e4d8
 const SHADE_BITS = ['#f0e6ff', '#8a5cff', '#2a1478'];
 
 // A beam from (x, y), u up, along the floor. w: how wide, in art pixels
-function shadeRay(ctx, x, y, u, ang, len, w, t) {
-  const L = PixLayer.begin(ctx), [ax, ay] = thScr(x, y, u), [bx, by] = thScr(x + Math.cos(ang) * len, y + Math.sin(ang) * len, 8), tk = Math.floor(t * 30);
+function shadeRay(ctx, x, y, u, ang, len, w, t, o = {}) {   // (o: the glow along it: from which of its 4 points, size, strength; u2: how high its far end is)
+  const L = PixLayer.begin(ctx), [ax, ay] = thScr(x, y, u), [bx, by] = thScr(x + Math.cos(ang) * len, y + Math.sin(ang) * len, o.u2 === undefined ? 8 : o.u2), tk = Math.floor(t * 30);
   // its light on the floor
   const [fx, fy] = thScr(x, y), [gx, gy] = thScr(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
   thStrip(L, fx, fy, gx, gy, w * 2, (X, Y, s, v) => { if ((1 - Math.abs(v) / (w * 2)) * 0.8 > bayer(X, Y)) L.dot(X, Y, packRGB(90, 60, 220, 110)); });
@@ -24,7 +24,7 @@ function shadeRay(ctx, x, y, u, ang, len, w, t) {
   L.oval(bx, by, r + 1, r * 0.8 + 1, SHADE_RAY[2]); L.oval(bx, by, r, r * 0.8, SHADE_RAY[5]);
   L.end();
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  for (let i = 0; i <= 3; i++) glow(ctx, lerp(ax, bx, i / 3) / ART_S, lerp(ay, by, i / 3) / ART_S, 40 + w * 5, '#7c5cff', 0.28);
+  for (let i = o.from || 0; i <= 3; i++) glow(ctx, lerp(ax, bx, i / 3) / ART_S, lerp(ay, by, i / 3) / ART_S, (o.r || 40) + w * (o.rw || 5), '#7c5cff', o.a || 0.28);
   ctx.restore();
 }
 
@@ -53,7 +53,10 @@ class OutcryRay {
     if (P.dead || P.state !== 'attack' || P.atk !== a) { this.dead = true; return; }
     const was = this.k;
     this.k = (P.t - T.air) / a.active;
-    this.x = P.x + Math.cos(P.atkAng) * 44; this.y = P.y + Math.sin(P.atkAng) * 44;
+    this.x = P.x + Math.cos(P.atkAng) * 44; this.y = P.y + Math.sin(P.atkAng) * 44; this.u = 46;
+    // (looks only) it gathers on, and leaves from, the point of his sword; the Gloamblade's from his shadow hand
+    const J = P.rig && P.rig.J, job = typeof JOB !== 'undefined' ? JOB.on : null;
+    if (J) { const q = job === 'gloam' ? hunterHandL(J) : hunterBlade(J).tip; this.x = q.x + Math.cos(P.atkAng) * 6; this.y = q.y + Math.sin(P.atkAng) * 6; this.u = clamp(q.u, 14, 70); }
     if (this.k < 0) {
       this.ang = P.atkAng;
       if (Math.random() < dt * 50) { const q = rand(TAU), r = rand(50, 110); FX.bit(this.x + Math.cos(q) * r, this.y + Math.sin(q) * r, { z: 40, vx: -Math.cos(q) * r * 3, vy: -Math.sin(q) * r * 3, vz: 0, grav: 0, life: 0.3, cols: SHADE_BITS }); }
@@ -80,11 +83,12 @@ class OutcryRay {
   }
   draw(ctx) {
     const P = this.P, w = clamp(this.k, 0, 1), tk = Math.floor(this.t * 30);
-    if (this.k >= 0) shadeRay(ctx, this.x, this.y, 46, this.ang, this.len - 44, 8 * (this.a.wide / OUTCRY.wide) * Math.min(1, this.k * 8 + 0.3, (1 - w) * 8 + 0.2), this.t);
-    const k = this.k < 0 ? clamp(P.t / atkTimes(OUTCRY).air, 0, 1) : 1, [X, Y] = thScr(this.x, this.y, 46), L = PixLayer.begin(ctx);
+    // (the hunter's: the glow kept off him, so that he shows through it)
+    if (this.k >= 0) shadeRay(ctx, this.x, this.y, this.u || 46, this.ang, this.len - Math.hypot(this.x - P.x, this.y - P.y), 8 * (this.a.wide / OUTCRY.wide) * Math.min(1, this.k * 8 + 0.3, (1 - w) * 8 + 0.2), this.t, { from: 1, r: 30, rw: 3, a: 0.22 });
+    const k = this.k < 0 ? clamp(P.t / atkTimes(OUTCRY).air, 0, 1) : 1, [X, Y] = thScr(this.x, this.y, this.u || 46), L = PixLayer.begin(ctx);
     thMotePx(L, X, Y, 2 + 8 * Math.min(1, Math.floor(k * 4 + 0.4) / 4) + Math.sin(this.t * 24) * 0.6, tk, 3, 4, SHADE_RAY);
     L.end();
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, X / ART_S, Y / ART_S, 30 + 50 * k, '#8a6cff', 0.5); ctx.restore();
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, X / ART_S, Y / ART_S, 12 + 20 * k, '#8a6cff', 0.4); ctx.restore();
   }
 }
 // His shadow sweeps back the other way.

@@ -109,6 +109,7 @@ function drawHud() {
 
   // Authority
   if (hasCrown(s)) drawCrown(x0 + slots.length * (sw + 6) + 10, VH - 112, p.auth, p.crownT);
+  if (typeof drawPairBar === 'function') drawPairBar(x0 + slots.length * (sw + 6) + 10, VH - 64);   // (the Pair bar: shadows/pair.js)
 
   // chain pips: shows which finisher the next smash will be
   const cx = x0 + (slots.length * (sw + 6) - 6) / 2, cy = VH - 102;
@@ -139,15 +140,17 @@ function drawHud() {
 
   // boss frame
   if (b && !['intro', 'corpse'].includes(b.state)) {
-    const bw = 620, bx = VW / 2 - bw / 2, by = 44, B = BOSSES[b.type], [name, hp] = b.act >= 2 ? B.act2 : ['#ffffff', '#d8392f'];
+    const bw = 620, bx = VW / 2 - bw / 2, by = 44, B = BOSSES[b.type], [name, hp0] = b.act >= 2 ? B.act2 : ['#ffffff', '#d8392f'];
+    // (during a mechanic, b.mech, he can't be hurt or staggered: both bars go grey)
+    const mech = !!b.mech, hp = mech ? '#6c7084' : hp0;
     // name, health, stagger gauge and three part pips; no words for mechanics
     txt(b.barName || B.bar, VW / 2, by - 10, 15, name, 'center', 700, 5, 'line');
     // (a boss can draw its own bar: Hale and Hollow share one, burned from both ends)
     if (b.drawBar) b.drawBar(bx, by, bw, hp); else bar(bx, by, bw, 14, b.hp / b.maxHp, hp);
     for (const e of [-1, 1]) barEnd(VW / 2 + e * (bw / 2 + 4), by + 7, e, hp);
     if (!b.drawBar) {
-      bar(bx + 110, by + 22, bw - 220, 6, b.stagger / PARTS.full, b.down ? '#ffffff' : '#ffd75a');
-      tipFor(bx + 110, by + 18, bw - 220, 14, () => [['STAGGER', 'title'], ['Your hits fill it, heavy attacks most of all. Full, it knocks the boss down for a while: free hits.'], [b.down ? 'DOWN NOW' : `${Math.round(b.stagger / PARTS.full * 100)}% full`, 'num']]);
+      bar(bx + 110, by + 22, bw - 220, 6, b.stagger / PARTS.full, mech ? '#565a6a' : b.down ? '#ffffff' : '#ffd75a');
+      tipFor(bx + 110, by + 18, bw - 220, 14, () => mech ? [['MECHANIC', 'title'], ["It can't be hurt or staggered until the mechanic is over. Do what it asks."]] : [['STAGGER', 'title'], ['Your hits fill it, heavy attacks most of all. Full, it knocks the boss down for a while: free hits.'], [b.down ? 'DOWN NOW' : `${Math.round(b.stagger / PARTS.full * 100)}% full`, 'num']]);
     }
     if (b.parts) Object.entries(b.parts).filter(([k]) => !(b.partHidden && b.partHidden(k))).forEach(([k, pt], i, all) => {
       // (the one being hit shakes a little, and its gold drains as it wears down)

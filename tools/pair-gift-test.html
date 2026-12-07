@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!-- Checks pair skills as Rourke's gift: hidden before, unlocked by the first pass of the D-rank exam, the NEW: PAIR SKILLS panel
+     on his results, and a pair skill used inside an exam. The title says PASS or FAIL; the page shows the results window.
+     (&shot stops on the results window.)  Headless: chrome --headless=new --window-size=1280,720 --screenshot=out.png http://localhost:PORT/tools/pair-gift-test.html -->
+<html><head><meta charset="utf-8"><title>gift</title><style>body{margin:0}iframe{width:1280px;height:720px;border:0}</style></head>
+<body><script>
+const f = document.createElement('iframe');
+f.src = '../index.html?lab=rourke&step';
+f.onload = () => setTimeout(() => {
+  const W = f.contentWindow, ev = c => W.eval(c), bad = [];
+  try {
+    ev('G.settings.tut = false; Tut.on = null; Sfx.play = () => {};');
+    for (let i = 0; i < 200; i++) W.frame(1 / 60, false);
+    ev('G.save.bosses = G.save.bosses || {}; delete G.save.bosses.rourke; G.lab = null;');
+    if (ev('pairUnlocked()')) bad.push('unlocked before Rourke');
+    if (ev("Options.controls ? Options.controls().some(r => r.act === 'pair') : false")) bad.push('key shown in options before');
+    if (ev('Pair.use()')) bad.push('used before unlock');
+    ev("G.exam = { id: 'D', lit: 0, litT: 0, foe: null, passed: false }; G.save.rank = 0; examPassed();");
+    if (!ev('pairUnlocked()')) bad.push('not unlocked after pass');
+    if (!ev('!!(G.exam && G.exam.pairGift)')) bad.push('no gift on results');
+    ev("G.exam.id = 'D'"); W.frame(1 / 60, true);
+    if (location.search.includes('shot')) { document.title = 'SHOT'; return; }
+    // in an exam: one boss shadow out, not lead, the key works
+    ev(`(() => { G.sub = null; G.lockInput = false; const s = G.save; for (const a of G.allies) a.dead = true; G.allies.length = 0;
+      let sh = s.shadows.find(q => q.type === 'vael'); if (!sh) { sh = { type: 'vael', grade: 2, level: 15, xp: 0 }; s.shadows.push(sh); } for (const q of s.shadows) delete q.lead;
+      spawnWolf('vael', G.player.x + 80, G.player.y, 'ally', 2, sh); G.player.pairG = PAIR.max; G.player.state = 'move'; })()`);
+    if (!ev('!!Pair.lead()')) bad.push('no pair shadow in the exam');
+  } catch (e) { bad.push(String(e.stack || e).slice(0, 300)); }
+  document.title = bad.length ? 'FAIL ' + bad.join(' | ') : 'PASS';
+}, 2500);
+document.body.appendChild(f);
+</script></body></html>

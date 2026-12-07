@@ -5,6 +5,16 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.83.0', name: 'Together', lines: [
+    ['PAIR SKILLS: each boss shadow you lead has a move it does together with you. The Pair bar under the crown fills through a fight, and faster each time you spend the crown on a signature. Full, press the Pair key.', s => typeof pairUnlocked === 'function' && pairUnlocked(s)],
+    ['While a pair skill plays, nothing can hurt you or your shadow except a boss mechanic.', s => typeof pairUnlocked === 'function' && pairUnlocked(s)],
+    ["During a boss's mechanic, its health and Stagger bars go grey: it can't be hurt or staggered until it is over.", s => (s.rank || 0) >= 3],
+    ['Headsman: new animation. The blade is held in sight above you and follows the cut down into the floor.', s => !!s.haleSkill],
+    ['Outcry: new animation. The beam gathers on and leaves from your sword (or your shadow hand, or your scythe).', s => !!s.tholeSkill],
+    ['Gallows Hook: new throw, a thicker rope from your hand and a real hook.', s => !!s.hollowSkill],
+    ['Four Swords: four real swords sweep round you twice.', s => !!s.vornFour],
+    ['Gloamblade Toll: low flames run out ahead of you.', s => !!s.bellSkill],
+  ] },
   { v: '0.82.0', name: 'Second Thoughts', lines: [
     "The SKILLS tab has a talent for every skill you've learned from a boss, and for Gravecall. Each opens two other versions of the skill, changed in how it works, not only in its numbers.",
     ['Gravecall: Last Stand (four tougher shadows that last longer and draw enemies) or Pyre (they burst into black fire after a moment).', s => !!s.ariseUnlocked],

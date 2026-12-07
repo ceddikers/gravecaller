@@ -39,6 +39,8 @@ const TUT_FIGHT = {
     say: () => ['Heavy attacks, perfect dodges and counters fill the crown. A full piece pays for one shadow\'s signature.', `Hold ${Bind.label('command')}: time slows, pick a shadow, let go.`] },
   boss: { title: 'A BOSS', at: [280, 12, 720, 92], when: c => !!c.b && c.b.state !== 'intro' && !c.b.dead && !G.exam,
     say: () => ['Red is its health. The bar under it is STAGGER: your hits fill it, heavy attacks most of all, and a full bar knocks it down for a while.', 'The diamonds are three parts of it you can break.'] },
+  mech: { title: 'A MECHANIC', at: [280, 12, 720, 92], when: c => !!c.b && !!c.b.mech && !c.b.dead,
+    say: () => ["Its bars went grey: this is a MECHANIC. Until it is over the boss can't be hurt or staggered, and nothing you do will stop it.", "It gives you a job instead. Do it, or take a huge hit. Pair skills and dodges won't save you from it."] },
   twins: { title: 'TWO BODIES, ONE LIFE', at: [280, 12, 720, 92], when: c => !!c.b && c.b.type === 'twins' && c.seen('boss') && c.b.state !== 'intro' && !c.b.dead && c.bossT > 4,
     say: () => ['One bar for both. Hurting Hale burns it from the left, hurting Hollow from the right. Each has his own stagger bar under it.', 'Left alone, Hale sharpens his axe and Hollow ties a noose. Any hit stops them.'] },
   // Vorn (plan 16): his iai stance, and flight

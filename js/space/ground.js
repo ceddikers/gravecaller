@@ -9,7 +9,7 @@
 const TILT = 0.62;
 const scrX = (x, y) => x;
 const scrY = (x, y, z = 0) => y * TILT - z;
-const depthOf = e => e.y;                   // larger is nearer the viewer
+const depthOf = e => e.y + (e.dY || 0);    // larger is nearer the viewer (dY: drawn as if nearer, riding on something)
 
 // The ground point under screen point (sx, sy) (at height z).
 const fromScr = (sx, sy, z = 0) => ({ x: sx, y: (sy + z) / TILT });

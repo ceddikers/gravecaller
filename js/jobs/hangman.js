@@ -27,7 +27,7 @@ const isDrop = a => !!a && (a.wfin === 'verdict' || !!a.verdict);
 
 {
   const P0 = Player.prototype;
-  const resetGear0 = P0.resetGear, gearDmg0 = P0.gearDmg, gearHit0 = P0.gearHit, gearReady0 = P0.gearReady, takeHit0 = P0.takeHit, snagged0 = P0.snagged, doHit0 = P0.doHit, useSkill0 = P0.useSkill;
+  const resetGear0 = P0.resetGear, gearDmg0 = P0.gearDmg, gearHit0 = P0.gearHit, gearReady0 = P0.gearReady, takeHit0 = P0.takeHit, snagged0 = P0.snagged, doHit0 = P0.doHit, useSkill0 = P0.useSkill, updateAttack0 = P0.updateAttack;
 
   Object.assign(P0, {
     resetGear() {
@@ -87,10 +87,21 @@ const isDrop = a => !!a && (a.wfin === 'verdict' || !!a.verdict);
       snagged0.call(this, n, most);
     },
 
+    // Headsman: light gathers along the raised edge through the last part of the wind-up, more and more of it
+    updateAttack(dt) {
+      updateAttack0.call(this, dt);
+      const a = this.atk;
+      if (this.state !== 'attack' || !a || a.id !== 'HEADSMAN' || this.slashed || !this.rig || !this.rig.J) return;
+      const T = atkTimes(a), k = clamp((this.t - T.w * 0.45) / (T.h - T.w * 0.45), 0, 1);
+      if (k <= 0 || Math.random() > 0.25 + k * 0.6) return;
+      const b = hunterBlade(this.rig.J), q = rand(0.2, 1), job = typeof JOB !== 'undefined' ? JOB.on : null;
+      const cols = job === 'gloam' ? ['#b070ff', '#f0e0ff'] : job === 'mourn' ? ['#d6c8f0', '#ffffff'] : ['#5fe2ff', '#e8ffff'];
+      FX.spark(lerp(b.inner.x, b.tip.x, q), lerp(b.inner.y, b.tip.y, q), { z: lerp(b.inner.u, b.tip.u, q), vx: rand(-12, 12), vy: rand(-12, 12), vz: rand(20, 50) * (0.5 + k), life: rand(0.15, 0.3), size: rand(2, 3 + k * 3), color: cols[Math.random() < 0.6 ? 0 : 1] });
+    },
     doHit(a) {
       if (a === GALLOWS) { this.throwGallows(); return; }
       doHit0.call(this, a);
-      if (a === HEADSMAN) this.headsmanFx(a);
+      if (a === HEADSMAN || (a.id === 'HEADSMAN' && a.stay)) this.headsmanFx(a);
       else if (isDrop(a) && this.kind === 'smash') this.dropAfter(a);
     },
     useSkill(slot, moving) {
@@ -112,10 +123,15 @@ const isDrop = a => !!a && (a.wfin === 'verdict' || !!a.verdict);
     headsmanFx(a) {
       const c = Math.cos(this.atkAng), n = Math.sin(this.atkAng), job = typeof JOB !== 'undefined' ? JOB.on : null;
       const col = job === 'gloam' ? ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'] : job === 'mourn' ? ['#1c1a2a', '#6c6488', '#d6c8f0', '#ffffff'] : HANG.bone;
-      for (let i = 0; i < 4; i++) FX.crack(this.x + c * (70 + i * 52), this.y + n * (70 + i * 52), 34 - i * 4);
-      FX.cut(this.x + c * a.range * 0.55, this.y + n * a.range * 0.55, 30, Math.atan2(n * TILT, c), a.range * 1.1, 4, { c: col[2], dark: col[0], life: 0.3 });
-      FX.bitBurst(this.x + c * 110, this.y + n * 110, 6, 18, { speed: 320, up: 300, life: 0.7, cols: ['#e8e0d4', '#8a7a6c', '#3a3430'] });
-      FX.dust(this.x + c * 100, this.y + n * 100, 10, this.atkAng, { speed: 240, size: 9 });
+      // where the blade bit the floor: a crater there, chunks thrown up out of it, dust thrown out to both sides, and the
+      // split running on from it along the floor (z 2: on the stone, not floating in the air)
+      const tp = this.rig && this.rig.J ? hunterBlade(this.rig.J).tip : null, d0 = tp ? clamp(Math.hypot(tp.x - this.x, tp.y - this.y), 40, 110) : 75;
+      const bx = this.x + c * d0, by = this.y + n * d0;
+      FX.crack(bx, by, 50);
+      for (let i = 1; i < 5; i++) FX.crack(bx + c * i * 44, by + n * i * 44, 30 - i * 4);
+      FX.cut(bx + c * (a.range - d0) * 0.5, by + n * (a.range - d0) * 0.5, 2, Math.atan2(n * TILT, c), (a.range - d0) * 1.05, 3, { c: col[2], dark: col[0], life: 0.42 });
+      FX.bitBurst(bx, by, 4, 22, { speed: 300, up: 380, life: 0.8, cols: ['#e8e0d4', '#8a7a6c', '#3a3430'] });
+      for (const sd of [-1, 1]) FX.dust(bx, by, 7, this.atkAng + sd * 1.45, { speed: 260, size: 10 });
       if (job === 'gloam') for (let i = 0; i < 6; i++) FX.flame(this.x + c * (60 + i * 36) + rand(-8, 8), this.y + n * (60 + i * 36) + rand(-5, 5), { h: 26 - i * 2, w: 8, life: 0.5 });
       if (job === 'mourn') for (let i = 0; i < 5; i++) FX.cut(this.x + c * (70 + i * 40), this.y + n * (70 + i * 40), 18, Math.atan2(Math.sin(this.atkAng + 1.4) * TILT, Math.cos(this.atkAng + 1.4)), 46, 2, { c: col[2], dark: col[0], life: 0.26 + i * 0.03 });
       Sfx.play('twAxeStone'); Sfx.play('slam');
@@ -249,7 +265,9 @@ class GallowsLine {
   }
   draw(ctx) {
     const P = this.p, L = PixLayer.begin(ctx), b = this.e && this.st === 'reel' ? { ...this.at(), z: this.e.z } : this.tip;
-    const ax = Math.round(scrX(P.x, P.y) * ART_S), ay = Math.round(scrY(P.x, P.y, 32) * ART_S), bx = Math.round(scrX(b.x, b.y) * ART_S), by = Math.round(scrY(b.x, b.y, (b.z || 0) + (this.e ? 24 : 26)) * ART_S);
+    // (from the hand that threw it)
+    const h = P.rig && P.rig.J && P.state === 'attack' ? hunterHandL(P.rig.J) : { x: P.x, y: P.y, u: 32 };
+    const ax = Math.round(scrX(h.x, h.y) * ART_S), ay = Math.round(scrY(h.x, h.y, h.u) * ART_S), bx = Math.round(scrX(b.x, b.y) * ART_S), by = Math.round(scrY(b.x, b.y, (b.z || 0) + (this.e ? 24 : 26)) * ART_S);
     // the rope (a shadow's thread for the Gloamblade, a pale one for the Mourncaller), sagging while it flies
     const sag = this.st === 'reel' ? 0 : Math.min(6, this.d / 80);
     const [dk, md, hi] = this.job === 'gloam' ? [packRGB(14, 6, 24), packRGB(90, 46, 210), packRGB(200, 170, 255)] : this.job === 'mourn' ? [packRGB(28, 26, 42), packRGB(170, 160, 200), packRGB(240, 236, 255)] : [packRGB(30, 20, 12), packRGB(154, 122, 82), packRGB(216, 192, 154)];
@@ -257,12 +275,21 @@ class GallowsLine {
     let px = ax, py = ay;
     for (let i = 1; i <= n; i++) {
       const u = i / n, x = lerp(ax, bx, u), y = lerp(ay, by, u) + Math.sin(Math.PI * u) * sag;
-      L.line(px, py + 1, x, y + 1, dk, 0, 0); L.line(px, py, x, y, i % 3 ? md : hi, 0, 0);
+      // (two pixels thick, with a dark edge under it and a lit twist along it, so it reads as rope)
+      L.line(px, py + 2, x, y + 2, dk, 0, 0); L.line(px, py + 1, x, y + 1, md, 0, 0); L.line(px, py, x, y, i % 3 ? md : hi, 0, 0);
       px = x; py = y;
     }
-    // the hook: a bent tine and its point
-    const c = Math.cos(this.ang), s = Math.sin(this.ang) * TILT;
-    for (const [dx, dy, col] of [[0, 0, hi], [c * 2, s * 2, hi], [c * 3 - s * 2, s * 3 + c * 2, md], [c * 2 - s * 3, s * 2 + c * 3, hi], [-s * 2, c * 2, md]]) L.dot(Math.round(bx + dx), Math.round(by + dy), col);
+    // the hook: an iron shank on the rope's end and a wide bent tine with a barbed point, outlined
+    const c = Math.cos(this.ang), s = Math.sin(this.ang) * TILT, P2 = (f, sd) => [bx + c * f - s * sd, by + s * f + c * sd];
+    const HOOK = [[-5, 0], [2, 0], [4, 1.5], [4.5, 3.5], [3, 5], [0.5, 5.2], [-1.5, 4]], BARB = [[-1.5, 4], [-0.5, 2.6]];
+    for (const [w, col] of [[1, dk], [0, hi]]) {
+      for (const pts of [HOOK, BARB]) for (let i = 1; i < pts.length; i++) {
+        const [x0, y0] = P2(...pts[i - 1]), [x1, y1] = P2(...pts[i]);
+        L.line(x0, y0 + w, x1, y1 + w, col, 0, 0);
+        if (w) L.line(x0 + w, y0, x1 + w, y1, col, 0, 0);
+      }
+    }
+    L.dot(Math.round(P2(2, 0)[0]), Math.round(P2(2, 0)[1]), md);
     L.end();
   }
 }

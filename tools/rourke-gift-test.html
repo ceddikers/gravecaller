@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!-- Rourke's gift (shadows/pair.js): beats him as a first-time D-rank exam and plays his end. &at=seconds stops there and
+     shows the game (for a picture); without it, it plays to the results and the title says PASS or FAIL.
+     Headless: chrome --headless=new --window-size=1280,720 --screenshot=out.png "http://localhost:PORT/tools/rourke-gift-test.html?at=9" -->
+<html><head><meta charset="utf-8"><title>gift</title><style>body{margin:0}iframe{width:1280px;height:720px;border:0}</style></head>
+<body><script>
+const Q = new URLSearchParams(location.search), f = document.createElement('iframe');
+f.src = '../index.html?lab=rourke&step';
+f.onload = () => setTimeout(() => {
+  const W = f.contentWindow, ev = c => W.eval(c), bad = [];
+  W.requestAnimationFrame = () => 0;   // (only these steps move it, so a picture shows the moment asked for)
+  try {
+    ev('Crash.guard = (e) => { (window.__errs = window.__errs || []).push(String(e && e.stack || e).slice(0, 400)); }; G.settings.tut = false; Tut.on = null;');
+    for (let i = 0; i < 240; i++) W.frame(1 / 60, false);
+    ev(`(() => { G.lab = null; G.save.bosses = G.save.bosses || {}; delete G.save.bosses.rourke; G.save.rank = 0;
+      G.exam = { id: 'D', lit: 0, litT: 0, foe: null, passed: false };
+      const p = G.player, b = G.boss; p.warpTo(b.x - 330, b.y + 120, 0); G.boss.die(); })()`);
+    const at = Q.has('at') ? +Q.get('at') : 30;
+    for (let i = 0; i < at * 60; i++) { W.frame(1 / 60, i === at * 60 - 1); if (!Q.has('at') && ev('!!(G.exam && G.exam.passed)')) break; }
+    if (Q.has('at')) { document.title = 'SHOT ' + ev("JSON.stringify([G.boss.gift && G.boss.gift.ph, G.boss.state, G.sub, (window.__errs||[]).slice(0,2), G.crash && String(G.crash).slice(0,300)])"); return; }
+    if (!ev('!!(G.exam && G.exam.passed)')) bad.push('never got to the results: ' + ev("JSON.stringify([G.boss.gift, G.boss.state])"));
+    if (!ev('!!(G.exam && G.exam.pairGift)')) bad.push('no pair gift');
+    if (!ev('pairUnlocked()')) bad.push('not unlocked');
+  } catch (e) { bad.push(String(e.stack || e).slice(0, 400)); }
+  document.title = bad.length ? 'FAIL ' + bad.join(' | ') : 'PASS';
+}, 2500);
+document.body.appendChild(f);
+</script></body></html>

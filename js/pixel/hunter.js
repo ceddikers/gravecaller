@@ -51,6 +51,12 @@ function hunterBlade(J) {
   const at = q => ({ x: ha.x + (J.tip.x - J.grip.x) * b * q, y: ha.y + (J.tip.y - J.grip.y) * b * q, u: ha.u + (J.tip.u - J.grip.u) * b * q });
   return { tip: at(1.06), inner: at(0.4) };
 }
+// The drawn left (free) hand, in the world, the same way.
+function hunterHandL(J) {
+  const z = J.z || 0, k = HUN.arm, w = 4.8 / ART_S, st = J.st, up = ((st ? st[0].x : HUN.hip) + 6) / ART_S, fw = (J.ba[0].y + J.ba[0].u) / ART_S;
+  const sh = { x: J.root.x + Math.sin(J.aU) * w + Math.cos(J.aS) * fw, y: J.root.y - Math.cos(J.aU) * w + Math.sin(J.aS) * fw, u: z + up - (st ? 0 : Math.max(0, BODY.hipH - (J.pel.u - z)) * 0.3) };
+  return { x: sh.x + (J.haL.x - J.shL.x) * k, y: sh.y + (J.haL.y - J.shL.y) * k, u: sh.u + (J.haL.u - J.shL.u) * k };
+}
 
 // Which drawn legs to use, and how: { rows, flip, chars, up } (up lifts the whole sprite).
 function hunterLegs(f, ch) {

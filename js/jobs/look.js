@@ -819,9 +819,9 @@ function jobFrame(st, J, P, f, opts) {
   { const BK = job === 'gloam' && window.JOB_BLADE_K || 1; if (BK !== 1) bd = { x: bd.x * BK, g: bd.g * BK, u: bd.u * BK }; }
   let blade = null;
   const weapon = () => {
-    const a0 = PR.cur, sk = sheathLen(P); blade = (job === 'mourn' ? jobScythe : hunterSword)(Q(gl), Q(add(gl, { x: bd.x * sk, g: bd.g * sk, u: bd.u * sk })), P, f.hot, f.tick, c); blade.ids = [a0 + 1, PR.cur];
+    const a0 = PR.cur, sk = sheathLen(P); blade = (job === 'mourn' && !P.lent ? jobScythe : hunterSword)(Q(gl), Q(add(gl, { x: bd.x * sk, g: bd.g * sk, u: bd.u * sk })), P, f.hot, f.tick, c); blade.ids = [a0 + 1, PR.cur];
     const motes = job === 'gloam' && typeof JOB !== 'undefined' ? JOB.motes : 0;
-    if (job === 'gloam') {
+    if (job === 'gloam' && !P.lent) {
       // a ribbon of violet smoke coiled round the blade, crawling toward the point; thicker with every mote
       const A = blade[0], Bq = blade[1], bx = Bq.x - A.x, by = Bq.y - A.y, BL = Math.hypot(bx, by) || 1, px = -by / BL, py = bx / BL, amp = 1.4 + motes * 0.35;
       for (let i = 0; i <= 14; i++) {

@@ -188,6 +188,7 @@ class Player {
       case 'blink': this.updateBlink(dt); break;
       case 'spin': this.updateSpin(dt); break;
       case 'knock': this.updateKnock(dt, ml > 0 && !lock); break;
+      case 'pair': this.updatePair(dt); break;   // (a move with his lead shadow: shadows/pair.js)
     }
 
     if (this.buf) {
@@ -450,7 +451,7 @@ class Player {
 
   // How long before the damage the swing starts, so the blade is cutting through as the hit lands
   // (and that is the picture the hit-stop holds).
-  lead(a) { return a.spin ? 0 : a.leap ? 0.07 : Math.min(0.045, a.wind * 0.5); }
+  lead(a) { const K = AP[a.id]; return K && K.lead ? K.lead : a.spin ? 0 : a.leap ? 0.07 : Math.min(0.045, a.wind * 0.5); }
 
   // A gesture outside combat: the hand raised to the dead, the sword pointed at a target.
   gesture(id, t, ang) {
@@ -970,6 +971,7 @@ class Player {
     this.hilted(base);
     if (this.state === 'attack') return this.attackPose(base);
     if (this.state === 'spin') return this.spinPose(base);
+    if (this.state === 'pair') return this.pairPose(base);
     if (this.skidT > 0) return mixPose(base, PP.skid, smooth(clamp(this.skidT / this.skidMax * 1.6, 0, 1)));
     // these never stop him moving; on the run only his upper body plays them
     const still = Math.hypot(this.mv.x, this.mv.y) === 0 || G.lockInput;
@@ -985,13 +987,16 @@ class Player {
   // damage) → F (follow-through: overshoots, holds) → E (if it has one) → guard
   attackPose(base) {
     const a = this.atk, K = AP[a.id], T = atkTimes(a), t = this.t, go = T.air - this.lead(a);
-    const strike = (T.air - go) + a.active * (a.spin ? 1 : 0.55), done = go + strike;
+    // (K.strikeT: a quick release however long the attack's active time; K.holdF: then it holds the follow-through,
+    // braced and shaking by K.shake, until the active time ends, as a beam does)
+    const strike = K.strikeT || (T.air - go) + a.active * (a.spin ? 1 : 0.55), done = go + strike;
     let p;
     if (t < go && (!a.air || t < T.h)) {
       // the rig chases this pose, so it arrives fast; then it keeps sinking a little, never frozen
-      p = mixPose(base, K.G, 1 + 0.12 * smooth(clamp(t / go, 0, 1)));
+      // (K.G2: a long wind-up that keeps rising, from G to G2, instead of holding one pose; K.strain: it shakes at the top)
+      p = K.G2 ? mixPose(K.G, K.G2, Math.pow(clamp(t / (T.h || go), 0, 1), 0.75)) : mixPose(base, K.G, 1 + 0.12 * smooth(clamp(t / go, 0, 1)));
       p.k = this.kind === 'light' ? 2.6 : 2.1; p.feet = null;
-      if (this.kind === 'smash') { p.hR.u += rand(-0.8, 0.8); p.hR.s += rand(-0.8, 0.8); }   // strain
+      if (this.kind === 'smash' || (K.strain && t > T.w * 0.6)) { const s = K.strain || 0.8; p.hR.u += rand(-s, s); p.hR.s += rand(-s, s); p.hL.u = p.hR.u - 2; }   // strain
     } else if (t < go) {
       p = mixPose(K.G, K.A, easeOut(clamp((t - T.h) / a.air * 2.6, 0, 1))); p.k = 1.8;
     } else if (K.flurry && t >= T.air && t < T.act) {
@@ -999,10 +1004,19 @@ class Player {
       p = clonePose(K.flurry[Math.floor((t - T.air) / (K.flurryT || 0.07)) % K.flurry.length]); p.k = 7; p.feet = null;
     } else if (t < done) {
       const k = (t - go) / strike;
+      // (K.mid: a pose the blade passes through on the way down, so a chop is seen to travel; it speeds up as it falls)
+      if (K.mid) { const e = Math.pow(k, 1.5); p = e < 0.45 ? mixPose(K.G2 || K.G, K.mid, e / 0.45) : mixPose(K.mid, K.S, (e - 0.45) / 0.55); } else
       p = mixPose(K.A || K.G, K.S, smooth(k));
       p.k = 5;
       if (K.S.feet) p.feet = clonePose(K.S).feet;   // feet placed for the whole strike (the spin pivots)
       if (a.spin) p.spin = -TAU * smooth((t - T.air) / a.active);
+    } else if (K.holdF && t < T.act) {
+      p = mixPose(K.S, K.F, easeOut(clamp((t - done) / 0.18, 0, 1))); p.k = 3;
+      const s = K.shake || 0, dx = rand(-s, s), du = rand(-s, s);
+      for (const h of [p.hR, p.hL]) { h.f += dx; h.u += du; }
+      p.leanF += Math.sin(t * 37) * s * 0.012;
+    } else if (K.holdF) {
+      p = mixPose(K.F, base, smooth(clamp((t - T.act) / (T.end - T.act), 0, 1))); p.k = 1.4;
     } else {
       const k = clamp((t - done) / (T.end - done), 0, 1);
       const held = K.E ? 0.46 : 0.55, u = (k - held) / (1 - held);

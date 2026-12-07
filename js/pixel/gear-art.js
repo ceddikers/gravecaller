@@ -124,7 +124,8 @@ function gearSheath(P, B, under) {
   prDot(a, R.h); prDot(mid, PK(P.soul[1])); prDot({ x: mid.x, y: mid.y + 1 }, PK(P.soul[0])); prDot(b, R.l);
 }
 // How much of a blade shows: all of it, or less as it goes into its scabbard.
-const sheathLen = P => (P.blade && P.blade.sheath && G.player && G.player.sheathK > 0 ? 1 - 0.86 * G.player.sheathK : 1);
+// (a weapon handed to him in a pair skill is as long as the skill says: shadows/pair.js)
+const sheathLen = P => (P.lent && G.player && G.player.pairOn && G.player.pairOn.bladeK !== undefined ? G.player.pairOn.bladeK : P.blade && P.blade.sheath && G.player && G.player.sheathK > 0 ? 1 - 0.86 * G.player.sheathK : 1);
 
 // The name of his look: the style in the settings, and whatever he has on. (In the Forge he tries on the
 // item he is looking at.) Each look's colours are made once.

@@ -37,6 +37,7 @@ const Options = {
     const out = [];
     let group = null;
     for (const [id, g, name] of ACTIONS) {
+      if (id === 'pair' && typeof pairUnlocked === 'function' && !pairUnlocked()) continue;   // (hidden until Rourke is beaten)
       if (g !== group) { group = g; out.push({ kind: 'head', label: g }); }
       out.push({ kind: 'bind', act: id, label: name.toUpperCase(), help: ACT[id].say });
     }
