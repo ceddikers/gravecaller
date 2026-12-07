@@ -5,6 +5,10 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.87.0', name: 'Answered', lines: [
+    ['Ordering a signature is an event: you give a short command (each path its own), the shadow lights up with its name and move above it, the room dims for a moment, the first blow lands with weight, and its whole damage shows in large violet numbers.', s => s.shadows.length > 0],
+    ["A boss shadow's signature also slides its face in at the left edge.", s => s.shadows.some(q => SHADOW_DEFS[q.type] && SHADOW_DEFS[q.type].boss)],
+  ] },
   { v: '0.86.0', name: 'Red Blossoms', lines: [
     ['The Unswept Garden has a Red Gate. Red Chiyo has more health, hits harder and fights in new ways. You get 3 tries.', s => redOpen(s, 'garden')],
     ['The Drowned Grove has a Red Gate. The Red Living Sheath has more health, hits harder and fights in new ways. You get 3 tries.', s => redOpen(s, 'grove')],

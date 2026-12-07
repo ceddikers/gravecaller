@@ -465,7 +465,7 @@ CHANGES entry, add first-time tips for anything new, and check all 8 facings for
 | 9 | Level skills: Mirror Veil and Dread Howl, then Skybreaker and Thousand Cuts, then Ruler's Grasp and Quicksilver | Three versions |
 | 10 | Vessel, then Umbra (5.5, 5.6) | Umbra needs most of the skills to exist |
 | 11 | Aspects (section 6) | Before Sovereign, which builds on them **Built as v0.85.0 "Aspects"** (shadows/aspects.js; small-shadow table there; checked by tools/aspects-test.html). Not done: Lone Monarch's Aspect of choice, and Aspects on the hunter card |
-| 12 | Signature impact (section 7) | Sets the staging pair skills reuse |
+| 12 | Signature impact (section 7) | Sets the staging pair skills reuse **Built as v0.87.0 "Answered"** (shadows/sigfx.js; tools/sigfx-test.html, ?poses for the three call poses in 8 facings). The aura is a violet floor glow and bright eyes, not a 1.2× body (scaling pixel art blurs it); the dim and the strip are always on |
 | 13 | Pair skills: the gauge and Ashfang's first, shown to the user before the other nine | The biggest animation job; get one right first |
 | 14 | Sovereign (5.4) | Last, since it needs Aspects and pair skills |
 | 15 | Bot fights again, tune, and a tutorial pass | |

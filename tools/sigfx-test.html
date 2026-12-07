@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<!-- Orders a shadow's signature (shadows/sigfx.js) in the real game (Thole's arena, him hidden) through the wheel, and films it
+     into a sheet round the shadow. Checks the call pose, the aura, the dim, the first blow's weight, the total and the strip.
+       ?type=vael &job=base|gloam|mourn &n=44 &every=3 &cw=420 &ch=300 &wrap=6 &boss (a big foe, not small ones)
+     The title says PASS or FAIL.  Headless: chrome --headless=new --window-size=W,H --screenshot=out.png http://localhost:PORT/tools/sigfx-test.html -->
+<html><head><meta charset="utf-8"><title>sigfx</title>
+<style>body{margin:0;background:#0b0e1a;overflow:hidden}iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;visibility:hidden}canvas{position:absolute;left:0;top:0}</style></head>
+<body><canvas id="sheet"></canvas><script>
+const Q = new URLSearchParams(location.search), num = (k, d) => (Q.has(k) ? +Q.get(k) : d);
+const type = Q.get('type') || 'vael', job = Q.get('job') || 'base', N = num('n', 44), every = num('every', 3), CW = num('cw', 420), CH = num('ch', 300), WRAP = num('wrap', 6), LBL = 18;
+const sheet = document.getElementById('sheet'); sheet.width = WRAP * CW; sheet.height = Math.ceil(N / WRAP) * CH + LBL;
+const g = sheet.getContext('2d'); g.imageSmoothingEnabled = false;
+g.fillStyle = '#0b0e1a'; g.fillRect(0, 0, sheet.width, sheet.height); g.font = 'bold 13px monospace'; g.fillStyle = '#cfe0ff';
+const f = document.createElement('iframe');
+f.src = '../index.html?lab=' + (Q.get('lab') || 'thole') + '&step';
+f.onload = () => setTimeout(() => { try { run(); } catch (err) { document.title = 'FAIL ' + String(err && err.stack || err).slice(0, 500); } }, 2500);
+function run() {
+  if (Q.has('poses')) return poses();
+  const W = f.contentWindow, ev = c => W.eval(c), errs = [], bad = [];
+  W.addEventListener('error', e => errs.push(e.message));
+  const step = n => { for (let i = 0; i < n; i++) W.frame(1 / 60, false); };
+  ev('Crash.guard = (e) => { (window.__errs = window.__errs || []).push(String(e && e.stack || e)); }; G.settings.tut = false; Tut.on = null; window.__snd = []; const p0 = Sfx.play.bind(Sfx); Sfx.play = (n) => { window.__snd.push(n); };');
+  step(300);
+  ev(`(() => { const s = G.save, b = G.boss; Object.assign(s, { level: 20, job: '${job === 'base' ? '' : job}' });
+    b.update = function () {}; b.hidden = true; b.x = -9999; b.y = -9999;
+    for (const a of G.allies) a.dead = true; G.allies.length = 0;
+    for (const sh of s.shadows) sh.deployed = false;
+    let sh = s.shadows.find(q => q.type === '${type}'); if (!sh) { sh = { type: '${type}', grade: 2, level: 15, xp: 0 }; s.shadows.push(sh); } sh.deployed = true;
+    const p = G.player; p.warpTo(p.x, p.y, 0);
+    const w = spawnWolf('${type}', p.x + 60, p.y + 90, 'ally', sh.grade, sh); G.__w = w;
+    const e = spawnWolf('${Q.has('boss') ? 'ridgeback' : 'fangling'}', p.x + 260, p.y + 40, 'foe'); e.maxHp = e.hp = 1e6; if (${Q.has('boss')}) e.isBoss = true; G.__e = e;
+    if (!${Q.has('boss')}) for (const [dx, dy] of [[300, -40], [230, 110]]) { const q = spawnWolf('fangling', p.x + dx, p.y + dy, 'foe'); q.maxHp = q.hp = 1e6; }
+    p.auth = AUTH.max; })()`);
+  step(40);
+  const dim0 = ev('Stage.dimTo');
+  ev(`(() => { G.player.auth = AUTH.max; G.player.state = 'move'; G.wheel = { list: [{ type: '${type}', w: G.__w }], sel: 0, target: G.__e }; closeWheel(); })()`);
+  const gest = ev("JSON.stringify(G.player.gest)");
+  let sawFx = false, sawDim = 0, sawStrip = false, total = null;
+  g.fillText(`${type} · ${job} · a frame every ${every}/60 s`, 6, 13);
+  for (let c = 0; c < N; c++) {
+    for (let i = 0; i < every; i++) W.frame(1 / 60, i === every - 1);
+    const st = JSON.parse(ev('JSON.stringify([!!G.__w.sigFx, Stage.dim, !!SigFx.strip, FX.texts.map(t => t.str)])'));
+    sawFx = sawFx || st[0]; sawDim = Math.max(sawDim, st[1] - dim0); sawStrip = sawStrip || st[2];
+    for (const s of st[3]) if (/^\d+$/.test(s) && +s > 50) total = total || s;
+    const canvas = W.document.getElementById('game'), k = canvas.width / 1280;
+    const s = JSON.parse(ev(`JSON.stringify((() => { const w = G.__w, p = G.player, x = (w.x + p.x) / 2, y = (w.y + p.y) / 2; return [640 + Cam.zoom * (scrX(x, y) - Cam.x), 360 + Cam.zoom * (scrY(x, y, 30) - Cam.y)]; })())`));
+    g.drawImage(canvas, (s[0] - CW / 2) * k, (s[1] - CH / 2) * k, CW * k, CH * k, (c % WRAP) * CW, LBL + Math.floor(c / WRAP) * CH, CW, CH);
+    if (Q.has('strip') && st[2] && !window.__shot && (window.__sc = (window.__sc || 0) + 1) > num('stripAt', 4)) { window.__shot = 1; g.drawImage(canvas, 0, 0, canvas.width, canvas.height, 0, LBL, 640, 360); }
+  }
+  const snd = ev('JSON.stringify(window.__snd)');
+  if (!gest || gest === 'null') bad.push('no call pose');
+  if (!snd.includes('sigCall')) bad.push('no call sound');
+  if (!sawFx) bad.push('no aura');
+  if (sawDim < 0.05) bad.push('no dim');
+  if (!sawStrip && ['vael', 'thole', 'chiyo', 'ashfang', 'bell', 'matron', 'serpent', 'vorn', 'twinHale', 'twinHollow'].includes(type)) bad.push('no strip');
+  if (!snd.includes('sigLand') && type !== 'ashfang') bad.push('no first-blow weight');
+  if (!total && type !== 'ashfang') bad.push('no total');   // (his howl rallies, it doesn't hit)
+  if (Math.abs(ev('Stage.dimTo') - dim0) > 1e-6) bad.push('dim left on ' + ev('JSON.stringify([Stage.dimTo, SigFx.dimOn, G.__w.sigFx && G.__w.sigFx.t, G.__w.sigFx && G.__w.sigFx.dealt, G.simTime])'));
+  bad.push(...errs, ...(W.__errs || []));
+  document.title = (bad.length ? 'FAIL ' + bad.join(' | ') : `PASS total ${total}`) + ` gest ${gest}`;
+}
+// ?poses: the three call poses (base, Gloamblade, Mourncaller) from all 8 facings, one row each
+function poses() {
+  const Q_BARE = Q.has('bare');
+  const W = f.contentWindow, ev = c => W.eval(c), canvas = W.document.getElementById('game'), k = canvas.width / 1280, S = 150;
+  sheet.width = 8 * S; sheet.height = 3 * S + LBL; g.fillStyle = '#0b0e1a'; g.fillRect(0, 0, sheet.width, sheet.height);
+  for (let i = 0; i < 300; i++) W.frame(1 / 60, false);
+  if (Q.get('try')) ev(Q.get('try'));
+  ev("G.settings.tut = false; Tut.on = null; (b => { b.update = function () {}; b.hidden = true; b.x = -9999; b.y = -9999; })(G.boss);");
+  const JOBS = (Q.get('jobs') || ',gloam,mourn').split(','), IDS = (Q.get('ids') || 'point,sigGloam,sigMourn').split(',');
+  sheet.height = JOBS.length * S + LBL; g.fillStyle = '#0b0e1a'; g.fillRect(0, 0, sheet.width, sheet.height);
+  JOBS.forEach((job, r) => {
+    for (let d = 0; d < 8; d++) {
+      ev(`(() => { G.save.level = 20; G.save.job = '${job}'; jobSync && jobSync(); if (${Q_BARE}) { G.save.worn.armour = null; G.player.resetGear && G.player.resetGear(); } const p = G.player; p.state = 'move'; p.mv.x = p.mv.y = 0; p.thU = ${d} * Math.PI / 4; FX.clear(); })()`);
+      for (let i = 0; i < 12; i++) { ev(IDS[r] === 'none' ? 'G.player.gest = null' : `G.player.gest = { id: '${IDS[r]}', t: 0.3 }`); W.frame(1 / 60, i === 11); }
+      const s = JSON.parse(ev('JSON.stringify((p => [640 + Cam.zoom * (scrX(p.x, p.y) - Cam.x), 360 + Cam.zoom * (scrY(p.x, p.y, 34) - Cam.y)])(G.player))'));
+      g.drawImage(canvas, (s[0] - S / 2) * k, (s[1] - S / 2) * k, S * k, S * k, d * S, LBL + r * S, S, S);
+    }
+  });
+  g.fillStyle = '#cfe0ff'; g.fillText('call poses: base / Gloamblade / Mourncaller, facings 0-7', 6, 13);
+  document.title = 'POSES ' + ev("JSON.stringify([G.save.worn, G.save.back, G.save.job, G.player.state, Object.keys(G.player).filter(k => /ice|frost|cry|frz|froz|shell|veil|ward/i.test(k) && G.player[k])])");
+}
+document.body.appendChild(f);
+</script></body></html>
