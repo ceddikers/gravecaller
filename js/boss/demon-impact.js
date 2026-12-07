@@ -219,3 +219,134 @@ function dmCrater(T, x, y, r, o = {}) {
     };
   };
 }
+
+// ---------------------------------------------------------------- every blow lands with something to see
+// (user, 2026-12-07: "find any that lacks some sort of special effect and add one"). Most of his moves showed the warning
+// fill and then little or nothing as it struck. Now, as any warning strikes, the shape itself is struck in light: a lane
+// is cut along its length, a circle bursts, a cone is swept, a band flares. Each in the light of the sword he holds, so
+// every sword's blows look like its own; his own night sword keeps his red. Under it, the floor is scorched a moment.
+const DMI_SKIP = new Set(['stopcut', 'crownfall', 'spine', 'rdebt', 'burn']);   // (these already have their own landing)
+function dmBlowCol(T) {
+  const A = T.arms, w = A && A.swords.find(q => q.state === 'held' && VA_GLOW[q.id]);
+  const id = w ? w.id : T.boss && VA_GLOW[T.boss.move] ? T.boss.move : null;
+  return id ? hexRGB(VA_GLOW[id]) : DM_COL.hot;
+}
+function dmBlowFx(T, blow, shapes) {
+  if (DMI_SKIP.has(blow) || !T.fx.addLive) return;
+  const C = dmBlowCol(T), W = [255, 255, 255], D = DM_BLOWS[blow], q = clamp(((D && D.dmg) || 24) / 30, 0.7, 1.8);   // (q: harder blows land bigger)
+  for (const s of shapes) {
+    if (s.k === 'lane') {
+      const c = Math.cos(s.ang), n = Math.sin(s.ang), x1 = s.x + c * s.len, y1 = s.y + n * s.len, hw = Math.max(2, Math.round(s.w * ART_S * 0.24 * q)), nx = -n, ny = c;
+      for (let i = 1; i <= 3; i++) T.fx.spark({ x: lerp(s.x, x1, i / 4), y: lerp(s.y, y1, i / 4), u: 20 }, Math.round(3 * q), 0.8 * q);
+      T.fx.addLive({ life: 1.0, blowFx: true,
+        over(L, T2, h) {
+          if (h.t > 0.4) return;
+          const head = Math.min(1, h.t / 0.07), a = 1 - smooth(clamp((h.t - 0.07) / 0.33, 0, 1));
+          const [X0, Y0] = dmScr(s.x, s.y, 24), [X1, Y1] = dmScr(lerp(s.x, x1, head), lerp(s.y, y1, head), 24), [XE, YE] = dmScr(x1, y1, 24);
+          const sl = Math.hypot(XE - X0, YE - Y0) || 1, nX = -(YE - Y0) / sl, nY = (XE - X0) / sl;   // (thick across the lane as it is on screen)
+          for (let j = -hw; j <= hw; j++) L.line(Math.round(X0 + nX * j), Math.round(Y0 + nY * j), Math.round(X1 + nX * j), Math.round(Y1 + nY * j), dmPx(Math.abs(j) <= hw / 3 ? W : C, a * (Math.abs(j) <= hw / 3 ? 1 : 0.7 * (1 - Math.abs(j) / (hw + 1)))));
+          // a hard one throws the air out to both sides of it
+          if (q > 1.15) { const o = (12 + 90 * smooth(clamp(h.t / 0.3, 0, 1))) * q; for (const sd of [-1, 1]) { const [P0, Q0] = dmScr(s.x + nx * o * sd, s.y + ny * o * sd, 10), [P1, Q1] = dmScr(x1 + nx * o * sd, y1 + ny * o * sd, 10); L.line(P0, Q0, P1, Q1, dmPx(C, a * 0.5), 4, Math.floor(h.t * 40)); } }
+        },
+        ground(L, T2, h) {
+          const a = 1 - h.t, [X0, Y0] = dmScr(s.x, s.y), [X1, Y1] = dmScr(x1, y1);
+          const sl = Math.hypot(X1 - X0, Y1 - Y0) || 1, nX = -(Y1 - Y0) / sl, nY = (X1 - X0) / sl; for (let j = 0; j < Math.max(1, Math.round(q * 1.5)); j++) L.line(Math.round(X0 + nX * j), Math.round(Y0 + nY * j), Math.round(X1 + nX * j), Math.round(Y1 + nY * j), dmPx(DM_COL.black, a * 0.7)); L.line(X0, Y0 - 1, X1, Y1 - 1, dmPx(C, a * a * 0.6));
+        } });
+    } else if (s.k === 'circle') {
+      const rx = s.r * ART_S, cracks = [...Array(6)].map((_, i) => { const a = i / 6 * TAU + rand(-0.3, 0.3); return [a, s.r * rand(0.5, 0.9), rand(-0.4, 0.4)]; });
+      T.fx.spark({ x: s.x, y: s.y, u: 10 }, Math.min(14, 4 + Math.round(s.r / 15)), 1.1);
+      T.fx.addLive({ life: 1.1, blowFx: true,
+        over(L, T2, h) {
+          if (h.t > 0.45) return;
+          const [X, Y] = dmScr(s.x, s.y), k = h.t / 0.45;
+          if (h.t < 0.14) L.oval(X, Y, rx * (0.5 + h.t * 3), rx * TILT * (0.5 + h.t * 3), dmPx(h.t < 0.05 ? W : C, (1 - h.t / 0.14) * 0.75));
+          const R = rx * (0.7 + 0.6 * smooth(k));
+          for (let i = 0; i < 64; i++) { const t = i / 64 * TAU; L.dot(Math.round(X + Math.cos(t) * R), Math.round(Y + Math.sin(t) * R * TILT), dmPx(C, (1 - k) * 0.9)); }
+        },
+        ground(L, T2, h) {
+          const a = 1 - h.t / 1.1, [X, Y] = dmScr(s.x, s.y);
+          L.oval(X, Y, rx * 0.55, rx * 0.55 * TILT, dmPx(DM_COL.black, a * 0.35));
+          for (const [ca, cr, bend] of cracks) {
+            const [A0, B0] = dmScr(s.x + Math.cos(ca) * s.r * 0.15, s.y + Math.sin(ca) * s.r * 0.15), m = [s.x + Math.cos(ca + bend * 0.5) * cr * 0.6, s.y + Math.sin(ca + bend * 0.5) * cr * 0.6], [A1, B1] = dmScr(m[0], m[1]), [A2, B2] = dmScr(s.x + Math.cos(ca + bend) * cr, s.y + Math.sin(ca + bend) * cr);
+            L.line(A0, B0, A1, B1, dmPx(DM_COL.black, a * 0.8)); L.line(A1, B1, A2, B2, dmPx(DM_COL.black, a * 0.6));
+            L.line(A0, B0 - 1, A1, B1 - 1, dmPx(C, a * a * 0.7));
+          }
+        } });
+    } else if (s.k === 'cone') {
+      const a0 = s.ang - s.span / 2, a1 = s.ang + s.span / 2, side = rand() < 0.5;
+      T.fx.spark({ x: s.x + Math.cos(s.ang) * s.r * 0.7, y: s.y + Math.sin(s.ang) * s.r * 0.7, u: 20 }, 6, 1);
+      T.fx.addLive({ life: 0.9, blowFx: true,
+        over(L, T2, h) {
+          if (h.t > 0.38) return;
+          const head = Math.min(1, h.t / 0.08), fade = 1 - smooth(clamp((h.t - 0.08) / 0.3, 0, 1)), n = Math.max(12, Math.round(s.span * s.r * ART_S / 2));
+          for (let i = 0; i <= n * head; i++) {
+            const f = i / n, a = side ? lerp(a0, a1, f) : lerp(a1, a0, f), tail = clamp(1 - (head - f) * 2.5, 0.25, 1);
+            for (let r = 0.55; r <= 1.0; r += 0.09) { const [X, Y] = dmScr(s.x + Math.cos(a) * s.r * r, s.y + Math.sin(a) * s.r * r, 26); L.dot(X, Y, dmPx(r > 0.95 ? W : C, fade * tail * (0.25 + 0.75 * (r - 0.5) * 2))); }
+          }
+        },
+        ground(L, T2, h) {
+          const a = 1 - h.t / 0.9, n = Math.max(12, Math.round(s.span * s.r * ART_S / 2));
+          for (let i = 0; i <= n; i++) { const t = lerp(a0, a1, i / n), [X, Y] = dmScr(s.x + Math.cos(t) * s.r * 0.97, s.y + Math.sin(t) * s.r * 0.97); L.dot(X, Y, dmPx(DM_COL.black, a * 0.7)); L.dot(X, Y - 1, dmPx(C, a * a * 0.6)); }
+        } });
+    } else if (s.k === 'band') {
+      const full = s.span >= TAU - 0.001, a0 = full ? 0 : s.ang - s.span / 2, sp = full ? TAU : s.span, rm = (s.r0 + s.r) / 2;
+      T.fx.addLive({ life: 0.4, blowFx: true,
+        over(L, T2, h) {
+          const k = h.t / 0.4, n = Math.max(24, Math.round(sp * rm * ART_S / 1.5));
+          for (const [rr, col, al] of [[rm, W, 1], [s.r0 + 4, C, 0.6], [s.r - 4, C, 0.6]]) for (let i = 0; i <= n; i++) { const t = a0 + sp * i / n, [X, Y] = dmScr(s.x + Math.cos(t) * rr, s.y + Math.sin(t) * rr, 8); L.dot(X, Y, dmPx(col, (1 - k) * al)); }
+        } });
+    }
+  }
+}
+{
+  const hurt0 = DmFx.prototype.hurt;
+  DmFx.prototype.hurt = function (blow, shapes, from) { try { dmBlowFx(this.T, blow, shapes); } catch (e) { /* (an effect never stops a blow) */ } return hurt0.call(this, blow, shapes, from); };
+}
+
+// ---------------------------------------------------------------- the Flamberge's wall really burns
+// (its fire was black flame on a black floor: you saw a red bar). Tongues of fire in the sword's own orange stand along
+// the whole wall, flickering, and flare up each time it burns.
+{
+  const A = DM_ACTS.flame, e = A.ev.find(q => q[0] === 1.05), f = e[1];
+  e[1] = T => {
+    f(T);
+    const L = T.wall; if (!L) return;
+    const n = Math.round(L.len / 8), tongues = [...Array(n)].map((_, i) => ({ d: (i + rand(0.1, 0.9)) / n * L.len, o: rand(-18, 18), ph: rand(TAU), h: rand(38, 84) }));
+    const HOT = [255, 236, 150], MID = [255, 140, 40], LOW = [230, 50, 16];
+    T.fx.addLive({ life: 3.4, fragile: true,
+      step(T2, dt, h) { if (Math.random() < dt * 30) { const k = tongues[Math.floor(rand(n))]; T2.fx.spark({ x: L.x + Math.cos(L.ang) * k.d, y: L.y + Math.sin(L.ang) * k.d, u: k.h * 0.8 }, 1, 0.6); } },
+      over(Lr, T2, h) {
+        const up = Math.min(1, h.t / 0.25), out = clamp((3.4 - h.t) / 0.5, 0, 1), flare = 1 + 0.6 * Math.max(0, 1 - ((h.t % 0.6) / 0.18));   // (it flares each time it burns)
+        for (const k of tongues) {
+          const x = L.x + Math.cos(L.ang) * k.d - Math.sin(L.ang) * k.o, y = L.y + Math.sin(L.ang) * k.d + Math.cos(L.ang) * k.o;
+          const hh = k.h * up * out * flare * (0.7 + 0.3 * Math.sin(h.t * 13 + k.ph)), [X, Y] = dmScr(x, y), top = Math.round(hh * ART_S);
+          for (let j = 0; j < top; j++) {
+            const f2 = j / Math.max(1, top), w = Math.max(1, Math.round((1 - f2) * 5)), sway = Math.round(Math.sin(h.t * 9 + k.ph + f2 * 3) * f2 * 2);
+            Lr.row(X - Math.floor(w / 2) + sway, Y - j, w, dmPx(f2 < 0.3 ? HOT : f2 < 0.65 ? MID : LOW, (1 - f2 * 0.8) * 0.85));
+          }
+        }
+      },
+      ground(Lr, T2, h) {
+        // the floor under it glows and is left scorched
+        const out = clamp((3.4 - h.t) / 0.5, 0, 1), [X0, Y0] = dmScr(L.x, L.y), [X1, Y1] = dmScr(L.x + Math.cos(L.ang) * L.len, L.y + Math.sin(L.ang) * L.len);
+        for (let j = -3; j <= 3; j++) Lr.line(X0, Y0 + j, X1, Y1 + j, dmPx(Math.abs(j) < 2 ? MID : LOW, out * (0.35 - Math.abs(j) * 0.07)));
+      } });
+  };
+}
+
+// ---------------------------------------------------------------- speed leaves a mark
+// whenever he moves faster than a hard run (a lunge, a charge, a dash in or out), he leaves afterimages and, on the
+// ground, kicks dust from his feet; the moves that already ask for a trail keep theirs
+{
+  const step0 = DmFx.prototype.step;
+  DmFx.prototype.step = function (dt) {
+    step0.call(this, dt);
+    const T = this.T; if (!T || !T.rig || !T.rig.J || dt <= 0) return;
+    const last = this.lastAt, now = { x: T.x, y: T.y }; this.lastAt = now;
+    if (!last) return;
+    const v = Math.hypot(now.x - last.x, now.y - last.y) / dt;
+    if (v < 520 || v > 6000 || T.trailOn) return;   // (a jump of thousands is a teleport, not speed)
+    if ((this.speedAcc = (this.speedAcc || 0) + dt) > 0.045) { this.speedAcc = 0; this.trail.push({ J: dmCopyJ(T.rig.J, 0, 0), t: 0, m: { ...T.m }, ang: T.ang, a: 0.5, tint: { color: '#c0182c', a: 0.55 } }); }
+    if (!(T.z > 4) && Math.random() < dt * 30) FX.dust && T.real && FX.dust(T.x, T.y, 1, Math.atan2(last.y - now.y, last.x - now.x), { speed: 140 });
+  };
+}

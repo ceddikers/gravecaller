@@ -92,7 +92,7 @@ addEventListener('load', () => {
         log('STATE shade ' + w.state + ' ' + w.mv + ' ' + w.rig.b.id); log('SHOT ' + canvas.toDataURL('image/png'));
         return;
       }
-      start({ lab: false }); b.labForm(+Q.get('form') || formOf(id));
+      start({ lab: false }); b.labForm(+Q.get('form') || (DM_ACTS[id] && DM_ACTS[id].form) || formOf(id));
       if (Q.has('gear')) { G.save.job = Q.get('gear') === 'base' ? null : Q.get('gear'); G.save.items = { moonless: true, vcoat: true, bloodmoon: true }; G.save.worn = { weapon: 'moonless', armour: 'vcoat', charm: 'bloodmoon' }; G.save.vornLine = G.save.vornFour = true; G.save.loadout = ['moonline', 'foursword', null, null]; if (P.recalc) P.recalc(); }
       if (Q.has('skill')) { P.place(b.x + (+Q.get('dx') || 0), b.y + (+Q.get('dy') || 260), -Math.PI / 2); P.cd = {}; P.mp = 999; P.aimPt = ctrl.aim = { x: b.x, y: b.y }; P.aim = angTo(P, P.aimPt); P.useSkill(+Q.get('skill'), false); go(+Q.get('at') || 0.3); log('STATE skill'); shot(); return; }
       P.place(b.x + (+Q.get('dx') || 0), b.y + (+Q.get('dy') || 260), -Math.PI / 2);
@@ -587,6 +587,16 @@ addEventListener('load', () => {
     want('in the slice both times you are not hit', P.hp === hp, Math.round(hp - P.hp));
     B = three('slice', 200); hp = P.hp; go(4.6);
     want('anywhere else you are', P.hp < hp, Math.round(hp - P.hp));
+  });
+  test('blow effects', () => {
+    const B = three('slice', 200), n0 = (B.fx.live || []).length;
+    const shapes = [dmLane(B.x, B.y, 0.4, 400, 40), dmCircle(P, 90), { k: 'cone', x: B.x, y: B.y, ang: 1, span: 1.4, r: 200 }, { k: 'band', x: B.x, y: B.y, ang: 0, span: TAU, r0: 100, r: 160 }];
+    let err = '';
+    let mine = [];
+    try { const before = new Set(B.fx.live || []); dmBlowFx(B, 'rush', shapes); mine = (B.fx.live || []).filter(h => h.blowFx && !before.has(h)); if (mine.length < 4) throw new Error('only ' + mine.length + ' made'); go(0.1); render(1); go(1.2); render(1); } catch (e) { err = e.message; }
+    want('every shape lands with light and draws without errors', !err && !mine.some(h => (B.fx.live || []).includes(h)), err);
+    const F = two('flame', 200); go(1.4); render(1);
+    want('the flamberge wall burns', (F.fx.live || []).some(h => h.over && h.life === 3.4) && !errs.length, errs.join(' / '));
   });
   test('lost party', () => {
     want('the Vance party holds No Moon', LOST.moon && LOST.moon.mem === 'nomoon' && LOST.moon.hunters.length === 4 && !!MEMS.nomoon && Gild.can('nomoon'));

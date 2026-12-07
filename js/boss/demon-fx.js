@@ -150,7 +150,7 @@ class DmFx {
   // his afterimages and copies, drawn with the bodies
   bodies(g) {
     const T = this.T;
-    for (const q of this.trail) pixMon(g, q.J, 'A', T.art, { rig: dmOwnRig(T.rig, q), yaw: q.ang, m: q.m, alpha: (1 - q.t / 0.3) * 0.35, tint: { color: '#200008', a: 0.6 }, cue: 'trail', fast: true });
+    for (const q of this.trail) pixMon(g, q.J, 'A', T.art, { rig: dmOwnRig(T.rig, q), yaw: q.ang, m: q.m, alpha: (1 - q.t / 0.3) * (q.a || 0.35), tint: q.tint || { color: '#200008', a: 0.6 }, cue: 'trail', fast: true });
     for (const c of this.copies) {
       if (!T.rig.J || c.t < 0) continue;
       const a = Math.min(1, c.t / 0.25) * (c.t > c.life - 0.3 ? (c.life - c.t) / 0.3 : 1);

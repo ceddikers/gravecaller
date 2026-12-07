@@ -5,8 +5,12 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.77.2', name: 'Every Blow', lines: [
+    ["Every one of Vorn's attacks now lands with something to see, in the light of the sword he holds: cuts flash along their length, circles burst and crack the floor, sweeps leave an arc, rings flare. The harder the blow, the bigger it lands.", s => !!s.bosses.demon],
+    ["The Flamberge's wall is real fire now, flaring each time it burns, and when Vorn moves fast he leaves red afterimages behind him.", s => !!s.bosses.demon],
+  ] },
   { v: '0.77.1', name: 'Plainly Seen', lines: [
-    ["Vorn's Time Stop now looks like one: the world goes grey, he leaves a still copy of himself at each place he cuts from, the cuts hang white, and colour comes back in a flash as they all land. A tip explains it the first time.", s => !!s.bosses.demon],
+    ["Vorn's Time Stop now looks like one: the world goes grey, he leaves a still copy of himself at each place he cuts from, the cuts hang white, and colour comes back in a flash as they all land.", s => !!s.bosses.demon],
     ["His Crown of Swords comes down in columns of gold; gold threads run from each sword to him, he sits in a gold shell with a crown over his head, and each sword you break snaps its thread.", s => !!s.bosses.demon],
     ["His Sword Spine drives the greatsword deep into the floor: a crater, red cracks, thrown rock and dust. Swords stuck in the floor now stand in it instead of showing the part underground.", s => !!s.bosses.demon],
   ] },
