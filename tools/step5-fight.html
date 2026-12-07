@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><body style="margin:0;background:#000"><iframe id="f" style="width:1280px;height:720px;border:0" src="../index.html?lab=thole&step"></iframe><script>
+const Q = new URLSearchParams(location.search), [id, m] = Q.get('v').split(':'), n = +(Q.get('f') || 20);
+const f = document.getElementById('f');
+f.onload = () => setTimeout(() => { const W = f.contentWindow, ev = c => W.eval(c);
+  ev('Crash.guard = () => {}; G.settings.tut = false; Tut.on = null;');
+  for (let i = 0; i < 300; i++) W.frame(1 / 60, false);
+  ev(`(() => { const s = G.save, p = G.player, b = G.boss; Object.assign(s, { level: 20, linkSkill: true, bellSkill: true, silkSkill: true, tholeSkill: true, haleSkill: true, hollowSkill: true, vornLine: true, vornFour: true });
+    for (const k of ['sTrap','sGallows','sFoursword','sToll','sOutcry']) s.talents[k] = true; s.muts = { '${id}': '${m}' }; s.loadout = ['${id}', null, null, null];
+    b.update = function () {}; p.x = b.x - 170; p.y = b.y + 30; p.state = 'move'; p.cd = {}; p.mp = p.maxMp;
+    const I = Input; I.mouse.x = 640 + Cam.zoom * (scrX(b.x - 40, b.y + 40) - Cam.x); I.mouse.y = 360 + Cam.zoom * (scrY(b.x - 40, b.y + 40) - Cam.y); })()`);
+  for (let i = 0; i < 5; i++) W.frame(1 / 60, false);
+  ev('G.player.useSkill(0, false)');
+  for (let i = 0; i < n; i++) W.frame(1 / 60, i === n - 1);
+  document.title = ev('JSON.stringify(G.projectiles.filter(q => q.x0 !== undefined).map(q => [q.x0, q.y0, q.x1, q.y1].map(Math.round)).concat([[G.player.x, G.player.y, G.boss.x, G.boss.y, G.player.atkAng].map(v => Math.round(v * 100) / 100)]))');
+}, 2500);
+</script></body></html>

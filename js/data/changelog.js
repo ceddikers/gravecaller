@@ -5,6 +5,19 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.82.0', name: 'Second Thoughts', lines: [
+    "The SKILLS tab has a talent for every skill you've learned from a boss, and for Gravecall. Each opens two other versions of the skill, changed in how it works, not only in its numbers.",
+    ['Gravecall: Last Stand (four tougher shadows that last longer and draw enemies) or Pyre (they burst into black fire after a moment).', s => !!s.ariseUnlocked],
+    ['Alpha Lunge: Double Back (press again to lunge straight back) or Pounce (stops on a big enemy and mauls it).', s => !!s.linkSkill],
+    ['Toll: Second Toll (a weaker ring follows) or Stilled Bell (no ring; everything near you slows).', s => !!s.bellSkill],
+    ['Web Trap: Tripwire (a line of web from you to the cursor) or Cocoon (holds one enemy longer; your next heavy attack on it hits harder).', s => !!s.silkSkill],
+    ['Outcry: Walking Beam (narrower, but you can walk) or Burst (no sweep; one big cone that knocks down).', s => !!s.tholeSkill],
+    ['Headsman: Stay the Blade (hold it raised; it can counter) or Quartering (three cleaves in a fan).', s => !!s.haleSkill],
+    ['Gallows Hook: Hang (holds an enemy up on the line) or Swing (hook the floor and swing round it, cutting).', s => !!s.hollowSkill],
+    ['Moonline: Return (come back along the line, cutting again) or Eclipse Line (the cut goes without you).', s => !!s.vornLine],
+    ['Four Swords: Orbit (the swords circle you for a while) or Volley (they fly at the cursor).', s => !!s.vornFour],
+    "Fixed versions: Twin Step's second charge leaves a shade again, Vital Chain can reset at most twice in 6 s, and Whirl adds a little Stagger to what it can't drag.",
+  ] },
   { v: '0.81.0', name: 'Honed', lines: [
     "Reworked Blade talents. Whetted is now Honed: every third light attack in a row on the same enemy deals 30% more. Launcher doubles the Stagger of your launching attack on a boss. Reaper's Reach also fires when a heavy attack breaks a boss's part or knocks a boss down.",
     'Unbroken Chain: your pips never fade during a fight, and at full pips your light attacks go on as the last of the chain until you spend them.',

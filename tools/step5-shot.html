@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><body style="margin:0;background:#000"><iframe id="f" style="width:1280px;height:720px;border:0" src="../index.html?step"></iframe><script>
+const f = document.getElementById('f');
+f.onload = () => setTimeout(() => { const W = f.contentWindow, ev = c => W.eval(c);
+  ev('Crash.guard = () => {}; G.settings.tut = false; Tut.on = null;');
+  ev(`(() => { const s = G.save; Object.assign(s, { level: 20, clears: 5, ariseUnlocked: true, linkSkill: true, bellSkill: true, silkSkill: true, tholeSkill: true, haleSkill: true, hollowSkill: true });
+    s.talents = { sGrave: true, sTrap: true, sRend: true, sToll: true }; s.muts = { trap: 'A', toll: 'B' }; G.state = 'hub'; Hub.enter('throne'); Hub.open('throne'); THRONE.pick = 'sTrap'; })()`);
+  for (let i = 0; i < 40; i++) W.frame(1 / 60, true);
+}, 2500);
+</script></body></html>

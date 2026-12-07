@@ -33,7 +33,7 @@ function shadeRay(ctx, x, y, u, ang, len, w, t) {
 // It gathers in front of him, and then he sweeps it across. Anything that stops him stops it.
 class OutcryRay {
   constructor(P) {
-    Object.assign(this, { P, x: P.x, y: P.y, z: 0, t: 0, k: -1, ang: P.atkAng, mid: 0, dead: false, got: new Set(), light: [90, 70, 220] });
+    Object.assign(this, { P, x: P.x, y: P.y, z: 0, t: 0, k: -1, ang: P.atkAng, mid: 0, dead: false, got: new Set(), light: [90, 70, 220], a: P.atk && P.atk.id === 'OUTCRY' ? P.atk : OUTCRY });   // (a: Walking Beam's copy, jobs/versions.js)
     // (looks only) a circle draws in round his feet as it gathers
     SkillFX.sigil(P.x, P.y, 84, { life: 0.2, marks: 8, spin: -3, grow: () => 1 - 0.55 * clamp(P.t / atkTimes(OUTCRY).air, 0, 1), on: () => !this.dead && this.k < 0 && G.projectiles.includes(this), step: q => { q.x = P.x; q.y = P.y; } });
   }
@@ -48,7 +48,7 @@ class OutcryRay {
   }
   get len() { return Math.min(OUTCRY.len, Math.max(60, rayToEdge(this.P.x, this.P.y, this.ang))); }
   update(dt) {
-    const P = this.P, a = OUTCRY, T = atkTimes(a);
+    const P = this.P, a = this.a, T = atkTimes(a);
     this.t += dt;
     if (P.dead || P.state !== 'attack' || P.atk !== a) { this.dead = true; return; }
     const was = this.k;
@@ -80,7 +80,7 @@ class OutcryRay {
   }
   draw(ctx) {
     const P = this.P, w = clamp(this.k, 0, 1), tk = Math.floor(this.t * 30);
-    if (this.k >= 0) shadeRay(ctx, this.x, this.y, 46, this.ang, this.len - 44, 8 * Math.min(1, this.k * 8 + 0.3, (1 - w) * 8 + 0.2), this.t);
+    if (this.k >= 0) shadeRay(ctx, this.x, this.y, 46, this.ang, this.len - 44, 8 * (this.a.wide / OUTCRY.wide) * Math.min(1, this.k * 8 + 0.3, (1 - w) * 8 + 0.2), this.t);
     const k = this.k < 0 ? clamp(P.t / atkTimes(OUTCRY).air, 0, 1) : 1, [X, Y] = thScr(this.x, this.y, 46), L = PixLayer.begin(ctx);
     thMotePx(L, X, Y, 2 + 8 * Math.min(1, Math.floor(k * 4 + 0.4) / 4) + Math.sin(this.t * 24) * 0.6, tk, 3, 4, SHADE_RAY);
     L.end();

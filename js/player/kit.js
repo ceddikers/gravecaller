@@ -244,7 +244,7 @@ Object.assign(Player.prototype, {
       }
       const to = { x: this.x + c * d, y: this.y + n * d, r: this.r };
       keepInRoom(to, 2);
-      if (!twinStep()) G.decoys.push(new Decoy(this));
+      if (!twinStep() || this.shadeN === 0) G.decoys.push(new Decoy(this));   // (Twin Step: the second charge leaves one)
       const was = { x: this.x, y: this.y }, pic = twinStep() ? shadeCopy(this.rig.spr) : null;
       this.warpTo(to.x, to.y, this.aim);
       this.stepFx(was, pic);
@@ -299,7 +299,7 @@ Object.assign(Player.prototype, {
       let first = null;
       for (const e of G.enemies) {
         if (e.dead || (e.z || 0) > 70 || !Shape.hits(shape, e)) continue;
-        if (this.strike(e, this.atkP * C.mult * this.skillP, pull ? { ...C, kb: 1 } : C, true)) first = first || e;
+        if (this.strike(e, this.atkP * C.mult * this.skillP, pull ? { ...C, kb: 1, stagger: C.stagger + (e.isBoss || (e.def && (e.def.heavy || e.def.rooted)) ? 1 : 0) } : C, true)) first = first || e;   // (Whirl: a little more Stagger on what it can't drag)
       }
       this.strikeRoom(shape, C, false, true);
       if (first) feel(1, first);

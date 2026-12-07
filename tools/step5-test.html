@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<!-- Plan 17 step 5: every skill with versions, used plain, A and B at Thole: what it dealt, and that nothing threw.
+     Headless: chrome --headless=new --dump-dom --virtual-time-budget=120000 http://localhost:PORT/tools/step5-test.html -->
+<html><head><meta charset="utf-8"><title>step 5</title></head><body><pre id="out">running</pre>
+<script>
+const out = document.getElementById('out'), L = [];
+const check = (n, ok, more = '') => { L.push(`${ok ? 'ok  ' : 'FAIL'}  ${n}  ${more}`); out.textContent = L.join('\n'); };
+const f = document.createElement('iframe');
+f.src = '../index.html?lab=thole&step';
+f.onload = () => setTimeout(() => {
+  const W = f.contentWindow, ev = c => W.eval(c);
+  W.__errs = []; W.addEventListener('error', e => W.__errs.push(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
+  const frames = (n, aim) => { for (let i = 0; i < n; i++) { if (aim) ev(aim); try { W.frame(1 / 60, i % 30 === 0); } catch (e) { return e.message + ' ' + String(e.stack).split('\n')[1]; } } return null; };
+  try {
+    ev('Crash.guard = () => {}; G.settings.tut = false; Tut.on = null;');
+    frames(300);
+    if (/freeze/.test(location.search)) ev('G.boss.update = function () {}; G.boss.state = "idle"');
+    ev(`(() => { const s = G.save; Object.assign(s, { level: 20, linkSkill: true, bellSkill: true, silkSkill: true, tholeSkill: true, ariseUnlocked: true, haleSkill: true, hollowSkill: true, vornLine: true, vornFour: true });
+      for (const k of ['sGrave','sLunge','sToll','sTrap','sOutcry','sHeadsman','sGallows','sMoonline','sFoursword','sShade','sVital','sCyclone']) s.talents[k] = true; s.muts = s.muts || {}; })()`);
+    const AIM = `(() => { const b = G.boss, I = Input; I.mouse.x = 640 + Cam.zoom * (scrX(b.x, b.y) - Cam.x); I.mouse.y = 360 + Cam.zoom * (scrY(b.x, b.y) - Cam.y); })()`;
+    const skills = ['lunge', 'toll', 'trap', 'outcry', 'headsman', 'gallows', 'moonline', 'foursword', 'grave'];
+    for (const id of skills) for (const m of ['', 'A', 'B']) {
+      const r0 = ev(`(() => { const p = G.player, b = G.boss, s = G.save; s.muts['${id}'] = '${m}'; s.loadout = ['${id}', null, null, null];
+        p.state = 'move'; p.atk = null; p.cd = {}; if (/freeze/.test(location.search)) { p.crit = 0; b.hp = b.maxHp; } p.mp = p.maxMp; p.dead = false; p.hp = p.maxHp; p.swingOn = null; p.maul = null;
+        b.hp = b.maxHp; if (!b.home) b.home = { x: b.x, y: b.y }; b.x = b.home.x; b.y = b.home.y; p.x = b.x - 190; p.y = b.y + 10; p.vx = p.vy = 0;
+        if ('${id}' === 'grave') for (let i = 0; i < 3; i++) Grave.fallen.push({ e: { x: p.x + 40 * i, y: p.y + 60, gone: true }, type: 'fangling', t: G.simTime });
+        G.__hits = []; if (!b.__th) { b.__th = b.takeHit; b.takeHit = function (d, src, o) { const r = this.__th(d, src, o); if (r) G.__hits.push(Math.round(d) + (o && o.ang !== undefined ? '' : '')); return r; }; }
+        return b.hp; })()`);
+      let thrown = frames(10, AIM);
+      ev(`G.player.heldSkill = [true, false, false, false]; G.player.useSkill(0, false)`);
+      thrown = thrown || frames(150, AIM + ";G.player.heldSkill = [G.player.t < 0.9, false, false, false]");
+      const r = ev(`(() => { const p = G.player, b = G.boss; return { dealt: Math.round(${r0} - b.hp), st: p.state, allies: G.allies.filter(a => a.temp && !a.dead).length, hp: G.allies.filter(a => a.stand).map(a => Math.round(a.maxHp)).join(','), hits: G.__hits.join(' ') }; })()`);
+      const errs = W.__errs.splice(0);
+      check(`${id} ${m || 'plain'}`, !thrown && !errs.length, `dealt ${r.dealt} [${r.hits}]${id === 'grave' ? ' raised ' + r.allies + (r.hp ? ' hp ' + r.hp : '') : ''} ${thrown || errs.join(' | ')}`);
+      ev('for (const a of G.allies) if (a.temp) a.temp.to = 0'); frames(30);
+    }
+    // Double Back: a second press soon after the lunge goes straight back
+    ev(`(() => { const p = G.player, b = G.boss, s = G.save; s.muts.lunge = 'A'; s.loadout = ['lunge', null, null, null]; p.state = 'move'; p.cd = {}; p.mp = p.maxMp; p.x = b.x - 300; p.y = b.y + 150; })()`);
+    ev('G.__o = { x: G.player.x, y: G.player.y }; G.player.useSkill(0, false)'); frames(20);
+    const x1 = ev('Math.hypot(G.player.x - G.__o.x, G.player.y - G.__o.y)'); ev('G.player.useSkill(0, false)'); const st = ev('G.player.state'); frames(20); const x2 = ev('Math.hypot(G.player.x - G.__o.x, G.player.y - G.__o.y)');
+    check('Double Back lunges back', st === 'rush' && x2 < x1 * 0.5, `${st} ${Math.round(x1)} from the start, then ${Math.round(x2)}`);
+    // Twin Step: second charge leaves a shade, the first doesn't
+    ev(`(() => { const p = G.player, s = G.save; s.muts.shade = 'B'; s.loadout = ['shade', null, null, null]; p.state = 'move'; p.cd = {}; p.mp = p.maxMp; p.shadeN = 2; G.decoys.length = 0; })()`);
+    ev('G.player.useSkill(0, false)'); frames(30); const d1 = ev('G.decoys.length'); ev('G.player.state = "move"; G.player.useSkill(0, false)'); frames(30); const d2 = ev('G.decoys.length');
+    check('Twin Step: only the second leaves a shade', d1 === 0 && d2 === 1, `${d1} ${d2}`);
+  } catch (err) { check('threw', false, err.message + ' ' + err.stack); }
+  L.push('DONE'); out.textContent = L.join('\n');
+}, 2500);
+document.body.appendChild(f);
+</script></body></html>

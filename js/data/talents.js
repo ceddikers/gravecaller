@@ -42,6 +42,26 @@ const IMPALE = { time: 1.5, every: 0.25, mult: 0.2, part: 0.6 };
 const MAELSTROM = { r: 300, pull: 190 };
 const RISE = { id: 'UPROOT', mult: 1.4, range: 140, stagger: 6, kb: 140, tier: 3, launch: true, pips: 2 };
 
+// Plan 17 step 5: the versions of Gravecall and the boss skills. What they do: jobs/versions.js.
+const VER = {
+  stand: { most: 4, life: 16, hp: 3, dmg: 1.5, taunt: 240, every: 3 },
+  pyre: { life: 4, mult: 2, r: 120 },
+  back: { t: 1 },
+  pounce: { hits: 3, mult: 1.1, gap: 0.12, part: 2 },
+  toll2: { delay: 0.8, k: 0.5 },
+  still: { r: 200, slow: 0.6, boss: 0.85, time: 4 },
+  trip: { life: 6, down: 1.2 },
+  cocoon: { hold: 4, k: 1.6, time: 8 },
+  walk: { wide: 28, moveK: 0.35 },
+  burst: { mult: 6, range: 300, span: 1.1, stagger: 28 },
+  quarter: { n: 3, mult: 2.2, range: 175, fan: 0.45, gap: 0.09 },
+  hang: { time: 2, stagger: 6, lift: 46 },
+  swing: { turn: 2.6, time: 0.45, mult: 2, reach: 70 },
+  ret: { delay: 0.6, k: 0.7 },
+  orbit: { time: 5, r: 110, spin: 3.2, mult: 0.4, every: 1 },
+  volley: { n: 4, mult: 1.3, gap: 0.08, speed: 1300, life: 0.42 },
+};
+
 const MUTS = {
   rend: [
     { id: 'A', name: 'Twin Rend', line: 'Throws two crescents that cross. The second one comes back to you.', say: p => [['EACH HIT', sum1(p, TWIN.mult)], ['HITS', 'one from the first, two from the second']] },
@@ -49,15 +69,51 @@ const MUTS = {
   ],
   shade: [
     { id: 'A', name: 'Burst Decoy', line: 'The shade you leave behind explodes as it fades.', say: p => [['BURST', `${sum1(p, BURST.mult)}, within ${BURST.r} units`], ['STAGGER', `${BURST.stagger}`]] },
-    { id: 'B', name: 'Twin Step', line: 'Holds two charges, but leaves no shade behind.', say: () => [['CHARGES', `2, one back every ${BLINK.cd} s`]] },
+    { id: 'B', name: 'Twin Step', line: 'Holds two charges. Only the second one leaves a shade behind.', say: () => [['CHARGES', `2, one back every ${BLINK.cd} s`]] },
   ],
   vital: [
-    { id: 'A', name: 'Vital Chain', line: 'A crit from behind makes it ready again at once. It still costs mana.', say: () => [['COOLDOWN', 'none after a crit from behind']] },
+    { id: 'A', name: 'Vital Chain', line: 'A crit from behind makes it ready again at once, up to twice in 6 s. It still costs mana.', say: () => [['COOLDOWN', 'none after a crit from behind, twice in 6 s']] },
     { id: 'B', name: 'Impale', line: 'Leaves a blade of shade in the wound. It pins small enemies. On a boss it only tears at the part it struck.', say: p => [['SMALL', `${hit1(p, IMPALE.mult)} every ${IMPALE.every} s for ${IMPALE.time} s`], ['BOSS PART', `${hit1(p, IMPALE.part)} every ${IMPALE.every} s for ${IMPALE.time} s`]] },
   ],
   cyclone: [
-    { id: 'A', name: 'Whirl', line: 'Drags small enemies in as you spin. Large ones stay where they are.', say: () => [['PULLS FROM', `${MAELSTROM.r} units`]] },
+    { id: 'A', name: 'Whirl', line: 'Drags small enemies in as you spin. Large ones and bosses stay where they are, but take 1 more Stagger a hit.', say: () => [['PULLS FROM', `${MAELSTROM.r} units`]] },
     { id: 'B', name: 'Rising Cyclone', line: 'Ends in an upward cut that throws enemies into the air and fills two pips.', say: p => [['LAST CUT', sum1(p, RISE.mult)], ['STAGGER', `${RISE.stagger}`], ['PIPS', `+${RISE.pips}`]] },
+  ],
+  grave: [
+    { id: 'A', name: 'Last Stand', line: 'Only a few get up, but they are much tougher, stay longer and draw enemies to them.', say: () => [['RAISES', `up to ${VER.stand.most}, for ${VER.stand.life} s`], ['TOUGHER', `${VER.stand.hp}× health, ${VER.stand.dmg}× damage`], ['TAUNT', `enemies within ${VER.stand.taunt} units (not bosses) turn to them, again every ${VER.stand.every} s`]] },
+    { id: 'B', name: 'Pyre', line: 'They get up for a moment, then each one bursts into black fire.', say: p => [['LASTS', `${VER.pyre.life} s`], ['BURST', `${hit1(p, VER.pyre.mult)} each, within ${VER.pyre.r} units`]] },
+  ],
+  lunge: [
+    { id: 'A', name: 'Double Back', line: 'Press it again soon after to lunge straight back the way you came. The second lunge is free.', say: () => [['AGAIN', `within ${VER.back.t} s`]] },
+    { id: 'B', name: 'Pounce', line: 'It stops on the first large enemy or boss it reaches and mauls it. Strong on parts.', say: p => [['MAUL', `${VER.pounce.hits} hits of ${hit1(p, VER.pounce.mult)}`], ['PARTS', `${VER.pounce.part}× wear`]] },
+  ],
+  toll: [
+    { id: 'A', name: 'Second Toll', line: 'A second, weaker ring follows the first from the same spot.', say: p => [['SECOND RING', `${hit1(p, KNELL.mult * VER.toll2.k)}, ${VER.toll2.delay} s later`]] },
+    { id: 'B', name: 'Stilled Bell', line: 'No ring. Everything near you slows down, attacks and all.', say: () => [['REACH', `${VER.still.r} units`], ['SLOWER', `${Math.round((1 - VER.still.slow) * 100)}% for ${VER.still.time} s, bosses ${Math.round((1 - VER.still.boss) * 100)}%`]] },
+  ],
+  trap: [
+    { id: 'A', name: 'Tripwire', line: 'A line of web between you and the cursor instead of a circle. What crosses it is cut and falls.', say: () => [['LASTS', `${VER.trip.life} s`], ['SMALL ONES', `held for ${VER.trip.down} s`]] },
+    { id: 'B', name: 'Cocoon', line: 'It catches one enemy only, and holds it longer. Your next heavy attack on it hits much harder.', say: () => [['HELD', `${VER.cocoon.hold} s (small enemies)`], ['NEXT HEAVY', `+${Math.round((VER.cocoon.k - 1) * 100)}%, within ${VER.cocoon.time} s`]] },
+  ],
+  outcry: [
+    { id: 'A', name: 'Walking Beam', line: 'Half as wide, but you can walk slowly while it sweeps.', say: () => [['WIDTH', `${VER.walk.wide * 2} units`], ['MOVING', `${Math.round(VER.walk.moveK * 100)}% speed`]] },
+    { id: 'B', name: 'Burst', line: 'No sweep. Everything you gathered goes out at once in a short cone and knocks enemies down.', say: p => [['DAMAGE', sum1(p, VER.burst.mult)], ['REACH', `${VER.burst.range} units`], ['STAGGER', `${VER.burst.stagger}`]] },
+  ],
+  headsman: [
+    { id: 'A', name: 'Stay the Blade', line: 'Hold the key to keep the blade raised as long as you like. Brought down on a blue flash, it counters.', say: () => [['HOLD', 'for as long as the key is held'], ['COUNTERS', 'yes']] },
+    { id: 'B', name: 'Quartering', line: 'Three shorter cleaves in a fan instead of one long one. No extra wear on parts.', say: p => [['EACH CLEAVE', sum1(p, VER.quarter.mult)], ['REACH', `${VER.quarter.range} units`]] },
+  ],
+  gallows: [
+    { id: 'A', name: 'Hang', line: 'A small enemy is hung up in the air. A big one or a boss is held on the line and takes Stagger while it holds.', say: () => [['HANGS', `${VER.hang.time} s`], ['BOSS', `${VER.hang.stagger} Stagger a second`]] },
+    { id: 'B', name: 'Swing', line: 'The hook bites the floor at the cursor and swings you round it, closing in, cutting everything you pass.', say: p => [['EACH CUT', sum1(p, GALLOWS.mult * VER.swing.mult)], ['UNTOUCHABLE', 'while you swing']] },
+  ],
+  moonline: [
+    { id: 'A', name: 'Return', line: 'A moment later you come back along the line, cutting again.', say: p => [['SECOND CUT', `${hit1(p, MOONLINE.mult * VER.ret.k)}, ${VER.ret.delay} s later`]] },
+    { id: 'B', name: 'Eclipse Line', line: 'You stay where you are. The cut goes down the line alone.', say: () => [['REACH', `${MOONLINE.move} units`], ['UNTOUCHABLE', 'no']] },
+  ],
+  foursword: [
+    { id: 'A', name: 'Orbit', line: 'The four swords stay and circle you, each cutting what it touches.', say: p => [['LASTS', `${VER.orbit.time} s`], ['EACH CUT', `${hit1(p, VER.orbit.mult)}, once a second for each sword`]] },
+    { id: 'B', name: 'Volley', line: 'The four swords fly at the cursor one after another, through everything.', say: p => [['EACH SWORD', sum1(p, VER.volley.mult)]] },
   ],
 };
 
@@ -167,6 +223,8 @@ const BRANCHES = {
   // the versions of each skill: one talent opens both, with no row rule (docs/plan/17 section 5.8)
   skills: { name: 'Skills', line: 'Two more versions of each skill', col: '#6ac8ff', open: true, nodes: [
     S_('sRend', 'rend', 'Umbral Rend', 0), S_('sShade', 'shade', 'Shade Step', 0), S_('sVital', 'vital', 'Vital Thrust', 0), S_('sCyclone', 'cyclone', 'Cyclone Cut', 0),
+    S_('sGrave', 'grave', 'Gravecall', 0), S_('sLunge', 'lunge', 'Alpha Lunge', 0), S_('sToll', 'toll', 'Toll', 0), S_('sTrap', 'trap', 'Web Trap', 0), S_('sOutcry', 'outcry', 'Outcry', 0),
+    S_('sHeadsman', 'headsman', 'Headsman', 0), S_('sGallows', 'gallows', 'Gallows Hook', 0), S_('sMoonline', 'moonline', 'Moonline', 0), S_('sFoursword', 'foursword', 'Four Swords', 0),
   ] },
 };
 // (numbers the Path talents use; jobs/powers.js reads them too)

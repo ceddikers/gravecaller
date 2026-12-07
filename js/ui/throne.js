@@ -129,8 +129,11 @@ const TREES = {
   },
   // the skill book: one socket per skill with versions, no rows
   skills: {
-    at: { sRend: [216, 200], sShade: [216, 350], sVital: [576, 200], sCyclone: [576, 350] },
-    links: ['sRend sShade', 'sVital sCyclone'],
+    at: {
+      sRend: [140, 104], sShade: [290, 104], sVital: [140, 192], sCyclone: [290, 192], sGrave: [140, 280], sLunge: [290, 280], sToll: [215, 368],
+      sTrap: [500, 104], sOutcry: [650, 104], sHeadsman: [500, 192], sGallows: [650, 192], sMoonline: [500, 280], sFoursword: [650, 280],
+    },
+    links: ['sRend sShade', 'sVital sCyclone', 'sGrave sLunge', 'sTrap sOutcry', 'sHeadsman sGallows', 'sMoonline sFoursword'],
     shape: (x, y) => inPoly(x, y, [[-170, 40], [-10, 60], [-10, 220], [-170, 200]]) || inPoly(x, y, [[170, 40], [10, 60], [10, 220], [170, 200]]),
   },
   // a ring of sockets round the crown
