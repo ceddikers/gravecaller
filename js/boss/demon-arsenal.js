@@ -322,7 +322,7 @@ class DmArms {
         const k = w.t < w.wait ? 0 : smooth(clamp((w.t - w.wait) / w.emerge, 0, 1)), out = w.S.len * k;
         w.x = w.from.x - w.d.x * out * AU * w.scale; w.y = w.from.y - w.d.y * out * AU * w.scale; w.u = w.from.u - w.d.u * out * AU * w.scale;
         w.cut = out + 0.01;
-        if (k >= 1) { w.state = 'hang'; w.cut = 999; w.outAt = w.t; }
+        if (k >= 1) { w.state = 'hang'; w.cut = 999; w.outAt = w.t; const lo = this.lastOut || (this.lastOut = {}); if (T.real && typeof Sfx !== 'undefined' && !(G.time - (lo[w.id] ?? -9) < 0.3)) { lo[w.id] = G.time; Sfx.play('dmOut_' + w.id, 0.8); } }   // (each sword's own voice: core/sfx-demon.js)
       } else if (w.state === 'held') {
         const J = T.rig.J, h = T.hand(w.hand), d = J && J[w.hand === 'R' ? 'w' : 'v'];
         Object.assign(w, { x: h.x, y: h.y, u: h.u }); if (d) { w.d = vaUnit(d); w.side = vaSide(w.d); }

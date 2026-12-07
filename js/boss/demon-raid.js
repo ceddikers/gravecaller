@@ -144,7 +144,8 @@ const DM_RAID_MOVES = {
     ev: [
       ...DMR.rush.at.map((at, i) => [at - (i === 3 ? 0.6 : 0.45), T => {
         const K = DMR.rush, last = i === 3, q = T.aimAt(), a = Math.atan2(q.y - T.y, q.x - T.x), from = { x: T.x, y: T.y };
-        const d0 = Math.max(360, Math.hypot(q.x - from.x, q.y - from.y) + 180), to = dmKeep({ x: from.x + Math.cos(a) * d0, y: from.y + Math.sin(a) * d0 }), len = Math.hypot(to.x - from.x, to.y - from.y);
+        const d0 = Math.max(420, Math.hypot(q.x - from.x, q.y - from.y) + 280)   // (on past you: a charge never ends on you)
+        , to = dmKeep({ x: from.x + Math.cos(a) * d0, y: from.y + Math.sin(a) * d0 }), len = Math.hypot(to.x - from.x, to.y - from.y);
         T.rushes = T.rushes || []; T.rushes[i] = { from, to, a, len };
         T.fx.warn(dmLane(from.x, from.y, a, len, K.w), last ? 0.6 : 0.45, last ? 'rushL' : 'rush', { col: last ? 'blue' : 'red', from, then: () => { T.fx.line(from.x, from.y, to.x, to.y, 34, { w: last ? 24 : 14, grow: 0.04 }); dmSnd(T, last ? 'dmLine' : 'dmCut', 0.6); dmShake(T, last ? 7 : 4, 0.2); } });
       }]),
@@ -307,7 +308,8 @@ const DM_RAID_MOVES = {
     ev: [
       [0.0, T => { const C = dmMid(T), q = T.aimAt(); T.sliceC = C; T.slice0 = Math.atan2(q.y - C.y, q.x - C.x) + rand(-0.7, 0.7); }],   // (the first slice on your side of the lake, so you can see it)
       ...[[0.05, DMR.slice.first, 0], [1.45, DMR.slice.second, 1]].map(([at, dur, n]) => [at, T => {
-        const K = DMR.slice, C = T.sliceC, safe = n ? T.slice0 + Math.PI * (0.65 + rand(0, 0.7)) : T.slice0, Rm = T.real ? PIT.R + 40 : 600;
+        const K = DMR.slice, C = T.sliceC, safe = n ? T.slice0 + (Math.random() < 0.5 ? -1 : 1) * Math.PI * rand(0.45, 0.75) : T.slice0,   // (the second a quarter to a third of a turn round: far enough to run, near enough to see)
+           Rm = T.real ? PIT.R + 40 : 600;
         T.fx.warn({ k: 'cone', x: C.x, y: C.y, ang: safe + Math.PI, span: TAU - K.safe, r: Rm }, dur, 'slice', { then: () => {
           dmShake(T, 11, 0.5); dmSnd(T, 'dmStone'); dmSnd(T, 'dmCrack'); T.fx.ring(C.x, C.y, 20, Rm, 0.6);
           for (let i = 0; i < 26; i++) { const a = safe + K.safe / 2 + rand(0, TAU - K.safe), r = rand(60, Rm * 0.95); T.fx.burst(C.x + Math.cos(a) * r, C.y + Math.sin(a) * r, 4, 6, 0.8); }

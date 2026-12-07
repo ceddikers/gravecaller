@@ -119,4 +119,35 @@ Sfx.add({
   dmRiseUp() { air({ dur: 2, f: 120, f1: 600, type: 'lowpass', vol: 0.3, env: x => Math.min(1, x * 2) }); hum({ f: 37, f1: 49, dur: 2.4, vol: 0.14, a: 1.2 }); ring({ t: 1.2, f: 147, dur: 3, vol: 0.06, parts: [1, 2.0, 2.4, 3.0] }); },
   dmMoon() { stone(0, 1.6); hum({ f: 33, f1: 28, dur: 3, vol: 0.2, a: 0.05 }); air({ dur: 2.4, f: 900, f1: 80, type: 'lowpass', vol: 0.5, env: x => Math.min(1, x * 20) * Math.pow(1 - x, 1.2) }); },
 });
+// each sword's own voice as it comes clear of its tear (user, 2026-12-07: learn the swords, quietly; by ear as well as
+// by their light, demon-arsenal.js VA_GLOW). Short, under his tear's crack, each a different kind of thing
+const OUT = {
+  needle: () => { ring({ f: 5200, dur: 0.45, vol: 0.05, parts: [1, 3.1] }); ring({ t: 0.07, f: 5600, dur: 0.3, vol: 0.03, parts: [1] }); },
+  cleaver: () => { thump({ f0: 140, f1: 60, dur: 0.18, vol: 0.32 }); ring({ f: 520, dur: 0.9, vol: 0.06, parts: [1, 2.1, 3.3] }); },
+  crescent: () => { swish({ dur: 0.5, f0: 400, fp: 1800, f1: 500, q: 3, vol: 0.18, pan: 0.9, peak: 0.5 }); ring({ t: 0.1, f: 1900, dur: 0.6, vol: 0.03, parts: [1, 1.5] }); },
+  saw: () => { scrape({ dur: 0.35, f0: 900, f1: 2400, vol: 0.14 }); for (let i = 0; i < 5; i++) burst({ t: i * 0.045, dur: 0.012, f: 2600, q: 4, vol: 0.12 }); },
+  chain: () => { for (let i = 0; i < 6; i++) ring({ t: i * 0.05 + R(0, 0.02), f: R(2600, 3400), dur: 0.18, vol: 0.035, parts: [1, 2.4] }); },
+  glass: () => { ring({ f: 3100, dur: 1.2, vol: 0.05, parts: [1, 2.05, 3.98, 5.5], bend: 1 }); ring({ t: 0.04, f: 4650, dur: 0.9, vol: 0.03, parts: [1, 2.3] }); },
+  flamberge: () => { air({ dur: 0.7, f: 300, f1: 1400, type: 'lowpass', vol: 0.3, env: x => Math.min(1, x * 6) * (1 - x) }); hum({ f: 82, f1: 70, dur: 0.8, vol: 0.06, type: 'sawtooth', lp: 400 }); },
+  iai: () => { burst({ dur: 0.01, f: 3000, q: 5, vol: 0.25 }); burst({ t: 0.09, dur: 0.012, f: 2200, q: 5, vol: 0.18 }); },
+  spine: () => { for (let i = 0; i < 3; i++) burst({ t: i * 0.07, dur: 0.03, f: 700 - i * 120, q: 3, vol: 0.3 }); thump({ t: 0.05, f0: 110, f1: 50, dur: 0.2, vol: 0.2 }); },
+  headsman: () => { thump({ f0: 90, f1: 40, dur: 0.3, vol: 0.4 }); ring({ f: 310, dur: 1.4, vol: 0.06, parts: [1, 2.4, 4.1] }); },
+  reaper: () => { swish({ dur: 0.8, f0: 200, fp: 900, f1: 250, q: 2, vol: 0.22, pan: 1, peak: 0.6 }); hum({ f: 62, f1: 55, dur: 1, vol: 0.06 }); },
+  feather: () => { for (let i = 0; i < 8; i++) air({ t: i * 0.04, dur: 0.12, f: R(1500, 2600), q: 2, vol: 0.05 }); },
+  lance: () => { ring({ f: 1500, dur: 1.6, vol: 0.05, parts: [1, 2.01, 3.02], bend: 1 }); air({ dur: 0.4, f: 2000, f1: 5000, type: 'highpass', vol: 0.08 }); },
+  thorn: () => { for (let i = 0; i < 7; i++) burst({ t: i * 0.03 + R(0, 0.02), dur: 0.02, f: R(1200, 3000), q: 3, vol: 0.14 }); },
+  mirror: () => { ring({ f: 2400, dur: 1.3, vol: 0.035, parts: [1, 2.5], bend: 1 }); ring({ f: 2416, dur: 1.3, vol: 0.035, parts: [1, 2.5], bend: 1 }); },
+  maw: () => { burst({ dur: 0.03, f: 900, q: 2, vol: 0.35 }); burst({ t: 0.11, dur: 0.03, f: 1100, q: 2, vol: 0.3 }); hum({ f: 70, dur: 0.4, vol: 0.06, type: 'sawtooth', lp: 260 }); },
+  kris: () => { [2093, 2637, 3136, 2349].forEach((f, i) => ring({ t: i * 0.07, f, dur: 0.5, vol: 0.03, parts: [1, 2.7] })); },
+  ribbon: () => { air({ dur: 0.7, f: 700, f1: 3800, q: 3, vol: 0.12, env: x => Math.sin(Math.PI * x) }); },
+  eye: () => { hum({ f: 196, f1: 233, dur: 1.2, vol: 0.05, a: 0.3, type: 'triangle' }); hum({ f: 98, dur: 1.2, vol: 0.05, a: 0.4 }); },
+  coffin: () => { stone(0, 0.7); scrape({ t: 0.05, dur: 0.5, f0: 300, f1: 700, vol: 0.08 }); },
+  grasp: () => { for (let i = 0; i < 5; i++) burst({ t: i * 0.06, dur: 0.02, f: R(500, 900), q: 6, vol: 0.12 }); shade(0, false, 0.5, 0.12); },
+  crown: () => { [784, 988, 1175, 1568].forEach((f, i) => ring({ t: i * 0.02, f, dur: 1.6, vol: 0.03, parts: [1, 2.76], bend: 1 })); },
+  hollow: () => { air({ dur: 0.9, f: 2400, f1: 120, type: 'lowpass', vol: 0.3, env: x => x * x }); hum({ f: 45, dur: 1, vol: 0.08, a: 0.6 }); },
+  moon: () => { hum({ f: 523, dur: 1.6, vol: 0.03, a: 0.4 }); hum({ f: 784, dur: 1.6, vol: 0.02, a: 0.5 }); ring({ f: 3136, dur: 1.4, vol: 0.02, parts: [1], bend: 1 }); },
+  hundred: () => { for (let i = 0; i < 14; i++) ring({ t: i * 0.025, f: R(3800, 5600), dur: 0.12, vol: 0.02, parts: [1] }); },
+};
+const outs = {}; for (const id in OUT) outs['dmOut_' + id] = OUT[id];
+Sfx.add(outs);
 })();

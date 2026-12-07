@@ -5,6 +5,10 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.76.1', name: 'By Ear', lines: [
+    ["Each of Vorn's swords now makes its own short sound as it comes out of its tear, so you can learn them by ear as well as by their light.", s => !!s.bosses.demon],
+    ["Vorn's charges always run on past you instead of stopping on top of you, and the second safe slice of his stomp lands where you can see it and reach it.", s => !!s.bosses.demon],
+  ] },
   { v: '0.76.0', name: 'Every Light', lines: [
     ["Vorn has five new attacks with his own swords: blades left along his dashes that all cut up at once, four charges (the last can be countered), eight of him in a ring, a black hole that pulls you in, and a stomp that leaves one safe slice of the floor.", s => !!s.bosses.demon],
     ["Each of Vorn's swords now has its own colour of light, in the tear it comes out of and along its blade, so you can learn which is which.", s => !!s.bosses.demon],
