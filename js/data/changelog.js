@@ -5,6 +5,11 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.77.1', name: 'Plainly Seen', lines: [
+    ["Vorn's Time Stop now looks like one: the world goes grey, he leaves a still copy of himself at each place he cuts from, the cuts hang white, and colour comes back in a flash as they all land. A tip explains it the first time.", s => !!s.bosses.demon],
+    ["His Crown of Swords comes down in columns of gold; gold threads run from each sword to him, he sits in a gold shell with a crown over his head, and each sword you break snaps its thread.", s => !!s.bosses.demon],
+    ["His Sword Spine drives the greatsword deep into the floor: a crater, red cracks, thrown rock and dust. Swords stuck in the floor now stand in it instead of showing the part underground.", s => !!s.bosses.demon],
+  ] },
   { v: '0.77.0', name: 'Red Moon', lines: [
     ["The Moon Hall has a Red Gate. Red Vorn has more health, hits harder and fights in new ways. You get 3 tries.", s => redOpen(s, 'moon')],
     ["Its feat, OWED NOTHING, gives the title THE DEBTLESS.", s => redOpen(s, 'moon')],

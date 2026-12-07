@@ -72,6 +72,8 @@ const TUT_FIGHT = {
     say: () => ['The blades turn, so the gaps between them move.', 'Stay in a gap and move with it.'] },
   wake: { title: 'HIS PATH', at: null, when: c => !!c.b && c.b.type === 'demon' && !!c.b.body && !!c.b.body.wake && c.b.body.wake.blades.length > 6,
     say: () => ['He leaves blades standing where he dashed. They all cut up at once.', 'Get off his path before they do.'] },
+  timestop: { title: 'TIME STOPPED', at: null, when: c => !!c.b && c.b.type === 'demon' && !!c.b.timeStop && c.b.timeStop() && c.b.body.t > 1.4,
+    say: () => ['Time has stopped for you: you can only walk slowly. Each white cut hangs in the air where he made it.', 'When colour comes back they all cut at once. Before then, get to a spot no cut crosses, or dash out.'] },
   mirage: { title: 'EIGHT OF HIM', at: null, when: c => !!c.b && c.b.type === 'demon' && !!c.b.body && !!c.b.body.mirage && c.b.body.mirage.t > 1,
     say: () => ['Each of them cuts the way its sword points. Two swords point away from you, and glow.', 'Stand just inside one of those two.'] },
   abyss: { title: 'THE PULL', at: null, when: c => !!c.b && c.b.type === 'demon' && !!c.b.body && (c.b.body.fx.live || []).some(h => h.abyss && h.t > 1),

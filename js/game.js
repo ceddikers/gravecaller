@@ -632,7 +632,7 @@ function drawWorld(alpha) {
     FX.draw(ctx);
     if (!p.absent) { p.drawBond(ctx); p.drawExposed(ctx); p.drawStepMark(ctx); }
     drawMotes(ctx, r);
-  });
+  }, b && b.lens ? b.lens() : undefined);   // (a boss can grade the picture for a moment: Vorn's Time Stop greys it)
 
 }
 

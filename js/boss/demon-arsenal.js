@@ -371,7 +371,10 @@ class DmArms {
     g.restore();
   }
   drawSword(g, w, L, Lg) {
-    const S = w.S, cut = Math.min(w.cut, 999);
+    const S = w.S;
+    let cut = Math.min(w.cut, 999);
+    // stuck in the floor: what is under it isn't drawn, so it stands in the floor rather than lying across it
+    if (w.state === 'stuck' && w.d.u < -0.2) cut = Math.min(cut, w.u / (-w.d.u * AU * w.scale));
     const P = ([t, s]) => { const p = this.at(w, t, s); return dmAuPx(p.x, p.y, p.u); };
     for (const part of w.parts) {
       const ramp = VA_MAT[part.m] || VA_MAT.steel, lightP = VA_LIGHTS[part.m];
