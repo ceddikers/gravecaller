@@ -8,6 +8,7 @@ const CHANGES = [
   { v: '0.77.2', name: 'Every Blow', lines: [
     ["Every one of Vorn's attacks now lands with something to see, in the light of the sword he holds: cuts flash along their length, circles burst and crack the floor, sweeps leave an arc, rings flare. The harder the blow, the bigger it lands.", s => !!s.bosses.demon],
     ["The Flamberge's wall is real fire now, flaring each time it burns, and when Vorn moves fast he leaves red afterimages behind him.", s => !!s.bosses.demon],
+    ["Watching Vorn in the Bestiary shows each of his moves by its name.", s => !!s.bosses.demon],
   ] },
   { v: '0.77.1', name: 'Plainly Seen', lines: [
     ["Vorn's Time Stop now looks like one: the world goes grey, he leaves a still copy of himself at each place he cuts from, the cuts hang white, and colour comes back in a flash as they all land.", s => !!s.bosses.demon],

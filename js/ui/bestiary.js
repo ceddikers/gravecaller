@@ -326,6 +326,13 @@ function endWatch() {
 }
 // Names for the moves of bosses whose own tables have none (docs/plan/10-early-boss-moves.md)
 const WATCH_NAMES = {
+  demon: { step: 'Shadow Step', behind: 'Behind You', line: 'Passing Line', flick: 'Blood Flick', throw: 'Thrown Blade', bind: 'Bind', catch: 'Bare Hand',
+    needle: 'Needle', cleaver: 'Cleaver', crescent: 'Crescent', saw: 'Sawtooth', chain: 'Chainblade', glass: 'Red Glass', fangs: 'Twin Fangs', flame: 'Flamberge', iai: 'Sheathed',
+    four: 'Four Cuts', wheel: 'Wheel', pillar: 'Pillar Cut', split: 'Split', bind4: 'Four-Sword Bind', embrace: 'Embrace', rain: 'Shadow Rain',
+    spine: 'Spine', headsman: 'Headsman', reaper: 'Reaper', plumage: 'Plumage', lance: 'Longreach', hooks: 'Hooks', thorn: 'Thorn', mirror: 'Mirror', maw: 'Maw', kris: 'Kris Ring', ribbon: 'Ribbon', wake: 'Wake', rush: 'Four Charges',
+    stop: 'Time Stop', reflect: 'Reflection', eyes: 'Watching Eyes', moon: 'Moon Slash', every: 'Every Shadow',
+    watcher: 'Watcher', coffin: 'Coffin', grasp: 'Grasp', crown: 'Crown of Swords', hollow: 'Hollow', palemoon: 'Pale Moon', unseen: 'Unseen', hundred: 'Hundred Cuts', mirage: 'Mirage', abyss: 'Abyss', slice: 'One Slice',
+    hall: 'Red Moon Hall', debt: 'Blood Debt', sever: 'Severed Moon' },
   ashfang: { snap: 'Kennel Bite', snap3: 'Worry', pounce: 'Cinderfall', pounce3: 'Cinderfall ×3', charge: 'Bar-Breaker', charge2: 'Bar-Breaker ×2', charge5: 'The Long Run', lunge: 'Throat Lunge', call: 'Open the Cage', call2: 'Open Two Cages',
     stalk: 'Circling Hunger', stalk2: 'Circling Hunger ×2', rebound: 'Off the Bars', shake: 'Shaking Embers', kick: 'Scorn Kick', blaze: 'Hackle Blaze', chain: 'Choke Chain', bars: 'Run the Bars', pack: 'Pack Law', jaw: 'Jaw Lock' },
   bell: { toll1: 'First Hour', toll3: 'Three Hours', long: 'Long Swing', short: 'Close Swing', ls: 'Long, Then Close', lsl: 'Long, Close, Long', punch: 'Bare Knuckles', rush: 'Shoulder Through', peal: 'The Peal', hurl: 'Into the Rafters', fetch: 'Hauled Down',

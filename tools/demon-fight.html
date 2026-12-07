@@ -588,6 +588,10 @@ addEventListener('load', () => {
     B = three('slice', 200); hp = P.hp; go(4.6);
     want('anywhere else you are', P.hp < hp, Math.round(hp - P.hp));
   });
+  test('bestiary names', () => {
+    const miss = BOSSES.demon.lab.filter(id => id !== 'idle' && !WATCH_NAMES.demon[id]);
+    want('every move he shows in the Bestiary has its own name', !miss.length, miss.join(','));
+  });
   test('blow effects', () => {
     const B = three('slice', 200), n0 = (B.fx.live || []).length;
     const shapes = [dmLane(B.x, B.y, 0.4, 400, 40), dmCircle(P, 90), { k: 'cone', x: B.x, y: B.y, ang: 1, span: 1.4, r: 200 }, { k: 'band', x: B.x, y: B.y, ang: 0, span: TAU, r0: 100, r: 160 }];
