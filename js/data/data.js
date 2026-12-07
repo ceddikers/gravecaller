@@ -7,8 +7,8 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.73.0';
-const BUILD_NAME = 'The Domain';
+const GAME_VERSION = '0.74.0';
+const BUILD_NAME = 'Three Pieces';
 
 // Marshal, the fifth, is only won in a Red Gate (world/red.js), and only by a boss's shadow
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander', 'Marshal'];

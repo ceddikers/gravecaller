@@ -5,6 +5,9 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.74.0', name: 'Three Pieces', lines: [
+    ["Each of Vorn's forms has its own piece of music now, not the same tune made louder: a waltz, then a driving piece with drums and choir, and the last form on piano alone.", s => !!s.bosses.demon],
+  ] },
   { v: '0.73.0', name: 'The Domain', lines: [
     ["In his last form Vorn never touches the lake: he hovers just off it. He has eight more swords, each with its own rule: an eye that makes the blade run your own path, a coffin you break out of, a thread that pulls you back, a ring of swords that shields him until you break them, a hole that pulls you in, a darkness where his warnings only show in the moonlight, a blade with no warning but its shadow, and a turning spiral of blades.", s => !!s.bosses.demon],
   ] },

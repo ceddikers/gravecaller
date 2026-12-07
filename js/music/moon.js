@@ -70,75 +70,100 @@ const VORN = {
   ],
 };
 
-// VORN · FORM 2 · "Four Hands". D minor, 3/4, 168 bpm. The waltz turned into a march you can't march to: the bass drum
-// on one, the snare on two and three, low brass on the bass, the tune on violins and horns, the choir in block chords.
-const F2 = { vln: 0.42, vla: 0.32, vc: 0.38, cb: 0.44, piano: 0.4, tuba: 0.36, tbn: 0.34, horn: 0.34, bdrum: 0.4, snare: 0.26, timp: 0.46, timproll: 0.4, gong: 0.32, crash: 0.24, cym: 0.26, odaiko: 0.3, vctrem: 0.3, gmchoir: 0.34, vlaspic: 0.26, vcspic: 0.3, glock: 0.18 };
-const drive = (bass, ch, bar, dyn) => [
-  ...oompah(bass, ch, bar, dyn, 'vcspic', { v: 0.95 }),
-  ...bass.flatMap((b, i) => [note('tuba', b, bar + i, 0, 4, dyn), note('tbn', b, bar + i, 0, 4, dyn, { oct: 1, v: 0.8 }), hit('bdrum', 0, bar + i, 0, dyn, y()), hit('snare', 1, bar + i, 4, 'mp', y()), hit('snare', 1, bar + i, 8, 'mp', y())]),
+// The user (2026-12-07): each form gets "a genuine new piece of music, not a remaster", inspired by a big raid's last
+// phase (that kind of arena: a void, a red moon), and "just piano" for the final form. So the waltz stays with form 1
+// only. Form 2 is a different piece in a different metre; form 3 is a different piece again, for piano alone.
+const B16 = 16;
+const z = (o = {}) => ({ barLen: B16, ...o });
+const n16 = (inst, n, bar, step, len, dyn = 'mf', o = {}) => ({ t: bar * B16 + step, inst, m: midi(n) + 12 * (o.oct || 0), len, v: DYN[dyn] * (o.v || 1), swell: o.swell || 0, o: z(o) });
+
+// VORN · FORM 2 · "Every Blade". D minor with a flat second, 4/4, 152 bpm. Not the waltz: a hybrid raid theme. Struck
+// strings run a sixteenth-note ostinato that never stops, the big drums hit off the beat, the choir sings block
+// chords, and a new theme goes to the horns and trombones, rising then falling back onto the E flat (the void
+// opening). The middle drops out to the piano alone playing the ostinato, which is where form 3 comes from.
+const E_CH = ['D3 F3 A3', 'Bb2 D3 F3', 'G2 Bb2 D3', 'A2 C#3 E3', 'D3 F3 A3', 'F2 A2 C3', 'Eb3 G3 Bb3', 'A2 C#3 E3'];
+const E_BASS = ['D2', 'Bb1', 'G1', 'A1', 'D2', 'F1', 'Eb2', 'A1'];
+const E_TUNE = 'D4.6 E4.2 F4.8 | D4.4 C4.4 Bb3.8 | G3.6 A3.2 Bb3.4 D4.4 | C#4.12 A3.4 | D4.6 E4.2 F4.4 A4.4 | G4.6 F4.2 C4.8 | F4.4 Eb4.4 D4.8 | C#4.8 D4.4 E4.4';
+const E_HIGH = 'A5.4 D6.4 C6.4 A5.4 | Bb5.8 F5.8 | G5.4 Bb5.4 D6.8 | C#6.16 | A5.4 D6.4 E6.4 F6.4 | E6.8 C6.8 | Eb6.4 D6.4 Bb5.8 | A5.16';
+const E_MIX = { cb: 0.38, vc: 0.34, cym: 0.24, vcspic: 0.34, vlaspic: 0.3, cbspic: 0.38, horn: 0.36, tbn: 0.34, tuba: 0.36, vln: 0.38, vla: 0.3, gmchoir: 0.36, odaiko: 0.34, bdrum: 0.38, snare: 0.22, timp: 0.44, timproll: 0.4, gong: 0.32, crash: 0.24, piano: 0.46, vctrem: 0.28 };
+// the ostinato: root, root, fifth, root, third, root, fifth, third... on struck cellos and violas, a sixteenth apart
+const run = (bar, dyn = 'mf', inst = ['vcspic', 'vlaspic']) => [
+  ...arp(E_CH, [0, 0, 2, 0, 1, 0, 2, 1], inst[0], bar, z({ every: 2, dyn, accent: true })),
+  ...(inst[1] ? arp(E_CH, [3, 2, 3, 4, 3, 2, 3, 5, 3, 2, 3, 4, 3, 2, 4, 5], inst[1], bar, z({ every: 1, dyn: 'mp', oct: 1, v: 0.8 })) : []),
 ];
+// the drums: off the beat, so it leans forward
+const kit = (bar, n, dyn = 'f') => [...Array(n).keys()].flatMap(i => [hit('odaiko', 0, bar + i, 0, dyn, z()), hit('odaiko', 2, bar + i, 6, 'mf', z()), hit('odaiko', 0, bar + i, 10, dyn, z()), hit('bdrum', 1, bar + i, 0, 'mf', z()), hit('snare', 0, bar + i, 4, 'mp', z()), hit('snare', 0, bar + i, 12, 'mp', z())]);
+const lows = (bar, dyn) => E_BASS.flatMap((b, i) => [n16('tuba', b, bar + i, 0, 16, dyn), n16('cbspic', b, bar + i, 0, 2, dyn, { oct: 1 }), n16('cbspic', b, bar + i, 8, 2, dyn, { oct: 1 })]);
 const VORN2 = {
-  title: 'VORN · FORM 2', name: 'Four Hands', info: 'D minor · 3/4 · 168 bpm · the waltz on violins and horns over bass drum, snare, low brass, struck strings and the choir', bpm: 168, barLen: BL, cls: 'boss', loop: 1, gain: 0.8,
-  mix: F2,
-  rise: { bars: 2, build: () => rise('D2', 2, { barLen: BL }) },
+  title: 'VORN · FORM 2', name: 'Every Blade', info: 'D minor, flat second · 4/4 · 152 bpm · a new piece: struck-string ostinato, off-beat taiko, choir blocks, a horn and trombone theme, a piano break', bpm: 152, barLen: B16, cls: 'boss', loop: 1, gain: 0.8,
+  mix: E_MIX,
+  rise: { bars: 2, build: () => rise('D2', 2, { barLen: B16 }) },
   sections: [
-    { name: 'IMPACT', bars: 2, build: () => [...impact('D2', 0, { barLen: BL }), ...pads(['D3 F3 A3 D4'], 'gmchoir', 0, y({ dyn: 'ff', swell: -1, per: 2 }))] },
-    { name: 'A', bars: 8, build: () => [
-      ...drive(A_BASS, A_CH, 0, 'f'),
-      ...seq('f ' + line(WA), 'vln', 0, y({ vib: 10, release: 0.25 })), ...seq('mf ' + line(WA), 'horn', 0, y({ oct: -2, release: 0.3 })),
-      ...pads(A_CH.map(c => c + ' ' + c.split(' ')[0].replace(/\d/, d => +d + 1)), 'gmchoir', 0, y({ dyn: 'mf' })),
-      hit('crash', 0, 0, 0, 'f', y()), hit('timproll', 1, 7, 0, 'f', y()),
+    { name: 'IMPACT', bars: 2, build: () => [...impact('D2', 0, { barLen: B16 }), ...pads(['D3 F3 A3 D4', 'Eb3 G3 Bb3 Eb4'], 'gmchoir', 0, z({ dyn: 'ff' })), hit('gong', 0, 1, 0, 'f', z())] },
+    { name: 'RUN', bars: 4, build: () => [...run(0, 'mf', ['vcspic']).filter(e => e.t < 4 * B16), ...kit(0, 4, 'mf'), ...seq('mp D2.64<', 'tuba', 0, z())] },
+    { name: 'THEME', bars: 8, build: () => [
+      ...run(0, 'f'), ...kit(0, 8), ...lows(0, 'f'),
+      ...seq('f ' + E_TUNE, 'horn', 0, z({ oct: -1, release: 0.25 })), ...seq('f ' + E_TUNE, 'tbn', 0, z({ oct: -1, release: 0.25, v: 0.8 })),
+      ...pads(E_CH.map(c => c.split(' ').map(x => x.replace(/\d/, d => +d + 1)).join(' ')), 'gmchoir', 0, z({ dyn: 'mf' })),
+      hit('crash', 0, 0, 0, 'f', z()), hit('timproll', 1, 7, 8, 'f', z()),
     ] },
-    { name: 'B', bars: 8, build: () => [
-      ...drive(B_BASS, B_CH, 0, 'f'),
-      ...seq('f ' + line(WB), 'vln', 0, y({ vib: 10, release: 0.25 })), ...seq('f ' + line(WB), 'vla', 0, y({ oct: -1, release: 0.25 })),
-      ...pads(B_CH, 'gmchoir', 0, y({ dyn: 'f' })),
-      ...[0, 2, 4, 6].map(b => hit('timp', 2, b, 0, 'f', y())), hit('cym', 0, 4, 0, 'mf', y()),
+    { name: 'HIGH', bars: 8, build: () => [
+      ...run(0, 'f'), ...kit(0, 8), ...lows(0, 'f'),
+      ...seq('f ' + E_HIGH, 'vln', 0, z({ vib: 10, release: 0.3 })), ...seq('mf ' + E_HIGH, 'vla', 0, z({ oct: -1, release: 0.3, v: 0.8 })),
+      ...seq('mf ' + E_TUNE, 'tbn', 0, z({ oct: -1, release: 0.25 })),
+      ...pads(E_CH.map(c => c.split(' ').map(x => x.replace(/\d/, d => +d + 1)).join(' ')), 'gmchoir', 0, z({ dyn: 'f' })),
+      ...[0, 2, 4, 6].map(b => hit('timp', 2, b, 0, 'f', z())),
     ] },
-    { name: "A · FULL", bars: 8, build: () => [
-      hit('gong', 0, 0, 0, 'f', y()),
-      ...drive(A_BASS, A_CH, 0, 'ff'),
-      ...seq('ff ' + line(WA), 'vln', 0, y({ vib: 10, release: 0.25 })), ...seq('f ' + line(WA), 'vla', 0, y({ oct: -1, release: 0.25 })),
-      ...seq('f ' + line(WA), 'horn', 0, y({ oct: -2, release: 0.3 })), ...seq('f ' + line(WA), 'tbn', 0, y({ oct: -2, release: 0.3, v: 0.7 })),
-      ...pads(A_CH, 'gmchoir', 0, y({ dyn: 'f' })),
-      ...glint('B2 D3 G3', 3, 8, 'glock', 'mf'),
-      ...[0, 1, 2, 3, 4, 5, 6, 7].map(b => hit('odaiko', b === 7 ? 1 : 0, b, 0, 'f', y())), hit('timproll', 1, 7, 0, 'ff', y()),
+    // the drop: the piano alone with the ostinato, a choir held under it, then the drums come back in
+    { name: 'BREAK', bars: 4, build: () => [
+      ...arp(E_CH.slice(0, 4), [0, 0, 2, 0, 1, 0, 2, 1], 'piano', 0, z({ every: 2, dyn: 'mf', oct: 1, accent: true })),
+      ...pads(['D4 F4 A4', 'Bb3 D4 F4', 'G3 Bb3 D4', 'A3 C#4 E4'], 'gmchoir', 0, z({ dyn: 'p' })),
+      ...seq('mp D2.64<', 'vctrem', 0, z()), hit('timproll', 1, 3, 0, 'f', z()),
+    ] },
+    { name: 'FULL', bars: 8, build: () => [
+      hit('gong', 0, 0, 0, 'f', z()), hit('crash', 0, 0, 0, 'ff', z()),
+      ...run(0, 'ff'), ...kit(0, 8, 'ff'), ...lows(0, 'ff'),
+      ...seq('ff ' + E_TUNE, 'horn', 0, z({ oct: -1, release: 0.25 })), ...seq('f ' + E_TUNE, 'tbn', 0, z({ oct: -1, release: 0.25 })),
+      ...seq('f ' + E_HIGH, 'vln', 0, z({ vib: 10, release: 0.3 })),
+      ...pads(E_CH.map(c => c.split(' ').map(x => x.replace(/\d/, d => +d + 1)).join(' ')), 'gmchoir', 0, z({ dyn: 'ff' })),
+      hit('timproll', 1, 7, 8, 'ff', z()),
     ] },
   ],
 };
 
-// VORN · FORM 3 · "Under the Blood Moon". D Phrygian, 3/4, 72 bpm. The first four bars of the tune, each note held
-// twice as long and turned dark (E flat for E), on low brass, cellos and basses in octaves; a tubular bell on every
-// downbeat; the choir swelling into each chord and cut off at its peak, as if sung backwards; a heartbeat on the drum.
-const P_TUNE = 'A4.12 | D5.6 F5.6 | Eb5.12 | C5.6 Bb4.6 | A4.12 | C5.6 F5.6 | Eb5.8 D5.4 | D5.12';
-const P_BASS = ['D2', 'D2', 'Eb2', 'C2', 'Bb1', 'A1', 'Eb2', 'D2'];
-const P_CH = ['D3 F3 A3', 'D3 F3 A3', 'Eb3 G3 Bb3', 'C3 Eb3 G3', 'Bb2 D3 F3', 'A2 C3 F3', 'Eb3 G3 Bb3', 'D3 F3 A3'];
-const F3 = { vc: 0.44, cb: 0.48, vln: 0.36, vla: 0.3, tuba: 0.42, tbn: 0.4, horn: 0.34, gmchoir: 0.38, gmoohs: 0.26, gmtubes: 0.36, timp: 0.48, timproll: 0.4, gong: 0.36, bdrum: 0.4, vctrem: 0.3, gmtrem: 0.22, organ: 0.2 };
-// the choir sung backwards: each chord swells from nothing and stops dead at its peak
-const back = (chs, bar, dyn) => chs.flatMap((ch, i) => ch.split(' ').map(n => ({ ...note('gmchoir', n, bar + i, 0, BL - 0.5, dyn), swell: 1, o: y({ attack: 1.4, release: 0.04 }) })));
-const heart = (bar, n, dyn = 'mf') => [...Array(n).keys()].flatMap(i => [hit('bdrum', 0, bar + i, 0, dyn, y()), hit('bdrum', 1, bar + i, 2, 'mp', y())]);
+// VORN · FORM 3 · "What Remains". D minor, 4/4, 76 bpm. Piano alone, nothing else. A low D tolls; a lonely tune over
+// broken chords; then the same tune in octaves over rolling sixteenths, hammered chords at its top; a crash of
+// falling chords; and the tune again, high and quiet, almost nothing under it. The E flat from form 2 stays in it.
+const W_CH = ['D3 F3 A3 D4', 'C3 F3 A3 D4', 'Bb2 D3 F3 Bb3', 'A2 C#3 E3 A3', 'G2 Bb2 D3 G3', 'F2 A2 D3 F3', 'Eb3 G3 Bb3 Eb4', 'A2 C#3 E3 G3'];
+const W_LOW = ['D1+D2', 'C1+C2', 'Bb0+Bb1', 'A0+A1', 'G1+G2', 'F1+F2', 'Eb1+Eb2', 'A0+A1'];
+const W_TUNE = 'A4.8 D5.4 E5.4 | F5.12 E5.4 | D5.8 Bb4.8 | C#5.16 | D5.6 E5.2 F5.4 G5.4 | A5.12 F5.4 | G5.4 F5.4 Eb5.4 D5.4 | C#5.12 A4.4';
+const oct = str => str.replace(/([A-G][#b]?)(\d)\.(\d+)/g, (m, nn, o, l) => `${nn}${o}+${nn}${+o + 1}.${l}`);
+const W_MIX = { piano: 0.62 };
 const VORN3 = {
-  title: 'VORN · FORM 3', name: 'Under the Blood Moon', info: 'D Phrygian · 3/4 · 72 bpm · the tune slowed and darkened on low brass, cellos and basses; tubular bells, a choir swelling in and cut off, a heartbeat', bpm: 72, barLen: BL, cls: 'boss', loop: 1, gain: 0.82,
-  mix: F3,
+  title: 'VORN · FORM 3', name: 'What Remains', info: 'D minor · 4/4 · 76 bpm · piano alone: a tolling low D, a lonely tune over broken chords, the tune in octaves over rolling sixteenths, falling chords', bpm: 76, barLen: B16, cls: 'boss', loop: 1, gain: 0.84,
+  mix: W_MIX,
   sections: [
-    { name: 'BELL', bars: 2, build: () => [hit('gong', 0, 0, 0, 'f', y()), note('gmtubes', 'D4', 0, 0, 24, 'f'), ...seq('pp D1+D2.24<', 'cb', 0, y({ attack: 1 })), ...heart(0, 2, 'mp')] },
+    { name: 'TOLL', bars: 2, build: () => [...seq('f D1+D2.16 | D1+D2.8 D1+D2.8', 'piano', 0, z()), n16('piano', 'D6', 0, 8, 8, 'p'), n16('piano', 'A5', 1, 8, 8, 'pp')] },
     { name: 'A', bars: 8, build: () => [
-      ...seq('mf ' + P_TUNE, 'vc', 0, y({ oct: -1, release: 0.4 })), ...seq('mf ' + P_TUNE, 'tbn', 0, y({ oct: -1, release: 0.4, v: 0.8 })),
-      ...seq('mf ' + P_BASS.map(b => b + '.12').join(' '), 'cb', 0, y()), ...seq('mp ' + P_BASS.map(b => b + '.12').join(' '), 'tuba', 0, y()),
-      ...back(P_CH, 0, 'mf'),
-      ...P_BASS.map((b, i) => note('gmtubes', b, i, 0, 12, i % 2 ? 'mp' : 'f', { oct: 2 })),
-      ...heart(0, 8),
+      ...W_LOW.map((b, i) => seq('mf ' + b + '.16', 'piano', i, z())).flat(),
+      ...arp(W_CH, [0, 1, 2, 3, 2, 1, 2, 1], 'piano', 0, z({ every: 2, dyn: 'mp', hold: 4 })),
+      ...seq('mf ' + W_TUNE, 'piano', 0, z({ oct: 1 })),
     ] },
     { name: 'B', bars: 8, build: () => [
-      hit('gong', 0, 0, 0, 'f', y()),
-      ...seq('f ' + P_TUNE, 'vln', 0, y({ vib: 18, release: 0.4 })), ...seq('f ' + P_TUNE, 'horn', 0, y({ release: 0.4 })), ...seq('f ' + P_TUNE, 'vc', 0, y({ oct: -1, release: 0.4 })),
-      ...seq('f ' + P_BASS.map(b => b + '.12').join(' '), 'cb', 0, y()), ...seq('f ' + P_BASS.map(b => b + '.12').join(' '), 'tuba', 0, y()),
-      ...back(P_CH, 0, 'f'),
-      ...P_CH.map((c, i) => ({ ...note('organ', c.split(' ')[0], i, 0, 12, 'mp'), o: y({ attack: 0.3 }) })),
-      ...pads(P_CH.map(c => c.split(' ').slice(-2).join(' ')), 'gmtrem', 0, y({ dyn: 'p', oct: 2 })),
-      ...P_BASS.map((b, i) => note('gmtubes', b, i, 0, 12, 'f', { oct: 2 })),
-      ...[0, 2, 4, 6].map(b => hit('timp', 3, b, 0, 'f', y())), hit('timproll', 1, 7, 0, 'f', y()),
-      ...heart(0, 8, 'f'),
+      ...W_LOW.map((b, i) => seq('f ' + b + '.8 ' + b + '.8', 'piano', i, z())).flat(),
+      ...arp(W_CH, [0, 1, 2, 3, 4, 3, 2, 1, 0, 1, 2, 3, 4, 5, 4, 3], 'piano', 0, z({ every: 1, dyn: 'mf', hold: 2 })),
+      ...seq('f ' + oct(W_TUNE), 'piano', 0, z({ oct: 1 })),
+      // the top of it: the last two bars hammered as chords on every eighth
+      ...[6, 7].flatMap(b => [0, 2, 4, 6, 8, 10, 12, 14].map(s => W_CH[b].split(' ').map(x => n16('piano', x, b, s, 2, s % 4 ? 'f' : 'ff', { oct: 1 })))).flat(),
+    ] },
+    { name: 'FALL', bars: 4, build: () => [
+      ...['D5 F5 A5 D6', 'C5 Eb5 G5 C6', 'Bb4 D5 F5 Bb5', 'A4 C#5 E5 A5'].flatMap((c, i) => [0, 4, 8, 12].flatMap(s => c.split(' ').map(x => n16('piano', x, i, s, 4, i < 2 ? 'ff' : 'f', { oct: s >= 8 ? -1 : 0 })))),
+      ...seq('ff D1+D2.16 | C1+C2.16 | Bb0+Bb1.16 | A0+A1.16', 'piano', 0, z()),
+    ] },
+    { name: "A'", bars: 8, build: () => [
+      ...W_LOW.map((b, i) => seq('p ' + b + '.16', 'piano', i, z({ oct: 1 }))).flat(),
+      ...arp(W_CH, [0, -1, 2, -1, 3, -1, -1, -1], 'piano', 0, z({ every: 2, dyn: 'pp', oct: 1, hold: 6 })),
+      ...seq('mp ' + W_TUNE, 'piano', 0, z({ oct: 2 })),
     ] },
   ],
 };

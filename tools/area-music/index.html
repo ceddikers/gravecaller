@@ -31,7 +31,7 @@
 <script>
 // opened straight from the folder, the samples come from a script (browsers refuse fetch there)
 const fromFile = location.protocol === 'file:';
-const FILES = ['areas', 'front', 'kennel', 'chapel', 'silk', 'hall', 'stair', 'garden', 'grove', 'exams'];
+const FILES = ['areas', 'front', 'kennel', 'chapel', 'silk', 'hall', 'stair', 'garden', 'grove', 'exams', 'moon'];
 function load(src) { return new Promise(ok => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { console.warn('missing', src); ok(); }; document.head.appendChild(s); }); }
 (async () => {
   await load('../../js/core/score.js');
