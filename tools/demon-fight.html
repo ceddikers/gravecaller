@@ -63,7 +63,7 @@ addEventListener('load', () => {
     return { w, foes };
   };
   const formOf = id => (['four', 'wheel', 'pillar', 'split', 'bind4', 'embrace', 'rain'].includes(id) ? 2 : ['stop', 'reflect', 'eyes', 'moon', 'every'].includes(id) ? 3 : 1);
-  const shot = () => { G.fade = 0; G.impact = null; for (let i = 0; i < 150; i++) updateCamera(STEP, 1); const cx = (b.x + P.x) / 2, cy = (b.y + P.y) / 2; Cam.snap(scrX(cx, cy), scrY(cx, cy, 60)); render(1); log('SHOT ' + canvas.toDataURL('image/png')); };
+  const shot = () => { G.fade = 0; G.impact = null; for (let i = 0; i < 150; i++) updateCamera(STEP, 1); const cx = Q.has('you') ? P.x : (b.x + P.x) / 2, cy = Q.has('you') ? P.y : (b.y + P.y) / 2; Cam.snap(scrX(cx, cy), scrY(cx, cy, Q.has('you') ? 45 : 60)); render(1); log('SHOT ' + canvas.toDataURL('image/png')); };
 
   if (Q.has('shot')) {
     Object.assign(view, { s: 1, ox: 0, oy: 0 }); canvas.style.cssText = 'position:fixed;left:0;top:0;width:1280px;height:720px';
@@ -102,6 +102,8 @@ addEventListener('load', () => {
       go(+Q.get('at') || 1);
       log('STATE ' + b.state + ' ' + b.body.id + ' t ' + b.body.t.toFixed(2) + ' at ' + [b.x, b.y, b.z, P.x, P.y].map(v => Math.round(v)).join(','));
       shot();
+      // &frames=n&every=s: more pictures after it, s seconds apart (for a moving picture)
+      for (let i = 1; i < (+Q.get('frames') || 1); i++) { go(+Q.get('every') || 0.1); shot(); }
     } catch (e) { log('SHOTERR ' + e.stack); }
     return;
   }
@@ -534,6 +536,57 @@ addEventListener('load', () => {
     let at = null; for (let r = 60; r < 500 && !at; r += 4) if (h.on(h, h.C.x + r, h.C.y)) at = { x: h.C.x + r, y: h.C.y };
     P.iframes = 0; const hp = P.hp; P.place(at.x, at.y, 0); go(0.05);
     want('the thread cuts', P.hp < hp, Math.round(hp - P.hp));
+  });
+  // the five raid attacks (demon-raid.js)
+  const sideStep = (d) => { const a = b.dir + Math.PI / 2; P.place(P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, 0); };
+  test('raid wake', () => {
+    let B = two('wake', 260); go(2.3);
+    const n = (B.wake && B.wake.blades.length) || 0;
+    want('three dashes leave blades along his path', n > 15 && B.wake.paths.length === 3, n);
+    let hp = P.hp; go(2.2);
+    want('they cut up: on his path you are hit', P.hp < hp, Math.round(hp - P.hp));
+    B = two('wake', 260); go(2.3); const ps = B.wake.paths, far = { x: PIT.cx, y: PIT.cy };
+    // stand where no path goes
+    let best = null; for (let a = 0; a < 24; a++) for (const r of [120, 250, 380]) { const q = { x: PIT.cx + Math.cos(a / 24 * TAU) * r, y: PIT.cy + Math.sin(a / 24 * TAU) * r }; const dmin = Math.min(...ps.map(p => { const dx = q.x - p.from.x, dy = q.y - p.from.y, t = clamp((dx * Math.cos(p.a) + dy * Math.sin(p.a)) / p.len, 0, 1); return Math.hypot(q.x - p.from.x - Math.cos(p.a) * p.len * t, q.y - p.from.y - Math.sin(p.a) * p.len * t); })); if (!best || dmin > best.d) best = { ...q, d: dmin }; }
+    P.place(best.x, best.y, 0); hp = P.hp; go(2.2);
+    want('off his paths you are not', P.hp === hp, Math.round(best.d));
+  });
+  test('raid rush', () => {
+    const B = two('rush', 260); let hp = P.hp, hits = 0, blue = false;
+    go(4.4, () => { if (P.hp < hp) { hits++; hp = P.hp; } if (b.blueNow) blue = true; });
+    want('four charges, standing still you are hit', hits >= 3, hits);
+    want('the fourth can be countered', blue);
+  });
+  test('raid mirage', () => {
+    let B = three('mirage', 260); go(0.5);
+    const M = B.mirage;
+    want('seven copies of him in a ring', M && M.copies.length === 7 && M.spots.filter(s => s.out).length === 2);
+    let hp = P.hp; go(3.2);
+    want('in the middle you are cut', P.hp < hp, Math.round(hp - P.hp));
+    B = three('mirage', 260); go(0.5); const M2 = B.mirage, s = M2.spots.find(q => q.out);
+    P.place(M2.C.x + Math.cos(s.a) * (DMR.mirage.r - 70), M2.C.y + Math.sin(s.a) * (DMR.mirage.r - 70), 0);
+    hp = P.hp; go(3.2);
+    want('inside one that faces away you are not', P.hp === hp, Math.round(hp - P.hp));
+  });
+  test('raid abyss', () => {
+    let B = three('abyss', 0); P.place(PIT.cx + 300, PIT.cy, 0);
+    let hp = P.hp; go(7);
+    want('standing still the hole pulls you in and you are hit', P.hp < hp, Math.round(hp - P.hp));
+    B = three('abyss', 0); P.place(PIT.cx + 300, PIT.cy, 0); hp = P.hp;
+    // walk out against it, dash near the end, never into the spikes
+    let dashed = false;
+    go(7, () => { const d = Math.hypot(P.x - PIT.cx, P.y - PIT.cy); ctrl = { mx: d < 440 ? 1 : 0, my: 0, dash: !dashed && B.t > 6.0 && (dashed = true) }; });
+    ctrl = {};
+    want('walking out and dashing at the end you are not', P.hp === hp, Math.round(hp - P.hp) + ' at ' + Math.round(Math.hypot(P.x - PIT.cx, P.y - PIT.cy)));
+    B = three('abyss', 0); P.place(PIT.cx + PIT.R - 50, PIT.cy, 0); hp = P.hp; go(3);
+    want('the spikes at the edge cut', P.hp < hp, Math.round(hp - P.hp));
+  });
+  test('raid slice', () => {
+    let B = three('slice', 200); let hp = P.hp;
+    go(4.6, () => { const m = B.fx.marks.filter(k => k.blow === 'slice').pop(); if (m) { const a = m.s[0].ang + Math.PI; P.place(PIT.cx + Math.cos(a) * 300, PIT.cy + Math.sin(a) * 300, 0); } });
+    want('in the slice both times you are not hit', P.hp === hp, Math.round(hp - P.hp));
+    B = three('slice', 200); hp = P.hp; go(4.6);
+    want('anywhere else you are', P.hp < hp, Math.round(hp - P.hp));
   });
   test('lost party', () => {
     want('the Vance party holds No Moon', LOST.moon && LOST.moon.mem === 'nomoon' && LOST.moon.hunters.length === 4 && !!MEMS.nomoon && Gild.can('nomoon'));

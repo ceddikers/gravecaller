@@ -150,15 +150,19 @@ class DmFx {
   // his afterimages and copies, drawn with the bodies
   bodies(g) {
     const T = this.T;
-    for (const q of this.trail) pixMon(g, q.J, 'A', T.art, { rig: T.rig, yaw: q.ang, m: q.m, alpha: (1 - q.t / 0.3) * 0.35, tint: { color: '#200008', a: 0.6 }, cue: 'trail', fast: true });
+    for (const q of this.trail) pixMon(g, q.J, 'A', T.art, { rig: dmOwnRig(T.rig, q), yaw: q.ang, m: q.m, alpha: (1 - q.t / 0.3) * 0.35, tint: { color: '#200008', a: 0.6 }, cue: 'trail', fast: true });
     for (const c of this.copies) {
       if (!T.rig.J || c.t < 0) continue;
       const a = Math.min(1, c.t / 0.25) * (c.t > c.life - 0.3 ? (c.life - c.t) / 0.3 : 1);
-      pixMon(g, dmCopyJ(T.rig.J, c.x - T.x, c.y - T.y), 'A', T.art, { rig: T.rig, yaw: T.ang + (c.turn || 0), m: { ...T.m }, alpha: a * 0.92, cue: 'copy', fast: true });
+      pixMon(g, dmCopyJ(T.rig.J, c.x - T.x, c.y - T.y), 'A', T.art, { rig: dmOwnRig(T.rig, c), yaw: T.ang + (c.turn || 0), m: { ...T.m }, alpha: a * 0.92, cue: 'copy', fast: true });
     }
   }
 }
 
+// a body drawn more than once a frame (an afterimage, a copy, a reflection) needs its own sprite memory: sharing his,
+// a copy could be shown a picture drawn for another one, facing another way, when redraws are held back (2026-12-07:
+// the copies "freaking out"). holder keeps it from frame to frame
+const dmOwnRig = (rig, holder) => Object.assign(Object.create(rig), { spr: holder.spr || (holder.spr = {}) });
 // the lane a hanging line cuts along
 const dmLaneOf = L => ({ k: 'lane', x: L.x0, y: L.y0, ang: Math.atan2(L.y1 - L.y0, L.x1 - L.x0), len: Math.hypot(L.x1 - L.x0, L.y1 - L.y0), w: L.w });
 // his joints moved by (dx, dy): a copy of him somewhere else, in the same pose

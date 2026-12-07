@@ -271,6 +271,15 @@ const vaUnit = v => { const l = Math.hypot(v.x, v.y, v.u) || 1; return { x: v.x 
 // a side for a blade pointing along d: level and across it, unless it points straight up or down
 const vaSide = d => { const s = { x: -d.y, y: d.x, u: 0 }; return Math.hypot(s.x, s.y) < 0.2 ? { x: 1, y: 0, u: 0 } : vaUnit(s); };
 const VA_DEF = {}; for (const S of VORN_SWORDS) VA_DEF[S.id] = S;
+// each sword's own light (user, 2026-12-07: you should be able to tell which is which, quietly, and learn them): the
+// glow on it and in the tear it comes out of take this colour, and it flares as it comes clear. Picked so no two in
+// one form are alike; the night sword keeps his red, and the one with no blade has no light at all
+const VA_GLOW = {
+  needle: '#bfe0ff', cleaver: '#ff7a1a', crescent: '#7fa8ff', saw: '#ffc23a', chain: '#a060ff', glass: '#ff6fb0', flamberge: '#ff4010', iai: '#ffffff',
+  spine: '#efe0b8', headsman: '#c8682a', reaper: '#c8ff5a', feather: '#8a48d0', lance: '#58c8ff', thorn: '#38e0b8', mirror: '#dfe8ff', maw: '#ff3cc0', kris: '#ffd23a', ribbon: '#ff7896',
+  eye: '#5affd2', coffin: '#bba98a', grasp: '#b46cff', crown: '#f6c85a', hollow: '#6a48b0', moon: '#f2f6ff', shade: null, hundred: '#a8c4e8',
+};
+for (const id in VA_GLOW) if (VA_DEF[id]) VA_DEF[id].glow = VA_GLOW[id];
 
 class DmArms {
   constructor(T) { this.T = T; this.clear(); }
@@ -285,7 +294,7 @@ class DmArms {
   // a sword out of a new tear: id from VORN_SWORDS; at p; d: the way its blade points (it comes out hilt first, so it
   // moves the other way). o.emerge: how long it takes to slide out. Returns the sword, hanging where it came out
   call(id, p, d, o = {}) {
-    const S = VA_DEF[id], tr = this.tear(p, { ang: o.tearAng, len: (o.len || S.len) * 0.55, shut: (o.wait || 0) + (o.emerge || 0.4) + 0.25 });
+    const S = VA_DEF[id], tr = this.tear(p, { ang: o.tearAng, len: (o.len || S.len) * 0.55, shut: (o.wait || 0) + (o.emerge || 0.4) + 0.25 }); tr.glow = S.glow;
     const dd = vaUnit(d), L = S.len * AU;
     const w = { id, S, parts: S.parts(), x: p.x, y: p.y, u: p.u || 0, d: dd, side: o.side || vaSide(dd), t: 0, show: 0, cut: 999, state: 'emerge', wait: o.wait || 0, emerge: o.emerge || 0.4, from: { ...p, u: p.u || 0 }, L, scale: o.scale || 1, glowK: 1, spin: 0, mirror: o.mirror || 1 };
     this.swords.push(w);
@@ -313,7 +322,7 @@ class DmArms {
         const k = w.t < w.wait ? 0 : smooth(clamp((w.t - w.wait) / w.emerge, 0, 1)), out = w.S.len * k;
         w.x = w.from.x - w.d.x * out * AU * w.scale; w.y = w.from.y - w.d.y * out * AU * w.scale; w.u = w.from.u - w.d.u * out * AU * w.scale;
         w.cut = out + 0.01;
-        if (k >= 1) { w.state = 'hang'; w.cut = 999; }
+        if (k >= 1) { w.state = 'hang'; w.cut = 999; w.outAt = w.t; }
       } else if (w.state === 'held') {
         const J = T.rig.J, h = T.hand(w.hand), d = J && J[w.hand === 'R' ? 'w' : 'v'];
         Object.assign(w, { x: h.x, y: h.y, u: h.u }); if (d) { w.d = vaUnit(d); w.side = vaSide(w.d); }
@@ -354,11 +363,11 @@ class DmArms {
       for (let i = n; i >= 0; i--) { const a = -1 + (2 * i) / n, w = (1 - a * a) * op; pts.push([cx + c * a * hl + s * w, cy + s * a * hl - c * w]); }
       if (op >= 1) L.poly(pts, V);
       for (let i = 0; i < pts.length - 1; i++) L.line(Math.round(pts[i][0]), Math.round(pts[i][1]), Math.round(pts[i + 1][0]), Math.round(pts[i + 1][1]), op < 1.5 ? H : R);
-      if (op >= 2) for (let i = 1; i < n; i++) { const p = pts[i]; L.dot(Math.round(p[0]), Math.round(p[1]) - 1, D); }
+      if (op >= 2) { const G2 = q.glow ? packRGB(...hexRGB(q.glow), 255) : D; for (let i = 1; i < n; i++) { const p = pts[i]; L.dot(Math.round(p[0]), Math.round(p[1]) - 1, i % 3 ? D : G2); } }
     }
     L.end();
     g.save(); g.globalCompositeOperation = 'lighter';
-    for (const q of this.tears) glow(g, scrX(q.x, q.y), scrY(q.x, q.y, q.u), q.len * 0.6, '#c01a2a', 0.3 * q.k);
+    for (const q of this.tears) { glow(g, scrX(q.x, q.y), scrY(q.x, q.y, q.u), q.len * 0.6, '#c01a2a', 0.3 * q.k); if (q.glow) glow(g, scrX(q.x, q.y), scrY(q.x, q.y, q.u), q.len * 0.35, q.glow, 0.22 * q.k); }
     g.restore();
   }
   drawSword(g, w, L, Lg) {
@@ -393,7 +402,16 @@ class DmArms {
     }
     // the red on them glows
     g.save(); g.globalCompositeOperation = 'lighter';
-    for (const w of mine) { const p = this.at(w, Math.min(w.S.len, Math.max(0, w.cut)) * 0.5); glow(g, scrX(p.x, p.y), scrY(p.x, p.y, p.u), 22 + w.S.len * 0.2, '#c01a2a', 0.22 * w.glowK); }
+    for (const w of mine) {
+      const p = this.at(w, Math.min(w.S.len, Math.max(0, w.cut)) * 0.5); glow(g, scrX(p.x, p.y), scrY(p.x, p.y, p.u), 22 + w.S.len * 0.2, '#c01a2a', 0.22 * w.glowK);
+      // its own light along the blade, flaring as it comes clear of the tear
+      // (w.glow, w.glowA: a light of its own for this one sword, over its kind's)
+      const gc = w.glow || w.S.glow;
+      if (gc && w.cut > 0) {
+        const fl = w.outAt !== undefined ? Math.max(0, 1 - (w.t - w.outAt) / 0.45) : w.state === 'emerge' ? 0.6 : 0, n = w.S.len > 80 ? 3 : 2;
+        for (let i = 1; i <= n; i++) { const q = this.at(w, Math.min(w.S.len, Math.max(0, w.cut)) * i / (n + 1)); glow(g, scrX(q.x, q.y), scrY(q.x, q.y, q.u), 12 + w.S.len * 0.12 + fl * 10, gc, (0.16 + fl * 0.4 + (w.glowA || 0)) * w.glowK); }
+      }
+    }
     g.restore();
   }
 }

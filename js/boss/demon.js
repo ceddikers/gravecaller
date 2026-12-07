@@ -529,7 +529,7 @@ class Vorn {
     const B = this.body, J = this.rig.J, flip = {};
     const mv = v => (v && typeof v === 'object' && 'u' in v && 'x' in v ? { ...v, u: -v.u - 2 * (B.z || 0) } : v), deep = v => (Array.isArray(v) ? v.map(deep) : mv(v));
     for (const k in J) flip[k] = /^(w|v|x|y|e|[a-z]?[FSU])$/.test(k) ? (J[k] && 'u' in J[k] ? { ...J[k], u: -J[k].u } : J[k]) : deep(J[k]);
-    pixMon(g, flip, 'A', B.art, { rig: B.rig, yaw: B.ang, m: { ...B.m }, alpha: 0.28 * DmHall.domain * B.alpha, tint: { color: '#3a0008', a: 0.6 }, cue: 'reflect', fast: true });
+    pixMon(g, flip, 'A', B.art, { rig: dmOwnRig(B.rig, B.reflSpr || (B.reflSpr = {})), yaw: B.ang, m: { ...B.m }, alpha: 0.28 * DmHall.domain * B.alpha, tint: { color: '#3a0008', a: 0.6 }, cue: 'reflect', fast: true });
   }
   drawOver(g) {
     this.drawLeft(g);

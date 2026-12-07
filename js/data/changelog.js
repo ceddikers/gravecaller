@@ -5,6 +5,10 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.76.0', name: 'Every Light', lines: [
+    ["Vorn has five new attacks with his own swords: blades left along his dashes that all cut up at once, four charges (the last can be countered), eight of him in a ring, a black hole that pulls you in, and a stomp that leaves one safe slice of the floor.", s => !!s.bosses.demon],
+    ["Each of Vorn's swords now has its own colour of light, in the tear it comes out of and along its blade, so you can learn which is which.", s => !!s.bosses.demon],
+  ] },
   { v: '0.75.1', name: 'Low Voices', lines: [
     ["The music for Vorn's last form now has a men's choir woven through the piano: humming under the quiet parts, singing out in the loudest.", s => !!s.bosses.demon],
   ] },
