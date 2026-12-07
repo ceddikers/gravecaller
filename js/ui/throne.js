@@ -7,18 +7,18 @@
 
 // Small pictures, 9 pixels square. w: bright, c: the branch's colour, d: dark.
 const GLYPHS = {
-  gBank: ['....c....', '...ccc...', '..cc.cc..', '..c.w.c..', '.c.www.c.', '.c.www.c.', '..c.w.c..', '.wwwwwww.', 'w.......w'],
+  gEmber: ['....c....', '...ccc...', '..cc.cc..', '..c.w.c..', '.c.www.c.', '.c.www.c.', '..c.w.c..', '.wwwwwww.', 'w.......w'],
   gArm: ['wwww.....', 'w..ww....', '.w...ww..', '..w...ww.', '...c...ww', '...cc..w.', '..c.cc...', '.c...c...', 'c.....c..'],
   gBlack: ['..c...c..', '.cc..cc..', '.c.c.c.c.', 'c..ccc..c', 'c...c...c', '.c.....c.', '..ccccc..', '.........', 'wwwwwwwww'],
   gAnswer: ['w.......c', '.w.....cc', '..w...c.c', '...w.c...', '....c....', '...c.w...', '..c...w..', '.c.....w.', 'c.......w'],
-  gKindle: ['....w....', '...wcw...', '...wcw...', '..wc.cw..', '..wc.cw..', '.c.w.w.c.', '.c..w..c.', '..ccccc..', '....w....'],
+  gTwin: ['....w....', '...wcw...', '...wcw...', '..wc.cw..', '..wc.cw..', '.c.w.w.c.', '.c..w..c.', '..ccccc..', '....w....'],
   gSixth: ['.w.w.w...', '.........', '.w.w.w...', '.........', '......c..', '.....ccc.', '....c.c.c', '......c..', '......c..'],
   gTide: ['ccccccccc', 'c.......c', 'c.wwwww.c', 'c.w...w.c', 'c.w.c.w.c', 'c.w...w.c', 'c.wwwww.c', 'c.......c', 'ccccccccc'],
   gSun: ['c...c...c', '.c.www.c.', '..wcccw..', '.wc...cw.', 'cwc...cwc', '.wc...cw.', '..wcccw..', '.c.www.c.', 'c...c...c'],
-  mLong: ['w........', '.w.......', '..w......', '...c.....', '....c....', '.....c...', '......w..', '.......w.', '........w'],
+  mPuppet: ['w........', '.w.......', '..w......', '...c.....', '....c....', '.....c...', '......w..', '.......w.', '........w'],
   mKept: ['...www...', '..w...w..', '.w.c.c.w.', '.w.....w.', '.w..c..w.', '.w.....w.', '.w.w.w.w.', '..w.w.w..', '.........'],
   mTug: ['c........', '.c.......', '..c......', '...cccc..', '......c..', '......c..', '..wwww.c.', '.w....w..', 'w......w.'],
-  mBreath: ['..www....', '.w...w...', 'w.....w..', '....c.w..', '...ccc...', '..c.c.c..', '....c....', '....c....', '....c....'],
+  mLast: ['..www....', '.w...w...', 'w.....w..', '....c.w..', '...ccc...', '..c.c.c..', '....c....', '....c....', '....c....'],
   mPall: ['w...w...w', '.w..w..w.', '..w.w.w..', '...www...', 'ccccccccc', '.c.....c.', '.c.....c.', '.c.....c.', '.c.....c.'],
   mKnot: ['c.......c', '.c.....c.', '..c...c..', '...www...', '..ww.ww..', '...www...', '..c...c..', '.c.....c.', 'c.......c'],
   mMourn: ['....w....', '...www...', '....w....', '.........', '..c...c..', '.c.c.c.c.', 'c...c...c', '.........', 'ccccccccc'],
@@ -147,23 +147,23 @@ const TREES = {
   // a tongue of black fire
   gloam: {
     at: {
-      gBank: [296, 424], gArm: [496, 424],
+      gEmber: [296, 424], gArm: [496, 424],
       gBlack: [276, 328], gAnswer: [516, 328],
-      gKindle: [306, 234], gSixth: [486, 234],
+      gTwin: [306, 234], gSixth: [486, 234],
       gTide: [306, 140], gSun: [486, 140],
     },
-    links: ['gBank gBlack', 'gArm gAnswer', 'gBlack gKindle', 'gAnswer gSixth', 'gKindle gTide', 'gSixth gSun', 'gTide gSun'],
+    links: ['gEmber gBlack', 'gArm gAnswer', 'gBlack gTwin', 'gAnswer gSixth', 'gTwin gTide', 'gSixth gSun', 'gTide gSun'],
     shape: (x, y) => { const c = 168, r = 64; if (inRound(x, y, 0, c, r)) return true; if (y >= c || y < 4) return false; const k = (c - y) / (c - 4), w = r * (1 - k) ** 0.7, bend = Math.sin(k * 3.2) * 34 * k; return Math.abs(x - bend) < w; },
   },
   // a scythe: the blade's curve over a long haft
   mourn: {
     at: {
-      mLong: [296, 424], mKept: [496, 424],
-      mTug: [256, 328], mBreath: [456, 328],
+      mPuppet: [296, 424], mKept: [496, 424],
+      mTug: [256, 328], mLast: [456, 328],
       mPall: [226, 234], mKnot: [436, 234],
       mMourn: [256, 140], mCortege: [456, 140],
     },
-    links: ['mLong mTug', 'mKept mBreath', 'mTug mPall', 'mBreath mKnot', 'mPall mMourn', 'mKnot mCortege', 'mMourn mCortege'],
+    links: ['mPuppet mTug', 'mKept mLast', 'mTug mPall', 'mLast mKnot', 'mPall mMourn', 'mKnot mCortege', 'mMourn mCortege'],
     shape: (x, y) => Math.abs(x - 40 + y * 0.18) < 6 && y > 20 && y < 236 || inRound(x, y, -40, 150, 136) && !inRound(x, y, -62, 172, 138) && y < 110 && x > -180 && x < 44,
   },
   // a heart

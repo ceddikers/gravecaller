@@ -833,7 +833,8 @@ function jobFrame(st, J, P, f, opts) {
       const wk = (f.tick * 0.12) % 1, wx = Bq.x + Math.sin(f.tick * 0.5) * 1.5, wy = Bq.y - 1 - wk * 5;
       if (wk < 0.8) { prDot({ x: wx, y: wy }, PK('#8a52ff')); prDot({ x: wx + 1, y: wy - 1 }, PK('#3a1680')); }
     }
-    const SH = job === 'gloam' && window.JOB_SHADE || 0;
+    // (Kindled, at full motes: the shadow blade half-forms over the sword and burns there: jobs/powers.js)
+    const SH = job === 'gloam' ? Math.max(window.JOB_SHADE || 0, typeof JOB !== 'undefined' && JOB.kindleK ? JOB.kindleK * 0.55 : 0) : 0;
     if (SH > 0.02) {
       // the shadow blade: the gathered shadows close over the sword and form a blade of black fire twice its
       // length, its edges licking like flame, a violet rim and a hot line down the middle

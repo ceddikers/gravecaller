@@ -5,6 +5,11 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.79.1', name: 'Kindled', lines: [
+    ['At full motes the Gloamblade is Kindled: his sword burns as a blade of black fire, fire bursts round him as it lights, and his light attacks leave black flame along their cuts.', s => jobOf(s) === 'gloam'],
+    ['New Gloamblade talents: Ember Step (your dash leaves black fire) and Shadow Twin (while Kindled, the shadow arm cuts again every third light attack).', s => jobOf(s) === 'gloam'],
+    ["New Mourncaller talents: Puppet String (small threaded enemies that die rise as your shadows for a while) and Last Words (a dead enemy's thread jumps to the next).", s => jobOf(s) === 'mourn'],
+  ] },
   { v: '0.79.0', name: 'Two Paths, Two Trees', lines: [
     ["The Throne has a PATH tab: eight talents for the path you walk, in four rows. Changing path moves your points to the same places on the other path's tree.", s => jobOpen(s)],
     ["Gloamblade's tree: slower motes, a longer Grasp, black fire on the floor, the arm answering your counters, harder hits while Kindled, a sixth mote, pulling Gloam Rising and Eclipse, and Black Sun.", s => jobOf(s) === 'gloam'],
