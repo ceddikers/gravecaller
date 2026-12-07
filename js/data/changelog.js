@@ -5,6 +5,14 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.78.0', name: 'Threads and Motes', lines: [
+    'Dashing no longer clears your pips. A second dash within 1.5 s still does.',
+    ["Gloamblade: a heavy attack spends all your motes, and each one adds 4% to its damage. At five motes your light attacks reach 15% further. Motes fade one at a time after 6 s without a hit.", s => jobOpen(s)],
+    ["Mourncaller: shadows go for threaded enemies first and deal 20% more to them, and each of their hits on one makes your next attack wind up faster.", s => jobOpen(s)],
+    ["Mourncaller: your moves that call a shadow now always strike with it. With no shadow standing, a pale wraith comes in its place. Reaping Order deals more for each thread it spends.", s => jobOpen(s)],
+    ["Mourncaller: the more shadows you have standing, the harder you hit, and some shadows give the Mourncaller something extra of their own. Find out which.", s => jobOpen(s)],
+    "Fixed: the Gloamblade's Shade Step could freeze a boss fight.",
+  ] },
   { v: '0.77.2', name: 'Every Blow', lines: [
     ["Every one of Vorn's attacks now lands with something to see, in the light of the sword he holds: cuts flash along their length, circles burst and crack the floor, sweeps leave an arc, rings flare. The harder the blow, the bigger it lands.", s => !!s.bosses.demon],
     ["The Flamberge's wall is real fire now, flaring each time it burns, and when Vorn moves fast he leaves red afterimages behind him.", s => !!s.bosses.demon],

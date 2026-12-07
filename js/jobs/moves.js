@@ -279,7 +279,7 @@ const JobFX = {
     this.puffs = this.puffs.filter(u => u.t < u.life);
     for (const q of this.list) { q.t += dt; if (q.tick) q.tick(q, dt); }
     this.list = this.list.filter(q => q.t < q.life);
-    for (const [e, th] of JOB.threads) { th.t += dt; if (e.dead || th.t > 7) JOB.threads.delete(e); }
+    for (const [e, th] of JOB.threads) { th.t += dt; if (e.dead || th.t > threadLife()) JOB.threads.delete(e); }
   },
   drawGround(g) {
     const L = PixLayer.begin(g), deep = packRGB(9, 5, 20), edge = packRGB(58, 34, 140);
@@ -381,7 +381,7 @@ const JobFX = {
     // grave threads: a pale strand rising from each threaded enemy to a knot that sways above it
     for (const [e, th] of JOB.threads) {
       const B = P(e.x, e.y, e.r * 1.4), sway = Math.sin(th.t * 3 + th.seed) * 3, top = [B[0] + sway, B[1] - 14];
-      const fade = th.t > 6 ? 1 - (th.t - 6) : 1;
+      const fade = th.t > threadLife() - 1 ? threadLife() - th.t : 1;
       if (fade <= 0 || !Depth.in(e.y + 0.5)) continue;
       L.line(B[0], B[1], top[0], top[1], C.ghost, 2, Math.floor(th.t * 12));
       L.dot(Math.round(top[0]), Math.round(top[1]), C.pale); L.dot(Math.round(top[0]) + 1, Math.round(top[1]), C.ghost);
@@ -514,13 +514,13 @@ const JobFX = {
   };
   Player.prototype.strike = function (e, dmg, a, isSkill) {
     const r = strike0.call(this, e, dmg, a, isSkill);
-    if (r && JOB.on === 'gloam') JOB.motes = Math.min(5, JOB.motes + 1);
+    if (r && JOB.on === 'gloam') { JOB.motes = Math.min(JOBK.motes, JOB.motes + 1); JOB.moteAt = G.simTime; }
     if (r && JOB.on === 'mourn' && !isSkill) JOB.threads.set(e, { t: 0, seed: rand(9) });
     if (r && JOB.on === 'mourn' && a && a.fx === 'pull') { const to = angTo(e, this); e.kx = Math.cos(to) * 260; e.ky = Math.sin(to) * 260; }
     return r;
   };
   Player.prototype.startAttack = function (a, kind, moving) {
     start0.call(this, a, kind, moving);
-    if (JOB.on === 'gloam' && kind === 'smash' && a.fx !== 'rise') JOB.motes = Math.max(0, JOB.motes - 2);
+    // (what a heavy attack does with the motes: jobs/powers.js)
   };
 }

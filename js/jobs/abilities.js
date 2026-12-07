@@ -290,7 +290,7 @@
       // (the film's wolves stand still unless told: the nearest is sent at it, as one would come in a fight)
       if (!this.lured && this.age > 0.2) {
         this.lured = true;
-        const w = G.enemies.filter(e => !e.dead).sort((a, b) => dist(this, a) - dist(this, b))[0];
+        const w = G.enemies.filter(e => !e.dead && !e.isBoss && typeof e.startWindup === 'function').sort((a, b) => dist(this, a) - dist(this, b))[0];
         if (w) { w.free = true; w.startWindup(this, 'lunge'); this.lure = w; }
       }
       if (!this.grabbed && this.lure && this.age > 0.9 && dist(this, this.lure) < 240) this.grabIt(this.lure);

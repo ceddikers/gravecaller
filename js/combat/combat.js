@@ -74,9 +74,13 @@ function hostilesOf(team) {
   return team === 'foe' ? [G.player, ...G.allies, ...G.decoys] : G.enemies;
 }
 
+// A shadow's blow, as the jobs change it (jobs/powers.js): how much harder it lands on t, and what follows
+let allyK = (src, t, o) => 1, allyLanded = (src, t) => {};
 // A blow from something on either side. What a shadow takes off is shown.
 function landBlow(ally, t, dmg, src, o) {
+  if (ally) dmg *= allyK(src, t, o);
   const hp = t.hp, r = t.takeHit(dmg, src, o);
+  if (ally && r) allyLanded(src, t);
   if (ally && r && hp !== undefined) FX.tally(t, t.hp > 0 ? hp - t.hp : dmg);
   return r;
 }
@@ -86,7 +90,9 @@ function hitShape(src, shape, dmg, opts = {}) {
   let any = false;
   for (const t of hostilesOf(src.team)) {
     if (t.dead) continue;
-    if (Shape.hits(shape, t) && t.takeHit(dmg, src, opts)) any = true;
+    if (!Shape.hits(shape, t)) continue;
+    const al = src.team === 'ally' && src !== G.player;
+    if (t.takeHit(al ? dmg * allyK(src, t, opts) : dmg, src, opts)) { any = true; if (al) allyLanded(src, t); }
   }
   if (G.room && G.room.floor) Floor.struck(src, shape);   // (a quiet anchor on a dungeon floor)
   return any;
