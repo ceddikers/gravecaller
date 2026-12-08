@@ -5,6 +5,10 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.94.4', name: 'Moonlines', lines: [
+    ['Moonline has its own look for each path, with a burst where you sink in and another where you come out. Gloamblade: the shadow hand goes flat on the floor as you sink, and you come out cutting. Mourncaller: you sink wrapped round the scythe and come out with a wide reap.', s => ownsSkill(s, 'moonline') && !!s.job],
+    ['Moonline: Return warps you back in the same burst, and you land in the cut. Eclipse Line has its own pose, since you stay where you are: the Gloamblade pushes the cut out with the shadow hand, and the Mourncaller swings the scythe flat and points the cut down the line.', s => ownsSkill(s, 'moonline') && !!s.job],
+  ] },
   { v: '0.94.3', name: 'Threads', lines: [
     ["Four Swords: the Mourncaller's threads are clean lines from your hand to each sword's grip, with a bright bead running along each one. The Gloamblade's black fire now burns along the blades instead of piling up on the floor.", s => ownsSkill(s, 'foursword') && !!s.job],
     ['Double Back: you push off low as you turn. Gloamblade: the shadow hand on the floor. Mourncaller: the scythe swung round low behind you.', s => !!s.linkSkill && !!s.job],

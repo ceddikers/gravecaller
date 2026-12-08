@@ -10,6 +10,8 @@
 //   Pounce          three whole-body blows on the big one: bite, tear, rip (shadow hand and sword / scythe hook)
 //   Four Swords     own spin poses, a second turn with the swords' second sweep, Volley thrown hand by hand;
 //                   black fire on the swords / pale threads from his raised hand to each sword
+//   Moonline        own dive and exit poses with bursts at both ends; Return warps back in the same and lands in the
+//                   exit cut; Eclipse Line a pose of its own (id ECLIPSE): the cut pushed out by the shadow hand / scythe
 //   Quartering      three real swings, not one pose: Gloamblade sword, shadow claw, then both down together;
 //                   Mourncaller a reap, the return reap, then the scythe overhead into the floor
 
@@ -122,11 +124,35 @@ const VL_TURN = {
   gloam: mod(PP.rush, { crouch: 26, leanF: 0.66, hL: { f: 12, s: -16, u: 12 }, hR: { f: 4, s: 18, u: 52 }, bYaw: 1.2 }),
   mourn: mod(PP.rush, { crouch: 24, leanF: 0.6, hR: { f: -16, s: 14, u: 34 }, hL: { f: -6, s: 4, u: 44 }, bYaw: 2.7, bPitch: -0.25 }),
 };
+// ---------------------------------------------------------------- Moonline, each job
+// Gloamblade: sinks into his shadow with the shadow hand flat on the floor, comes out cutting with the shadow hand flung
+// back behind him; Eclipse Line: the blade held back and the shadow hand pushed out flat, sending the cut down the line.
+// Mourncaller: goes down wrapped round the scythe, comes out reaping wide; Eclipse Line: the scythe swung flat out
+// ahead, let go of the cut, his free hand pointing it down the line.
+const VL_ML = {
+  gloam: {
+    G: mod(AP.SEVER.G, { hL: { f: 14, s: -8, u: 10 }, crouch: 26, leanF: 0.6 }),
+    S: mod(AP.SEVER.S, { hL: { f: -24, s: -16, u: 70 } }),
+    F: mod(AP.SEVER.F, { hL: { f: -14, s: -22, u: 74 } }),
+    eG: mod(AP.SEVER.G, { hL: { f: -12, s: -14, u: 52 }, crouch: 18 }),
+    eS: mod(AP.SEVER.S, { hR: { f: -8, s: 22, u: 48 }, hL: { f: 40, s: -4, u: 72 }, twist: -0.7, leanF: 0.5, bYaw: 2.4, bPitch: 0.1 }),
+    eF: mod(AP.SEVER.S, { hR: { f: -10, s: 22, u: 50 }, hL: { f: 42, s: -4, u: 74 }, twist: -0.75, leanF: 0.44, bYaw: 2.5, bPitch: 0.1 }),
+  },
+  mourn: {
+    G: mod(AP.REAP.G, { crouch: 26, leanF: 0.56, hR: { f: -12, s: 14, u: 40 }, hL: { f: 8, s: -2, u: 44 } }),
+    S: mod(AP.REAP.S, { hR: { f: 10, s: 38, u: 64 }, leanF: 0.3 }),
+    F: AP.REAP.F,
+    eG: mod(AP.REAP.G, { hR: { f: -16, s: 22, u: 52 } }),
+    eS: mod(AP.REAP.S, { hR: { f: 22, s: 24, u: 66 }, hL: { f: 30, s: -6, u: 80 }, bYaw: 0.6, leanF: 0.4 }),
+    eF: mod(AP.REAP.F, { hR: { f: 20, s: -6, u: 60 }, hL: { f: 36, s: -6, u: 86 }, bYaw: -0.4, leanF: 0.36 }),
+  },
+};
 const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['#1c1a2a', '#6c6488', '#d6c8f0', '#ffffff'] };
 
 {
   // ids of their own, so each version can carry its own poses
   HEADSMAN_Q.id = 'QUARTER';
+  MOON_E.id = 'ECLIPSE';   // (Eclipse Line stays where he is: a pose of its own, not Moonline's dash)
   // (Stay the Blade: its swing starts just before the cut, so the blade is still up, not mid-swing, while it is held;
   // with Headsman's id its slash came out at the start of the hold, and the floor split twice)
   HEADSMAN_A.id = 'STAY';
@@ -138,6 +164,8 @@ const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['
     if (VL_HS[job]) AP.HEADSMAN = VL_HS[job];
     AP.STAY = { ...AP.HEADSMAN, lead: 0.04 }; SLASHES.STAY = SLASHES.HEADSMAN;
     if (VL_FS[job]) AP.FOURSW = { G: VL_FS[job].G, S: VL_FS[job].S, F: VL_FS[job].F, E: VL_FS[job].E };
+    if (VL_ML[job]) { const M = VL_ML[job]; AP.MOONLINE = { G: M.G, S: M.S, F: M.F }; AP.ECLIPSE = { G: M.eG, S: M.eS, F: M.eF }; } else AP.ECLIPSE = AP.MOONLINE;
+    SLASHES.ECLIPSE = SLASHES.MOONLINE;
     AP.QUARTER = VL_Q[job] ? { G: VL_Q[job].G, S: VL_Q[job].cuts[0].S, F: VL_Q[job].F, lead: 0.03 } : { ...AP.HEADSMAN, lead: 0.03 };
   };
   jobUse(VL.on());
@@ -346,5 +374,57 @@ const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['
       const sg = i % 2 ? -1 : 1;
       FX.slash({ src: this, ang: this.aim, z: 40, r: 76, a0: 1.1 * sg, a1: -0.5 * sg, tilt: 0.25 * sg, w: 22, sweep: 0.05, life: 0.16, cols });
     });
+  };
+  // Moonline's ends, each job: where he sinks in and where he comes out; Return's warp back gets the same, and he
+  // arrives in the exit cut's pose; Eclipse Line's push gets a burst at the hand that sends it
+  const moonBurst = (x, y, job, big) => {
+    const C = VL_COLS[job];
+    if (job === 'gloam') {
+      for (let i = 0; i < (big ? 9 : 6); i++) FX.flame(x + rand(-16, 16), y + rand(-10, 10), { h: rand(14, 26), w: rand(6, 8), life: rand(0.3, 0.45), cols: [C[0], C[1], C[2]] });
+      FX.ring(x, y, 6, big ? 56 : 40, C[2], 0.26, 4);
+    } else {
+      FX.ring(x, y, 6, big ? 60 : 44, C[3], 0.3, 3); FX.ring(x, y, 4, big ? 36 : 26, C[2], 0.22, 2);
+      FX.bitBurst(x, y, 20, big ? 12 : 8, { speed: 120, up: 140, life: 0.5, cols: [C[3], C[2], C[1]] });
+    }
+  };
+  const st4 = P0.startAttack, hit4 = P0.doHit, ret4 = P0.moonReturn, warp4 = P0.warpTo;
+  P0.startAttack = function (a, kind, moving) {
+    const r = st4.call(this, a, kind, moving), job = VL.on();
+    if (this.atk === MOONLINE && VL_COLS[job]) moonBurst(this.x, this.y, job, false);
+    return r;
+  };
+  P0.doHit = function (a) {
+    hit4.call(this, a);
+    const job = VL.on();
+    if (!VL_COLS[job]) return;
+    if (a === MOONLINE) moonBurst(this.x, this.y, job, true);
+    if (a === MOON_E && this.rig && this.rig.J && this.rig.J.haL) {
+      const h = hunterHandL(this.rig.J), C = VL_COLS[job], c = Math.cos(this.atkAng), n = Math.sin(this.atkAng);
+      FX.ring(h.x, h.y, 4, 34, C[job === 'gloam' ? 2 : 3], 0.2, 3);
+      FX.bitBurst(h.x, h.y, h.u, 10, { ang: this.atkAng, spread: 0.35, speed: 340, up: 40, cols: [C[3], C[2], C[1]] });
+      // (down the line it sent: black fire for the Gloamblade, a row of pale ghost bits for the Mourncaller)
+      for (let i = 1; i <= 6; i++) verLater(i * 0.025, () => {
+        const x = this.x + c * MOONLINE.move * i / 6, y = this.y + n * MOONLINE.move * i / 6;
+        if (job === 'gloam') FX.flame(x + rand(-8, 8), y + rand(-5, 5), { h: rand(16, 24), w: 7, life: 0.4, cols: [C[0], C[1], C[2]] });
+        else FX.bitBurst(x, y, 24, 4, { speed: 60, up: 80, life: 0.45, cols: [C[3], C[2]] });
+      });
+    }
+  };
+  P0.moonReturn = function () { ret4.call(this); this.retArm = G.simTime + VER.ret.delay + 0.1; };
+  P0.warpTo = function (x, y, ang) {
+    const job = VL.on(), back = this.retArm > G.simTime && VL_COLS[job];
+    if (back) moonBurst(this.x, this.y, job, false);
+    const r = warp4.call(this, x, y, ang);
+    if (back) { this.retArm = 0; this.retT = G.simTime; moonBurst(x, y, job, true); }
+    return r;
+  };
+  const pose5 = P0.computePose;
+  P0.computePose = function () {
+    const p = pose5.call(this), M = VL_ML[VL.on()];
+    if (!M || !this.retT || this.state === 'attack' || this.state === 'rush' || this.state === 'knock') return p;
+    const u = (G.simTime - this.retT) / 0.32;
+    if (u >= 1) { this.retT = 0; return p; }
+    // (he lands in the cut's follow-through and settles out of it)
+    const q = mixPose(M.F, p, smooth(clamp((u - 0.25) / 0.75, 0, 1))); q.k = 4; return q;
   };
 }
