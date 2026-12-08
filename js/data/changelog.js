@@ -5,6 +5,10 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.94.6', name: 'Tripwire', lines: [
+    ['Web Trap: Tripwire is drawn low along the floor. Gloamblade: with the shadow hand, black fire running out along the wire. Mourncaller: with the scythe tip, pale sparks along it and a bead running along the wire.', s => ownsSkill(s, 'trap') && !!s.job],
+    ['Web Trap: Cocoon is thrown, then yanked tight. Whatever it catches is wound round in black fire (Gloamblade) or pale threads (Mourncaller).', s => ownsSkill(s, 'trap') && !!s.job],
+  ] },
   { v: '0.94.5', name: 'Echo', lines: [
     ['Toll: Second Toll shows the echo where it strikes. Fire (Gloamblade) or pale bits (Mourncaller) gather on the spot, then a shadow chop comes down and rings it.', s => ownsSkill(s, 'toll') && !!s.job],
     ['Toll: Stilled Bell has its own pose, since it strikes nothing: you lower your weapon, raise your free hand flat, and press it down. Black smoke (Gloamblade) or still pale motes (Mourncaller) mark the edge and everything it slowed.', s => ownsSkill(s, 'toll') && !!s.job],

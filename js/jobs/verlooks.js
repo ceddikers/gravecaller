@@ -14,6 +14,8 @@
 //                   exit cut; Eclipse Line a pose of its own (id ECLIPSE): the cut pushed out by the shadow hand / scythe
 //   Second Toll     an echo strikes the spot: fire / pale bits gather, then a shadow fist / ghost haft chop rings it
 //   Stilled Bell    no strike: free hand raised flat and pressed down; smoke / still motes round the edge
+//   Tripwire        drawn low along the floor by the shadow hand / scythe tip; fire on the wire / a bead along it
+//   Cocoon          thrown, then yanked tight; what it catches is wound in black fire / pale threads
 //   Quartering      three real swings, not one pose: Gloamblade sword, shadow claw, then both down together;
 //                   Mourncaller a reap, the return reap, then the scythe overhead into the floor
 
@@ -163,6 +165,27 @@ const VL_STILL = {
     S: mod(AP.MH1.G, { hR: { f: 6, s: 12, u: 60 }, hL: { f: 26, s: -6, u: 38 }, bYaw: 0.3, bPitch: 1.5, crouch: 14, leanF: 0.2 }),
   },
 };
+// ---------------------------------------------------------------- Web Trap's versions, each job
+// Tripwire: the line drawn low along the floor out to the point, by the shadow hand (Gloamblade) or the scythe's tip
+// (Mourncaller), crouched right down for it. Cocoon: thrown, then yanked tight, the hand or the scythe pulled back in.
+const VL_TRAP = {
+  gloam: {
+    A: { G: mod(AP.TRAP.G, { hL: { f: -12, s: -14, u: 40 }, crouch: 14 }),
+         S: mod(AP.TRAP.S, { hL: { f: 38, s: -6, u: 12 }, crouch: 28, leanF: 0.62 }),
+         F: mod(AP.TRAP.F, { hL: { f: 40, s: -8, u: 10 }, crouch: 26, leanF: 0.58 }) },
+    B: { G: mod(AP.TRAP.G, { hL: { f: -14, s: -18, u: 88 } }),
+         S: AP.TRAP.S,
+         F: mod(AP.TRAP.F, { hL: { f: 4, s: -16, u: 72 }, leanF: -0.12, twist: 0.2, crouch: 14 }) },
+  },
+  mourn: {
+    A: { G: mod(AP.TRAP.G, { hR: { f: -6, s: 18, u: 50 }, hL: { f: -6, s: 6, u: 54 }, bYaw: 2.2, bPitch: 0.2, crouch: 12 }),
+         S: mod(AP.TRAP.S, { hR: { f: 24, s: 6, u: 34 }, hL: { f: 18, s: -2, u: 42 }, bYaw: 0.2, bPitch: -0.9, crouch: 26, leanF: 0.6 }),
+         F: mod(AP.TRAP.F, { hR: { f: 26, s: 4, u: 32 }, hL: { f: 20, s: -4, u: 40 }, bYaw: 0.1, bPitch: -0.95, crouch: 24, leanF: 0.56 }) },
+    B: { G: mod(AP.TRAP.G, { hR: { f: -4, s: 20, u: 70 }, hL: { f: -8, s: 4, u: 72 }, bYaw: 2.6, bPitch: 0.9 }),
+         S: mod(AP.TRAP.S, { hR: { f: 24, s: 6, u: 58 }, hL: { f: 18, s: -2, u: 60 }, bYaw: 0.2, bPitch: 0.3 }),
+         F: mod(AP.TRAP.F, { hR: { f: 4, s: 12, u: 62 }, hL: { f: 0, s: 2, u: 64 }, bYaw: 2.0, bPitch: 0.7, leanF: -0.14, crouch: 12 }) },
+  },
+};
 const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['#1c1a2a', '#6c6488', '#d6c8f0', '#ffffff'] };
 
 {
@@ -196,6 +219,10 @@ const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['
     }
     if (this.state === 'attack' && a === HEADSMAN_Q && VL_Q[VL.on()]) return this.quarterPose(pose0.call(this));
     if (this.state === 'attack' && a === FOURSW && VL_FS[VL.on()]) return this.fourPose(pose0.call(this));
+    if (this.state === 'attack' && a === TRAP && VL_TRAP[VL.on()] && VL_TRAP[VL.on()][mutOf('trap')]) {
+      const keep = AP.TRAP; AP.TRAP = VL_TRAP[VL.on()][mutOf('trap')];
+      try { return pose0.call(this); } finally { AP.TRAP = keep; }
+    }
     if (this.state === 'attack' && a === KNELL && mutOf('toll') === 'B' && VL_STILL[VL.on()]) {
       const K = VL_STILL[VL.on()], T = atkTimes(KNELL), t = this.t, n = pose0.call(this);
       let p;
@@ -492,5 +519,57 @@ const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['
       if (job === 'gloam') for (let i = 0; i < 3; i++) FX.flame(e.x + rand(-10, 10), e.y + rand(-6, 6), { h: rand(10, 16), w: 6, life: 0.6, cols: [C[0], C[1], C[2]] });
       else FX.ring(e.x, e.y, (e.r || 20) * 1.4, (e.r || 20) * 0.8, C[3], 0.5, 2);
     }
+  };
+  // Tripwire, each job: black fire licking along the wire now and then / a pale bead running along it, as the threads do;
+  // whatever trips it gets a burst. Cocoon: what it catches is wrapped in black fire / pale threads wound round it.
+  const tu0 = Tripwire.prototype.update, td0 = Tripwire.prototype.drawMark, cu0 = CocoonWeb.prototype.update;
+  Tripwire.prototype.update = function (dt) {
+    const n0 = this.done.size;
+    tu0.call(this, dt);
+    const job = VL.on(), C = VL_COLS[job];
+    if (!C || this.dead) return;
+    if (job === 'gloam' && Math.random() < dt * 5) { const u = rand(0.05, 0.95); FX.flame(lerp(this.x0, this.x1, u), lerp(this.y0, this.y1, u), { h: rand(8, 14), w: 5, life: 0.3, cols: [C[0], C[1], C[2]] }); }
+    if (this.done.size > n0) for (const e of [...this.done].slice(n0)) {
+      if (job === 'gloam') for (let i = 0; i < 5; i++) FX.flame(e.x + rand(-12, 12), e.y + rand(-8, 8), { h: rand(14, 22), w: 7, life: 0.4, cols: [C[0], C[1], C[2]] });
+      else FX.ring(e.x, e.y, 6, (e.r || 20) * 2, C[3], 0.3, 3);
+    }
+  };
+  Tripwire.prototype.drawMark = function (ctx) {
+    td0.call(this, ctx);
+    if (VL.on() !== 'mourn' || this.dead) return;
+    const left = VER.trip.life - this.t;
+    if (left < 1 && Math.floor(left * 10) % 3 === 0) return;
+    const L = PixLayer.begin(ctx), u = (G.time * 0.8) % 1, x = lerp(this.x0, this.x1, u), y = lerp(this.y0, this.y1, u);
+    L.oval(Math.round(scrX(x, y) * ART_S), Math.round(scrY(x, y, 6) * ART_S) - 1, 2, 1, packRGB(255, 255, 255));
+    L.end();
+  };
+  CocoonWeb.prototype.update = function (dt) {
+    const was = this.dead;
+    cu0.call(this, dt);
+    const job = VL.on(), C = VL_COLS[job];
+    if (was || !this.dead || !C || !this.done.size) return;
+    const e = [...this.done][0];
+    if (e.dead) return;
+    // (wound round it from the feet up, a moment apart)
+    for (let i = 0; i < 10; i++) verLater(i * 0.03, () => {
+      if (e.dead) return;
+      const q = i * 1.3, rr = (e.r || 20) * 0.9, z = 6 + i * (e.isBoss ? 9 : 5);
+      if (job === 'gloam') FX.flame(e.x + Math.cos(q) * rr, e.y + Math.sin(q) * rr * 0.6, { z, h: rand(10, 16), w: 6, life: 0.4, cols: [C[0], C[1], C[2]] });
+      else FX.bit(e.x + Math.cos(q) * rr, e.y + Math.sin(q) * rr * 0.6, { z, vx: -Math.sin(q) * 60, vy: Math.cos(q) * 36, vz: 0, grav: 0, drag: 3, life: 0.6, n: 3, cols: [C[3], C[2], C[1]] });
+    });
+  };
+  // laying the Tripwire: black fire (Gloamblade) or pale sparks (Mourncaller) run out along the floor from him to the
+  // far end as the wire goes down, so it reads as drawn, whichever hand does it
+  const throw7 = P0.throwTrap;
+  P0.throwTrap = function () {
+    const n0 = G.projectiles.length;
+    throw7.call(this);
+    const job = VL.on(), C = VL_COLS[job], w = G.projectiles.slice(n0).find(q => q instanceof Tripwire);
+    if (!C || !w) return;
+    for (let i = 0; i <= 8; i++) verLater(i * 0.014, () => {
+      const u = i / 8, x = lerp(w.x0, w.x1, u), y = lerp(w.y0, w.y1, u);
+      if (job === 'gloam') FX.flame(x + rand(-4, 4), y + rand(-3, 3), { h: rand(10, 16), w: 6, life: 0.32, cols: [C[0], C[1], C[2]] });
+      else FX.bit(x, y, { z: 4, vx: rand(-30, 30), vy: rand(-20, 20), vz: rand(40, 90), grav: 300, drag: 1, life: 0.3, n: 2, cols: [C[3], C[2]] });
+    });
   };
 }
