@@ -5,6 +5,11 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.94.0', name: 'Three Cuts', lines: [
+    ["Headsman has its own look for each path. Gloamblade: the shadow hand burns with black fire as the blade goes up, then slams the floor beside it. Mourncaller: the scythe goes up overhead, and its hook comes down into the floor.", s => !!s.haleSkill && !!s.job],
+    ['Quartering is now three real swings instead of one pose. Gloamblade: sword, shadow claw, then both together. Mourncaller: a reap, the return reap, then the scythe overhead.', s => !!s.haleSkill && !!s.job],
+    ['Stay the Blade keeps the blade raised while you hold the key, and it gathers black fire or pale threads. Its slash no longer comes out early, and the floor no longer splits twice.', s => !!s.haleSkill && !!s.job],
+  ] },
   { v: '0.93.2', name: 'Lone Monarch', lines: [
     ["Lone Monarch (Vessel) also gives one boss shadow's Aspect while no shadows are deployed. Pick which one on the talent's card in the Throne.", s => throneOpen(s)],
     ['The hunter card shows your Aspects: stat points in violet beside each stat, and the rest on an ASPECTS line.', s => (s.shadows || []).length > 0],
