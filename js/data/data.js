@@ -7,8 +7,8 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.95.0';
-const BUILD_NAME = 'Wings and Leaps';
+const GAME_VERSION = '0.95.1';
+const BUILD_NAME = 'Strong Start';
 
 // Marshal, the fifth, is only won in a Red Gate (world/red.js), and only by a boss's shadow
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander', 'Marshal'];
@@ -364,7 +364,11 @@ function writeSettings() {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(G.settings)); } catch (e) { /* ignore */ }
 }
 
-const xpNeed = level => 2 * (Math.floor(50 * Math.pow(level, 1.6)) + 30);
+const xpCurve = level => 2 * (Math.floor(50 * Math.pow(level, 1.6)) + 30);
+// Past level 20 every level costs what level 20 did (the user, 2026-12-08), so filling the whole Throne is a goal you can
+// reach: about 44 hours of play after the story. (Shadows still use the curve: skills.js)
+const XP_FLAT = 20;
+const xpNeed = level => xpCurve(Math.min(level, XP_FLAT));
 
 // Who fights beside him: as many as his Command allows. One of them leads. It costs 1, whatever its type
 // costs, and if it's a champion its bond is on. The rest cost what they cost, so a second champion is dear.

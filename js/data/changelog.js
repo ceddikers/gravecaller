@@ -5,6 +5,10 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.95.1', name: 'Strong Start', lines: [
+    ['Each level up to level 20 gives 2 talent points instead of 1. Levels after 20 still give 1. If you are past level 1, the extra points are yours now: level 20 has 38 from levels instead of 19.', s => s.clears > 0],
+    ['Past level 20, every level takes the same XP as level 20 did: 12,128.', s => s.level >= 15],
+  ] },
   { v: '0.95.0', name: 'Wings and Leaps', lines: [
     ['Skybreaker has its own leap for each path. Gloamblade: the shadow hand pushes off the floor, and you land beside the blade driven straight down. Mourncaller: the scythe goes up overhead in the air, and its hook comes down into the floor.', s => ownsSkill(s, 'sky') && !!s.job],
     ["Bloodwing has its own swing for each path. Gloamblade: both arms spread like wings, the shadow hand one of them. Mourncaller: the scythe drawn far back and swept through in both hands.", s => ownsSkill(s, 'bloodwing') && !!s.job],

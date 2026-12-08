@@ -341,7 +341,7 @@ function drawThronePanel() {
     slab(x + w / 2 - 250, y + 450, 500, 94);
     txt('THE THRONE SLEEPS', x + w / 2, y + 484, 18, '#c8b4ff', 'center', 800, 4);
     txt('Defeat Ashfang to wake it.', x + w / 2, y + 508, 12, '#c4d8f8', 'center');
-    txt('Until then, each level you gain saves up a point.', x + w / 2, y + 528, 12, '#c4d8f8', 'center');
+    txt(`Until then, each level you gain saves up its points: ${TP_EARLY.each} a level up to level ${TP_EARLY.upTo}, then 1.`, x + w / 2, y + 528, 12, '#c4d8f8', 'center');
     return;
   }
 
@@ -415,7 +415,7 @@ function drawTalentCard(id, x, y, w, h) {
   if (btn(x + w - 150, y + 8, 134, 28, armed ? 'SURE? CLICK AGAIN' : 'TAKE ALL BACK', { size: 10, gap: 0, disabled: !talentsSpent(s) })) {
     if (armed) { s.talents = {}; T.armed = 0; talentChanged(); Sfx.play('unlearn'); } else T.armed = G.time + 3;
   }
-  tipFor(x + 10, y + 8, w - 170, 30, () => [['Points', 'title'], [`${talentsSpent(s)} of ${talentPoints(s)} spent`, 'num'], [`${s.level - 1} from your level`, 'num'], [`${talentPoints(s) - s.level + 1} from bosses whose five challenges are all done`, 'num'], ['Every talent costs one. Taking them back is free.']]);
+  tipFor(x + 10, y + 8, w - 170, 30, () => [['Points', 'title'], [`${talentsSpent(s)} of ${talentPoints(s)} spent`, 'num'], [`${levelPoints(s.level)} from your level (${TP_EARLY.each} a level up to level ${TP_EARLY.upTo}, then 1)`, 'num'], [`${talentPoints(s) - levelPoints(s.level)} from bosses whose five challenges are all done`, 'num'], ['Every talent costs one. Taking them back is free.']]);
   box(x + 14, y + 42, w - 28, 2, '#2f66cc');
 
   const half = NODE_R[n.kind] * 2 + 6, ny = y + 78;

@@ -125,7 +125,7 @@ const AUTH = {
 const REFORM = { time: 20, cost: 15, hold: 0.6 };
 const SHADOW_HP = 1.6;                                  // a shadow's health against the living enemy's
 const shadowLvlMult = lv => 1 + 0.08 * (lv - 1);
-const shadowXpNeed = lv => Math.round(xpNeed(lv) * 0.6);
+const shadowXpNeed = lv => Math.round(xpCurve(lv) * 0.6);
 const STORED_XP = 0.25;
 const AWAY_XP = 0.5;                                   // away working through the Low Gate (shadows/dispatch.js)
 

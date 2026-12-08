@@ -376,10 +376,13 @@ const talentHome = n => (n.line ? LINES[n.line] : BRANCHES[n.branch]);
 
 // There is no throne to sit on until Ashfang has fallen once.
 const throneOpen = s => s.clears > 0;
-// One for each level after the first, and one for each boss whose feats are all done.
+// Two for each level up to level 20 and one for each level after it (the user, 2026-12-08: a strong start, so he kills
+// things faster), and one for each boss whose feats are all done.
+const TP_EARLY = { upTo: 20, each: 2 };
+const levelPoints = level => { const L = Math.max(1, level), e = Math.min(L, TP_EARLY.upTo) - 1; return e * TP_EARLY.each + Math.max(0, L - TP_EARLY.upTo); };
 const featBosses = () => [...new Set(FEATS.map(f => f.boss || 'ashfang'))];
 const allFeats = (s, type) => featsOf(type).every(f => s.feats[f.id]);
-const talentPoints = s => s.level - 1 + featBosses().filter(type => allFeats(s, type)).length;
+const talentPoints = s => levelPoints(s.level) + featBosses().filter(type => allFeats(s, type)).length;
 const talentsSpent = s => Object.keys(s.talents).length;
 const talentsLeft = s => talentPoints(s) - talentsSpent(s);
 const inBranch = (have, b) => BRANCHES[b].nodes.filter(n => have[n.id]).length;
