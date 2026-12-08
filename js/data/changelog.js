@@ -5,6 +5,10 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.94.9', name: 'Pyre', lines: [
+    ["Gravecall: Last Stand's shadows smoulder with black fire (Gloamblade) or pale motes (Mourncaller), and each taunt sends out a ring in your path's colour.", s => !!s.ariseUnlocked && !!s.job],
+    ["Gravecall: Pyre's shadows burn up as their time runs out, faster at the end. They go off in black fire (Gloamblade) or pale ghost fire (Mourncaller).", s => !!s.ariseUnlocked && !!s.job],
+  ] },
   { v: '0.94.8', name: 'Hold the Line', lines: [
     ['Gallows Hook: while Hang holds an enemy, you hold the line up: the shadow hand (Gloamblade) or the scythe hook (Mourncaller) raised high. You can still walk. Black fire burns on the line, or a pale bead runs along it.', s => ownsSkill(s, 'gallows') && !!s.job],
     ["Gallows Hook: in Swing you lean out from the hook with the line in your free hand and your weapon held out on the far side. Its cuts are in your path's colours.", s => ownsSkill(s, 'gallows') && !!s.job],

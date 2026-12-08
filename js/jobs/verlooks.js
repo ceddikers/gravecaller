@@ -20,6 +20,8 @@
 //   Walking Beam    every step while it fires leaves black fire / a small pale ring
 //   Hang            holds the line up (shadow hand / scythe hook raised), legs free; fire on it / a bead along the rope
 //   Swing           leans out from the hook, line in the free hand, weapon out on the far side; cuts in the job's colours
+//   Last Stand      its shadows smoulder (black fire / pale motes) and each taunt rings out in the job's colour
+//   Pyre            its shadows burn up as their time runs out, and go off in black fire / pale ghost fire
 //   Quartering      three real swings, not one pose: Gloamblade sword, shadow claw, then both down together;
 //                   Mourncaller a reap, the return reap, then the scythe overhead into the floor
 
@@ -668,5 +670,44 @@ const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['
       const u = (G.time * 1.6) % 1;
       FX.bit(lerp(P.x, q.x, u), lerp(P.y, q.y, u), { z: lerp(60, (e.z || 0) + 30, u), vx: 0, vy: 0, vz: 0, grav: 0, drag: 0, life: 0.06, n: 2, cols: [C[3], C[3]] });
     }
+  };
+  // Gravecall's versions, each job, on the shadows it raises. Last Stand: they smoulder (black fire / pale motes) and
+  // every taunt sends out a ring of the job's colour. Pyre: they burn up as their time runs out, faster at the end, and
+  // go off in black fire (Gloamblade) or pale ghost fire (Mourncaller) instead of the plain blast's colours.
+  // (FX.flame draws by kind, not colour: ghost is the pale fire, beside shade and ember in fx/fx.js)
+  FLAME.ghost = ['#1c1a2a', '#3a3456', '#8a80b0', '#d6c8f0', '#ffffff'];
+  const fl = job => (job === 'gloam' ? 'shade' : 'ghost');
+  const rise9 = Grave.rise, step9 = Grave.step, end9 = Grave.end;
+  Grave.rise = function (q) {
+    rise9.call(this, q);
+    const w = G.allies[G.allies.length - 1], job = VL.on(), C = VL_COLS[job];
+    if (!w || !w.temp || !C || !(w.stand || w.pyre)) return;
+    FX.ring(w.x, w.y, 10, w.r * 2.4, C[job === 'gloam' ? 2 : 3], 0.5, 5);
+    for (let i = 0; i < 6; i++) FX.flame(w.x + rand(-12, 12), w.y + rand(-8, 8), { h: rand(16, 26), w: 7, life: rand(0.35, 0.5), kind: fl(job) });
+  };
+  Grave.step = function (dt) {
+    const before = new Map(G.allies.filter(w => w.stand).map(w => [w, w.tauntAt]));
+    step9.call(this, dt);
+    const job = VL.on(), C = VL_COLS[job];
+    if (!C) return;
+    for (const w of G.allies) {
+      if (w.dead || !w.temp) continue;
+      if (w.stand) {
+        if (Math.random() < dt * 4) { if (job === 'gloam') FX.flame(w.x + rand(-10, 10), w.y + rand(-6, 6), { h: rand(8, 14), w: 5, life: 0.4 }); else FX.bit(w.x + rand(-12, 12), w.y + rand(-8, 8), { z: rand(10, 40), vx: 0, vy: 0, vz: 14, grav: 0, drag: 0, life: 0.9, n: 2, cols: [C[3], C[2]] }); }
+        if (before.has(w) && w.tauntAt !== before.get(w)) { FX.ring(w.x, w.y, 10, VER.stand.taunt * 0.5, C[job === 'gloam' ? 2 : 3], 0.4, 4); FX.ring(w.x, w.y, 6, w.r * 1.8, C[3], 0.3, 2); }
+      }
+      if (w.pyre) {
+        const left = w.temp.to - G.simTime, k = 1 - clamp(left / VER.pyre.life, 0, 1);
+        if (Math.random() < dt * (4 + 22 * k)) FX.flame(w.x + rand(-w.r, w.r) * 0.7, w.y + rand(-w.r, w.r) * 0.4, { z: rand(0, 30), h: rand(10, 18 + 14 * k), w: rand(5, 7), life: rand(0.3, 0.45), kind: fl(job) });
+      }
+    }
+  };
+  Grave.end = function (w) {
+    const job = VL.on(), go = w.pyre && !w.dead && VL_COLS[job];
+    end9.call(this, w);
+    if (!go) return;
+    const V = VER.pyre, C = VL_COLS[job];
+    for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, r = V.r * rand(0.3, 0.8); FX.flame(w.x + Math.cos(a) * r, w.y + Math.sin(a) * r, { h: rand(28, 48), w: 10, life: rand(0.45, 0.6), rise: 50, kind: fl(job) }); }
+    FX.ring(w.x, w.y, 10, V.r, C[job === 'gloam' ? 2 : 3], 0.35, 6);
   };
 }
