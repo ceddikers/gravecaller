@@ -5,6 +5,10 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.94.2', name: 'Four Hands', lines: [
+    ['Four Swords has its own spin for each path, and you turn a second time with the second cut. Gloamblade: the shadow hand raised over your head and black fire on the swords. Mourncaller: the scythe held out at full reach, with pale threads from your free hand to each sword.', s => ownsSkill(s, 'foursword') && !!s.job],
+    ['Four Swords: Volley no longer shows a spin slash, since it does not spin. Each sword is thrown from a hand in turn, with a short slash in your path colours. Orbit keeps the black fire or the threads for as long as it lasts.', s => ownsSkill(s, 'foursword') && !!s.job],
+  ] },
   { v: '0.94.1', name: 'Bite and Tear', lines: [
     ['Pounce has its own look for each path. Gloamblade: three whole-body blows (the shadow hand bites, the sword stabs, then he rips back), with shadow claws on each one. Mourncaller: the scythe hook rakes it three times. The rakes use the path colours.', s => !!s.linkSkill && !!s.job],
     ['Double Back has its own look for each path. Gloamblade: black fire bursts where you turn and trails behind you. Mourncaller: a pale ring and a ghost sweep where you turn, and pale threads behind you.', s => !!s.linkSkill && !!s.job],

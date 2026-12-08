@@ -8,6 +8,8 @@
 //   Stay the Blade  held up: black fire climbs the raised blade / pale threads wind round the raised scythe
 //   Double Back     a burst where he turns (black fire / a pale ring and a ghost sweep) and a trail on the way back
 //   Pounce          three whole-body blows on the big one: bite, tear, rip (shadow hand and sword / scythe hook)
+//   Four Swords     own spin poses, a second turn with the swords' second sweep, Volley thrown hand by hand;
+//                   black fire on the swords / pale threads from his raised hand to each sword
 //   Quartering      three real swings, not one pose: Gloamblade sword, shadow claw, then both down together;
 //                   Mourncaller a reap, the return reap, then the scythe overhead into the floor
 
@@ -85,6 +87,35 @@ const VL_MAUL = {
   ],
 };
 
+// ---------------------------------------------------------------- Four Swords, each job (plain, Orbit and Volley share the gather)
+// Gloamblade: crouched, the blade low behind him and the shadow hand raised high, palm up, calling the four swords out of the
+// floor; in the spin the blade is held flat out and the shadow hand stays up over his head, turning the swords round him;
+// out of it low, the shadow hand pressed down to the floor.
+// Mourncaller: the scythe trailed low behind him and his free hand out to the side (the threads to the swords run from it);
+// in the spin the scythe is out at full reach in one hand and the free hand high; out of it the scythe swept behind him.
+const VL_FS = {
+  gloam: {
+    G: mod(AP.BWING.G, { hR: { f: -8, s: 22, u: 40 }, hL: { f: 8, s: -12, u: 118 }, crouch: 18, leanF: 0.24, twist: 0.6 }),
+    S: mod(AP.BWING.S, { hR: { f: 6, s: 36, u: 72 }, hL: { f: 0, s: -8, u: 124 } }),
+    F: mod(AP.BWING.F, { hR: { f: -6, s: 28, u: 62 }, hL: { f: 26, s: -10, u: 18 }, crouch: 26, leanF: 0.52 }),
+    E: AP.BWING.E,
+    throws: [
+      mod(AP.BWING.S, { hL: { f: 36, s: -6, u: 84 }, hR: { f: -8, s: 28, u: 60 }, twist: -0.5, leanF: 0.3, bYaw: 1.9 }),
+      mod(AP.BWING.S, { hR: { f: 34, s: 4, u: 78 }, hL: { f: -10, s: -26, u: 70 }, twist: 0.5, leanF: 0.3, bYaw: 0.2, bPitch: 0 }),
+    ],
+  },
+  mourn: {
+    G: mod(AP.REAP.G, { hR: { f: -14, s: 16, u: 42 }, hL: { f: 6, s: -26, u: 104 }, crouch: 16, twist: 0.8, bYaw: 2.4, bPitch: 0.4 }),
+    S: mod(AP.REAP.S, { hR: { f: 6, s: 42, u: 70 }, hL: { f: -2, s: -14, u: 116 }, bYaw: 1.55, bPitch: 0.1 }),
+    F: mod(AP.REAP.F, { hR: { f: -8, s: 30, u: 54 }, hL: { f: 22, s: -14, u: 96 }, bYaw: -2.4, bPitch: 0.3, crouch: 18, leanF: 0.3, twist: -0.6 }),
+    E: AP.REAP.E,
+    throws: [
+      mod(AP.REAP.F, { hR: { f: 26, s: -8, u: 64 }, hL: { f: 24, s: -16, u: 100 }, bYaw: -0.6, leanF: 0.34 }),
+      mod(AP.REAP.S, { hR: { f: 24, s: 26, u: 66 }, hL: { f: 30, s: 2, u: 100 }, bYaw: 0.9, leanF: 0.34 }),
+    ],
+  },
+};
+
 const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['#1c1a2a', '#6c6488', '#d6c8f0', '#ffffff'] };
 
 {
@@ -100,6 +131,7 @@ const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['
     use0(job);
     if (VL_HS[job]) AP.HEADSMAN = VL_HS[job];
     AP.STAY = { ...AP.HEADSMAN, lead: 0.04 }; SLASHES.STAY = SLASHES.HEADSMAN;
+    if (VL_FS[job]) AP.FOURSW = { G: VL_FS[job].G, S: VL_FS[job].S, F: VL_FS[job].F, E: VL_FS[job].E };
     AP.QUARTER = VL_Q[job] ? { G: VL_Q[job].G, S: VL_Q[job].cuts[0].S, F: VL_Q[job].F, lead: 0.03 } : { ...AP.HEADSMAN, lead: 0.03 };
   };
   jobUse(VL.on());
@@ -110,6 +142,7 @@ const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['
     const a = this.atk;
     if (this.state === 'rush' && this.maul && VL_MAUL[VL.on()]) return this.maulPose();
     if (this.state === 'attack' && a === HEADSMAN_Q && VL_Q[VL.on()]) return this.quarterPose(pose0.call(this));
+    if (this.state === 'attack' && a === FOURSW && VL_FS[VL.on()]) return this.fourPose(pose0.call(this));
     return pose0.call(this);
   };
   // the three cuts land at air, air + gap, air + 2 gap (jobs/versions.js); each swing starts a moment before its cut
@@ -224,5 +257,66 @@ const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['
       if (job === 'gloam') for (let i = 0; i < 4; i++) FX.flame(this.x + rand(-10, 10), this.y + rand(-6, 6), { h: rand(10, 16), w: rand(5, 7), life: rand(0.25, 0.4), cols: [C[0], C[1], C[2]] });
     }
     return r;
+  };
+
+  // Four Swords: plain turns round a second time with the swords' second sweep; Volley throws instead of spinning
+  P0.fourPose = function (normal) {
+    const K = VL_FS[VL.on()], a = FOURSW, T = atkTimes(a), t = this.t * (this.aspd || 1), hit = T.air + a.active * a.hitAt, m = mutOf('foursword');
+    if (m === 'B') {
+      if (t < T.air) return normal;
+      // (each sword thrown from the hand that throws it, one after another, then out of it into the guard)
+      const V = VER.volley, at = i => hit + 0.04 + i * V.gap, last = at(V.n - 1);
+      if (t < at(0)) { const p = mixPose(K.G, K.throws[1], smooth(clamp((t - T.air) / (at(0) - T.air), 0, 1))); p.k = 4; return p; }
+      if (t < last + V.gap) {
+        const i = Math.min(V.n - 1, Math.floor((t - at(0)) / V.gap)), u = (t - at(i)) / V.gap;
+        const p = mixPose(K.throws[(i + 1) % 2], K.throws[i % 2], smooth(clamp(u / 0.5, 0, 1))); p.k = 6; return p;
+      }
+      const p = mixPose(K.throws[(V.n - 1) % 2], PP.guard, smooth(clamp((t - last - V.gap) / 0.25, 0, 1))); p.k = 2; return p;
+    }
+    if (m) return normal;
+    // (the second cut: the swords sweep round again from hit + again - 0.13 to hit + again + 0.11, and so does he)
+    const a2 = hit + a.again - 0.13, b2 = hit + a.again + 0.11;
+    if (t < a2 - 0.04 || t > b2 + 0.2) return normal;
+    let p;
+    if (t < a2) { p = mixPose(K.F, K.G, smooth((t - a2 + 0.04) / 0.04)); p.k = 4; }
+    else if (t < b2) { p = mixPose(K.G, K.S, smooth(clamp((t - a2) / 0.05, 0, 1))); p.spin = -TAU * smooth((t - a2) / (b2 - a2)); p.k = 6; if (K.S.feet) p.feet = clonePose(K.S).feet; }
+    else { p = mixPose(K.S, K.F, easeOut(clamp((t - b2) / 0.12, 0, 1))); p.k = 3; }
+    return p;
+  };
+  // the swords, each job: black fire where they rise and as they sweep / pale threads from his raised hand to each one
+  const swordsFx = function (dt) {
+    const P = this.p, job = VL.on(), C = VL_COLS[job];
+    if (!C || this.dead || !P || P !== G.player || !P.rig || !P.rig.J || !P.rig.J.haL) return;
+    const S = this.swords(), h = hunterHandL(P.rig.J), orbit = this instanceof SwordOrbit;
+    if (job === 'gloam') {
+      for (const w of S) if (Math.random() < dt * (orbit ? 10 : 22)) FX.flame(w.x + rand(-6, 6), w.y + rand(-4, 4), { h: rand(10, 20), w: rand(5, 7), life: rand(0.2, 0.35), cols: [C[0], C[1], C[2]] });
+      if (!orbit && Math.random() < dt * 24) FX.flame(h.x + rand(-4, 4), h.y + rand(-3, 3), { z: h.u - 6, h: rand(8, 14), w: rand(4, 6), life: rand(0.2, 0.3), cols: [C[0], C[1], C[2]] });
+    } else {
+      // (a thread is a row of short-lived pale bits from the hand to the sword's hilt, sagging a little in the middle;
+      // Orbit's are fainter, it lasts five seconds)
+      const k = orbit ? 0.3 : 1;
+      for (const w of S) if (Math.random() < dt * 60 * k) for (let j = 1; j < 8; j++) {
+        const u = j / 8, z = lerp(h.u, w.z || 36, u) - Math.sin(Math.PI * u) * 10;
+        FX.bit(lerp(h.x, w.x, u), lerp(h.y, w.y, u), { z, vx: 0, vy: 0, vz: 0, grav: 0, drag: 0, life: 0.06, n: 1, cols: [C[3], C[2]] });
+      }
+    }
+  };
+  for (const K of [FourSwordsFx, SwordOrbit]) { const u0 = K.prototype.update; K.prototype.update = function (dt) { u0.call(this, dt); swordsFx.call(this, dt); }; }
+  // Volley doesn't spin, so no full-circle spin slash: each throw gets a short flick of the job's colour instead
+  const upd3 = P0.updateAttack, vol0 = P0.volley;
+  P0.updateAttack = function (dt) {
+    if (this.state === 'attack' && this.atk === FOURSW && mutOf('foursword') === 'B' && VL_COLS[VL.on()]) this.slashed = true;
+    return upd3.call(this, dt);
+  };
+  P0.volley = function () {
+    vol0.call(this);
+    const job = VL.on();
+    if (!VL_COLS[job]) return;
+    const V = VER.volley, cols = job === 'gloam' ? DARK_SLASH : GHOST_SLASH;
+    for (let i = 0; i < V.n; i++) verLater(0.02 + i * V.gap, () => {
+      if (this.dead) return;
+      const sg = i % 2 ? -1 : 1;
+      FX.slash({ src: this, ang: this.aim, z: 40, r: 76, a0: 1.1 * sg, a1: -0.5 * sg, tilt: 0.25 * sg, w: 22, sweep: 0.05, life: 0.16, cols });
+    });
   };
 }
