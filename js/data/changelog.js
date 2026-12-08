@@ -5,6 +5,10 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.94.1', name: 'Bite and Tear', lines: [
+    ['Pounce has its own look for each path. Gloamblade: three whole-body blows (the shadow hand bites, the sword stabs, then he rips back), with shadow claws on each one. Mourncaller: the scythe hook rakes it three times. The rakes use the path colours.', s => !!s.linkSkill && !!s.job],
+    ['Double Back has its own look for each path. Gloamblade: black fire bursts where you turn and trails behind you. Mourncaller: a pale ring and a ghost sweep where you turn, and pale threads behind you.', s => !!s.linkSkill && !!s.job],
+  ] },
   { v: '0.94.0', name: 'Three Cuts', lines: [
     ["Headsman has its own look for each path. Gloamblade: the shadow hand burns with black fire as the blade goes up, then slams the floor beside it. Mourncaller: the scythe goes up overhead, and its hook comes down into the floor.", s => !!s.haleSkill && !!s.job],
     ['Quartering is now three real swings instead of one pose. Gloamblade: sword, shadow claw, then both together. Mourncaller: a reap, the return reap, then the scythe overhead.', s => !!s.haleSkill && !!s.job],

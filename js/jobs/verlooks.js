@@ -6,6 +6,8 @@
 //   Headsman        Gloamblade: the shadow hand reaches up past the raised blade, then slams flat on the floor beside it
 //                   Mourncaller: the scythe swung up behind his head, its hook brought down into the floor and dragged back
 //   Stay the Blade  held up: black fire climbs the raised blade / pale threads wind round the raised scythe
+//   Double Back     a burst where he turns (black fire / a pale ring and a ghost sweep) and a trail on the way back
+//   Pounce          three whole-body blows on the big one: bite, tear, rip (shadow hand and sword / scythe hook)
 //   Quartering      three real swings, not one pose: Gloamblade sword, shadow claw, then both down together;
 //                   Mourncaller a reap, the return reap, then the scythe overhead into the floor
 
@@ -55,6 +57,34 @@ const VL_Q = {
     F: MHS_HOLD,
   },
 };
+// ---------------------------------------------------------------- Pounce: the maul
+// Planted on the big one: [the pose drawn back, the pose of the blow] for each of the three hits.
+const VL_ST = stn(8, 5, 6, 2, [14, -4], [-9, 4]);
+const VL_MAUL = {
+  // Gloamblade: the shadow hand is the wolf's head, as in the lunge. It bites down, then tears to one side and the other;
+  // the sword stays low behind him
+  gloam: [
+    // bite: the jaws come down on it, his whole weight going in low
+    [pz({ st: VL_ST, crouch: 10, leanF: 0.25, twist: 0.35, hR: { f: -16, s: 16, u: 50 }, hL: { f: 16, s: -10, u: 92 }, bYaw: 2.8, bPitch: -0.4 }),
+      pz({ st: VL_ST, crouch: 22, leanF: 0.7, twist: -0.1, hR: { f: -14, s: 16, u: 42 }, hL: { f: 40, s: -2, u: 30 }, bYaw: 2.8, bPitch: -0.5 })],
+    // tear: the jaws wrench aside as the sword drives in beside them
+    [pz({ st: VL_ST, crouch: 16, leanF: 0.4, twist: 0.7, hR: { f: -18, s: 18, u: 56 }, hL: { f: 34, s: -4, u: 40 }, bYaw: 2.6, bPitch: 0.2 }),
+      pz({ st: VL_ST, crouch: 18, leanF: 0.62, twist: -0.6, hR: { f: 34, s: 8, u: 54 }, hL: { f: 30, s: -26, u: 46 }, bYaw: 0.1, bPitch: -0.15 })],
+    // rip: he rears back and the jaws tear up and away over his shoulder, the sword pulled out low
+    [pz({ st: VL_ST, crouch: 18, leanF: 0.55, twist: -0.4, hR: { f: 30, s: 8, u: 54 }, hL: { f: 36, s: -10, u: 40 }, bYaw: 0.2, bPitch: -0.2 }),
+      pz({ st: VL_ST, crouch: 8, leanF: -0.25, twist: 0.6, hR: { f: 6, s: 18, u: 46 }, hL: { f: -4, s: -16, u: 98 }, bYaw: 1.9, bPitch: -0.55 })],
+  ],
+  // Mourncaller: the scythe's hook reached over the big one and hauled back through it, twice, then ripped out to the side
+  mourn: [
+    [pz({ st: VL_ST, crouch: 10, leanF: 0.5, twist: -0.1, hR: { f: 28, s: 6, u: 62 }, hL: { f: 24, s: -2, u: 70 }, bYaw: 0.1, bPitch: -0.2 }),
+      pz({ st: VL_ST, crouch: 15, leanF: 0.05, twist: 0.25, hR: { f: 6, s: 10, u: 54 }, hL: { f: 4, s: 2, u: 60 }, bYaw: 0.15, bPitch: -0.55 })],
+    [pz({ st: VL_ST, crouch: 11, leanF: 0.48, twist: -0.15, hR: { f: 26, s: 6, u: 64 }, hL: { f: 22, s: -2, u: 72 }, bYaw: 0.05, bPitch: -0.2 }),
+      pz({ st: VL_ST, crouch: 16, leanF: 0.0, twist: 0.3, hR: { f: 4, s: 10, u: 54 }, hL: { f: 2, s: 2, u: 60 }, bYaw: 0.2, bPitch: -0.6 })],
+    [pz({ st: VL_ST, crouch: 12, leanF: 0.45, twist: -0.3, hR: { f: 24, s: 2, u: 62 }, hL: { f: 20, s: -6, u: 70 }, bYaw: -0.2, bPitch: -0.2 }),
+      pz({ st: VL_ST, crouch: 12, leanF: 0.1, twist: 1.0, hR: { f: -2, s: 22, u: 58 }, hL: { f: 4, s: 12, u: 62 }, bYaw: 2.3, bPitch: 0.1 })],
+  ],
+};
+
 const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['#1c1a2a', '#6c6488', '#d6c8f0', '#ffffff'] };
 
 {
@@ -78,6 +108,7 @@ const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['
 
   P0.computePose = function () {
     const a = this.atk;
+    if (this.state === 'rush' && this.maul && VL_MAUL[VL.on()]) return this.maulPose();
     if (this.state === 'attack' && a === HEADSMAN_Q && VL_Q[VL.on()]) return this.quarterPose(pose0.call(this));
     return pose0.call(this);
   };
@@ -96,6 +127,21 @@ const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['
       p = mixPose(Q.F, normal, smooth(clamp((t - last - 0.2) / Math.max(0.05, T.end - last - 0.2), 0, 1))); p.k = 1.4;
     }
     p.feet = null;
+    return p;
+  };
+  // Pounce: each bite lands at 0.05 + n gap (jobs/versions.js mauling); the blow is struck 0.04 s before it and held a
+  // moment, then drawn back for the next. After the last he rises out of it.
+  P0.maulPose = function () {
+    const K = VL_MAUL[VL.on()], M = this.maul, V = VER.pounce, t = M.t, hit = n => 0.05 + n * V.gap, n = K.length;
+    let p;
+    const i = clamp(Math.floor((t - hit(0) + 0.04) / V.gap), -1, n - 1);
+    if (i < 0) { p = mixPose(PP.rush, K[0][0], smooth(clamp(t / 0.03, 0, 1))); p.k = 6; }
+    else {
+      const u = t - (hit(i) - 0.04), [A, B] = K[i];
+      if (u < 0.045) { p = mixPose(A, B, smooth(u / 0.045)); p.k = 7; }
+      else if (i < n - 1) { p = mixPose(B, K[i + 1][0], smooth(clamp((u - 0.07) / (V.gap - 0.07 - 0.005), 0, 1))); p.k = 4; }
+      else { p = mixPose(B, PP.guard, smooth(clamp((u - 0.1) / 0.2, 0, 1))); p.k = 2; }
+    }
     return p;
   };
   // each cut's own slash in the job's colours, the claw for the Gloamblade's second
@@ -140,6 +186,42 @@ const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['
         const s = this.stayT * 6 + k * TAU / 3, rr = 18 + 6 * Math.sin(this.stayT * 3 + k), cx = lerp(b.inner.x, b.tip.x, 0.55), cy = lerp(b.inner.y, b.tip.y, 0.55), cz = lerp(b.inner.u, b.tip.u, 0.55) + Math.sin(this.stayT * 4 + k * 2) * 10;
         FX.bit(cx + Math.cos(s) * rr, cy + Math.sin(s) * rr * 0.6, { z: cz, vx: -Math.sin(s) * 50, vy: Math.cos(s) * 30, vz: 10, grav: 0, drag: 4, life: 0.4, n: 2, cols: [C[3], C[2], C[1]] });
       }
+    }
+    return r;
+  };
+
+  // Double Back, each job: a mark where the second lunge waits, a burst where he turns, and a trail on the way back
+  const use1 = P0.useSkill, rush1 = P0.updateRush;
+  P0.useSkill = function (slot, moving) {
+    const was = this.backing;
+    const r = use1.call(this, slot, moving), job = VL.on();
+    if (!was && this.backing && this.state === 'rush' && this.t === 0 && VL_COLS[job]) {
+      const C = VL_COLS[job], a = this.atkAng;
+      if (job === 'gloam') {
+        for (let i = 0; i < 9; i++) FX.flame(this.x + rand(-16, 16), this.y + rand(-10, 10), { h: rand(18, 32), w: rand(6, 9), life: rand(0.3, 0.5), cols: [C[0], C[1], C[2]] });
+        FX.bitBurst(this.x, this.y, 20, 10, { ang: a + Math.PI, spread: 0.9, speed: 200, up: 90, cols: [C[3], C[2], C[1]] });
+      } else {
+        FX.ring(this.x, this.y, 6, 60, C[3], 0.3, 3);
+        FX.ring(this.x, this.y, 4, 36, C[2], 0.22, 2);
+        FX.slash({ src: this, ang: a, z: 30, r: 70, a0: -1.3, a1: 1.3, tilt: 0.1, w: 24, sweep: 0.06, life: 0.2, cols: GHOST_SLASH });
+      }
+      FX.ring(this.x, this.y, 8, 50, C[2], 0.26, 4);
+    }
+    return r;
+  };
+  P0.updateRush = function (dt) {
+    const job = VL.on(), C = VL_COLS[job], wasR = this.state === 'rush', ready0 = this.backT;
+    const r = rush1.call(this, dt);
+    if (!C) return r;
+    // (the trail behind him on the way back: black fire on the floor, or pale threads hanging in the air)
+    if (this.state === 'rush' && this.backing && Math.random() < dt * 40) {
+      if (job === 'gloam') FX.flame(this.x + rand(-6, 6), this.y + rand(-4, 4), { h: rand(10, 18), w: rand(5, 7), life: rand(0.25, 0.4), cols: [C[0], C[1], C[2]] });
+      else FX.bit(this.x + rand(-6, 6), this.y + rand(-4, 4), { z: rand(20, 50), vx: 0, vy: 0, vz: 6, grav: 0, drag: 3, life: 0.45, n: 2, cols: [C[3], C[2], C[1]] });
+    }
+    // (the second lunge is ready: a small mark of the job's colour under him, on top of the plain ring)
+    if (wasR && this.state !== 'rush' && this.backT !== ready0 && this.backT > G.simTime) {
+      FX.ring(this.x, this.y, 6, 40, C[2], 0.3, 3);
+      if (job === 'gloam') for (let i = 0; i < 4; i++) FX.flame(this.x + rand(-10, 10), this.y + rand(-6, 6), { h: rand(10, 16), w: rand(5, 7), life: rand(0.25, 0.4), cols: [C[0], C[1], C[2]] });
     }
     return r;
   };

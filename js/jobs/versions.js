@@ -106,7 +106,7 @@ const MOON_E = { id: 'MOONLINE', wind: 0.12, hold: 0.05, active: 0.06, rec: 0.3,
     }
     const was = this.state;
     rush0.call(this, dt);
-    if (was === 'rush' && this.state !== 'rush' && m === 'A' && !this.backing) { this.backT = G.simTime + VER.back.t; this.backAng = this.atkAng + Math.PI; FX.ring(this.x, this.y, 8, 50, '#ff9a5a', 0.3, 4); }
+    if (was === 'rush' && this.state !== 'rush' && m === 'A' && !this.backing) { this.backT = G.simTime + VER.back.t; this.backAng = this.atkAng + Math.PI; FX.ring(this.x, this.y, 8, 50, (typeof JOB !== 'undefined' && JOB.on) ? (JOB.on === 'gloam' ? '#b070ff' : '#d6c8f0') : '#ff9a5a', 0.3, 4); }
   };
   // Pounce: three bites and tears on the big one it stopped on
   P0.mauling = function (dt) {
@@ -120,9 +120,12 @@ const MOON_E = { id: 'MOONLINE', wind: 0.12, hold: 0.05, active: 0.06, rec: 0.3,
         this.maulOn = true;
         if (this.strike(e, this.atkP * V.mult * this.skillP, { id: 'LUNGE', kb: 0.001, stagger: LUNGE.stagger * 0.5, tier: 2, echo: true }, true)) feel(2, e);
         this.maulOn = false;
-        const a = angTo(this, e) + (M.n % 2 ? 1.2 : -1.2);
-        for (let i = -1; i <= 1; i++) FX.cut(e.x + Math.cos(a) * i * 9, e.y + Math.sin(a) * i * 9, e.isBoss ? 60 : 30, Math.atan2(Math.sin(a + 1.3) * TILT, Math.cos(a + 1.3)), 50, 2.4, { c: '#ffd0a0', dark: '#3a1404', life: 0.22 });
-        FX.bitBurst(e.x, e.y, e.isBoss ? 60 : 30, 6, { speed: 220, up: 160, cols: ['#ffffff', '#ff9a5a', '#5a1a08'] });
+        const a = angTo(this, e) + (M.n % 2 ? 1.2 : -1.2), job = typeof JOB !== 'undefined' ? JOB.on : null;
+        // (the rakes in Ashfang's orange, or the path's own: violet-black for the Gloamblade's shadow jaws, pale for the scythe)
+        const [cc, cd, bits] = job === 'gloam' ? ['#c8a8ff', '#0e0618', ['#f6ecff', '#b070ff', '#2a1478']] : job === 'mourn' ? ['#f0eaff', '#1c1a2a', ['#ffffff', '#d6c8f0', '#4a3a6a']] : ['#ffd0a0', '#3a1404', ['#ffffff', '#ff9a5a', '#5a1a08']];
+        for (let i = -1; i <= 1; i++) FX.cut(e.x + Math.cos(a) * i * 9, e.y + Math.sin(a) * i * 9, e.isBoss ? 60 : 30, Math.atan2(Math.sin(a + 1.3) * TILT, Math.cos(a + 1.3)), 50, 2.4, { c: cc, dark: cd, life: 0.22 });
+        FX.bitBurst(e.x, e.y, e.isBoss ? 60 : 30, 6, { speed: 220, up: 160, cols: bits });
+        if (job === 'gloam') JobFX.add('claw', { x: this.x, y: this.y, z: 40, a: angTo(this, e) + (M.n % 2 ? 0.3 : -0.3), len: Math.min(90, dist(this, e) + 30), life: 0.18 });
         Sfx.play('ashRake', M.n);
       }
     }
