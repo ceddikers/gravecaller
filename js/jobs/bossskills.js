@@ -87,7 +87,11 @@ const MILL_CAST = { id: 'MILL', wind: 0.2, active: 0.05, rec: 0.24, moveK: 0.5, 
     return {
       ODRAW: { G: mourn ? sev.G : iaiG, S: sev.S, F: sev.F, lead: 0.05 },
       DEADAIM: mourn ? { G: aimM.G, S: aimM.S, F: aimM.S } : { G: aimG, S: aimS, F: aimS },
-      BLOODW: { G: mod(AP.REAP.G, { crouch: 16, hR: { f: -8, s: 16, u: 46 } }), S: AP.REAP.S, F: AP.REAP.F, E: AP.REAP.E },
+      // (Bloodwing, each path: the Gloamblade spreads both arms as wings, the shadow hand one of them, and sweeps them
+      // through together; the Mourncaller draws the scythe far back and sweeps it through in both hands)
+      BLOODW: gloam ? { G: AP.BWING.G, S: mod(AP.REAP.S, { hL: { f: -10, s: -34, u: 72 }, hR: { f: 8, s: 30, u: 66 } }), F: AP.BWING.F, E: AP.BWING.E }
+        : mourn ? { G: mod(AP.REAP.G, { crouch: 18, twist: 1.15, bYaw: 2.6, hR: { f: -14, s: 22, u: 50 } }), S: mod(AP.ML5 ? AP.ML5.S : AP.REAP.S, { leanF: 0.3 }), F: mod(AP.REAP.F, { leanF: 0.4, twist: -0.75 }), E: AP.REAP.E }
+        : { G: mod(AP.REAP.G, { crouch: 16, hR: { f: -8, s: 16, u: 46 } }), S: AP.REAP.S, F: AP.REAP.F, E: AP.REAP.E },
       SHEATHE: { G: mourn ? mod(cut.G, { crouch: 14 }) : iaiG, S: mod(cut.S, { crouch: 13, leanF: 0.34 }), F: mod(cut.F, { crouch: 11, leanF: 0.28 }), lead: 0.03 },
       MILL: AP.CALL,
       // (the Gloamblade's is a crescent of black fire: dark through, a violet rim; oathBlade sets it burning)

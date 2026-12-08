@@ -28,7 +28,25 @@ const isCuts = a => a === CUTS_A || a === CUTS_W;
     const k = n => AP[n] || AP.L1, A = k(L[0]), B = k(L[1]), C = k(L[2]);
     return { G: A.G, S: (job ? C : AP.L5).S, F: (job ? C : AP.L5).F, flurry: [A.S, B.S, C.S, A.F, B.F, AP.L5.S, C.F, AP.L1.S], flurryT: CUTS.time / CUTS.n / 2 };
   };
-  const put = job => { AP.SKY = AP.GRAVE; AP.CUTS = cuts(job); SLASHES.SKY = sky(job); };
+  // each path's own leap (plan 17 section 8): Gloamblade, the shadow hand pushes him off the floor, reaches down at the
+  // landing in the air, and lands flat beside the blade driven straight down; Mourncaller, the scythe dragged low, swung
+  // up overhead in the air with its blade hanging behind him, and its hook brought down into the floor
+  const G0 = AP.GRAVE;
+  const SKY_POSE = {
+    gloam: {
+      G: mod(G0.G, { hL: { f: 14, s: -10, u: 10 }, crouch: 22, leanF: 0.46 }),
+      A: mod(G0.A, { hL: { f: 24, s: -10, u: 58 } }),
+      S: mod(G0.S, { hR: { f: 16, s: 8, u: 32 }, hL: { f: 30, s: -12, u: 8 }, bYaw: 0, bPitch: -1.5, crouch: 28, leanF: 0.5 }),
+      F: mod(G0.F || G0.S, { hR: { f: 16, s: 8, u: 34 }, hL: { f: 30, s: -12, u: 8 }, bYaw: 0, bPitch: -1.5, crouch: 26, leanF: 0.46 }),
+    },
+    mourn: {
+      G: mod(G0.G, { hR: { f: -14, s: 16, u: 34 }, hL: { f: -4, s: 4, u: 40 }, bYaw: 2.6, bPitch: 0.1, crouch: 20 }),
+      A: mod(G0.A, { hR: { f: -2, s: 9, u: 112 }, hL: { f: 2, s: 1, u: 122 }, bYaw: 2.9, bPitch: 1.55 }),
+      S: mod(G0.S, { hR: { f: 26, s: 6, u: 48 }, hL: { f: 32, s: -2, u: 54 }, bYaw: 0, bPitch: -0.75, crouch: 24, leanF: 0.52 }),
+      F: mod(G0.F || G0.S, { hR: { f: 24, s: 6, u: 46 }, hL: { f: 30, s: -2, u: 52 }, bYaw: 0, bPitch: -0.8, crouch: 23, leanF: 0.48 }),
+    },
+  };
+  const put = job => { AP.SKY = SKY_POSE[job] ? { ...AP.GRAVE, ...SKY_POSE[job] } : AP.GRAVE; AP.CUTS = cuts(job); SLASHES.SKY = sky(job); };
   put(null);
   const use0 = jobUse;
   jobUse = function (job) { use0(job); put(job); };

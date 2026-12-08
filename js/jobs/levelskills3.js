@@ -25,11 +25,17 @@ const qsOn = p => p.qsT > G.simTime;
   const S0 = pz({ crouch: 12, leanF: 0.35, twist: 0.6, hR: { f: -6, s: 18, u: 48 }, hL: { f: 36, s: -2, u: 70 }, bYaw: 2.6, bPitch: -0.4, k: 4, st: stn(9, 4, 6, 2, [12, -5], [-9, 5]) });
   // the flick: the blade snapped up and out to the side
   const Q0 = pz({ crouch: 4, leanF: -0.08, twist: 0.5, hR: { f: 10, s: 24, u: 96 }, hL: { f: 6, s: -16, u: 60 }, bYaw: 0.4, bPitch: 1.3, k: 4, st: stn(12.5, 0, -2, 0, [8, -5], [-8, 5]) });
-  Object.assign(AP, {
-    GRASP: { G: G0, S: S0, F: mod(S0, { leanF: 0.2 }) },
-    REEL: { G: mod(G0, { leanF: 0.25, crouch: 4 }), S: AP.RIPOSTE.S, F: AP.RIPOSTE.F },
+  // (the Mourncaller has no shadow hand: the scythe's hook goes out high for it instead, and whips it on)
+  const MG = mod(G0, { hR: { f: 30, s: 10, u: 84 }, hL: { f: 22, s: 0, u: 80 }, bYaw: 0.1, bPitch: 0.7, twist: -0.2 });
+  const MS = mod(AP.REAP.S, { leanF: 0.38 });
+  const put = job => Object.assign(AP, {
+    GRASP: job === 'mourn' ? { G: MG, S: MS, F: mod(AP.REAP.F, { leanF: 0.3 }) } : { G: G0, S: S0, F: mod(S0, { leanF: 0.2 }) },
+    REEL: job === 'mourn' ? { G: mod(MG, { leanF: 0.25, crouch: 4 }), S: mod(AP.REAP.F, { leanF: -0.1, twist: -0.4 }), F: AP.REAP.E } : { G: mod(G0, { leanF: 0.25, crouch: 4 }), S: AP.RIPOSTE.S, F: AP.RIPOSTE.F },
     QUICK: { G: AP.L1.G, S: Q0, F: mod(Q0, { crouch: 6 }) },
   });
+  put(typeof JOB !== 'undefined' ? JOB.on : null);
+  const use0 = jobUse;
+  jobUse = function (job) { use0(job); put(job); };
 }
 
 // ---------------------------------------------------------------- in a fight

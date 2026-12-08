@@ -5,6 +5,11 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.95.0', name: 'Wings and Leaps', lines: [
+    ['Skybreaker has its own leap for each path. Gloamblade: the shadow hand pushes off the floor, and you land beside the blade driven straight down. Mourncaller: the scythe goes up overhead in the air, and its hook comes down into the floor.', s => ownsSkill(s, 'sky') && !!s.job],
+    ["Bloodwing has its own swing for each path. Gloamblade: both arms spread like wings, the shadow hand one of them. Mourncaller: the scythe drawn far back and swept through in both hands.", s => ownsSkill(s, 'bloodwing') && !!s.job],
+    ["Ruler's Grasp: the Mourncaller reaches out with the scythe's hook instead of an empty hand, then whips the thing forward. Reel pulls it back the same way.", s => ownsSkill(s, 'grasp') && s.job === 'mourn'],
+  ] },
   { v: '0.94.9', name: 'Pyre', lines: [
     ["Gravecall: Last Stand's shadows smoulder with black fire (Gloamblade) or pale motes (Mourncaller), and each taunt sends out a ring in your path's colour.", s => !!s.ariseUnlocked && !!s.job],
     ["Gravecall: Pyre's shadows burn up as their time runs out, faster at the end. They go off in black fire (Gloamblade) or pale ghost fire (Mourncaller).", s => !!s.ariseUnlocked && !!s.job],
