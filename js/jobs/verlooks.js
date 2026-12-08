@@ -16,6 +16,8 @@
 //   Stilled Bell    no strike: free hand raised flat and pressed down; smoke / still motes round the edge
 //   Tripwire        drawn low along the floor by the shadow hand / scythe tip; fire on the wire / a bead along it
 //   Cocoon          thrown, then yanked tight; what it catches is wound in black fire / pale threads
+//   Burst           own gather and blast: shadow hand thrown open / one wide reap; fire down the cone / a pale reap
+//   Walking Beam    every step while it fires leaves black fire / a small pale ring
 //   Quartering      three real swings, not one pose: Gloamblade sword, shadow claw, then both down together;
 //                   Mourncaller a reap, the return reap, then the scythe overhead into the floor
 
@@ -186,6 +188,26 @@ const VL_TRAP = {
          F: mod(AP.TRAP.F, { hR: { f: 4, s: 12, u: 62 }, hL: { f: 0, s: 2, u: 64 }, bYaw: 2.0, bPitch: 0.7, leanF: -0.14, crouch: 12 }) },
   },
 };
+// ---------------------------------------------------------------- Outcry's versions, each job
+// Burst: one blast, not a beam. Gloamblade: coiled low with the shadow hand drawn back by his hip, then thrown out wide
+// open, the sword flung back behind him for balance. Mourncaller: the scythe drawn right round behind him, then one
+// wide reap through the front that lets the cone go.
+const VL_BURST = {
+  gloam: {
+    G: mod(AP.OUTCRY.G, { hL: { f: -10, s: -16, u: 50 }, hR: { f: -4, s: 18, u: 50 }, crouch: 18, twist: 0.7, bYaw: 2.6, bPitch: -0.6 }),
+    G2: mod(AP.OUTCRY.G2, { hL: { f: -14, s: -14, u: 46 }, hR: { f: -4, s: 18, u: 48 }, crouch: 22, twist: 0.85, bYaw: 2.6, bPitch: -0.6 }),
+    S: mod(AP.OUTCRY.S, { hL: { f: 40, s: -4, u: 68 }, hR: { f: -16, s: 22, u: 58 }, leanF: 0.52, twist: -0.2, crouch: 16, bYaw: 2.9, bPitch: -0.3 }),
+    F: mod(AP.OUTCRY.S, { hL: { f: 38, s: -6, u: 70 }, hR: { f: -14, s: 24, u: 60 }, leanF: 0.46, twist: -0.25, crouch: 14, bYaw: 2.9, bPitch: -0.3 }),
+    strikeT: 0.07,
+  },
+  mourn: {
+    G: mod(AP.REAP.G, { crouch: 18, twist: 1.0, bYaw: 2.4 }),
+    G2: mod(AP.REAP.G, { crouch: 22, twist: 1.2, bYaw: 2.7, hR: { f: -14, s: 22, u: 48 } }),
+    S: mod(AP.REAP.S, { hR: { f: 12, s: 38, u: 64 }, leanF: 0.36 }),
+    F: mod(AP.REAP.F, { hR: { f: 24, s: -16, u: 58 }, leanF: 0.42, twist: -0.8, bYaw: -1.1 }),
+    strikeT: 0.08,
+  },
+};
 const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['#1c1a2a', '#6c6488', '#d6c8f0', '#ffffff'] };
 
 {
@@ -219,6 +241,10 @@ const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['
     }
     if (this.state === 'attack' && a === HEADSMAN_Q && VL_Q[VL.on()]) return this.quarterPose(pose0.call(this));
     if (this.state === 'attack' && a === FOURSW && VL_FS[VL.on()]) return this.fourPose(pose0.call(this));
+    if (this.state === 'attack' && a === OUTBURST && VL_BURST[VL.on()]) {
+      const keep = AP.OUTCRY; AP.OUTCRY = VL_BURST[VL.on()];
+      try { return pose0.call(this); } finally { AP.OUTCRY = keep; }
+    }
     if (this.state === 'attack' && a === TRAP && VL_TRAP[VL.on()] && VL_TRAP[VL.on()][mutOf('trap')]) {
       const keep = AP.TRAP; AP.TRAP = VL_TRAP[VL.on()][mutOf('trap')];
       try { return pose0.call(this); } finally { AP.TRAP = keep; }
@@ -571,5 +597,37 @@ const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['
       if (job === 'gloam') FX.flame(x + rand(-4, 4), y + rand(-3, 3), { h: rand(10, 16), w: 6, life: 0.32, cols: [C[0], C[1], C[2]] });
       else FX.bit(x, y, { z: 4, vx: rand(-30, 30), vy: rand(-20, 20), vz: rand(40, 90), grav: 300, drag: 1, life: 0.3, n: 2, cols: [C[3], C[2]] });
     });
+  };
+  // Burst's blast, each job: black fire down the cone's three cut lines / one wide pale reap across the front
+  const burst8 = P0.burstFx, upd8 = P0.updateAttack;
+  P0.burstFx = function () {
+    burst8.call(this);
+    const job = VL.on(), C = VL_COLS[job];
+    if (!C) return;
+    const a = this.atkAng, V = VER.burst;
+    if (job === 'gloam') {
+      for (const sd of [-0.4, 0, 0.4]) for (let i = 1; i <= 5; i++) verLater(i * 0.02, () => {
+        const r = V.range * i / 5.5;
+        FX.flame(this.x + Math.cos(a + sd) * r + rand(-6, 6), this.y + Math.sin(a + sd) * r + rand(-4, 4), { h: rand(16, 26), w: 7, life: 0.4, cols: [C[0], C[1], C[2]] });
+      });
+    } else {
+      FX.slash({ src: this, ang: a, z: 40, r: V.range * 0.8, a0: -V.span / 2 - 0.3, a1: V.span / 2 + 0.3, tilt: 0.12, w: 44, sweep: 0.08, life: 0.3, big: true, cols: GHOST_SLASH });
+      FX.bitBurst(this.x + Math.cos(a) * V.range * 0.5, this.y + Math.sin(a) * V.range * 0.5, 30, 16, { ang: a, spread: V.span / 2, speed: 360, up: 120, cols: [C[3], C[2], C[1]] });
+    }
+  };
+  // Walking Beam: each step he takes while it fires leaves a mark, black fire / a small pale ring
+  P0.updateAttack = function (dt) {
+    const r = upd8.call(this, dt), job = VL.on(), C = VL_COLS[job];
+    if (C && this.state === 'attack' && this.atk === OUTCRY_W && this.t > atkTimes(OUTCRY_W).air) {
+      const lp = this.stepAt || { x: this.x, y: this.y };
+      this.stepD = (this.stepD || 0) + Math.hypot(this.x - lp.x, this.y - lp.y); this.stepAt = { x: this.x, y: this.y };
+      if (this.stepD > 22) {
+        this.stepD = 0; this.stepSide = -(this.stepSide || 1);
+        const q = this.atkAng + Math.PI / 2, x = this.x + Math.cos(q) * 6 * this.stepSide, y = this.y + Math.sin(q) * 6 * this.stepSide;
+        if (job === 'gloam') for (let i = 0; i < 3; i++) FX.flame(x + rand(-4, 4), y + rand(-3, 3), { h: rand(14, 22), w: rand(6, 8), life: rand(0.55, 0.75), cols: [C[0], C[1], C[2]] });
+        else { FX.ring(x, y, 4, 24, C[3], 0.6, 3); FX.bitBurst(x, y, 4, 5, { speed: 50, up: 70, life: 0.5, cols: [C[3], C[2]] }); }
+      }
+    } else this.stepAt = null;
+    return r;
   };
 }

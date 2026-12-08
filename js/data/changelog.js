@@ -5,6 +5,10 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.94.7', name: 'Burst', lines: [
+    ['Outcry: Burst has its own pose for each path. Gloamblade: coiled low, then the shadow hand thrown open, with black fire down the cone. Mourncaller: the scythe drawn right round behind you, then one wide reap with a pale slash across the front.', s => ownsSkill(s, 'outcry') && !!s.job],
+    ['Outcry: Walking Beam leaves a mark at each step you take while it fires: black fire (Gloamblade) or a small pale ring (Mourncaller).', s => ownsSkill(s, 'outcry') && !!s.job],
+  ] },
   { v: '0.94.6', name: 'Tripwire', lines: [
     ['Web Trap: Tripwire is drawn low along the floor. Gloamblade: with the shadow hand, black fire running out along the wire. Mourncaller: with the scythe tip, pale sparks along it and a bead running along the wire.', s => ownsSkill(s, 'trap') && !!s.job],
     ['Web Trap: Cocoon is thrown, then yanked tight. Whatever it catches is wound round in black fire (Gloamblade) or pale threads (Mourncaller).', s => ownsSkill(s, 'trap') && !!s.job],
