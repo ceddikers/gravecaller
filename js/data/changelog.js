@@ -5,6 +5,10 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.96.0', name: 'Red Songs', lines: [
+    ['Red Gate bosses have their own music: a darker, faster, lower take on the boss theme, with a heartbeat drum and a choir under it. Each Red boss has two versions, one for each form.', s => Object.keys(GATES).some(g => redOpen(s, g))],
+    ["The Archmage's last mechanic has its own music: a ticking clock under a choir that climbs while you hold the book open.", s => !!(s.bosses.mage && s.bosses.mage.clears)],
+  ] },
   { v: '0.95.2', name: 'Own Voices', lines: [
     ["Every skill version and the talents that make a sound have their own sounds now, instead of borrowing the bosses'. Each ends a little differently for your path: black fire for the Gloamblade, a pale bell for the Mourncaller.", s => !!s.job],
     ["Skills and gear a boss taught you sound like yours, not like the boss.", s => s.clears > 0],

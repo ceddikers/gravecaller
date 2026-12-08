@@ -195,7 +195,10 @@ const Music = {
     if (id === 'boss' || id === 'red') {
       const b = G.boss, k = 'boss-' + (b && b.type);
       if (b && b.songNow && has(b.songNow)) return b.songNow;
-      const two = id === 'red' || (b.act || 1) >= 2 || (b.toAct || 0) >= 2 || (b.acts && b.acts[0] && b.acts[0].gate && b.hp / b.maxHp <= b.acts[0].gate);
+      const act2 = (b.act || 1) >= 2 || (b.toAct || 0) >= 2 || (b.acts && b.acts[0] && b.acts[0].gate && b.hp / b.maxHp <= b.acts[0].gate);
+      // a Red boss: its own Red arrangement (music/red.js), harder once it reaches its second act
+      if (id === 'red') { const r = 'red-' + (b && b.type); if (has(r)) return act2 && has(r + '-2') ? r + '-2' : r; }
+      const two = id === 'red' || act2;
       return two && has(k + '-2') ? k + '-2' : has(k);
     }
     return has(id);
@@ -205,8 +208,8 @@ const Music = {
     const g = typeof GATES !== 'undefined' && GATES[G.gate];
     if (id === 'title') return ['home'];
     if (id === 'home' || id === 'yard') return ['gate-' + G.gate + '-hush', 'gate-' + G.gate, g && 'boss-' + g.boss];
-    if (id && id.startsWith('gate-')) return [id.replace(/-hush$/, ''), id.replace(/-hush$/, '') + '-hush', g && 'boss-' + g.boss, 'won'];
-    if (id && id.startsWith('boss-')) return ['won', 'home'];
+    if (id && id.startsWith('gate-')) return [id.replace(/-hush$/, ''), id.replace(/-hush$/, '') + '-hush', g && (typeof isRed === 'function' && isRed() ? 'red-' : 'boss-') + g.boss, 'won'];
+    if (id && (id.startsWith('boss-') || id.startsWith('red-'))) return ['won', 'home'];
     return ['home'];
   },
   // The key a theme plays in here

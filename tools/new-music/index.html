@@ -1,0 +1,34 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>New music: Red bosses and the Last Page</title>
+<style>body{background:#0c0810;color:#e8dde0;font:15px monospace;padding:24px}button{font:inherit;background:#2a1018;color:#ffd8d0;border:1px solid #7a1e2c;padding:8px 14px;margin:6px 0;cursor:pointer}p{color:#a89}audio{display:block;margin:6px 0 18px}</style></head>
+<body><h2>NEW MUSIC · the Red bosses and the Archmage's last page</h2><p>Click a piece: it is put together from the game's samples (a few seconds), then plays here. The player's menu can save it.</p><div id="list">loading samples...</div>
+<script>
+// The Red arrangements (js/music/red.js) and the Archmage's last page (js/music/mage-last.js), rendered from the game's own score and samples, to listen to outside a fight. Open straight
+// from the folder (the samples then come from tools/area-music/samples-bundle.js) or from a local server.
+const fromFile = location.protocol === 'file:';
+function load(src) { return new Promise(ok => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ok; document.head.appendChild(s); }); }
+function wav(b) {
+  const L = b.getChannelData(0), R = b.numberOfChannels > 1 ? b.getChannelData(1) : L, n = L.length, sr = b.sampleRate;
+  const buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 4, true);
+  for (let i = 0; i < n; i++) { v.setInt16(44 + i * 4, Math.max(-1, Math.min(1, L[i])) * 32767, true); v.setInt16(46 + i * 4, Math.max(-1, Math.min(1, R[i])) * 32767, true); }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+(async () => {
+  await load('../../js/core/score.js'); SCORE.root = '../../music/samples/'; for (const f of ['areas', 'front', 'kennel', 'chapel', 'silk', 'hall', 'stair', 'garden', 'grove', 'yard', 'moon', 'mage', 'mage-last', 'red']) await load('../../js/music/' + f + '.js');
+  if (fromFile) await load('../area-music/samples-bundle.js');
+  const list = document.getElementById('list'); list.textContent = '';
+  for (const id of ['boss-mage-3', ...Object.keys(SONGS).filter(k => k.startsWith('red-'))]) {
+    const S = SONGS[id], d = document.createElement('div'), btn = document.createElement('button');
+    btn.textContent = `${S.title} — "${S.name}"`; d.appendChild(btn);
+    const info = document.createElement('p'); info.textContent = S.info; d.appendChild(info); list.appendChild(d);
+    btn.onclick = async () => {
+      btn.disabled = true; btn.textContent += ' (putting it together...)';
+      await Score.need(id);
+      const b = await Score.render(id, 0, S.sections.length, 2, 'song'), a = document.createElement('audio');
+      a.controls = true; a.src = URL.createObjectURL(wav(b)); d.appendChild(a); a.play();
+      btn.textContent = `${S.title} — "${S.name}" (${b.duration.toFixed(0)} s, once through)`;
+    };
+  }
+})();
+</script></body></html>
