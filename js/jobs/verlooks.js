@@ -18,6 +18,8 @@
 //   Cocoon          thrown, then yanked tight; what it catches is wound in black fire / pale threads
 //   Burst           own gather and blast: shadow hand thrown open / one wide reap; fire down the cone / a pale reap
 //   Walking Beam    every step while it fires leaves black fire / a small pale ring
+//   Hang            holds the line up (shadow hand / scythe hook raised), legs free; fire on it / a bead along the rope
+//   Swing           leans out from the hook, line in the free hand, weapon out on the far side; cuts in the job's colours
 //   Quartering      three real swings, not one pose: Gloamblade sword, shadow claw, then both down together;
 //                   Mourncaller a reap, the return reap, then the scythe overhead into the floor
 
@@ -241,6 +243,11 @@ const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['
     }
     if (this.state === 'attack' && a === HEADSMAN_Q && VL_Q[VL.on()]) return this.quarterPose(pose0.call(this));
     if (this.state === 'attack' && a === FOURSW && VL_FS[VL.on()]) return this.fourPose(pose0.call(this));
+    if (this.state === 'rush' && this.swingOn && VL.on() && VL_COLS[VL.on()]) return this.swingPose(pose0.call(this));
+    if (this.state !== 'attack' && this.state !== 'rush' && this.state !== 'knock' && VL_COLS[VL.on()] && mutOf('gallows') === 'A') {
+      const L = G.projectiles.find(q => q instanceof GallowsLine && q.p === this && q.st === 'hang' && !q.dead);
+      if (L) return this.hangPose(pose0.call(this), L);
+    }
     if (this.state === 'attack' && a === OUTBURST && VL_BURST[VL.on()]) {
       const keep = AP.OUTCRY; AP.OUTCRY = VL_BURST[VL.on()];
       try { return pose0.call(this); } finally { AP.OUTCRY = keep; }
@@ -629,5 +636,37 @@ const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['
       }
     } else this.stepAt = null;
     return r;
+  };
+  // Gallows Hook: Hang. While the line holds it up he holds the line up: the shadow hand (Gloamblade) or the scythe's
+  // hook (Mourncaller) raised high, leaning back against the weight. His legs stay his own, so he can still walk.
+  P0.hangPose = function (base, L) {
+    const job = VL.on(), u = clamp(L.t / 0.15, 0, 1) * (1 - clamp((L.t - VER.hang.time + 0.15) / 0.15, 0, 1)), p = clonePose(base);
+    const want = job === 'gloam' ? { hL: { f: 16, s: -6, u: 98 } } : { hR: { f: 12, s: 8, u: 98 }, hL: { f: 10, s: 0, u: 90 }, bYaw: 0.2, bPitch: 1.3 };
+    const q = mixPose(p, mod(p, { ...want, leanF: (p.leanF || 0) - 0.18 }), smooth(u));
+    q.st = p.st; q.feet = p.feet; q.k = Math.max(p.k || 2, 3);
+    return q;
+  };
+  // Swing: leaning out from the hook, the line in his free hand toward it and his weapon held out on the far side
+  P0.swingPose = function (base) {
+    const S = this.swingOn, job = VL.on(), side = S.dir > 0 ? -1 : 1;
+    const p = job === 'gloam'
+      ? mod(base, { hL: { f: 4, s: 30 * side, u: 70 }, hR: { f: 18, s: -30 * side, u: 58 }, crouch: 16, leanF: 0.3, twist: 0.3 * side, bYaw: side > 0 ? -1.4 : 1.4, bPitch: 0.1 })
+      : mod(base, { hL: { f: 2, s: 28 * side, u: 72 }, hR: { f: 16, s: -34 * side, u: 62 }, crouch: 16, leanF: 0.3, twist: 0.3 * side, bYaw: side > 0 ? -1.5 : 1.5, bPitch: 0.15 });
+    p.k = 6;
+    return p;
+  };
+  const gup0 = GallowsLine.prototype.update;
+  GallowsLine.prototype.update = function (dt) {
+    gup0.call(this, dt);
+    const job = VL.on(), C = VL_COLS[job];
+    if (!C || this.dead || this.st !== 'hang' || !this.e || this.e.dead) return;
+    const P = this.p, q = this.at(), e = this.e;
+    if (job === 'gloam') {
+      if (Math.random() < dt * 10) FX.flame(e.x + rand(-10, 10), e.y + rand(-6, 6), { z: (e.z || 0) + rand(0, 20), h: rand(10, 16), w: 6, life: 0.35, cols: [C[0], C[1], C[2]] });
+      if (Math.random() < dt * 8) { const u = rand(0.1, 0.9); FX.flame(lerp(P.x, q.x, u), lerp(P.y, q.y, u), { z: lerp(60, (e.z || 0) + 30, u), h: rand(6, 10), w: 4, life: 0.25, cols: [C[0], C[1], C[2]] }); }
+    } else if (Math.random() < dt * 30) {
+      const u = (G.time * 1.6) % 1;
+      FX.bit(lerp(P.x, q.x, u), lerp(P.y, q.y, u), { z: lerp(60, (e.z || 0) + 30, u), vx: 0, vy: 0, vz: 0, grav: 0, drag: 0, life: 0.06, n: 2, cols: [C[3], C[3]] });
+    }
   };
 }

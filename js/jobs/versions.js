@@ -319,7 +319,7 @@ class SwingHook {
     P.thU = P.atkAng = a + this.dir * Math.PI / 2;
     P.dashI = Math.max(P.dashI, 0.1);
     if (Math.random() < dt * 40) FX.dust(P.x, P.y, 1, P.thU + Math.PI, { speed: 140, size: 7 });
-    if (Math.random() < dt * 30) FX.cut(P.x, P.y, 34, Math.atan2(Math.sin(P.thU) * TILT, Math.cos(P.thU)), 70, 2, { c: HANG.bone[2], dark: HANG.bone[0], life: 0.16 });
+    if (Math.random() < dt * 30) FX.cut(P.x, P.y, 34, Math.atan2(Math.sin(P.thU) * TILT, Math.cos(P.thU)), 70, 2, this.job === 'gloam' ? { c: '#c8a8ff', dark: '#0e0618', life: 0.16 } : this.job === 'mourn' ? { c: '#f0eaff', dark: '#1c1a2a', life: 0.16 } : { c: HANG.bone[2], dark: HANG.bone[0], life: 0.16 });
     for (const e of [...G.enemies]) {
       if (!verLive(e) || this.got.has(e) || dist(P, e) - e.r > V.reach) continue;
       this.got.add(e);
