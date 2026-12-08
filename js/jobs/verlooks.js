@@ -12,6 +12,8 @@
 //                   black fire on the swords / pale threads from his raised hand to each sword
 //   Moonline        own dive and exit poses with bursts at both ends; Return warps back in the same and lands in the
 //                   exit cut; Eclipse Line a pose of its own (id ECLIPSE): the cut pushed out by the shadow hand / scythe
+//   Second Toll     an echo strikes the spot: fire / pale bits gather, then a shadow fist / ghost haft chop rings it
+//   Stilled Bell    no strike: free hand raised flat and pressed down; smoke / still motes round the edge
 //   Quartering      three real swings, not one pose: Gloamblade sword, shadow claw, then both down together;
 //                   Mourncaller a reap, the return reap, then the scythe overhead into the floor
 
@@ -147,6 +149,20 @@ const VL_ML = {
     eF: mod(AP.REAP.F, { hR: { f: 20, s: -6, u: 60 }, hL: { f: 36, s: -6, u: 86 }, bYaw: -0.4, leanF: 0.36 }),
   },
 };
+// ---------------------------------------------------------------- Toll's versions, each job
+// Stilled Bell rings nothing, so no strike: the blade lowered and the free hand raised flat, then pressed slowly down,
+// as if quieting the floor. Gloamblade: sword point down by his side, the shadow hand out; Mourncaller: the scythe stood
+// upright beside him, the free hand out.
+const VL_STILL = {
+  gloam: {
+    G: mod(GH1G, { hR: { f: 6, s: 14, u: 50 }, hL: { f: 22, s: -6, u: 70 }, bYaw: 0.3, bPitch: -1.2, crouch: 6, leanF: 0.05, twist: 0.2 }),
+    S: mod(GH1G, { hR: { f: 6, s: 14, u: 48 }, hL: { f: 26, s: -4, u: 36 }, bYaw: 0.3, bPitch: -1.25, crouch: 16, leanF: 0.22, twist: 0.1 }),
+  },
+  mourn: {
+    G: mod(AP.MH1.G, { hR: { f: 6, s: 12, u: 64 }, hL: { f: 22, s: -8, u: 72 }, bYaw: 0.3, bPitch: 1.5, crouch: 4 }),
+    S: mod(AP.MH1.G, { hR: { f: 6, s: 12, u: 60 }, hL: { f: 26, s: -6, u: 38 }, bYaw: 0.3, bPitch: 1.5, crouch: 14, leanF: 0.2 }),
+  },
+};
 const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['#1c1a2a', '#6c6488', '#d6c8f0', '#ffffff'] };
 
 {
@@ -180,6 +196,14 @@ const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['
     }
     if (this.state === 'attack' && a === HEADSMAN_Q && VL_Q[VL.on()]) return this.quarterPose(pose0.call(this));
     if (this.state === 'attack' && a === FOURSW && VL_FS[VL.on()]) return this.fourPose(pose0.call(this));
+    if (this.state === 'attack' && a === KNELL && mutOf('toll') === 'B' && VL_STILL[VL.on()]) {
+      const K = VL_STILL[VL.on()], T = atkTimes(KNELL), t = this.t, n = pose0.call(this);
+      let p;
+      if (t < T.air - 0.06) { p = mixPose(n, K.G, smooth(clamp(t / 0.12, 0, 1))); p.k = 3; }
+      else if (t < T.act + 0.1) { p = mixPose(K.G, K.S, smooth(clamp((t - T.air + 0.06) / 0.16, 0, 1))); p.k = 2.4; }
+      else { p = mixPose(K.S, n, smooth(clamp((t - T.act - 0.1) / Math.max(0.05, T.end - T.act - 0.1), 0, 1))); p.k = 2; }
+      return p;
+    }
     return pose0.call(this);
   };
   // the three cuts land at air, air + gap, air + 2 gap (jobs/versions.js); each swing starts a moment before its cut
@@ -426,5 +450,47 @@ const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['
     if (u >= 1) { this.retT = 0; return p; }
     // (he lands in the cut's follow-through and settles out of it)
     const q = mixPose(M.F, p, smooth(clamp((u - 0.25) / 0.75, 0, 1))); q.k = 4; return q;
+  };
+  // Second Toll: the echo strikes where the first did. Fire or pale bits gather there a moment before, then a shadow
+  // fist (Gloamblade) or a ghost scythe haft (Mourncaller) comes down and rings it. Stilled Bell: quiet marks of the job
+  // round the circle and on everything it slowed.
+  const toll6 = P0.toll, still6 = P0.stilledBell;
+  P0.toll = function () {
+    const m = mutOf('toll'), job = VL.on(), C = VL_COLS[job];
+    toll6.call(this);
+    if (m !== 'A' || !C) return;
+    const x = this.x + Math.cos(this.atkAng) * 26, y = this.y + Math.sin(this.atkAng) * 26, D = VER.toll2.delay, ang = this.atkAng;
+    for (let i = 0; i < 6; i++) verLater(D - 0.3 + i * 0.04, () => {
+      if (this.dead) return;
+      if (job === 'gloam') FX.flame(x + rand(-12, 12), y + rand(-8, 8), { h: rand(10, 18), w: rand(5, 7), life: 0.3, cols: [C[0], C[1], C[2]] });
+      else FX.bit(x + rand(-16, 16), y + rand(-10, 10), { z: rand(30, 60), vx: 0, vy: 0, vz: -60, grav: 0, drag: 1, life: 0.3, n: 2, cols: [C[3], C[2]] });
+    });
+    verLater(D - 0.06, () => {
+      if (this.dead) return;
+      // (a short upright chop at the spot, coming down onto it, in the job's colours)
+      FX.slash({ src: { x: x - Math.cos(ang) * 30, y: y - Math.sin(ang) * 30 }, ang, z: 34, r: 64, a0: 2.4, a1: -0.1, tilt: 1.55, w: job === 'gloam' ? 40 : 30, sweep: 0.07, life: 0.26, big: true, cols: job === 'gloam' ? DARK_SLASH : GHOST_SLASH });
+    });
+    verLater(D, () => {
+      if (this.dead) return;
+      FX.crack(x, y, 40); FX.ring(x, y, 8, 70, C[2], 0.3, 4);
+      if (job === 'gloam') for (let i = 0; i < 8; i++) FX.flame(x + rand(-18, 18), y + rand(-10, 10), { h: rand(16, 28), w: rand(6, 8), life: rand(0.3, 0.45), cols: [C[0], C[1], C[2]] });
+      else FX.bitBurst(x, y, 10, 14, { speed: 200, up: 200, life: 0.5, cols: [C[3], C[2], C[1]] });
+    });
+  };
+  P0.stilledBell = function () {
+    still6.call(this);
+    const job = VL.on(), C = VL_COLS[job];
+    if (!C) return;
+    const V = VER.still, x = this.x, y = this.y;
+    // (round the edge: low black smoke that rises slowly / pale motes that hang still in the air)
+    for (let i = 0; i < 20; i++) {
+      const q = i / 20 * TAU + rand(-0.1, 0.1), r = V.r * rand(0.88, 1);
+      if (job === 'gloam') FX.flame(x + Math.cos(q) * r, y + Math.sin(q) * r, { h: rand(10, 16), w: rand(6, 8), life: rand(0.7, 1), cols: [C[0], C[1], C[1]] });
+      else FX.bit(x + Math.cos(q) * r, y + Math.sin(q) * r, { z: rand(10, 50), vx: 0, vy: 0, vz: 4, grav: 0, drag: 0, life: rand(0.9, 1.3), n: 2, cols: [C[3], C[2]] });
+    }
+    for (const e of G.enemies) if (verLive(e) && e.webT > G.simTime && dist(this, e) - e.r <= V.r) {
+      if (job === 'gloam') for (let i = 0; i < 3; i++) FX.flame(e.x + rand(-10, 10), e.y + rand(-6, 6), { h: rand(10, 16), w: 6, life: 0.6, cols: [C[0], C[1], C[2]] });
+      else FX.ring(e.x, e.y, (e.r || 20) * 1.4, (e.r || 20) * 0.8, C[3], 0.5, 2);
+    }
   };
 }

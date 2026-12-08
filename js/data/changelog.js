@@ -5,6 +5,10 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.94.5', name: 'Echo', lines: [
+    ['Toll: Second Toll shows the echo where it strikes. Fire (Gloamblade) or pale bits (Mourncaller) gather on the spot, then a shadow chop comes down and rings it.', s => ownsSkill(s, 'toll') && !!s.job],
+    ['Toll: Stilled Bell has its own pose, since it strikes nothing: you lower your weapon, raise your free hand flat, and press it down. Black smoke (Gloamblade) or still pale motes (Mourncaller) mark the edge and everything it slowed.', s => ownsSkill(s, 'toll') && !!s.job],
+  ] },
   { v: '0.94.4', name: 'Moonlines', lines: [
     ['Moonline has its own look for each path, with a burst where you sink in and another where you come out. Gloamblade: the shadow hand goes flat on the floor as you sink, and you come out cutting. Mourncaller: you sink wrapped round the scythe and come out with a wide reap.', s => ownsSkill(s, 'moonline') && !!s.job],
     ['Moonline: Return warps you back in the same burst, and you land in the cut. Eclipse Line has its own pose, since you stay where you are: the Gloamblade pushes the cut out with the shadow hand, and the Mourncaller swings the scythe flat and points the cut down the line.', s => ownsSkill(s, 'moonline') && !!s.job],
