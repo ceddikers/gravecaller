@@ -111,7 +111,7 @@ Object.assign(KITS.watchman, {
       run(m, k, dt) {
         if (m.t < 0.1) { m.go(270, dt); return; }
         if (m.did) return;
-        m.did = true; watchArc(m, 'right'); Sfx.play('thCut', 0);
+        m.did = true; watchArc(m, 'right'); Sfx.play('watchCut', 0);
         m.strike(m.zone, 1, { kb: 200 });
       },
     },
@@ -123,11 +123,11 @@ Object.assign(KITS.watchman, {
       mark: m => (m.did === 2 ? null : [m.zone, m.did ? clamp((m.t - 0.1) / 0.85, 0, 1) : 1]),
       run(m, k, dt, tg) {
         if (m.t < 0.1) m.go(300, dt);
-        else if (!m.did) { m.did = 1; watchArc(m, 'left'); Sfx.play('thCut', 0); m.strike(m.zone, 0.8, { kb: 110 }); m.hits.clear(); } else if (m.did === 1) {
+        else if (!m.did) { m.did = 1; watchArc(m, 'left'); Sfx.play('watchCut', 0); m.strike(m.zone, 0.8, { kb: 110 }); m.hits.clear(); } else if (m.did === 1) {
           if (m.t < 0.55) { if (tg) m.lungeAng = turnToward(m.lungeAng, angTo(m, tg), 2.2 * dt); m.zone = Shape.lane(m.x, m.y, m.lungeAng, 190, 62); }
           if (m.t >= 0.86 && m.t < 0.95) m.go(420, dt);
           if (m.t >= 0.95) {
-            m.did = 2; watchArc(m, 'over', { r: 128 }); Sfx.play('thCut', 1); Sfx.play('thStill');
+            m.did = 2; watchArc(m, 'over', { r: 128 }); Sfx.play('watchCut', 1); Sfx.play('watchStill');
             m.strike(m.zone, 1.3, { kb: 280, stagger: 3, tier: 3 });
             const p = m.ahead(96); FX.crack(p.x, p.y, 46); FX.dust(p.x, p.y, 6, m.lungeAng, { speed: 180, size: 6 }); Cam.shake(4, 0.16);
           }
@@ -189,16 +189,16 @@ class Burden extends Loose {
       this.d = Math.min(this.len, this.d + BEAR.speed * dt);
       this.x = this.sx + Math.cos(this.ang) * this.d; this.y = this.sy + Math.sin(this.ang) * this.d;
       this.hit(Shape.circle(this.x, this.y, BEAR.w / 2), this, { ang: this.ang, kb: 200, stagger: 2 });
-      if (this.d >= this.len || rayToEdge(this.x, this.y, this.ang) < 24) { this.phase = 1; this.t = 0; Sfx.play('thOrb'); FX.ring(this.x, this.y, 8, 70, this.hue[0], 0.3, 5); FX.bitBurst(this.x, this.y, 8, 8, { speed: 160, up: 160, cols: bits }); }
+      if (this.d >= this.len || rayToEdge(this.x, this.y, this.ang) < 24) { this.phase = 1; this.t = 0; Sfx.play('bearerLand'); FX.ring(this.x, this.y, 8, 70, this.hue[0], 0.3, 5); FX.bitBurst(this.x, this.y, 8, 8, { speed: 160, up: 160, cols: bits }); }
       return;
     }
     const to = this.to;
     if (to.dead) { this.dead = true; FX.bitBurst(this.x, this.y, 14, 14, { speed: 180, up: 160, cols: bits }); return; }
-    if (this.phase === 1) { this.z = 20 + Math.sin(this.t * 9) * 3; if (this.t >= BEAR.wait) { this.phase = 2; this.hits.clear(); Sfx.play('thHome', 1); } return; }
+    if (this.phase === 1) { this.z = 20 + Math.sin(this.t * 9) * 3; if (this.t >= BEAR.wait) { this.phase = 2; this.hits.clear(); Sfx.play('bearerHome'); } return; }
     const a = angTo(this, to), v = BEAR.home * dt;
     this.x += Math.cos(a) * v; this.y += Math.sin(a) * v; this.z = chase(this.z, 34, 4, dt);
     this.hit(Shape.circle(this.x, this.y, BEAR.w / 2), this, { ang: a, kb: 200, stagger: 2 });
-    if (dist(this, to) < 34 || this.t > 4) { this.dead = true; if (to.m) to.m.orb = 1; to.rig.flinch(a, 110); Sfx.play('thRot'); FX.bitBurst(to.x, to.y, 34, 10, { speed: 160, up: 160, cols: bits }); }
+    if (dist(this, to) < 34 || this.t > 4) { this.dead = true; if (to.m) to.m.orb = 1; to.rig.flinch(a, 110); Sfx.play('bearerCatch'); FX.bitBurst(to.x, to.y, 34, 10, { speed: 160, up: 160, cols: bits }); }
   }
   drawMark(ctx) {
     if (this.al || this.dead) return;
@@ -303,7 +303,7 @@ Object.assign(KITS.bearer, {
       range: [60, 430], wind: 0.95, lock: 0.7, dur: 0.4, rec: 1, weight: 3, cry: 'thThrow',
       shape: m => Shape.lane(m.x, m.y, m.lungeAng, Math.min(BEAR.len, Math.max(60, rayToEdge(m.x, m.y, m.lungeAng))), BEAR.w),
       mark(m, k) { return k < 0.3 ? [this.shape(m), 1] : null; },
-      start() { Sfx.play('thGather', 1); },
+      start() { Sfx.play('watchGather'); },
       run(m, k) {
         if (k < 0.3 || m.did) return;
         m.did = true; m.m.orb = 0;
@@ -424,7 +424,7 @@ Object.assign(KITS.clutch, {
   init(m) { m.hidden = true; m.rig.c.rise = 0; m.m.seed = rand(9); m.m.pathT = 0; },
   tick(m, dt) {
     m.m.pathT = Math.max(0, m.m.pathT - dt * 0.8);
-    if (m.state === 'spawn' && m.t > 0.35 && m.hidden) { m.hidden = false; m.rig.c.rise = 0; m.rig.pts = null; FX.bitBurst(m.x, m.y, 6, 14, { speed: 200, up: 260, cols: m.gore }); FX.crack(m.x, m.y, 50); Sfx.play('thHands', 0.6); }
+    if (m.state === 'spawn' && m.t > 0.35 && m.hidden) { m.hidden = false; m.rig.c.rise = 0; m.rig.pts = null; FX.bitBurst(m.x, m.y, 6, 14, { speed: 200, up: 260, cols: m.gore }); FX.crack(m.x, m.y, 50); Sfx.play('clutchRise'); }
     // an allied one keeps up with him
     if (m.team === 'ally' && m.state === 'chase' && !foesLeft(m) && dist(m, G.player) > 260) { const a = rand(TAU); m.begin('under', null); m.aimAt = { x: G.player.x + Math.cos(a) * 100, y: G.player.y + Math.sin(a) * 100 }; }
   },
@@ -440,7 +440,7 @@ Object.assign(KITS.clutch, {
         if (k < 0.4 || m.did) return;
         m.did = true;
         m.strike(m.zone, 1.1, { kb: 60, stagger: 2.5, on: t => m.pull(t, 80) });
-        const z = m.zone; Sfx.play('thSlam', 0); Cam.shake(4, 0.18); FX.crack(z.x, z.y, 54); FX.dust(z.x, z.y, 7, null, { speed: 180, size: 7 }); FX.bitBurst(z.x, z.y, 6, 10, { speed: 200, up: 200, cols: m.gore });
+        const z = m.zone; Sfx.play('clutchAttack'); Cam.shake(4, 0.18); FX.crack(z.x, z.y, 54); FX.dust(z.x, z.y, 7, null, { speed: 180, size: 7 }); FX.bitBurst(z.x, z.y, 6, 10, { speed: 200, up: 200, cols: m.gore });
       },
       pose(m, st, t, x) {
         const out = (m.m.out || 110) * ART_S, sh = x.lock ? Math.sin(x.now * 70) : 0;
@@ -471,7 +471,7 @@ Object.assign(KITS.clutch, {
         m.did = true; m.hidden = false; m.x = m.aimAt.x; m.y = m.aimAt.y;
         m.rig.x = m.x; m.rig.y = m.y; m.rig.c.rise = 4; m.rig.pts = null;
         if (tg || m.team === 'foe') m.strike(Shape.circle(m.x, m.y, CLUTCH.up), 1.2, { kb: 320, stagger: 3, tier: 3 });
-        Cam.shake(7, 0.25); FX.crack(m.x, m.y, 76); FX.dust(m.x, m.y, 10, null, { speed: 240, size: 8 }); FX.bitBurst(m.x, m.y, 6, 18, { speed: 260, up: 420, cols: m.gore }); Sfx.play('thHands');
+        Cam.shake(7, 0.25); FX.crack(m.x, m.y, 76); FX.dust(m.x, m.y, 10, null, { speed: 240, size: 8 }); FX.bitBurst(m.x, m.y, 6, 18, { speed: 260, up: 420, cols: m.gore }); Sfx.play('clutchAttack');
       },
       pose(m, st, t, x) {
         if (st === 'windup') return { rise: 44 * (1 - x.ease(0.05, 0.55)) - 14, fwd: 2, bend: 6, jaw: 0.9, k: 1.2 };

@@ -67,7 +67,7 @@
     if (tal('sigil')) G.projectiles.push(new UmbraSigil(this.x, this.y));
     if (tal('ublade') && spent > 0) {
       this.ubSpent = (this.ubSpent || 0) + spent;
-      if (this.ubSpent >= UV.ublade.spend) { this.ubSpent -= UV.ublade.spend; this.ubladeT = now() + UV.ublade.time; FX.text(this.x, this.y, 'UMBRAL BLADE', UMBRA[2], 13, 140); Sfx.play('reaper'); }
+      if (this.ubSpent >= UV.ublade.spend) { this.ubSpent -= UV.ublade.spend; this.ubladeT = now() + UV.ublade.time; FX.text(this.x, this.y, 'UMBRAL BLADE', UMBRA[2], 13, 140); Sfx.play('tUblade'); }
     }
     if (tal('chainSp')) {
       const L = this.spellChain = (this.spellChain || []).filter(q => q !== id);
@@ -79,7 +79,7 @@
         this.spellChain = [];
         FX.text(this.x, this.y, 'SPELL CHAIN', UMBRA[3], 14, 150);
         FX.ring(this.x, this.y, 10, 80, UMBRA[2], 0.35, 5);
-        Sfx.play('flourish');
+        Sfx.play('tChain');
       }
     }
     return r;
@@ -93,7 +93,7 @@
   P0.tryAct = function (type, mx, my, moving, slot) {
     const r = act0.call(this, type, mx, my, moving, slot);
     if (r && type === 'light' && this.state === 'attack' && this.kind === 'light') {
-      if (this.echoReady && tal('echo')) { this.echoReady = false; bolt(this, UV.echo.k, UV.echo); Sfx.play('slip'); }
+      if (this.echoReady && tal('echo')) { this.echoReady = false; bolt(this, UV.echo.k, UV.echo); Sfx.play('tEcho'); }
       if (tal('ublade') && this.ubladeT > now()) bolt(this, UV.ublade.k, UV.ublade);
     }
     return r;
@@ -174,7 +174,7 @@
     }
     FX.ring(this.x, this.y, 10, UV.iron.r, '#ff8a6a', 0.45, 10); FX.ring(this.x, this.y, 30, UV.iron.r * 0.7, '#ffffff', 0.3, 5);
     FX.text(this.x, this.y, 'IRON WILL', '#ff8a6a', 16, 150);
-    Sfx.play('bondStay'); Cam.shake(14, 0.4);
+    Sfx.play('tIron'); Cam.shake(14, 0.4);
     return true;
   };
 
@@ -198,7 +198,7 @@
 
 // A sigil left by a skill: standing in it gives mana.
 class UmbraSigil {
-  constructor(x, y) { Object.assign(this, { x, y, z: 0, t: 0, dead: false, team: 'none', pulse: 0 }); Sfx.play('bellTap', 0.5); }
+  constructor(x, y) { Object.assign(this, { x, y, z: 0, t: 0, dead: false, team: 'none', pulse: 0 }); Sfx.play('tSigil'); }
   update(dt) {
     this.t += dt;
     const P = G.player, on = P && !P.dead && dist(this, P) < UV.sigil.r;

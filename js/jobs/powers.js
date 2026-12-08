@@ -82,7 +82,7 @@ function wraithStrike(e, k = JOBK.wraith, delay = 0.12) {
     } else FX.burst(e.x, e.y, 6, '#8a6cff', { z: e.r * 1.2, speed: 160 });   // (with shadows out, it rides on their lunge)
     const vael = kinOn('vael'); if (vael) kinFound('vael');
     e.takeHit(p.atkP * k * (vael ? 1.25 : 1), p, { ang: angTo({ x, y }, e), kb: 90, stagger: 2, tier: 2 });
-    Sfx.play('impact', { tier: 2, big: !!e.isBoss, type: e.type });
+    Sfx.play('impact', { tier: 2, big: !!e.isBoss, type: e.type }); if (pale) Sfx.play('tWraith');
   } });
 }
 
@@ -257,7 +257,7 @@ function knot(e) {
     if (kin && !JOB.kindled) {
       for (let i = 0; i < 12; i++) { const q = i / 12 * TAU; JobFX.fire(p.x + Math.cos(q) * 46, p.y + Math.sin(q) * 30, rand(44, 66), rand(9, 12), rand(0.45, 0.65)); }
       FX.ring(p.x, p.y, 16, 110, '#7a5cff', 0.4, 6);
-      Sfx.play('flourish');
+      Sfx.play('tKindle');
     }
     JOB.kindled = kin;
     JOB.kindleK = clamp((JOB.kindleK || 0) + (kin ? dt * 5 : -dt * 3), 0, 1);

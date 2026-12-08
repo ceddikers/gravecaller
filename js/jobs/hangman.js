@@ -61,7 +61,7 @@ const isDrop = a => !!a && (a.wfin === 'verdict' || !!a.verdict);
       e.gaffT = G.simTime + GEAR.gaff.time;
       G.projectiles.push(new HangLine(this, e, 0.28, true));
       FX.bitBurst(e.x, e.y, 26, 6, { speed: 160, up: 120, life: 0.5, cols: HANG.rope });
-      Sfx.play('twLash', 0.6);
+      Sfx.play('hgLash');
     },
 
     takeHit(dmg, src, opts = {}) {
@@ -79,7 +79,7 @@ const isDrop = a => !!a && (a.wfin === 'verdict' || !!a.verdict);
       FX.ring(this.x, this.y, 50, 20, HANG_COL, 0.3, 6);
       FX.bitBurst(this.x, this.y, 50, 14, { speed: 240, up: 180, life: 0.6, cols: HANG.rope });
       FX.text(this.x, this.y, 'SLIPPED', HANG_COL, 13, 100);
-      Sfx.play('twCoat'); Sfx.play('gearHide');
+      Sfx.play('coatSlip'); Sfx.play('gearHide');
       return true;
     },
     snagged(n, most) {
@@ -115,8 +115,8 @@ const isDrop = a => !!a && (a.wfin === 'verdict' || !!a.verdict);
       this.cd[id] = S.cd * (1 - (typeof aspectOf === 'function' ? aspectOf('cd') : 0));
       this.bondSkill();
       this.gest = null; this.brakeT = 0; this.skidT = 0;
-      if (id === 'headsman') { this.startAttack(HEADSMAN, 'skill', moving); Sfx.play('twWhet', 0.7); }
-      else { this.startAttack(GALLOWS, 'skill', true); Sfx.play('twLoop', 0.6); }
+      if (id === 'headsman') { this.startAttack(HEADSMAN, 'skill', moving); Sfx.play('hsWhet'); }
+      else { this.startAttack(GALLOWS, 'skill', true); Sfx.play('hgLash'); }
     },
 
     // Headsman, as it lands: the floor splits along its line, and chips of stone go up
@@ -134,7 +134,7 @@ const isDrop = a => !!a && (a.wfin === 'verdict' || !!a.verdict);
       for (const sd of [-1, 1]) FX.dust(bx, by, 7, this.atkAng + sd * 1.45, { speed: 260, size: 10 });
       if (job === 'gloam') for (let i = 0; i < 6; i++) FX.flame(this.x + c * (60 + i * 36) + rand(-8, 8), this.y + n * (60 + i * 36) + rand(-5, 5), { h: 26 - i * 2, w: 8, life: 0.5 });
       if (job === 'mourn') for (let i = 0; i < 5; i++) FX.cut(this.x + c * (70 + i * 40), this.y + n * (70 + i * 40), 18, Math.atan2(Math.sin(this.atkAng + 1.4) * TILT, Math.cos(this.atkAng + 1.4)), 46, 2, { c: col[2], dark: col[0], life: 0.26 + i * 0.03 });
-      Sfx.play('twAxeStone'); Sfx.play('slam');
+      Sfx.play('hsStone'); Sfx.play('slam');
       Cam.shake(9, 0.25);
     },
     // The Drop, as it lands: a split down its line, and every small enemy on it under a quarter of its health is
@@ -152,12 +152,12 @@ const isDrop = a => !!a && (a.wfin === 'verdict' || !!a.verdict);
         if (e.dead || e.team === 'ally' || !hangSmall(e) || !e.maxHp || e.hp >= e.maxHp * kill || (e.z || 0) > 70 || !Shape.hits(lane, e)) continue;
         if (bleedHit(e, e.hp + 1)) { FX.bitBurst(e.x, e.y, 30, 16, { speed: 300, up: 280, life: 0.7, cols: ['#fffaf0', cols[2], '#8c1c18'] }); FX.ring(e.x, e.y, 10, 60, cols[2], 0.3, 5); }
       }
-      Sfx.play('twAxeStone'); Cam.shake(11, 0.3);
+      Sfx.play('hsStone'); Cam.shake(11, 0.3);
     },
     // Gallows Hook: the line goes out toward the cursor
     throwGallows() {
       G.projectiles.push(new GallowsLine(this, this.atkAng));
-      Sfx.play('twThrow'); Sfx.play('twLash', 0.8);
+      Sfx.play('hgThrow');
     },
   });
 
@@ -221,7 +221,7 @@ class GallowsLine {
       if (best) { this.bite(best, bs); return; }
       // a wall or the end of the rope: it falls and comes back
       const q = { x: b.x, y: b.y, r: 6 }; keepInRoom(q, 2);
-      if (this.d >= A.len || Math.hypot(q.x - b.x, q.y - b.y) > 2) { this.st = 'back'; Sfx.play('twHookStone', 0.6); FX.dust(b.x, b.y, 4, null, { speed: 100, size: 6 }); }
+      if (this.d >= A.len || Math.hypot(q.x - b.x, q.y - b.y) > 2) { this.st = 'back'; Sfx.play('hgStone'); FX.dust(b.x, b.y, 4, null, { speed: 100, size: 6 }); }
       return;
     }
     if (this.st === 'reel') {
@@ -261,7 +261,7 @@ class GallowsLine {
     this.from = this.small ? { x: e.x, y: e.y } : { x: P.x, y: P.y };
     P.strike(e, P.atkP * A.mult * P.skillP, { ...A, kb: 0.001, echo: true }, true);
     FX.bitBurst(e.x, e.y, (e.z || 0) + 30, 10, { speed: 200, up: 160, life: 0.5, cols: this.job === 'gloam' ? ['#f6ecff', '#b070ff', '#2a0c4c'] : this.job === 'mourn' ? ['#ffffff', '#d6c8f0', '#4a4268'] : HANG.rope });
-    Sfx.play('twHookHale', 0.7); feel(2, e);
+    Sfx.play('hgHook'); feel(2, e);
   }
   draw(ctx) {
     const P = this.p, L = PixLayer.begin(ctx), b = this.e && this.st === 'reel' ? { ...this.at(), z: this.e.z } : this.tip;

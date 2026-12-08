@@ -83,12 +83,12 @@ class EggSac {
     this.t += dt;
     this.warm = chase(this.warm, this.state === 'stir' ? 1 : 0, 4, dt);
     this.shake = this.state === 'stir' ? Math.sin(this.t * 46) * 2.6 : chase(this.shake, 0, 10, dt);
-    if (this.state === 'stir' && Math.random() < dt * 9) Sfx.play('skitter');
+    if (this.state === 'stir' && Math.random() < dt * 9) Sfx.play('matSkitter');
   }
   hit(a, smash) {
     if (this.state !== 'shut' && this.state !== 'stir') return false;
     this.hp -= smash ? 3 : 1; this.shake = 6;
-    Sfx.play('webCut', 1);
+    Sfx.play('matWeb', 1);
     FX.bitBurst(this.x, this.y, this.up, 8, { speed: 200, up: 160, cols: SILK_BITS });
     if (this.hp <= 0) this.burst();
     return true;
@@ -512,7 +512,7 @@ class Matron {
         const c = this.shapes[0], got = this.hitAll(this.shapes, S.dmg, { shove: 60, down: false });
         Web.patch(c.x, c.y, S.patch);
         FX.bitBurst(c.x, c.y, 10, 24, { speed: 300, up: 160, cols: SILK_BITS }); FX.ring(c.x, c.y, 30, c.r, '#e6dcf0', 0.35, 8);
-        Sfx.play('webCut', 2);
+        Sfx.play('matWeb', 2);
         if (got === P && !P.dead) P.snagged(4);
         this.rest(S.rec);
         break;
@@ -618,7 +618,7 @@ class Matron {
         const L = this.ropeL;
         this.hitAll(this.shapes, S.pluck[2], { shove: 240 });
         for (let i = 0; i < 9; i++) { const d = L.len * (i + 0.5) / 9, x = L.x + Math.cos(L.ang) * d, y = L.y + Math.sin(L.ang) * d; FX.cut(x, y, 30, Math.atan2(Math.sin(L.ang) * TILT, Math.cos(L.ang)), 130, 3, { c: '#f4ecff', dark: '#2a1422', life: 0.24 }); FX.bitBurst(x, y, 20, 4, { speed: 220, up: 220, cols: SILK_BITS }); }
-        Sfx.play('webCut', 2); Sfx.play('matBarbs'); Cam.shake(8, 0.25);
+        Sfx.play('matWeb', 2); Sfx.play('matBarbs'); Cam.shake(8, 0.25);
         this.ropeAt = null;
         this.rest(S.rec);
         break;
@@ -633,7 +633,7 @@ class Matron {
           if (this.t < this.T) break;
           this.hitAll(this.shapes, S.dmg);
           for (const L of this.shapes) { Web.line(L.x, L.y, L.ang, L.len - 30); FX.cut(L.x + Math.cos(L.ang) * L.len / 2, L.y + Math.sin(L.ang) * L.len / 2, 20, Math.atan2(Math.sin(L.ang) * TILT, Math.cos(L.ang)), L.len, 3, { c: '#f4ecff', dark: '#2a1422', life: 0.3 }); }
-          Sfx.play('matSpit'); Sfx.play('webCut', 1); Cam.shake(5, 0.2);
+          Sfx.play('matSpit'); Sfx.play('matWeb', 1); Cam.shake(5, 0.2);
           this.threads = this.shapes; this.loomAt = { x: this.x, y: this.y }; this.loomD = dist(this, this.target());
           this.ph = 1; this.t = 0; this.T = S.dart[0]; this.did = {};
           this.shapes = [this.loomDart()]; this.from = { x: this.x, y: this.y };
@@ -672,7 +672,7 @@ class Matron {
           // the skin comes apart, and she falls out of the dark
           this.husk = false;
           FX.bitBurst(this.x, this.y, 60, 40, { speed: 300, up: 320, life: 0.9, cols: SILK_BITS }); FX.ring(this.x, this.y, 20, 140, '#e6dcf0', 0.4, 8); FX.dust(this.x, this.y, 12, null, { speed: 200, size: 11 });
-          Sfx.play('webCut', 2); Sfx.play('matFall');
+          Sfx.play('matWeb', 2); Sfx.play('matFall');
           this.x = this.dp.x; this.y = this.dp.y;
         }
         if (!this.husk) this.z = 980 * Math.pow(Math.max(0, left) / S.fall, 1.2);
@@ -768,7 +768,7 @@ class Matron {
       land: q => {
         q.strike(D.dmg * me.dmgMult, 90);
         FX.ring(q.x, q.y, 8, q.r, MAT_COLS.edge, 0.28, 6); FX.bitBurst(q.x, q.y, 4, 12, { speed: 220, up: 160, life: 0.5, cols: MAT_COLS.gore });
-        Sfx.play('slag');
+        Sfx.play('matAcid');
         if (me.act < 3) Web.patch(q.x, q.y, D.patch);
       },
       // a bead on a thread, let down out of the dark in its last moment
@@ -799,7 +799,7 @@ class Matron {
     if (this.state !== 'reel' || !this.thread) return;
     const P = G.player;
     this.thread.hp -= n;
-    Sfx.play('webCut', 1);
+    Sfx.play('matWeb', 1);
     FX.bitBurst((P.x * 2 + this.x) / 3, (P.y * 2 + this.y) / 3, 50, 8, { speed: 200, up: 120, cols: SILK_BITS });
     if (this.thread.hp > 0) return;
     this.thread = null;
@@ -1384,7 +1384,7 @@ class VenomGlob {
     FX.bitBurst(c.x, c.y, 6, 18, { speed: 280, up: 220, life: 0.6, cols: MAT_COLS.gore });
     FX.bitBurst(c.x, c.y, 6, 6, { speed: 160, up: 140, cols: SILK_BITS });
     FX.dust(c.x, c.y, 5, null, { speed: 140, size: 8, life: 0.4 });
-    Sfx.play('slag'); Sfx.play('webCut', 0); Cam.shake(4, 0.12);
+    Sfx.play('matAcid'); Sfx.play('matWeb', 0); Cam.shake(4, 0.12);
     if (this.patch) Web.patch(c.x, c.y, this.patch);
   }
   drawMark(ctx) { Shape.draw(ctx, this.c, this.t / this.dur); }
@@ -1489,7 +1489,7 @@ Object.assign(KITS.matron, {
         const c = m.m.at;
         m.strike(c, 0.8, { kb: 40, stagger: 4, tier: 2, on: t => silkHold(m, t, MS.hold) });
         FX.ring(c.x, c.y, 24, c.r, '#8a6cff', 0.35, 8); FX.bitBurst(c.x, c.y, 8, 18, { speed: 260, up: 150, cols: m.gore });
-        Sfx.play('webCut', 2);
+        Sfx.play('matWeb', 2);
       },
       pose(m, st, t, x) {
         const n = x.now, w = Math.sin(n * 12) * 8;

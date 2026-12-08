@@ -5,6 +5,14 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.95.2', name: 'Own Voices', lines: [
+    ["Every skill version and the talents that make a sound have their own sounds now, instead of borrowing the bosses'. Each ends a little differently for your path: black fire for the Gloamblade, a pale bell for the Mourncaller.", s => !!s.job],
+    ["Skills and gear a boss taught you sound like yours, not like the boss.", s => s.clears > 0],
+    ["Every gate monster has its own voice when it threatens, attacks, gets hurt and dies, and its own attack sounds. None of them borrow a boss's sounds any more.", s => s.clears > 0],
+    ['Bosses that shared sounds with each other or with smaller monsters have their own versions.', s => s.clears > 0],
+    ['Sounds use the drums, gongs and bells the music plays on, so they stand out in a busy fight.', s => s.clears > 0],
+    ["Fixed: Ashfang's howl had been playing Dread Howl's sound. Fixed: one memory and three pair skills had a cut sound that never played.", s => s.clears > 0],
+  ] },
   { v: '0.95.1', name: 'Strong Start', lines: [
     ['Each level up to level 20 gives 2 talent points instead of 1. Levels after 20 still give 1. If you are past level 1, the extra points are yours now: level 20 has 38 from levels instead of 19.', s => s.clears > 0],
     ['Past level 20, every level takes the same XP as level 20 did: 12,128.', s => s.level >= 15],

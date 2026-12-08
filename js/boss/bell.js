@@ -356,8 +356,8 @@ class BellWarden {
     if (this.log.length > 10) this.log.shift();
     this.struck = false;
     if (m === 'roll') { if (this.pend || this.roll || this.act < 2) { this.startPlan(BELL.moves[this.act > 1 ? 'mace' : 'punch']); return; } this.go('set'); this.path = null; Sfx.play('bellSet'); return; }
-    if (m === 'hurl') { if (this.pend || this.roll) { this.endMove(); return; } this.go('hurl'); Sfx.play('chainOut'); return; }
-    if (m === 'fetch') { if (!this.pend) { this.endMove(); return; } this.go('fetch'); Sfx.play('chainIn'); return; }
+    if (m === 'hurl') { if (this.pend || this.roll) { this.endMove(); return; } this.go('hurl'); Sfx.play('bellChainOut'); return; }
+    if (m === 'fetch') { if (!this.pend) { this.endMove(); return; } this.go('fetch'); Sfx.play('bellChainIn'); return; }
     const mv = n => (this.red ? BellRed.list(this, n) : BELL.moves[n]);   // (Red: his own way of each, boss/bell-red.js)
     let list = mv(m);
     // without his drum he has no more chain to let out, and while the bell is swinging he can't use it
@@ -378,9 +378,9 @@ class BellWarden {
     this.go('strike');
     this.lookAgain();
     if (S.blue) Sfx.play('counterTell');
-    if (S.look === 'haul') Sfx.play('bellCreak'); else if (S.look === 'whirl') Sfx.play('bellWhirl', S.ring3); else if (S.look === 'cast') Sfx.play('chainOut');
+    if (S.look === 'haul') Sfx.play('bellCreak'); else if (S.look === 'whirl') Sfx.play('bellWhirl', S.ring3); else if (S.look === 'cast') Sfx.play('bellChainOut');
     if (S.look === 'skim') Sfx.play('bellSwing', 0); else if (S.look === 'answer') Sfx.play('bellLift', 0);
-    if (S.look === 'long') Sfx.play('chainOut'); else if (S.look === 'short') Sfx.play('chainIn'); else if (S.look === 'toll' || S.look === 'peal') Sfx.play('bellLift', S.ring > 400 ? 2 : S.ring < 300 ? 0 : 1);
+    if (S.look === 'long') Sfx.play('bellChainOut'); else if (S.look === 'short') Sfx.play('bellChainIn'); else if (S.look === 'toll' || S.look === 'peal') Sfx.play('bellLift', S.ring > 400 ? 2 : S.ring < 300 ? 0 : 1);
     this.aimStrike();
   }
   aimStrike() {
@@ -723,7 +723,7 @@ class BellWarden {
       }
       // hauls it back down to him
       case 'fetch':
-        if (this.t > 0.55 && this.pend) { this.pend = null; Sfx.play('chainIn'); }
+        if (this.t > 0.55 && this.pend) { this.pend = null; Sfx.play('bellChainIn'); }
         if (this.t > 1.15 && this.once('got')) { Sfx.play('bellBlock'); Cam.shake(9, 0.3); FX.dust(this.x, this.y, 8, null, { speed: 220, size: 10, up: 100 }); }
         if (this.t > 1.5) this.endMove();
         break;
@@ -804,7 +804,7 @@ class BellWarden {
     if (Math.floor(o.t / 0.22) !== Math.floor((o.t - dt) / 0.22)) { Sfx.play('bellRumble'); Water.rip(b.x, b.y, 70, 0.6); }
     if (Math.random() < dt * 60) FX.dust(b.x + Math.cos(a) * 40, b.y + Math.sin(a) * 40, 2, dir + Math.PI + rand(-0.6, 0.6), { speed: 220, size: 10, up: 130 });
     // the last of the chain comes tight, and it jumps back to his arm
-    if (q >= 1) { this.roll = null; Sfx.play('chainIn'); Sfx.play('bellBlock'); this.rang = 0.7; Cam.shake(7, 0.25); }
+    if (q >= 1) { this.roll = null; Sfx.play('bellChainIn'); Sfx.play('bellBlock'); this.rang = 0.7; Cam.shake(7, 0.25); }
   }
 
   // ---- the pendulum
@@ -956,7 +956,7 @@ class BellWarden {
       this.rang = 1; Sfx.play('bellCrack');
       if (!G.save.bellSkill && !G.trial) { G.save.bellSkill = true; learned('toll', 'LINK SKILL ACQUIRED'); writeSave(); }
     }
-    if (name === 'reel') Sfx.play('chainOut');
+    if (name === 'reel') Sfx.play('bellChainOut');
   }
 
   // ------------------------------------------------------------ staged moments

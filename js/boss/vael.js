@@ -465,7 +465,7 @@ class HaloSword {
     this.t += dt;
     if (!this.flying) {
       // he has been stopped, so it drops
-      if (this.loose ? v.down || v.staged || v.state === 'reel' : v.state !== 'volley' && !(v.state === 'recover' && v.volleyed)) { this.dead = true; G.room.things.push(new OathSword(this.x, this.y, { up: 1, life: 1.1 })); Sfx.play('clang', 1.2); return; }
+      if (this.loose ? v.down || v.staged || v.state === 'reel' : v.state !== 'volley' && !(v.state === 'recover' && v.volleyed)) { this.dead = true; G.room.things.push(new OathSword(this.x, this.y, { up: 1, life: 1.1 })); Sfx.play('vaelClang', 1.2); return; }
       if (this.loose && this.t < C.tell - C.lock) {
         this.hung = Math.min(1, this.hung + dt / 0.5);
         const k = smooth(this.hung);
@@ -571,7 +571,7 @@ class Vael {
     if (this.log.length > 10) this.log.shift();
     // without his halo he can light only three swords
     if (this.parts.halo.broken && (m === 'chain4' || m === 'chain5')) m = 'chain3';
-    if (m === 'kneel') { this.kneelN = 0; this.go('kneel'); Sfx.play('armour'); return; }
+    if (m === 'kneel') { this.kneelN = 0; this.go('kneel'); Sfx.play('vaelArmour'); return; }
     if (m === 'circle') { if (this.circle) { this.startPlan(this.closing(this.red ? VaelRed.move(this, 'rChain1') : VAEL.moves.chain1)); return; } this.go('circleGo'); this.ringAt = null; Sfx.play('vaelSheathe'); return; }
     if (m.startsWith('borrow') && G.projectiles.filter(q => q.borrowed && !q.dead).length >= VAEL.borrowed.most) m = 'word';
     if (m === 'loose') {
@@ -687,12 +687,12 @@ class Vael {
 
   landFx(S, x, y, a) {
     // (Broken Word: the cut he stops. Nothing but the scrape of his heel and the sword checked in the air)
-    if (S.feint) { FX.dust(x, y, 6, a, { speed: 160, size: 9 }); Sfx.play('armour'); return; }
+    if (S.feint) { FX.dust(x, y, 6, a, { speed: 160, size: 9 }); Sfx.play('vaelArmour'); return; }
     const c = Math.cos(a), n = Math.sin(a), bits = (d, k) => FX.bitBurst(x + c * d, y + n * d, 60, k, { ang: a, spread: 1, speed: 420, up: 220, cols: DUSK_BITS });
     if (S.slip) {
       for (let i = 0; i < 8; i++) FX.flame(lerp(this.from.x, x, i / 8) + rand(-16, 16), lerp(this.from.y, y, i / 8) + rand(-10, 10), { h: rand(20, 46), w: 8, life: rand(0.3, 0.55), kind: 'dusk' });
       FX.dust(x, y, 8, angTo(this.from, { x, y }), { speed: 220, size: 9 });
-      Sfx.play('armour');
+      Sfx.play('vaelArmour');
     } else if (S.waves) {
       for (const s of S.waves) { const q = this.slant(x, y, a, s); G.projectiles.push(new DuskWave(this, q.x, q.y, q.a, (s ? 75 : 95) * VAEL.reach, s ? 0 : 70)); }
       swingSlash(this, S.look, x, y, a); Sfx.play('vaelWave', 0); Cam.shake(8, 0.25);
@@ -1137,7 +1137,7 @@ class Vael {
     }
     if (C.left <= 0) { this.check = null; this.pips = 0; this.go('rain'); Sfx.play('vaelHorn'); Cam.shake(14, 0.6); this.rows = []; }
   }
-  dropSwords() { for (const s of G.room.things) if (s.keep) s.rise = 0; Sfx.play('clang', 0.8); }
+  dropSwords() { for (const s of G.room.things) if (s.keep) s.rise = 0; Sfx.play('vaelClang', 0.8); }
   warp(x, y, a) {
     this.x = this.px = this.lx = x; this.y = this.py = this.ly = y;
     this.ang = this.aim = a;
@@ -1235,7 +1235,7 @@ class Vael {
       const a = this.ang + 1.9;
       this.knockDown(7, 'disarmed');
       this.plant = { x: this.x + Math.cos(a) * 105, y: this.y + Math.sin(a) * 105, u: 0 };
-      Sfx.play('clang', 0.6); Sfx.play('stagger'); feel(5, this);
+      Sfx.play('vaelClang', 0.6); Sfx.play('stagger'); feel(5, this);
       FX.ring(this.x, this.y, 30, 300, '#ffe07a', 0.6, 10);
     } else {
       this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.05);
@@ -1262,7 +1262,7 @@ class Vael {
   updateDying() {
     const t = this.t, n = clamp(Math.floor((t - 1.1) / 0.17), 0, 7 - this.fall0);
     if (t > 0.65 && this.once('knees')) { Sfx.play('thud', 2.2); Sfx.play('vaelStep'); Cam.shake(8, 0.3); FX.dust(this.x, this.y, 12, null, { speed: 180, size: 12, life: 1 }); }
-    if (this.fall0 + n > this.fallN) { this.fallN = this.fall0 + n; Sfx.play('clang', 1.4); FX.bitBurst(this.x - Math.cos(this.ang) * 30, this.y - Math.sin(this.ang) * 30, 170, 8, { speed: 200, up: 160, cols: DUSK_BITS }); }
+    if (this.fall0 + n > this.fallN) { this.fallN = this.fall0 + n; Sfx.play('vaelClang', 1.4); FX.bitBurst(this.x - Math.cos(this.ang) * 30, this.y - Math.sin(this.ang) * 30, 170, 8, { speed: 200, up: 160, cols: DUSK_BITS }); }
     this.dark = smooth(clamp((t - 2.4) / 1, 0, 1));
     this.halo = 1 - smooth(clamp((t - 2.6) / 0.8, 0, 1));
     if (t > 2.6 && this.once('dark')) { Sfx.play('torchOut'); Sfx.play('vaelSink'); }
@@ -1289,12 +1289,12 @@ class Vael {
   ariseSurge(c, i, what) {
     const S = this.shade;
     if (what === 'tell') Sfx.play('vaelStep');
-    if (what === 'land') { Sfx.play('clang', 0.7 + i * 0.2); if (S) S.flinch(angTo(G.player, S), 50); }
+    if (what === 'land') { Sfx.play('vaelClang', 0.7 + i * 0.2); if (S) S.flinch(angTo(G.player, S), 50); }
     if (what === 'held' && S) {
       // dragged a step: the point scores the stone, his boots scrape
       const a = angTo(S, G.player), tip = { x: S.x + Math.cos(a) * 40, y: S.y + Math.sin(a) * 40 };
       FX.bitBurst(tip.x, tip.y, 4, 14, { speed: 260, up: 160, life: 0.4, cols: ['#ffffff', '#ffd68a', '#8a4412'] });
-      FX.dust(S.x, S.y, 8, a + Math.PI, { speed: 160 }); Sfx.play('scrape');
+      FX.dust(S.x, S.y, 8, a + Math.PI, { speed: 160 }); Sfx.play('vaelScrape');
       (this.gouges = this.gouges || []).push({ x0: tip.x, y0: tip.y, a, len: 0, t: 0 });
     }
   }
@@ -1358,7 +1358,7 @@ class Vael {
       else if (f < 0.75) pose = S.pose({ crouch: 8, lean: 0.3, head: -0.1, hR: hnd(12, 8, -12), hL: hnd(28, 0, -14), wy: 0, wp: -0.12, gnd: [[10, 8, 15], [-8, -9]], k: 3 });
       else pose = S.pose({ crouch: 0, lean: 0.02, head: 0.2, hR: hnd(8, 15, -14), hL: hnd(4, -14, -17), wy: 0.4, wp: -1.2, k: 1.2 });
       if (f > 0.62 && !this.snapped) {
-        this.snapped = true; Sfx.play('break'); Sfx.play('clang', 1.6); Cam.shake(14, 0.35);
+        this.snapped = true; Sfx.play('break'); Sfx.play('vaelClang', 1.6); Cam.shake(14, 0.35);
         const JJ = S.J, at = JJ ? JJ.aL[2] : { x: S.x, y: S.y, u: 60 }, a = S.ang;
         FX.bitBurst(at.x, at.y, at.u, 22, { speed: 320, up: 240, life: 0.6, cols: ['#ffffff', '#a4b2c6', '#4c586e'] });
         this.blade = { x: at.x + Math.cos(a) * 16, y: at.y + Math.sin(a) * 16, u: at.u, vx: Math.cos(a) * 70, vy: Math.sin(a) * 70 + 30, vu: 140, a: a, spin: 6, rest: false };
@@ -1383,7 +1383,7 @@ class Vael {
     const B = this.blade;
     if (B && !B.rest) {
       B.vu -= 900 * dt; B.x += B.vx * dt; B.y += B.vy * dt; B.u += B.vu * dt; B.a += B.spin * dt;
-      if (B.u <= 2) { B.u = 2; if (B.vu < -120) { B.vu *= -0.3; B.vx *= 0.5; B.vy *= 0.5; B.spin *= 0.4; Sfx.play('clang', 2); FX.bitBurst(B.x, B.y, 4, 6, { speed: 120, up: 80, life: 0.3, cols: ['#ffffff', '#a4b2c6'] }); } else B.rest = true; }
+      if (B.u <= 2) { B.u = 2; if (B.vu < -120) { B.vu *= -0.3; B.vx *= 0.5; B.vy *= 0.5; B.spin *= 0.4; Sfx.play('vaelClang', 2); FX.bitBurst(B.x, B.y, 4, 6, { speed: 120, up: 80, life: 0.3, cols: ['#ffffff', '#a4b2c6'] }); } else B.rest = true; }
     }
     for (const g of this.gouges || []) { g.t += dt; g.len = Math.min(22, g.len + dt * 90); }
   }
@@ -1500,7 +1500,7 @@ class Vael {
     if (this.two && p.vy === undefined) Object.assign(p, V2);
     if (this.hurtT > 0 && !this.down) { const q = this.hurtT / 0.16; p.lean = (p.lean || 0) + this.hitF * 0.1 * q; p.side = (p.side || 0) + this.hitS * 0.1 * q; p.turn = (p.turn || 0) + this.hitS * 0.25 * q; }
     this.hot = chase(this.hot, hot, 9, dt);
-    if (['idle', 'guard'].includes(st)) { const f = vaelFit(now); if (f.snap && f.id !== this.fitId) { this.fitId = f.id; Sfx.play('armour'); } }
+    if (['idle', 'guard'].includes(st)) { const f = vaelFit(now); if (f.snap && f.id !== this.fitId) { this.fitId = f.id; Sfx.play('vaelArmour'); } }
     R.t = R.pose(p);
     R.update(dt);
     // Vigil's point drags sparks out of the floor as he walks

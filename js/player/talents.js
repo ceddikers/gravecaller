@@ -52,7 +52,7 @@ Object.assign(Player.prototype, {
   resonate() {
     const R = TN.res;
     if (++this.resN < R.every) {
-      if (this.resN === R.every - 1) { Sfx.play('bellTap'); FX.ring(this.x, this.y, 12, 50, '#8a6cff', 0.4, 4); }
+      if (this.resN === R.every - 1) { Sfx.play('resRing'); FX.ring(this.x, this.y, 12, 50, '#8a6cff', 0.4, 4); }
       return;
     }
     this.resN = 0;

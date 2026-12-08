@@ -50,7 +50,7 @@
     w.x = w.px = w.lx = from.x; w.y = w.py = w.ly = from.y; w.kx = w.ky = 0;
     if (w.rig) w.rig.reset(w.x, w.y, w.ang);
     p.dashI = Math.max(p.dashI, SV.exchange.safe);
-    Sfx.play('blink');
+    Sfx.play('tExchange');
     FX.text(p.x, p.y, 'EXCHANGE', '#b49cff', 13, 120);
   }
 
@@ -74,7 +74,7 @@
       this.furyAtk = this.atk;
       let any = false;
       for (const w of G.allies) if (!w.dead && !w.temp && w.command) { w.command(e, SV.fury); any = true; }
-      if (any) { FX.ring(e.x, e.y, 120, 20, '#b49cff', 0.35, 5); Sfx.play('command'); }
+      if (any) { FX.ring(e.x, e.y, 120, 20, '#b49cff', 0.35, 5); Sfx.play('tFury'); }
     }
     return res;
   };

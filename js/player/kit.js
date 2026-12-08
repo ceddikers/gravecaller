@@ -129,7 +129,7 @@ Object.assign(Player.prototype, {
     else if (id === 'vital') this.startAttack(VITAL, 'skill', moving);
     else if (id === 'toll') this.startAttack(KNELL, 'skill', moving);
     else if (id === 'trap') this.startAttack(TRAP, 'skill', true);
-    else if (id === 'outcry') { this.startAttack(OUTCRY, 'skill', true); G.projectiles.push(new OutcryRay(this)); Sfx.play('thGather', 1); }
+    else if (id === 'outcry') { this.startAttack(OUTCRY, 'skill', true); G.projectiles.push(new OutcryRay(this)); Sfx.play('ocGather'); }
     else if (id === 'grave') { this.startAttack(GRAVE, 'skill', true); Sfx.play('graveHand'); Grave.gateFx(this); }
     else if (id === 'shade') {
       this.state = 'blink'; this.t = 0; this.blinked = false;
@@ -170,7 +170,7 @@ Object.assign(Player.prototype, {
     this.state = 'move'; this.buf = null; this.leap = null; this.stepIn = null; this.z = 0; this.vx = this.vy = this.kx = this.ky = 0;
     this.wrap = { n, max: n, q: new Snare(this, most) };
     G.projectiles.push(this.wrap.q);
-    Sfx.play('matWrap');
+    Sfx.play('wtWrap');
   },
   struggle() {
     const w = this.wrap;
@@ -194,7 +194,7 @@ Object.assign(Player.prototype, {
     const d = clamp(dist(this, this.aimPt), 60, TRAP.reach), q = { x: this.x + Math.cos(this.atkAng) * d, y: this.y + Math.sin(this.atkAng) * d, r: 20 };
     keepInRoom(q, 2);
     G.projectiles.push(new ShadeWeb(q.x, q.y, TRAP.r, TRAP.life, { fly: TRAP.fly, from: { x: this.x, y: this.y }, dmg: this.atkP * TRAP.mult * this.skillP }));
-    Sfx.play('matNet');
+    Sfx.play('wtThrow');
   },
 
   // Toll: the blade goes into the floor, and the floor rings. The Warden's shadow answers it.
@@ -419,7 +419,7 @@ class ShadeWeb {
   update(dt) {
     const P = G.player, was = this.t;
     this.t += dt;
-    if (was < this.fly && this.t >= this.fly) { Sfx.play('webCut', 2); FX.ring(this.x, this.y, 20, this.r, '#8a6cff', 0.35, 7); FX.bitBurst(this.x, this.y, 6, 16, { speed: 240, up: 120, cols: SHADE_COLS }); if (this.dmg) SkillFX.add('tongues', this.x, this.y, { pts: [...Array(12)].map((_, i) => [Math.cos(i / 12 * TAU) * this.r * 0.95, Math.sin(i / 12 * TAU) * this.r * 0.95, 10 + (i % 2) * 4, i * 0.014]), life: 0.5 }); }
+    if (was < this.fly && this.t >= this.fly) { Sfx.play('wtBurst'); FX.ring(this.x, this.y, 20, this.r, '#8a6cff', 0.35, 7); FX.bitBurst(this.x, this.y, 6, 16, { speed: 240, up: 120, cols: SHADE_COLS }); if (this.dmg) SkillFX.add('tongues', this.x, this.y, { pts: [...Array(12)].map((_, i) => [Math.cos(i / 12 * TAU) * this.r * 0.95, Math.sin(i / 12 * TAU) * this.r * 0.95, 10 + (i % 2) * 4, i * 0.014]), life: 0.5 }); }
     if (this.t < this.fly) return;
     if (this.t > this.fly + this.life || P.dead) { this.dead = true; FX.bitBurst(this.x, this.y, 4, 12, { speed: 120, up: 120, cols: SHADE_COLS }); if (this.dmg && !P.dead) SkillFX.sigil(this.x, this.y, this.r, { life: 0.4, shut: true, marks: 12 }); return; }
     const shape = Shape.circle(this.x, this.y, this.r);
@@ -431,7 +431,7 @@ class ShadeWeb {
       SkillFX.add('cinch', this.x, this.y, { e, r: this.r, life: 0.32 });
       this.done.add(e);
       feel(TRAP.tier, e);
-      Sfx.play('matWrap');
+      Sfx.play('wtWrap');
       if (!e.dead && !e.isBoss && !(e.def && (e.def.heavy || e.def.rooted))) G.projectiles.push(new Snare(e, TRAP.bind));
       if (first) for (const a of G.allies) if (a.type === 'matron' && !a.dead) matronCome(a, e);
     }

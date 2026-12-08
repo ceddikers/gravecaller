@@ -33,7 +33,7 @@ const VORN_FX = {
         this.vcoatAt = G.simTime + GEAR.vcoat.cd; this.vcoatT = G.simTime + GEAR.vcoat.time;
         FX.ring(this.x, this.y, 10, 90, VORN_COL, 0.4, 6);
         FX.bitBurst(this.x, this.y, 40, 12, { speed: 200, up: 180, life: 0.7, cols: VORN_FX.shade });
-        Sfx.play('dmPop');
+        Sfx.play('coatBlink');
       }
     },
     gearSkill(cost) {
@@ -69,15 +69,15 @@ const VORN_FX = {
       this.cd[id] = S.cd * (1 - (typeof aspectOf === 'function' ? aspectOf('cd') : 0));
       this.bondSkill();
       this.gest = null; this.brakeT = 0; this.skidT = 0;
-      if (id === 'moonline') { this.startAttack(MOONLINE, 'skill', true); Sfx.play('dmSink', 0.8); }
-      else { this.startAttack(FOURSW, 'skill', moving); Sfx.play('dmDraw', 0.6); if (!mutOf('foursword')) G.projectiles.push(new FourSwordsFx(this)); }
+      if (id === 'moonline') { this.startAttack(MOONLINE, 'skill', true); Sfx.play('mlSink'); }
+      else { this.startAttack(FOURSW, 'skill', moving); Sfx.play('fsDraw'); if (!mutOf('foursword')) G.projectiles.push(new FourSwordsFx(this)); }
     },
 
     // into his shadow: it pools under him and he goes dark
     vornSink() {
       FX.ring(this.x, this.y, 30, 6, '#14060c', 0.3, 10);
       FX.bitBurst(this.x, this.y, 10, 12, { speed: 140, up: 60, life: 0.5, cols: VORN_FX.shade });
-      Sfx.play('dmSink', 0.6);
+      Sfx.play('mlSink');
     },
     // and out on the far side: black flame where he comes up, a thin red line back along the way he went
     vornRise(a) {
@@ -85,12 +85,12 @@ const VORN_FX = {
       FX.cut(this.x - c * L * 0.5, this.y - n * L * 0.5, 30, Math.atan2(n * TILT, c), L, 3, { c: VORN_FX.slash[2], dark: VORN_FX.slash[0], life: 0.4 });
       FX.ring(this.x, this.y, 8, 70, VORN_COL, 0.35, 6);
       for (let i = 0; i < 6; i++) FX.flame(this.x + rand(-14, 14), this.y + rand(-8, 8), { h: 26, w: 8, life: 0.5, cols: VORN_FX.shade });
-      Sfx.play('dmRise', 0.7);
+      Sfx.play('mlRise');
     },
     // Four Swords: the shadow swords' second turn round him, a moment after the first
     fourSwords(a) {
       // (the swords themselves are FourSwordsFx, below)
-      Sfx.play('dmSpin', 0.7);
+      Sfx.play('fsSpin');
       const me = this, x = this.x, y = this.y;
       G.projectiles.push({
         team: 'none', dead: false, t: 0, x, y, z: 0,
@@ -101,7 +101,7 @@ const VORN_FX = {
           if (me.dead) return;
           const shape = Shape.circle(me.x, me.y, a.range), dmg = me.atkP * a.mult * (me.skillP || 1);
           for (const e of [...G.enemies]) if (!e.dead && e.team !== 'ally' && e.takeHit && Shape.hits(shape, e)) me.strike(e, dmg, a, true);
-          Sfx.play('dmSpin', 0.8);
+          Sfx.play('fsSpin');
         },
         draw() {},
       });

@@ -71,7 +71,7 @@ const lskPk = (hex, a = 255) => { const n = parseInt(hex.slice(1), 16); return p
       Sfx.play('veilUp');
     } else {
       this.startAttack(HOWL_A, 'skill', moving);
-      Sfx.play('howlDraw');
+      Sfx.play('dhDraw');
     }
   };
 
@@ -173,7 +173,7 @@ const lskPk = (hex, a = 255) => { const n = parseInt(hex.slice(1), 16); return p
     else if (job === 'gloam') for (let i = 0; i < 18; i++) { const q = rand(TAU), v = rand(120, 260); FX.bit(x + Math.cos(q) * 20, y + Math.sin(q) * 20, { z: rand(30, 80), vx: Math.cos(q) * v, vy: Math.sin(q) * v, vz: rand(20, 120), grav: -10, drag: 2, life: rand(0.4, 0.7), cols: ['#b898ff', '#7040e0', '#1c0b44'] }); }
     else FX.ring(x, y, 10, 90, '#bfefff', 0.3, 5);
     Cam.shake(6, 0.3);
-    Sfx.play('howl', m === 'A' ? 1.15 : 1);
+    Sfx.play('dhHowl', m === 'A' ? 1.15 : 1);
   };
 
   P0.update = function (dt) {
@@ -363,13 +363,7 @@ class TerrorRun {
       for (let i = 0; i < 6; i++) burst({ t: 0.03 + i * 0.025, dur: 0.02, f: 3000 + Math.random() * 4000, q: 5, vol: 0.12 });
       thump({ f0: 160, f1: 60, dur: 0.18, vol: 0.3 }); swish({ t: 0.04, dur: 0.18, f0: 900, fp: 5000, f1: 1600, q: 2, vol: 0.45 });
     },
-    // Dread Howl: a breath drawn in, then the howl: a low roar that rises and a rough cry over it
-    howlDraw() { noise(0.25, 300, 1200, 0.08, 1.1, 'bandpass'); },
-    howl(k = 1) {
-      tone(70, 110, 0.7, 'sawtooth', 0.07 * k); tone(140, 220, 0.6, 'sawtooth', 0.04 * k, 0.03);
-      noise(0.8, 400, 1600, 0.16 * k, 0.9, 'bandpass'); noise(0.6, 1200, 600, 0.06 * k, 1.4, 'bandpass', 0.15);
-      thump({ f0: 90, f1: 34, dur: 0.6, vol: 0.5 * k }); ring({ t: 0.05, f: 220, dur: 0.9, vol: 0.03, parts: [1, 1.5, 2] });
-    },
+    // Dread Howl's draw and howl are dhDraw and dhHowl in core/sfx-versions.js (they were 'howl', which replaced the wolves' own)
     terrorBurst() { thump({ f0: 140, f1: 40, dur: 0.3, vol: 0.45 }); burst({ dur: 0.25, f: 1200, f1: 160, type: 'lowpass', vol: 0.35 }); },
   });
 })();

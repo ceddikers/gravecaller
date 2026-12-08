@@ -11,7 +11,7 @@
     strike0.call(p, e, p.atkP * k, { id: null, kb: 90, tier: 1, stagger: 1 }, true);
     FX.cut(e.x, e.y, 34, ang, 90, 4, { c: '#d7e8ff' });
     FX.bitBurst(e.x, e.y, 34, 6, { speed: 160, up: 120 });
-    Sfx.play('sever');
+    Sfx.play('tCut');
   };
 
   P0.tryAct = function (type, mx, my, moving, slot) {
@@ -120,7 +120,7 @@
       this.pips = Math.max(this.pips, this.savedPips);
       FX.ring(this.x, this.y, 8, 80, '#8ff0ff', 0.35, 4);
       FX.text(this.x, this.y, 'LATE STEP', '#8ff0ff', 12, 100);
-      Sfx.play('slip');
+      Sfx.play('tLate');
     }
     return hurt0.call(this, dmg, src, opts);
   };

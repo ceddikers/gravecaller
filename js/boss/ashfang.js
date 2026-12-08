@@ -100,7 +100,7 @@ class Cinder {
     hitCircle(this.owner, this.tx, this.ty, this.r, ASH.moves.shake.dmg * this.owner.dmgMult, { ang: angTo(this.owner, this), down: false });
     FX.ring(this.x, this.y, 8, this.r * 1.15, '#ff7a2a', 0.35, 7);
     FX.bitBurst(this.x, this.y, 6, 14, { speed: 260, up: 320, life: 0.6, cols: EMBER_BITS });
-    Sfx.play('slag');
+    Sfx.play('ashSlag');
     G.hazards.push({ x: this.x, y: this.y, r: 38, life: 2.4, tick: 0.5 });
   }
   drawMark(ctx) { Shape.draw(ctx, Shape.circle(this.tx, this.ty, this.r), this.t / this.dur); }
@@ -227,7 +227,7 @@ class Ashfang {
     if (m === 'pack' && !this.packWolves().length) m = 'lunge';       // nobody to bark at
     if (m === 'chain') {
       this.chainAng = angTo(this, this.target()); this.chainSide = (G.lab && G.lab.side) || (Math.random() < 0.5 ? -1 : 1); this.chainMake(); this.hitSet = new Set(); this.chainRel = 0;
-      this.go('chain'); Sfx.play('chainOut'); Sfx.play('growl', ASH.size);
+      this.go('chain'); Sfx.play('ashChainOut'); Sfx.play('ashGrowl', ASH.size);
     } else if (m === 'bars') {
       this.barsA = Math.atan2(this.y - PIT.cy, this.x - PIT.cx); this.barsWay = Math.random() < 0.5 ? -1 : 1; this.barsGone = 0; this.barsLit = 0;
       this.perch = pitPoint(this.barsA, this.r + 8); this.hitSet = new Set();
@@ -236,11 +236,11 @@ class Ashfang {
       this.packL = this.packWolves().map(w => ({ w, x: w.x, y: w.y, ang: angTo(w, this.target()) }));
       this.go('pack'); Sfx.play('snarl'); Sfx.play('roar');
     } else if (m === 'jaw') {
-      this.to = null; this.go('jaw'); Sfx.play('growl', ASH.size * 0.7);
+      this.to = null; this.go('jaw'); Sfx.play('ashGrowl', ASH.size * 0.7);
     } else if (m === 'kick') {
       // he puts his back to them, turning over whichever shoulder is nearer
       this.kickAng = angTo(this, this.target());
-      this.go('kick'); Sfx.play('grind', ASH.size * 0.8);
+      this.go('kick'); Sfx.play('ashGrind', ASH.size * 0.8);
     } else if (m === 'blaze') {
       this.blazeAt = { x: this.x, y: this.y };
       this.go('blaze'); Sfx.play('bellowsIn');
@@ -253,7 +253,7 @@ class Ashfang {
       this.perch = (open.length ? open : all).sort((a, b) => dist(this, a) + (dist(q, a) < 320 ? 900 : 0) - dist(this, b) - (dist(q, b) < 320 ? 900 : 0))[0];
       this.to = null;
       this.go('wallRun'); Sfx.play('ashRun');
-    } else if (m === 'shake') { this.go('shake'); Sfx.play('growl', ASH.size); }
+    } else if (m === 'shake') { this.go('shake'); Sfx.play('ashGrowl', ASH.size); }
     else if (m.startsWith('snap')) {
       // when each bite lands (and, once it is aimed, its angle)
       const S = M.snap, two = S.tell + S.chain;
@@ -263,11 +263,11 @@ class Ashfang {
     }
     else if (m.startsWith('pounce')) {
       this.pounces = m === 'pounce3' ? (this.parts.leg.broken ? 2 : 3) : 1;
-      this.pwind = M.pounce.tell; this.go('pounce'); Sfx.play('growl', ASH.size * 0.7);
+      this.pwind = M.pounce.tell; this.go('pounce'); Sfx.play('ashGrowl', ASH.size * 0.7);
     } else if (m.startsWith('charge')) {
       this.charges = +m.slice(6) || 1; this.chargeMissed = 0; this.cwind = M.charge.tell;
       this.go('charge');
-    } else if (m === 'lunge') { this.go('lunge'); Sfx.play('growl', ASH.size); Sfx.play('counterTell'); }
+    } else if (m === 'lunge') { this.go('lunge'); Sfx.play('ashGrowl', ASH.size); Sfx.play('counterTell'); }
     else if (m.startsWith('call')) {
       const open = G.room.cages.filter(c => c.usable);
       if (!open.length) { this.go('idle'); return; }
@@ -368,7 +368,7 @@ class Ashfang {
       case 'pounce':
         if (this.t < this.pwind * 0.65) { face = angTo(this, p); this.to = { x: p.x, y: p.y }; pitClamp(this.to, 20); }
         else face = angTo(this, this.to);
-        if (this.t >= this.pwind) { this.from = { x: this.x, y: this.y }; this.go('leap'); Sfx.play('pounce', ASH.size); this.rig.squash(1.12); FX.dust(this.x, this.y, 14, angTo(this, this.to) + Math.PI, { speed: 260, size: 12 }); }
+        if (this.t >= this.pwind) { this.from = { x: this.x, y: this.y }; this.go('leap'); Sfx.play('ashPounce', ASH.size); this.rig.squash(1.12); FX.dust(this.x, this.y, 14, angTo(this, this.to) + Math.PI, { speed: 260, size: 12 }); }
         break;
 
       case 'leap': {
@@ -546,10 +546,10 @@ class Ashfang {
         if (this.cwind > 1) {
           const sc = (k % 0.5) / 0.5;
           this.rig.paw = { i: 0, back: Math.sin(sc * Math.PI) * 9, lift: sc < 0.5 ? 2 : 0 };
-          if (k > 0.2 && this.once('s1')) { Sfx.play('scrape'); FX.dust(this.x + Math.cos(face) * 40, this.y + Math.sin(face) * 40, 5, face + Math.PI, { speed: 120, size: 9 }); }
-          if (k > 0.7 && this.once('s2')) { Sfx.play('scrape'); FX.dust(this.x + Math.cos(face) * 40, this.y + Math.sin(face) * 40, 5, face + Math.PI, { speed: 120, size: 9 }); }
+          if (k > 0.2 && this.once('s1')) { Sfx.play('ashScrape'); FX.dust(this.x + Math.cos(face) * 40, this.y + Math.sin(face) * 40, 5, face + Math.PI, { speed: 120, size: 9 }); }
+          if (k > 0.7 && this.once('s2')) { Sfx.play('ashScrape'); FX.dust(this.x + Math.cos(face) * 40, this.y + Math.sin(face) * 40, 5, face + Math.PI, { speed: 120, size: 9 }); }
         }
-        if (this.t >= this.cwind) { this.lane = this.chargeShape(null, this.chargeAng); this.hitSet = new Set(); this.emberD = 0; this.hitAny = false; this.go('rush'); Sfx.play('chargeRoar'); if (this.red) AshRed.onCharge(this); }
+        if (this.t >= this.cwind) { this.lane = this.chargeShape(null, this.chargeAng); this.hitSet = new Set(); this.emberD = 0; this.hitAny = false; this.go('rush'); Sfx.play('ashCharge'); if (this.red) AshRed.onCharge(this); }
         break;
       }
 
@@ -586,7 +586,7 @@ class Ashfang {
         face = d > 10 ? angTo(this, q) : this.barsA + this.barsWay * Math.PI / 2;
         const go = Math.min(d, B.run * Math.min(1, 0.4 + this.t * 3) * dt);
         this.x += Math.cos(angTo(this, q)) * go; this.y += Math.sin(angTo(this, q)) * go;
-        if (d < 12 && this.t >= B.tell) { this.go('barsRun'); Sfx.play('ashRun'); Sfx.play('claws', ASH.size); Cam.shake(6, 0.2); }
+        if (d < 12 && this.t >= B.tell) { this.go('barsRun'); Sfx.play('ashRun'); Sfx.play('ashClaws', ASH.size); Cam.shake(6, 0.2); }
         break;
       }
       case 'barsRun': {
@@ -605,7 +605,7 @@ class Ashfang {
           const f = pitPoint(a, B.w * 0.5);
           G.hazards.push({ x: f.x, y: f.y, r: B.w * 0.5, life: B.burn, tick: 0.5 });
         }
-        if (Math.floor(this.t / 0.2) !== Math.floor((this.t - dt) / 0.2)) Sfx.play('claws', ASH.size * 0.6);
+        if (Math.floor(this.t / 0.2) !== Math.floor((this.t - dt) / 0.2)) Sfx.play('ashClaws', ASH.size * 0.6);
         if (this.barsGone >= TAU) { FX.dust(this.x, this.y, 14, face, { speed: 300, size: 12 }); this.go('recover'); this.recoverT = this.rec(B.rest); if (this.red) AshRed.afterBars(this); }
         break;
       }
@@ -628,8 +628,8 @@ class Ashfang {
             FX.dust(L.x, L.y, 6, L.ang + Math.PI, { speed: 220, size: 9 });
           }
         }
-        if (left <= 0 && this.once('go')) { Sfx.play('pounce', 1); Sfx.play('howl'); Cam.shake(6, 0.2); }
-        if (this.t >= K.tell + K.dash + 0.1) { this.packL = null; this.go('lunge'); Sfx.play('growl', ASH.size); Sfx.play('counterTell'); }
+        if (left <= 0 && this.once('go')) { Sfx.play('ashPounce', 1); Sfx.play('howl'); Cam.shake(6, 0.2); }
+        if (this.t >= K.tell + K.dash + 0.1) { this.packL = null; this.go('lunge'); Sfx.play('ashGrowl', ASH.size); Sfx.play('counterTell'); }
         break;
       }
 
@@ -639,7 +639,7 @@ class Ashfang {
         this.lookAgain();
         if (left > Jw.lock || !this.to) this.to = { x: p.x, y: p.y };
         face = angTo(this, this.to);
-        if (left <= 0) { this.from = { x: this.x, y: this.y }; this.go('jawLeap'); Sfx.play('pounce', ASH.size); FX.dust(this.x, this.y, 10, face + Math.PI, { speed: 240, size: 11 }); }
+        if (left <= 0) { this.from = { x: this.x, y: this.y }; this.go('jawLeap'); Sfx.play('ashPounce', ASH.size); FX.dust(this.x, this.y, 10, face + Math.PI, { speed: 240, size: 11 }); }
         break;
       }
       case 'jawLeap': {
@@ -663,7 +663,7 @@ class Ashfang {
         this.x = this.pin.x; this.y = this.pin.y - 52;
         if (Math.floor(this.t / Jw.tick[0]) !== Math.floor((this.t - dt) / Jw.tick[0])) {
           P.hp = Math.max(1, P.hp - (G.lab && G.lab.god ? 0 : P.maxHp * Jw.tick[1] * AshRed.might(this)));
-          FX.bite(P.x, P.y, 40, 40, '#ffb070'); FX.bitBurst(P.x, P.y, 40, 6, { speed: 200, up: 200, cols: EMBER_BITS }); Sfx.play('bite'); Cam.shake(4, 0.12);
+          FX.bite(P.x, P.y, 40, 40, '#ffb070'); FX.bitBurst(P.x, P.y, 40, 6, { speed: 200, up: 200, cols: EMBER_BITS }); Sfx.play('ashBite'); Cam.shake(4, 0.12);
         }
         break;
       }
@@ -705,7 +705,7 @@ class Ashfang {
         if (this.t < M.lunge.tell - 0.2) face = angTo(this, p); else face = this.lungeAng;
         this.lungeAng = face;
         if (this.t >= M.lunge.tell) {
-          this.lane = this.lungeShape(); this.hitSet = new Set(); this.go('lunging'); Sfx.play('pounce', ASH.size);
+          this.lane = this.lungeShape(); this.hitSet = new Set(); this.go('lunging'); Sfx.play('ashPounce', ASH.size);
           FX.slash({ src: this, ang: this.lungeAng, z: 60, thrust: true, w: 40, len: 250, sweep: M.lunge.dur * 0.7, life: 0.24, cols: EMBER });
           FX.dust(this.x, this.y, 12, this.lungeAng + Math.PI, { speed: 260, size: 12 });
         }
@@ -835,7 +835,7 @@ class Ashfang {
     const S = ASH.moves.snap;
     this.x += Math.cos(ang) * 50; this.y += Math.sin(ang) * 50;
     const s = this.biteShape(ang, 0);
-    Sfx.play('bite');
+    Sfx.play('ashBite');
     // a raking sweep of embers over everything the bite reaches, and the jaws clapping shut in front
     const way = this.rakeSide = -(this.rakeSide || 1);
     FX.slash({ x: s.x, y: s.y, ang: s.ang, z: 46, r: s.r * 0.94, a0: way * s.span / 2, a1: -way * s.span / 2, tilt: way * 0.14, w: 62, sweep: 0.06, life: 0.2, big: true, cols: EMBER });
@@ -855,7 +855,7 @@ class Ashfang {
     const o = at(s.r * 0.45);
     FX.dust(o.x, o.y, 22, a, { speed: 420, size: 13, up: 140, life: 0.8 });
     FX.bitBurst(o.x, o.y, 20, 46, { ang: a, spread: s.span / 2, speed: 560, up: 300, life: 0.8, cols: ['#e8d4b0', '#8a6a54', ...EMBER_BITS] });
-    Sfx.play('thud', ASH.size); Sfx.play('claws', ASH.size * 0.5); Sfx.play('swingHeavy');
+    Sfx.play('thud', ASH.size); Sfx.play('ashClaws', ASH.size * 0.5); Sfx.play('ashSwing');
     Cam.shake(12, 0.3); this.rig.squash(1.08);
     this.hitSet = null;
     this.strikeAll([s], K.dmg, a, { down: true, shove: 520 });
@@ -869,7 +869,7 @@ class Ashfang {
     // (no blade's arc: the chain itself is what is seen, with dust and sparks where it scrapes the floor)
     for (let i = 0; i < 7; i++) { const q = a - way * s.span / 2 + way * s.span * i / 6, x = this.x + Math.cos(q) * mid, y = this.y + Math.sin(q) * mid; FX.dust(x, y, 3, q + way * 1.57, { speed: 200, size: 10, life: 0.5 }); }
     for (let i = 0; i < 9; i++) { const q = a - way * s.span / 2 + way * s.span * i / 8, x = this.x + Math.cos(q) * s.r * 0.95, y = this.y + Math.sin(q) * s.r * 0.95; if (Math.hypot(x - PIT.cx, y - PIT.cy) < PIT.R) FX.bitBurst(x, y, 6, 5, { ang: q + way * 1.57, spread: 0.6, speed: 300, up: 180, life: 0.5, cols: EMBER_BITS }); }
-    Sfx.play('chainIn'); Sfx.play('swingHeavy'); Cam.shake(10, 0.25);
+    Sfx.play('ashChainIn'); Sfx.play('ashSwing'); Cam.shake(10, 0.25);
   }
   // The chain is what hits: whoever a link reaches as it comes round, once each, inside the band that was shown.
   chainHits() {
@@ -902,7 +902,7 @@ class Ashfang {
     if (got) {
       P.snagged(Jw.n, Jw.hold);
       if (P.wrap) { this.held = P.wrap; this.held.q.draw = () => {}; this.pin = { x: P.x, y: P.y }; this.ang = Math.PI / 2; this.go('jawHold');   // (jaws, not silk; and he stands over them from behind, so they are seen)
-        Sfx.play('bite'); Sfx.play('snarl'); return; }
+        Sfx.play('ashBite'); Sfx.play('snarl'); return; }
     }
     if (this.red && AshRed.jawAgain(this)) return;
     this.go('recover'); this.recoverT = this.rec(0.85);
@@ -961,7 +961,7 @@ class Ashfang {
   // (Red: a potion drunk in front of him is answered)
   onPotion(p) { AshRed.onPotion(this, p); }
   get staged() { return ['intro', 'feedGo', 'feed', 'turn2', 'turn3', 'dying', 'corpse'].includes(this.state); }
-  jar() { this.queue = []; this.dizzy = this.kicked = this.spent = false; this.go('jar'); this.rig.squash(0.85); Sfx.play('growl', ASH.size); }
+  jar() { this.queue = []; this.dizzy = this.kicked = this.spent = false; this.go('jar'); this.rig.squash(0.85); Sfx.play('ashGrowl', ASH.size); }
   knockDown(sec, kind = 'down') {
     this.z = 0; this.downT = sec; this.downKind = kind;
     this.queue = [];
@@ -976,14 +976,14 @@ class Ashfang {
   updateFeed(dt) {
     const car = G.room.carcass;
     if (this.state === 'feedGo') {
-      if (this.t < 0.05 && this.once('start')) { Stage.letterbox(true); Sfx.play('growl', ASH.size); this.queue = []; }
+      if (this.t < 0.05 && this.once('start')) { Stage.letterbox(true); Sfx.play('ashGrowl', ASH.size); this.queue = []; }
       if (!car || car.gone) { Stage.letterbox(false); this.go('turn2'); return; }
       // go to the carcass, take it in his jaws, drag it to the centre walking backward
       if (!this.dragging) {
         this.feedFace = angTo(this, car);
         const d = dist(this, car);
         if (d > 110) { this.x += Math.cos(this.feedFace) * 330 * dt; this.y += Math.sin(this.feedFace) * 330 * dt; }
-        else { this.dragging = true; Sfx.play('bite'); }
+        else { this.dragging = true; Sfx.play('ashBite'); }
       } else {
         const back = angTo(this, { x: PIT.cx, y: PIT.cy });
         const d = dist(this, { x: PIT.cx, y: PIT.cy });
@@ -1044,7 +1044,7 @@ class Ashfang {
 
   // Act III: the torches go out one by one; he fights lit by his own embers.
   updateTurn3(dt) {
-    if (this.once('start')) { Stage.letterbox(true); this.queue = []; Sfx.play('growl', ASH.size); }
+    if (this.once('start')) { Stage.letterbox(true); this.queue = []; Sfx.play('ashGrowl', ASH.size); }
     const ts = G.room.torches;
     const n = Math.floor(clamp((this.t - 0.4) / 2.6, 0, 1) * ts.length);
     for (let i = 0; i < n; i++) {
@@ -1212,16 +1212,16 @@ class Ashfang {
     if (S && S.J && c.k > 2.3 && !c.willing) return S.J.nose;
     const J = this.rig.J; return J ? { ...V.lerp(J.hip, J.sho, 0.6), u: J.sho.u * 0.7 } : null;
   }
-  ariseOpen(c) { c.ashGrowl = true; Sfx.play('growl'); }
+  ariseOpen(c) { c.ashGrowl = true; Sfx.play('ashGrowl'); }
   ariseSurge(c, i, what) {
     if (what === 'tell') Sfx.play(i === 2 ? 'snarl' : 'growl');
     if (what === 'land') { Sfx.play('ashShake'); if (this.shade) this.shade.flinch(angTo(G.player, this.shade), 60); }
-    if (what === 'held') Sfx.play('bite');
+    if (what === 'held') Sfx.play('ashBite');
   }
   ariseBreak(c) {
     // he bites it through: the line whips back to the hunter's hand, and he stumbles back a step
     const p = G.player, S = this.shade, n = S && S.J ? S.J.nose : { x: this.x, y: this.y, u: 40 }, a = angTo(this.shade || this, p);
-    Sfx.play('bite'); Sfx.play('ariseBreak'); Cam.shake(16, 0.5); Cam.punch(-0.05);
+    Sfx.play('ashBite'); Sfx.play('ariseBreak'); Cam.shake(16, 0.5); Cam.punch(-0.05);
     FX.bitBurst(n.x, n.y, n.u, 24, { speed: 300, up: 200, life: 0.6, cols: ['#ffffff', '#b49cff', '#2a1478'] });
     FX.flames.forEach(q => { q.life = Math.min(q.life, 0.25); });
     p.kx = Math.cos(a) * 380; p.ky = Math.sin(a) * 380; p.gest = null; p.hurtFwd = false;

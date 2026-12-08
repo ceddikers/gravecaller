@@ -51,13 +51,13 @@ Object.assign(ITEMS, {
     },
     gearDodge(src) {
       gearDodge0.call(this, src);
-      if (wears('sealstone')) { this.mp = Math.min(this.maxMp, this.mp + GEAR.sealstone.mp); FX.ring(this.x, this.y, 10, 70, MAGE_COL, 0.35, 5); Sfx.play('mgShard'); }
+      if (wears('sealstone')) { this.mp = Math.min(this.maxMp, this.mp + GEAR.sealstone.mp); FX.ring(this.x, this.y, 10, 70, MAGE_COL, 0.35, 5); Sfx.play('sealMana'); }
     },
     gearGuard(dmg, src, opts) {
       const out = gearGuard0.call(this, dmg, src, opts);
       if (wears('mantle') && !opts.hazard && out.dmg > 0 && G.simTime >= (this.mantleAt || 0)) {
         this.mantleAt = G.simTime + GEAR.mantle.cd; out.dmg *= GEAR.mantle.k;
-        FX.ring(this.x, this.y, 60, 22, MAGE_COL, 0.3, 7); FX.bitBurst(this.x, this.y, 50, 14, { speed: 240, up: 160, cols: MAGE_FX.ice }); Sfx.play('mgShatter');
+        FX.ring(this.x, this.y, 60, 22, MAGE_COL, 0.3, 7); FX.bitBurst(this.x, this.y, 50, 14, { speed: 240, up: 160, cols: MAGE_FX.ice }); Sfx.play('sealShatter');
       }
       return out;
     },
@@ -72,7 +72,7 @@ Object.assign(ITEMS, {
       const c = Math.cos(this.atkAng), n = Math.sin(this.atkAng);
       for (let i = 1; i <= 8; i++) { const d = i * a.range / 8; FX.bitBurst(this.x + c * d, this.y + n * d, 6, 4, { speed: 90, up: 120, life: 0.6, cols: MAGE_FX.ice }); }
       FX.ring(this.x + c * a.range, this.y + n * a.range, 10, 60, MAGE_COL, 0.4, 6);
-      Sfx.play('mgIce');
+      Sfx.play('sealIce');
     },
   });
 }

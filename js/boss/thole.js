@@ -448,7 +448,7 @@ class Thole {
   }
   fray(o, n, p) {
     o.hp -= n;
-    Sfx.play('webCut', 1);
+    Sfx.play('thTear');
     FX.bitBurst(p.x, p.y, 14, 8, { speed: 220, up: 160, cols: TH_GREEN });
     if (o.hp > 0) return;
     o.cut = true; this.cuts++;
@@ -712,7 +712,7 @@ class Thole {
   ariseOpen(c) { c.thStood = true; Sfx.play('thStill'); }
   ariseSurge(c, i, what) {
     const S = this.shade;
-    if (what === 'land') { Sfx.play('grind'); if (S) FX.bitBurst(S.x, S.y, 4, 16, { speed: 260, up: 140, life: 0.4, cols: ['#ffffff', '#ffd68a', '#8a4412'] }); Cam.shake(6 + i * 3, 0.3); }
+    if (what === 'land') { Sfx.play('thGrind'); if (S) FX.bitBurst(S.x, S.y, 4, 16, { speed: 260, up: 140, life: 0.4, cols: ['#ffffff', '#ffd68a', '#8a4412'] }); Cam.shake(6 + i * 3, 0.3); }
     if (what === 'held' && S) FX.dust(S.x, S.y, 10, angTo(G.player, S), { speed: 140 });
     if (what === 'slip') Sfx.play('thSlam');
   }

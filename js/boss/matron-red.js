@@ -70,7 +70,7 @@ class MatSkin {
   struck(shape, whole) {
     if (this.gone || !Shape.hits(shape, this)) return;
     this.blows -= whole ? 3 : 1; this.hurtT = 0.16;
-    Sfx.play('webCut', 1);
+    Sfx.play('matWeb', 1);
     FX.bitBurst(this.x, this.y, 60, 8, { speed: 220, up: 200, cols: SILK_BITS });
     if (this.blows <= 0) this.tear(true);
   }
@@ -81,7 +81,7 @@ class MatSkin {
     FX.bitBurst(this.x, this.y, 60, 44, { speed: 340, up: 320, life: 1, cols: SILK_BITS });
     FX.bitBurst(this.x, this.y, 50, 18, { speed: 260, up: 260, life: 0.8, cols: ['#ffd4e4', '#ff5c96', '#3a0a1e'] });
     FX.ring(this.x, this.y, 20, 150, '#e6dcf0', 0.4, 8); FX.dust(this.x, this.y, 14, null, { speed: 220, size: 12 });
-    Sfx.play('matTear'); Sfx.play('webCut', 2);
+    Sfx.play('matTear'); Sfx.play('matWeb', 2);
   }
   // Where a spot on the floor is, measured from its body (as Matron.reachFor)
   reachFor(x, y, u = 3) {
@@ -526,7 +526,7 @@ Object.assign(MatRed, {
       if (k.s.k === 'band') {
         // the ring snaps shut
         b.hitAll([k.s], N.dmg, { shove: 200 });
-        Sfx.play('matPluck'); Sfx.play('webCut', 2); Cam.shake(10, 0.3);
+        Sfx.play('matPluck'); Sfx.play('matWeb', 2); Cam.shake(10, 0.3);
         // the ring tears as it snaps: a third of it stays on the floor, frayed, so the floor doesn't fill up with rings
         if (Web.w) { n.knots.forEach((kn, i) => { if (i % 3 && !kn.cut) Web.snap(kn, false); }); Web.w.dirty = true; }
         for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; FX.cut(C.x + Math.cos(a) * N.R, C.y + Math.sin(a) * N.R, 10, a + Math.PI / 2, rand(80, 130), 2.2, { c: i % 3 ? '#ff9ac0' : '#ffffff', dark: MAT_COLS.dark, life: 0.24 }); }
@@ -547,7 +547,7 @@ Object.assign(MatRed, {
     for (const k of MatRed.land(b)) {
       const L = k.s;
       b.hitAll([L], V.dmg, { shove: 520, down: true });
-      Sfx.play('matBarbs'); Sfx.play('webCut', 1); Cam.shake(6, 0.2);
+      Sfx.play('matBarbs'); Sfx.play('matWeb', 1); Cam.shake(6, 0.2);
       for (let i = 0; i < 7; i++) { const d = L.len * (i + 0.5) / 7; FX.bitBurst(L.x + Math.cos(L.ang) * d, L.y + Math.sin(L.ang) * d, 30, 3, { speed: 180, up: 160, cols: SILK_BITS }); }
     }
     if (b.t >= b.T + 0.3 && b.once('end')) { b.rmarks = []; b.rest(V.rec); }

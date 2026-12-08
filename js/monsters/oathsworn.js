@@ -317,7 +317,7 @@ Object.assign(KITS.oathlance, OATH, {
       range: [120, 320], wind: 0.75, lock: 0.8, dur: 0.56, rec: 0.95, weight: 2, firm: true,
       shape: m => Shape.circle(m.aimAt.x, m.aimAt.y, 78), share: 0.6,
       mark: (m, k) => (m.did ? null : [Shape.circle(m.aimAt.x, m.aimAt.y, 78), 0.6 + k * 0.4]),
-      go(m) { m.did = false; Sfx.play('vaelLeap'); m.rig.squash(1.1); FX.dust(m.x, m.y, 7, null, { speed: 160, size: 7 }); },
+      go(m) { m.did = false; Sfx.play('oathLeap'); m.rig.squash(1.1); FX.dust(m.x, m.y, 7, null, { speed: 160, size: 7 }); },
       run(m, k) {
         const q = clamp(k / 0.82, 0, 1);
         m.x = lerp(m.sx, m.aimAt.x, smooth(q)); m.y = lerp(m.sy, m.aimAt.y, smooth(q)); m.z = Math.sin(Math.PI * Math.pow(q, 0.8)) * 120;

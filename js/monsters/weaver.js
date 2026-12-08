@@ -56,7 +56,7 @@ Object.assign(KITS.weaver, {
   roam: { near: 230, far: 340, circle: 0.7, back: 1, face: true }, turn: 5, turnAim: 9, acc: 8, spawnT: 1, flairT: 1.4,
   gore: ['#ffe4ee', '#d84c88', '#3a1c34'],
   voice: { tell: 'hiss', attack: 'thread', yelp: 'screech', die: 'screech' },
-  step(m, ft) { if (Math.random() < 0.3) Sfx.play('matStep'); },
+  step(m, ft) { if (Math.random() < 0.3) Sfx.play('weaverStep'); },
   init(m) { m.z = 520; m.m.net = 1; },
   tick(m, dt) {
     if (m.state === 'spawn') silkDrop(m, 520, 0.7); else if (m.state !== 'air') m.z = 0;
@@ -73,7 +73,7 @@ Object.assign(KITS.weaver, {
       aim(m) { if (!m.glint) m.m.d = clamp(m.aimD, 70, 320); },
       shape(m) { const p = { ...m.ahead(m.m.d || 160), r: 10 }; keepInRoom(p); return Shape.circle(p.x, p.y, WEAVE.r); },
       mark(m, k) { return k < WEAVE.fly / this.dur && m.m.at ? [m.m.at, 1] : null; },
-      go(m) { m.did = false; m.m.at = this.shape(m); G.projectiles.push(new SilkNet(m, m.m.at, WEAVE.fly)); Sfx.play('matNet'); },
+      go(m) { m.did = false; m.m.at = this.shape(m); G.projectiles.push(new SilkNet(m, m.m.at, WEAVE.fly)); Sfx.play('weaverNet'); },
       run(m, k) {
         if (m.did || k < WEAVE.fly / this.dur) return;
         m.did = true;
@@ -107,7 +107,7 @@ Object.assign(KITS.weaver, {
         if (!al) Web.line(m.x + Math.cos(m.lungeAng) * 70, m.y + Math.sin(m.lungeAng) * 70, m.lungeAng, 340);
         FX.cut(m.x + Math.cos(m.lungeAng) * 215, m.y + Math.sin(m.lungeAng) * 215, 18, cutAng(m.lungeAng), 420, 2.6, { c: al ? '#c8b4ff' : '#ffffff', dark: '#3a2c48', life: 0.22 });
         FX.bitBurst(J.abd.x, J.abd.y, J.abd.u + 8, 8, { ang: m.lungeAng, spread: 0.5, speed: 320, up: 60, cols: al ? m.gore : SILK_BITS });
-        Sfx.play('matSpit');
+        Sfx.play('weaverSpit');
       },
       pose(m, st, t, x) {
         const q = x.lock ? Math.sin(x.now * 70) * 0.05 : 0, net = { 0: [22, 22, -10], 4: [22, -22, -10] };

@@ -309,7 +309,7 @@ Object.assign(KITS.toller, {
     if (m.state !== 'windup') m.m.flare = Math.max(0, m.m.flare - dt * 3);
     if (m.state === 'chase' && m.flairT > 0) {
       const t = m.flairDur - m.flairT;
-      for (const q of [0.5, 0.78]) if (t - dt < q && t >= q) { Sfx.play('bellTap'); FX.ring(m.x, m.y, 10, 60, m.team === 'ally' ? '#7a5cff' : '#5cc8b0', 0.5, 3); }
+      for (const q of [0.5, 0.78]) if (t - dt < q && t >= q) { Sfx.play('tollerRing'); FX.ring(m.x, m.y, 10, 60, m.team === 'ally' ? '#7a5cff' : '#5cc8b0', 0.5, 3); }
     }
   },
 

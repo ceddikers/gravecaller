@@ -308,7 +308,7 @@ Object.assign(Player.prototype, {
     // the muzzle: a short flash and a puff of pale smoke
     FX.bitBurst(mx, my, z, 10, { speed: 220, up: 60, life: 0.25, cols: ['#ffffff', '#ffe08a', '#ff8a3a'] });
     FX.smoke(mx, my, 'rgba(200,210,230,0.5)', { z });
-    Sfx.play('rkShot', 0.6);
+    Sfx.play('drawShot');
     this.strike(t, this.atkP * D.k, { id: 'DRAW', echo: true, stagger: D.stagger, kb: D.kb, tier: 2 }, true);
     FX.bitBurst(t.x, t.y, 30, 8, { speed: 200, up: 140, life: 0.4, cols: ['#ffffff', '#ffd88a', '#7a4a20'] });
   },

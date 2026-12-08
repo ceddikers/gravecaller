@@ -160,7 +160,7 @@ Object.assign(KITS.hookman, {
         m.whirl += dt * (7 + k * 6);
         const h = yardHand(m), sw = Math.sin(m.whirl) * (0.7 + k * 0.6), r = 14 + k * 8;
         m.m.hook = { x: h.x + Math.cos(m.ang) * Math.sin(sw) * r, y: h.y + Math.sin(m.ang) * Math.sin(sw) * r, u: Math.max(4, h.u - Math.cos(sw) * r) };
-        if (Math.floor(m.whirl / Math.PI) !== Math.floor((m.whirl - dt * 13) / Math.PI)) Sfx.play('twRope', 0.4 + k * 0.4);
+        if (Math.floor(m.whirl / Math.PI) !== Math.floor((m.whirl - dt * 13) / Math.PI)) Sfx.play('hookWhirl', k);
       },
       go(m) { m.reach = 0; m.caught = null; m.m.to = null; m.pull = 170; },
       run(m, k, dt) {
@@ -172,7 +172,7 @@ Object.assign(KITS.hookman, {
             const a = angTo(t, D), v = Math.min(640, gap * 8 + 120);
             t.kx = Math.cos(a) * v; t.ky = Math.sin(a) * v; m.pull -= v * dt;
             if (Math.random() < dt * 40) FX.dust(t.x, t.y, 1, a + Math.PI, { speed: 90, size: 6 });
-            if (Math.random() < dt * 6) Sfx.play('twDrag');
+            if (Math.random() < dt * 6) Sfx.play('hookDrag');
           }
           m.m.hook = { x: t.x, y: t.y, u: 24 };
           return;
@@ -180,9 +180,9 @@ Object.assign(KITS.hookman, {
         m.reach = out ? 340 * easeOut(k / 0.34) : Math.min(m.reach, 340 * (1 - smooth((k - 0.34) / 0.66)));
         const p = m.ahead(Math.max(30, m.reach));
         m.m.hook = { x: p.x, y: p.y, u: lerp(h.u, out ? 14 : 4, Math.min(1, m.reach / 80)) };
-        if (out) m.strike(Shape.lane(m.x, m.y, m.lungeAng, m.reach, 44), 0.8, { kb: 40, on: v => { if (v === G.player && v.coatSlip && v.coatSlip()) return; m.caught = m.caught || v; m.m.to = yardHeft(m); Sfx.play('twHookHale'); FX.cut(v.x, v.y, 30, rand(TAU), 90, 3, { c: m.hue[0], dark: m.hue[2], life: 0.2 }); } });
+        if (out) m.strike(Shape.lane(m.x, m.y, m.lungeAng, m.reach, 44), 0.8, { kb: 40, on: v => { if (v === G.player && v.coatSlip && v.coatSlip()) return; m.caught = m.caught || v; m.m.to = yardHeft(m); Sfx.play('hookHit'); FX.cut(v.x, v.y, 30, rand(TAU), 90, 3, { c: m.hue[0], dark: m.hue[2], life: 0.2 }); } });
         else if (Math.random() < dt * 30) FX.dust(p.x, p.y, 1, m.lungeAng + Math.PI, { speed: 60, size: 4 });
-        if (out && k + dt / this.dur >= 0.34 && !m.caught) Sfx.play('twHookStone');
+        if (out && k + dt / this.dur >= 0.34 && !m.caught) Sfx.play('hookBite');
       },
       end(m) { m.m.hook = null; m.caught = null; m.m.to = null; },
       pose(m, st, t, x) {
@@ -206,8 +206,8 @@ Object.assign(KITS.hookman, {
         if (m.did) return;
         m.did = true;
         FX.slash({ x: m.x, y: m.y, ang: m.lungeAng, z: 30, r: 104, a0: 1, a1: -1, tilt: 0.12, w: 12, sweep: 0.07, life: 0.15, cols: edgeCols(m, ['#140c06', '#6a4a24', '#d8b070', '#fff4d0']) });
-        Sfx.play('twSwing', 0.6);
-        m.strike(this.shape(m), 1, { kb: 220, stagger: 1, on: () => Sfx.play('twHookHale') });
+        Sfx.play('hookHaul');
+        m.strike(this.shape(m), 1, { kb: 220, stagger: 1, on: () => Sfx.play('hookHit') });
       },
       end(m) { m.m.hook = null; },
       pose(m, st, t, x) {
@@ -356,7 +356,7 @@ Object.assign(KITS.prentice, {
         if (m.did) return;
         m.did = true;
         FX.slash({ x: m.x, y: m.y, ang: m.lungeAng, z: 26, r: 98, a0: 0.9, a1: -0.8, tilt: -0.3, w: 13, sweep: 0.06, life: 0.15, cols: edgeCols(m, ['#140806', '#6a3a20', '#d8946a', '#fff0d8']) });
-        Sfx.play('twSwing', 0.3);
+        Sfx.play('prenticeSwing', 0.5);
         m.strike(this.shape(m), 0.8, { kb: 180 });
       },
       pose(m, st, t, x) {
@@ -375,7 +375,7 @@ Object.assign(KITS.prentice, {
         m.did = true;
         const p = m.ahead(108), al = m.team === 'ally';
         m.strike(this.shape(m), 1.6, { kb: 300, stagger: 3, tier: 3 });
-        Sfx.play('twAxeStone'); Sfx.play('twStuck'); Cam.shake(6, 0.2);
+        Sfx.play('prenticeChop'); Sfx.play('prenticeStuck'); Cam.shake(6, 0.2);
         FX.crack(p.x, p.y, 62); FX.ring(p.x, p.y, 8, 70, al ? '#8a6cff' : '#e09060', 0.3, 5);
         for (const d of [40, 80, 130, 160]) FX.dust(m.x + Math.cos(m.lungeAng) * d, m.y + Math.sin(m.lungeAng) * d, 2, m.lungeAng, { speed: 160, size: 7 });
         FX.bitBurst(p.x, p.y, 4, 14, { speed: 260, up: 300, life: 0.6, cols: ['#e8dcc8', '#9a8c78', '#4a4038'] });

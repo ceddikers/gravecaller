@@ -47,13 +47,13 @@ const MOON_E = { id: 'MOONLINE', wind: 0.12, hold: 0.05, active: 0.06, rec: 0.3,
       this.backT = 0; this.backing = true;
       this.state = 'rush'; this.t = 0; this.atkAng = this.backAng;
       this.rushSet = new Set(); this.dashI = LUNGE.dur + LUNGE.after;
-      Sfx.play('dash'); Sfx.play('ashRun');
+      Sfx.play('dash'); Sfx.play('vDoubleBack');
       return;
     }
     if (id === 'outcry' && m) {
       if (!verPay(this, id)) return;
-      if (m === 'A') { this.startAttack(OUTCRY_W, 'skill', true); G.projectiles.push(new OutcryRay(this)); Sfx.play('thGather', 1); return; }
-      this.startAttack(OUTBURST, 'skill', true); this.gatherFx(); Sfx.play('thGather', 1); return;
+      if (m === 'A') { this.startAttack(OUTCRY_W, 'skill', true); G.projectiles.push(new OutcryRay(this)); Sfx.play('vBeamGather'); return; }
+      this.startAttack(OUTBURST, 'skill', true); this.gatherFx(); Sfx.play('vBurstGather'); return;
     }
     // the rest start as they always do, with their own attack swapped for the version's
     this.swapAtk = id === 'headsman' && m ? (m === 'A' ? HEADSMAN_A : HEADSMAN_Q) : id === 'moonline' && m === 'B' ? MOON_E : null;
@@ -83,7 +83,7 @@ const MOON_E = { id: 'MOONLINE', wind: 0.12, hold: 0.05, active: 0.06, rec: 0.3,
     if (a.eclipse) { this.eclipse(a); return; }
     if (a === OUTBURST) { hit0.call(this, a); this.burstFx(); return; }
     if (a === OUTCRY_W) return;   // (its beam does the rest)
-    if (a === FOURSW && mutOf('foursword')) { const m = mutOf('foursword'); if (m === 'A') { G.projectiles.push(new SwordOrbit(this)); Sfx.play('dmSpin', 0.7); } else this.volley(); return; }   // (instead of the spin)
+    if (a === FOURSW && mutOf('foursword')) { const m = mutOf('foursword'); if (m === 'A') { G.projectiles.push(new SwordOrbit(this)); Sfx.play('vOrbit'); } else this.volley(); return; }   // (instead of the spin)
     hit0.call(this, a);
     if (a === HEADSMAN_A) this.headsmanFx(a);
     if (a === MOONLINE && mutOf('moonline') === 'A') this.moonReturn();
@@ -102,7 +102,7 @@ const MOON_E = { id: 'MOONLINE', wind: 0.12, hold: 0.05, active: 0.06, rec: 0.3,
     const m = mutOf('lunge');
     if (m === 'B' && this.t > 0) {
       const e = G.enemies.find(q => verLive(q) && verBig(q) && dist(this, q) < q.r + 50);
-      if (e) { this.maul = { e, n: 0, t: 0 }; this.fvx = this.fvy = 0; this.dashI = Math.max(this.dashI, 0.5); Sfx.play('ashCling'); return; }
+      if (e) { this.maul = { e, n: 0, t: 0 }; this.fvx = this.fvy = 0; this.dashI = Math.max(this.dashI, 0.5); Sfx.play('vPounce'); return; }
     }
     const was = this.state;
     rush0.call(this, dt);
@@ -126,7 +126,7 @@ const MOON_E = { id: 'MOONLINE', wind: 0.12, hold: 0.05, active: 0.06, rec: 0.3,
         for (let i = -1; i <= 1; i++) FX.cut(e.x + Math.cos(a) * i * 9, e.y + Math.sin(a) * i * 9, e.isBoss ? 60 : 30, Math.atan2(Math.sin(a + 1.3) * TILT, Math.cos(a + 1.3)), 50, 2.4, { c: cc, dark: cd, life: 0.22 });
         FX.bitBurst(e.x, e.y, e.isBoss ? 60 : 30, 6, { speed: 220, up: 160, cols: bits });
         if (job === 'gloam') JobFX.add('claw', { x: this.x, y: this.y, z: 40, a: angTo(this, e) + (M.n % 2 ? 0.3 : -0.3), len: Math.min(90, dist(this, e) + 30), life: 0.18 });
-        Sfx.play('ashRake', M.n);
+        Sfx.play('vMaul', M.n);
       }
     }
     if (M.t >= 0.05 + V.hits * V.gap + 0.08) { this.maul = null; this.state = 'move'; this.chainT = 0.6; }
@@ -143,7 +143,7 @@ const MOON_E = { id: 'MOONLINE', wind: 0.12, hold: 0.05, active: 0.06, rec: 0.3,
       if (this.dead) return;
       this.ringOut({ x, y, r: 36, far: KNELL.r, speed: KNELL.speed, w: 18, tall: 8 }, this.atkP * KNELL.mult * this.skillP * k, { ...KNELL, stagger: KNELL.stagger * k });
       FX.ring(x, y, 10, 90, '#c8b8ff', 0.3, 4);
-      Sfx.play('bellTap'); Cam.shake(4, 0.15);
+      Sfx.play('vSecondToll'); Cam.shake(4, 0.15);
     });
   };
   // Stilled Bell: no ring, only quiet. Everything near him slows
@@ -158,7 +158,7 @@ const MOON_E = { id: 'MOONLINE', wind: 0.12, hold: 0.05, active: 0.06, rec: 0.3,
     SkillFX.sigil(x, y, V.r, { life: 0.8, marks: 12, spin: 0.3, shut: true });
     FX.ring(x, y, V.r, 20, '#c8b8ff', 0.6, 5);
     FX.ring(x, y, 20, V.r, '#ffffff', 0.4, 3);
-    Sfx.play('bellTap'); Sfx.play('tempo', 1);
+    Sfx.play('vStill');
   };
 
   // ---------------------------------------------------------------- Web Trap
@@ -170,7 +170,7 @@ const MOON_E = { id: 'MOONLINE', wind: 0.12, hold: 0.05, active: 0.06, rec: 0.3,
     const dmg = this.atkP * TRAP.mult * this.skillP;
     if (m === 'A') G.projectiles.push(new Tripwire(this.x, this.y, q.x, q.y, dmg));
     else G.projectiles.push(new CocoonWeb(q.x, q.y, TRAP.r * 0.7, TRAP.life, { fly: TRAP.fly, from: { x: this.x, y: this.y }, dmg }));
-    Sfx.play('matNet');
+    Sfx.play('vTrapThrow');
   };
 
   // ---------------------------------------------------------------- Outcry: Burst
@@ -190,7 +190,7 @@ const MOON_E = { id: 'MOONLINE', wind: 0.12, hold: 0.05, active: 0.06, rec: 0.3,
     FX.ring(this.x, this.y, 20, V.range, '#8a6cff', 0.35, 8);
     FX.bitBurst(this.x + Math.cos(a) * 100, this.y + Math.sin(a) * 100, 40, 24, { ang: a, spread: V.span / 2, speed: 520, up: 200, cols: SHADE_BITS });
     FX.crack(this.x + Math.cos(a) * 60, this.y + Math.sin(a) * 60, 60);
-    Sfx.play('thBeam'); Cam.shake(10, 0.3); Cam.punch(0.03);
+    Sfx.play('vBurst'); Cam.shake(10, 0.3); Cam.punch(0.03);
   };
 
   // ---------------------------------------------------------------- Headsman: Quartering
@@ -207,7 +207,7 @@ const MOON_E = { id: 'MOONLINE', wind: 0.12, hold: 0.05, active: 0.06, rec: 0.3,
       FX.cut(this.x + c * V.range * 0.55, this.y + n * V.range * 0.55, 30, Math.atan2(n * TILT, c), V.range * 1.05, 3.4, { c: HANG.bone[2], dark: HANG.bone[0], life: 0.26 });
       for (let k = 0; k < 2; k++) FX.crack(this.x + c * (70 + k * 50), this.y + n * (70 + k * 50), 28 - k * 4);
       FX.dust(this.x + c * 90, this.y + n * 90, 5, ang, { speed: 200, size: 8 });
-      Sfx.play(i === 2 ? 'twAxeStone' : 'slashHeavy'); Cam.shake(5 + i * 2, 0.15);
+      Sfx.play('vQuarter', i); Cam.shake(5 + i * 2, 0.15);
     }));
   };
 
@@ -217,7 +217,7 @@ const MOON_E = { id: 'MOONLINE', wind: 0.12, hold: 0.05, active: 0.06, rec: 0.3,
     const d = clamp(dist(this, this.aimPt), 110, GALLOWS.len * 0.6), q = { x: this.x + Math.cos(this.atkAng) * d, y: this.y + Math.sin(this.atkAng) * d, r: 10 };
     keepInRoom(q, 10);
     G.projectiles.push(new SwingHook(this, q));
-    Sfx.play('twThrow'); Sfx.play('twLash', 0.8);
+    Sfx.play('vHookThrow');
   };
 
   // ---------------------------------------------------------------- Moonline
@@ -232,7 +232,7 @@ const MOON_E = { id: 'MOONLINE', wind: 0.12, hold: 0.05, active: 0.06, rec: 0.3,
       this.warpTo(from.x, from.y, ang + Math.PI);
       verLane(this, at.x, at.y, ang, len + 30, MOONLINE.lane, this.atkP * MOONLINE.mult * VER.ret.k * this.skillP, { ...MOONLINE, id: 'MOONLINE', echo: true });
       FX.cut((at.x + from.x) / 2, (at.y + from.y) / 2, 30, Math.atan2(Math.sin(ang) * TILT, Math.cos(ang)), len, 3, { c: VORN_FX.slash[3], dark: VORN_FX.slash[0], life: 0.4 });
-      Sfx.play('dmRise', 0.8);
+      Sfx.play('vReturn');
     });
   };
   // Eclipse Line: he stays; the cut runs down the line without him
@@ -242,7 +242,7 @@ const MOON_E = { id: 'MOONLINE', wind: 0.12, hold: 0.05, active: 0.06, rec: 0.3,
     FX.cut(this.x + c * L * 0.5, this.y + n * L * 0.5, 30, Math.atan2(n * TILT, c), L, 3.4, { c: VORN_FX.slash[2], dark: VORN_FX.slash[0], life: 0.45 });
     for (let i = 1; i <= 6; i++) FX.flame(this.x + c * L * i / 6 + rand(-8, 8), this.y + n * L * i / 6 + rand(-5, 5), { h: 24, w: 8, life: 0.45, cols: VORN_FX.shade });
     FX.ring(this.x + c * L, this.y + n * L, 8, 60, VORN_COL, 0.3, 5);
-    Sfx.play('dmRise', 0.7);
+    Sfx.play('vEclipse');
   };
 
   // ---------------------------------------------------------------- Four Swords: Volley
@@ -252,7 +252,7 @@ const MOON_E = { id: 'MOONLINE', wind: 0.12, hold: 0.05, active: 0.06, rec: 0.3,
       if (this.dead) return;
       const side = (i % 2 ? 1 : -1) * (14 + i * 4), a = this.aim, x = this.x - Math.sin(a) * side, y = this.y + Math.cos(a) * side;
       G.projectiles.push(new Rend(x, y, angTo({ x, y }, this.aimPt), dmg, { speed: V.speed, life: V.life, stagger: FOURSW.stagger * 0.5, cols: VORN_FX.slash, glow: VORN_COL }));
-      Sfx.play('dmDraw', 0.5 + i * 0.1);
+      Sfx.play('vVolley', i);
     });
   };
 
@@ -287,7 +287,7 @@ const MOON_E = { id: 'MOONLINE', wind: 0.12, hold: 0.05, active: 0.06, rec: 0.3,
       this.tick -= 0.5;
       if (e.addStagger && !e.down) e.addStagger(V.stagger * 0.5); else if (e.takeHit) e.takeHit(1, P, { ang: this.ang, tier: 1, kb: 0.001, stagger: V.stagger * 0.5, echo: true });
       FX.bitBurst(q.x, q.y, 40, 4, { speed: 120, up: 100, life: 0.4, cols: HANG.rope });
-      Sfx.play('twLash', 0.4);
+      Sfx.play('vHang');
     }
   };
 }
@@ -306,7 +306,7 @@ class SwingHook {
       const k = Math.min(1, this.t / 0.1);
       this.x = lerp(P.x, this.at.x, k); this.y = lerp(P.y, this.at.y, k);
       if (k < 1) return;
-      Sfx.play('twHookStone', 0.7); FX.dust(this.at.x, this.at.y, 5, null, { speed: 120, size: 7 }); FX.crack(this.at.x, this.at.y, 20);
+      Sfx.play('vHookBite'); FX.dust(this.at.x, this.at.y, 5, null, { speed: 120, size: 7 }); FX.crack(this.at.x, this.at.y, 20);
       this.st = 'swing'; this.t = 0;
       this.r = clamp(dist(P, this.at), 90, 240); this.a0 = angTo(this.at, P);
       this.dir = angDiff(P.atkAng, this.a0 + Math.PI / 2) < angDiff(P.atkAng, this.a0 - Math.PI / 2) ? 1 : -1;
@@ -323,7 +323,7 @@ class SwingHook {
     for (const e of [...G.enemies]) {
       if (!verLive(e) || this.got.has(e) || dist(P, e) - e.r > V.reach) continue;
       this.got.add(e);
-      if (P.strike(e, P.atkP * GALLOWS.mult * V.mult * P.skillP, { ...GALLOWS, id: 'GALLOWS', kb: 200, tier: 3 }, true)) { feel(3, e); Sfx.play('slashHeavy'); }
+      if (P.strike(e, P.atkP * GALLOWS.mult * V.mult * P.skillP, { ...GALLOWS, id: 'GALLOWS', kb: 200, tier: 3 }, true)) { feel(3, e); Sfx.play('vSwingCut'); }
     }
     if (this.t >= V.time) { P.iframes = Math.max(P.iframes || 0, 0.2); this.end(); }
   }
@@ -355,7 +355,7 @@ class Tripwire {
       if (!verLive(e) || (e.z || 0) > 40 || this.done.has(e) || segDist(e, a, b) > e.r * 0.6 + 6) continue;
       this.done.add(e);
       if (!P.strike(e, this.dmg, { ...TRAP, echo: true, kb: 160, tier: 3 }, true)) continue;
-      feel(TRAP.tier, e); Sfx.play('matWrap');
+      feel(TRAP.tier, e); Sfx.play('vTripSnap');
       FX.bitBurst(e.x, e.y, 8, 10, { speed: 200, up: 140, cols: SHADE_COLS });
       if (!e.dead && hangSmall(e)) G.projectiles.push(new Snare(e, V.down));
     }
@@ -382,7 +382,7 @@ class CocoonWeb extends ShadeWeb {
     if (e.dead) return;
     e.cocoonT = G.simTime + VER.cocoon.time;
     if (hangSmall(e)) G.projectiles.push(new Snare(e, VER.cocoon.hold));
-    FX.text(e.x, e.y, 'COCOONED', '#e8e0ff', 12, e.r * 1.8 + 40);
+    FX.text(e.x, e.y, 'COCOONED', '#e8e0ff', 12, e.r * 1.8 + 40); Sfx.play('vCocoon');
   }
 }
 
@@ -401,7 +401,7 @@ class SwordOrbit {
         const at = this.last.get(e) || [];
         if (at[i] && G.simTime - at[i] < V.every) continue;
         at[i] = G.simTime; this.last.set(e, at);
-        if (P.strike(e, P.atkP * V.mult * P.skillP, { ...FOURSW, id: 'FOURSW', kb: 90, tier: 2, echo: true }, true)) { FX.cut(e.x, e.y, 34, Math.atan2(Math.sin(s.q + 1.57) * TILT, Math.cos(s.q + 1.57)), 60, 2.4, { c: VORN_FX.slash[2], dark: VORN_FX.slash[0], life: 0.2 }); Sfx.play('dmDraw', 0.4); }
+        if (P.strike(e, P.atkP * V.mult * P.skillP, { ...FOURSW, id: 'FOURSW', kb: 90, tier: 2, echo: true }, true)) { FX.cut(e.x, e.y, 34, Math.atan2(Math.sin(s.q + 1.57) * TILT, Math.cos(s.q + 1.57)), 60, 2.4, { c: VORN_FX.slash[2], dark: VORN_FX.slash[0], life: 0.2 }); Sfx.play('vOrbitCut'); }
       }
     });
   }
@@ -435,7 +435,7 @@ class SwordOrbit {
       const V = VER.stand;
       w.temp.to = G.simTime + V.life; w.stand = true; w.tauntAt = 0;
       w.maxHp *= V.hp; w.hp = w.maxHp; w.dmg *= V.dmg;
-      FX.ring(w.x, w.y, 10, w.r * 2.4, '#b49cff', 0.5, 6);
+      FX.ring(w.x, w.y, 10, w.r * 2.4, '#b49cff', 0.5, 6); Sfx.play('vLastStand');
     } else {
       w.temp.to = G.simTime + VER.pyre.life; w.pyre = true;
     }
@@ -447,7 +447,7 @@ class SwordOrbit {
       for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; FX.flame(w.x + Math.cos(a) * V.r * 0.5, w.y + Math.sin(a) * V.r * 0.5, { h: rand(30, 50), w: 10, life: 0.5, rise: 40 }); }
       FX.ring(w.x, w.y, 10, V.r, '#7a5cff', 0.35, 7);
       shadeBurst(w.x, w.y, 9, 80, w.r);
-      Sfx.play('graveCall'); Cam.shake(4, 0.15);
+      Sfx.play('vPyre'); Cam.shake(4, 0.15);
     }
     end0.call(this, w);
   };

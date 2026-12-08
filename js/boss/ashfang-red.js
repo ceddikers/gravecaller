@@ -203,7 +203,7 @@ const AshRed = {
   onPotion(b, p) {
     if (!b.red || b.act < 2 || b.state !== 'idle' || b.staged || b.down || dist(b, p) > 900) return;
     b.queue.unshift('pounce'); b.gapT = Math.min(b.gapT, 0.1);
-    Sfx.play('snarl'); Sfx.play('growl', ASH.size);
+    Sfx.play('snarl'); Sfx.play('ashGrowl', ASH.size);
   },
 
   // after the Feeding: the remnant stays
@@ -224,7 +224,7 @@ const AshRed = {
     if (b.flingPh === 'fetch') {
       const a = angTo(b, c);
       if (dist(b, c) > 100 && b.t < F.find) { b.x += Math.cos(a) * F.fetch * dt; b.y += Math.sin(a) * F.fetch * dt; return a; }
-      b.flingPh = 'whip'; b.t = 0; c.held = true; Sfx.play('bite'); Sfx.play('growl', ASH.size);
+      b.flingPh = 'whip'; b.t = 0; c.held = true; Sfx.play('ashBite'); Sfx.play('ashGrowl', ASH.size);
       return a;
     }
     if (b.flingPh === 'whip') {
@@ -236,7 +236,7 @@ const AshRed = {
       if (b.t >= F.tell) {
         const to = { ...b.flingTo }; pitClamp(to, 60);
         G.projectiles.push(new CarcassThrow(b, c, to.x, to.y));
-        Sfx.play('swingHeavy'); Sfx.play('snarl');
+        Sfx.play('ashSwing'); Sfx.play('snarl');
         b.flingPh = 'thrown'; b.t = 0;
       }
       return face;
@@ -302,7 +302,7 @@ const AshRed = {
     const a = this.reflect(b.x, b.y, b.chargeAng);
     b.chargeAng = a; b.lane = b.chargeShape(null, a); b.emberD = 0;
     b.go('rush');
-    b.rig.squash(0.86); Cam.shake(14, 0.3); Sfx.play('slam'); Sfx.play('chargeRoar');
+    b.rig.squash(0.86); Cam.shake(14, 0.3); Sfx.play('slam'); Sfx.play('ashCharge');
     FX.dust(b.x, b.y, 14, a, { speed: 300, size: 12, up: 120 });
     FX.bitBurst(b.x, b.y, 60, 20, { ang: a, spread: 1.2, speed: 420, up: 300, life: 0.8, cols: ['#e8d4b0', '#8a6a54', ...RED_EMBER_BITS] });
     return true;
@@ -311,7 +311,7 @@ const AshRed = {
   lungeAgain(b) {
     if (b.rx.lunge2) return false;
     b.rx.lunge2 = true;
-    b.go('lunge'); Sfx.play('growl', ASH.size); Sfx.play('counterTell');
+    b.go('lunge'); Sfx.play('ashGrowl', ASH.size); Sfx.play('counterTell');
     return true;
   },
   // Circling Hunger: he digs in again where he came out and tears back through, before the rake
@@ -334,7 +334,7 @@ const AshRed = {
   kickAgain(b) {
     if (b.rx.kick2 || b.parts.leg.broken) return false;
     b.rx.kick2 = true;
-    b.go('kick'); b.t = ASH.moves.kick.tell - ASH_RX.kick; Sfx.play('grind', ASH.size * 0.8);
+    b.go('kick'); b.t = ASH.moves.kick.tell - ASH_RX.kick; Sfx.play('ashGrind', ASH.size * 0.8);
     return true;
   },
   // Hackle Blaze: the fire rolls on out past the burst. True while he holds for it
@@ -356,7 +356,7 @@ const AshRed = {
     b.rx.swing2 = true;
     b.chainSide = -(b.chainSide || 1); b.hitSet = new Set(); b.chainRel = 0;
     b.go('chain'); b.t = ASH.moves.chain.tell - ASH_RX.chain;
-    Sfx.play('chainOut'); Sfx.play('growl', ASH.size);
+    Sfx.play('ashChainOut'); Sfx.play('ashGrowl', ASH.size);
     return true;
   },
   // Run the Bars: off the wall straight into a charge across the middle
@@ -395,7 +395,7 @@ const AshRed = {
     if (ext > 5) path.push({ x: B.x + Math.cos(a) * ext, y: B.y + Math.sin(a) * ext });
     for (const q of path) { q.r = b.r; pitClamp(q, 4); }
     b.trail = path; b.trailI = 0; b.hitSet = new Set();
-    b.go('rTrail'); Sfx.play('growl', ASH.size * 0.6);
+    b.go('rTrail'); Sfx.play('ashGrowl', ASH.size * 0.6);
   },
   trailLane(b, i) {
     const T = b.trail, A = T[i], B = T[i + 1], a = angTo(A, B), w = ASH_RX.trail.w, h = w / 2;
@@ -407,7 +407,7 @@ const AshRed = {
   startLeash(b) {
     b.leashAng = angTo(b, b.target());
     b.chainMake(); b.hitSet = null;
-    b.go('rLeash'); Sfx.play('chainOut'); Sfx.play('growl', ASH.size);
+    b.go('rLeash'); Sfx.play('ashChainOut'); Sfx.play('ashGrowl', ASH.size);
   },
   // where each link of the leash is: held up and back over his shoulders, then laid down in a line
   leashLinks(b, dt) {
@@ -474,8 +474,8 @@ const AshRed = {
     if (st === 'rTrail') {
       const X = ASH_RX.trail;
       if (b.trail[1]) { b.ang = turnToward(b.ang, angTo(b, b.trail[1]), 6 * dt); }
-      if (Math.random() < dt * 6) Sfx.play('growl', ASH.size * 0.4);
-      if (b.t >= X.tell) { b.trailI = 0; b.go('rTrailRun'); Sfx.play('chargeRoar'); FX.dust(b.x, b.y, 12, b.ang + Math.PI, { speed: 280, size: 12 }); }
+      if (Math.random() < dt * 6) Sfx.play('ashGrowl', ASH.size * 0.4);
+      if (b.t >= X.tell) { b.trailI = 0; b.go('rTrailRun'); Sfx.play('ashCharge'); FX.dust(b.x, b.y, 12, b.ang + Math.PI, { speed: 280, size: 12 }); }
       return null;
     }
     if (st === 'rTrailRun') {
@@ -500,7 +500,7 @@ const AshRed = {
       if (b.links && Math.random() < dt * (8 + 30 * clamp(b.t / X.tell, 0, 1))) { const o = b.links[Math.floor(rand(1, b.links.length))]; FX.flame(o.x, o.y, { z: o.z, h: 18, w: 7, life: 0.35, ember: true, rise: 50 }); }
       if (J && Math.random() < dt * 14) { const n = V.lerp(J.sho, J.head, Math.random()); FX.flame(n.x, n.y, { z: n.u + 6, h: 24, w: 9, life: 0.4, ember: true, rise: 60 }); }
       if (b.links) this.leashLinks(b, dt);
-      if (left <= 0) { b.go('rLeashDown'); Sfx.play('swingHeavy'); }
+      if (left <= 0) { b.go('rLeashDown'); Sfx.play('ashSwing'); }
       return b.leashAng;
     }
     if (st === 'rLeashDown') {
@@ -517,7 +517,7 @@ const AshRed = {
           FX.dust(q.x, q.y, 3, b.leashAng + Math.PI / 2 * (d % 2 ? 1 : -1), { speed: 220, size: 11, up: 90 });
           FX.flame(q.x, q.y, { h: 44, w: 13, life: 0.5, ember: true, rise: 90 });
         }
-        Sfx.play('slam'); Sfx.play('chainIn'); Cam.shake(15, 0.35); b.rig.squash(1.08);
+        Sfx.play('slam'); Sfx.play('ashChainIn'); Cam.shake(15, 0.35); b.rig.squash(1.08);
       }
       if (b.t >= X.fall + 0.45) { b.go('recover'); b.recoverT = b.rec(X.rest); }
       return null;
@@ -538,7 +538,7 @@ const AshRed = {
       const X = ASH_RX.pincer, left = X.tell - b.t;
       if (left > X.lock) this.aimPincer(b, dt);
       else if (b.pinc.w && !b.pinc.w.dead) { const w = b.pinc.w; w.x = b.pinc.it.x; w.y = b.pinc.it.y; w.kx = w.ky = 0; w.pace = 0; w.ang = b.pinc.it.ang; w.wait = 9; }
-      if (left <= 0) { b.go('rPincerGo'); Sfx.play('pounce', ASH.size); Sfx.play('howl'); Cam.shake(6, 0.2); b.lane = this.pincerLane(b.pinc.me, b.pinc.me.ang, b.pinc.me.len + b.r, b.laneW(6)); }
+      if (left <= 0) { b.go('rPincerGo'); Sfx.play('ashPounce', ASH.size); Sfx.play('howl'); Cam.shake(6, 0.2); b.lane = this.pincerLane(b.pinc.me, b.pinc.me.ang, b.pinc.me.len + b.r, b.laneW(6)); }
       return b.pinc.me.ang;
     }
     if (st === 'rPincerGo') {
