@@ -5,6 +5,10 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.94.3', name: 'Threads', lines: [
+    ["Four Swords: the Mourncaller's threads are clean lines from your hand to each sword's grip, with a bright bead running along each one. The Gloamblade's black fire now burns along the blades instead of piling up on the floor.", s => ownsSkill(s, 'foursword') && !!s.job],
+    ['Double Back: you push off low as you turn. Gloamblade: the shadow hand on the floor. Mourncaller: the scythe swung round low behind you.', s => !!s.linkSkill && !!s.job],
+  ] },
   { v: '0.94.2', name: 'Four Hands', lines: [
     ['Four Swords has its own spin for each path, and you turn a second time with the second cut. Gloamblade: the shadow hand raised over your head and black fire on the swords. Mourncaller: the scythe held out at full reach, with pale threads from your free hand to each sword.', s => ownsSkill(s, 'foursword') && !!s.job],
     ['Four Swords: Volley no longer shows a spin slash, since it does not spin. Each sword is thrown from a hand in turn, with a short slash in your path colours. Orbit keeps the black fire or the threads for as long as it lasts.', s => ownsSkill(s, 'foursword') && !!s.job],

@@ -116,6 +116,12 @@ const VL_FS = {
   },
 };
 
+// Double Back's turn: the first moment of the lunge back, pushing off low. Gloamblade: the shadow hand flat on the floor
+// as he pivots on it; Mourncaller: the scythe swung round low behind him like a rudder
+const VL_TURN = {
+  gloam: mod(PP.rush, { crouch: 26, leanF: 0.66, hL: { f: 12, s: -16, u: 12 }, hR: { f: 4, s: 18, u: 52 }, bYaw: 1.2 }),
+  mourn: mod(PP.rush, { crouch: 24, leanF: 0.6, hR: { f: -16, s: 14, u: 34 }, hL: { f: -6, s: 4, u: 44 }, bYaw: 2.7, bPitch: -0.25 }),
+};
 const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['#1c1a2a', '#6c6488', '#d6c8f0', '#ffffff'] };
 
 {
@@ -141,6 +147,9 @@ const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['
   P0.computePose = function () {
     const a = this.atk;
     if (this.state === 'rush' && this.maul && VL_MAUL[VL.on()]) return this.maulPose();
+    if (this.state === 'rush' && this.backing && VL_TURN[VL.on()] && this.t < 0.14) {
+      const p = mixPose(VL_TURN[VL.on()], pose0.call(this), smooth(clamp((this.t - 0.05) / 0.09, 0, 1))); p.k = 5; return p;
+    }
     if (this.state === 'attack' && a === HEADSMAN_Q && VL_Q[VL.on()]) return this.quarterPose(pose0.call(this));
     if (this.state === 'attack' && a === FOURSW && VL_FS[VL.on()]) return this.fourPose(pose0.call(this));
     return pose0.call(this);
@@ -284,24 +293,43 @@ const VL_COLS = { gloam: ['#0e0618', '#4a1a8c', '#b070ff', '#f6ecff'], mourn: ['
     return p;
   };
   // the swords, each job: black fire where they rise and as they sweep / pale threads from his raised hand to each one
+  // (where a sword's blade lies: along its circle, point first the way it turns; the drawings in jobs/vorn.js and
+  // jobs/versions.js put it there too)
+  const bladeAt = (fx, w, u) => {
+    const tq = fx instanceof SwordOrbit ? w.q + Math.PI / 2 * fx.dir : w.q - Math.PI / 2, len = fx instanceof SwordOrbit ? 46 : 54;
+    return { x: w.x + Math.cos(tq) * len * (u - 0.5), y: w.y + Math.sin(tq) * len * (u - 0.5), z: w.z || 36 };
+  };
   const swordsFx = function (dt) {
     const P = this.p, job = VL.on(), C = VL_COLS[job];
-    if (!C || this.dead || !P || P !== G.player || !P.rig || !P.rig.J || !P.rig.J.haL) return;
-    const S = this.swords(), h = hunterHandL(P.rig.J), orbit = this instanceof SwordOrbit;
-    if (job === 'gloam') {
-      for (const w of S) if (Math.random() < dt * (orbit ? 10 : 22)) FX.flame(w.x + rand(-6, 6), w.y + rand(-4, 4), { h: rand(10, 20), w: rand(5, 7), life: rand(0.2, 0.35), cols: [C[0], C[1], C[2]] });
-      if (!orbit && Math.random() < dt * 24) FX.flame(h.x + rand(-4, 4), h.y + rand(-3, 3), { z: h.u - 6, h: rand(8, 14), w: rand(4, 6), life: rand(0.2, 0.3), cols: [C[0], C[1], C[2]] });
-    } else {
-      // (a thread is a row of short-lived pale bits from the hand to the sword's hilt, sagging a little in the middle;
-      // Orbit's are fainter, it lasts five seconds)
-      const k = orbit ? 0.3 : 1;
-      for (const w of S) if (Math.random() < dt * 60 * k) for (let j = 1; j < 8; j++) {
-        const u = j / 8, z = lerp(h.u, w.z || 36, u) - Math.sin(Math.PI * u) * 10;
-        FX.bit(lerp(h.x, w.x, u), lerp(h.y, w.y, u), { z, vx: 0, vy: 0, vz: 0, grav: 0, drag: 0, life: 0.06, n: 1, cols: [C[3], C[2]] });
-      }
+    if (job !== 'gloam' || this.dead || !P || P !== G.player || !P.rig || !P.rig.J || !P.rig.J.haL) return;
+    const orbit = this instanceof SwordOrbit;
+    // black fire licking up off each blade, small, and gone before it falls far behind
+    for (const w of this.swords()) if (Math.random() < dt * (orbit ? 12 : 26)) {
+      const b = bladeAt(this, w, rand(0.15, 1));
+      FX.flame(b.x, b.y, { z: b.z - 2, h: rand(7, 12), w: rand(4, 5), life: rand(0.14, 0.22), cols: [C[0], C[1], C[2]] });
     }
+    if (!orbit && Math.random() < dt * 24) { const h = hunterHandL(P.rig.J); FX.flame(h.x + rand(-4, 4), h.y + rand(-3, 3), { z: h.u - 6, h: rand(8, 14), w: rand(4, 6), life: rand(0.2, 0.3), cols: [C[0], C[1], C[2]] }); }
   };
-  for (const K of [FourSwordsFx, SwordOrbit]) { const u0 = K.prototype.update; K.prototype.update = function (dt) { u0.call(this, dt); swordsFx.call(this, dt); }; }
+  // the Mourncaller's threads, drawn as lines: from his raised hand to each sword's grip, sagging a little, with a bright
+  // bead running along each one out to the sword. Orbit's are fainter, it lasts five seconds.
+  const threads = function (ctx) {
+    const P = this.p;
+    if (VL.on() !== 'mourn' || this.dead || !P || P !== G.player || !P.rig || !P.rig.J || !P.rig.J.haL) return;
+    const L = PixLayer.begin(ctx), h = hunterHandL(P.rig.J), orbit = this instanceof SwordOrbit;
+    const line = packRGB(214, 200, 240, orbit ? 90 : 160), bead = packRGB(255, 255, 255, orbit ? 160 : 255);
+    this.swords().forEach((w, i) => {
+      const g = bladeAt(this, w, 0.15), N = 8, pt = u => { const z = lerp(h.u, g.z, u) - Math.sin(Math.PI * u) * 9, x = lerp(h.x, g.x, u), y = lerp(h.y, g.y, u); return [scrX(x, y) * ART_S, scrY(x, y, z) * ART_S]; };
+      let [ax, ay] = pt(0);
+      for (let n = 1; n <= N; n++) { const [bx, by] = pt(n / N); L.line(ax, ay, bx, by, line); ax = bx; ay = by; }
+      const [dx, dy] = pt((G.time * 2.2 + i * 0.25) % 1); L.dot(Math.round(dx), Math.round(dy), bead);
+    });
+    L.end();
+  };
+  for (const K of [FourSwordsFx, SwordOrbit]) {
+    const u0 = K.prototype.update, d0 = K.prototype.draw;
+    K.prototype.update = function (dt) { u0.call(this, dt); swordsFx.call(this, dt); };
+    K.prototype.draw = function (ctx) { threads.call(this, ctx); d0.call(this, ctx); };
+  }
   // Volley doesn't spin, so no full-circle spin slash: each throw gets a short flick of the job's colour instead
   const upd3 = P0.updateAttack, vol0 = P0.volley;
   P0.updateAttack = function (dt) {
