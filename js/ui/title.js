@@ -42,7 +42,7 @@ const Title = {
     if (id === 'continue') { if (Run.saved()) this.panel = this.panel === 'resume' ? null : 'resume'; else this.toHub('status'); }
     else if (id === 'new') {
       if (!this.hasProgress() || this.confirmNew > G.time) {
-        G.save = newSave(); writeSave(); this.confirmNew = 0;
+        G.save = newSave(); G.noSave = false; writeSave(); this.confirmNew = 0;
         Opening.start();   // his first gate, and how he came back from it (ui/opening.js)
       } else this.confirmNew = G.time + 3;
     } else if (id === 'controls') this.panel = this.panel === id ? null : id;

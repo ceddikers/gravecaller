@@ -114,7 +114,7 @@ const Options = {
   askReset() {
     this.confirm = { title: 'ERASE YOUR SAVE?', typing: '', sel: 0, yes: 'ERASE IT', no: 'KEEP IT', wait: () => this.confirm && this.confirm.typing === 'ERASE',
       lines: () => [['Everything is lost: levels, shadows, gear and every clear.', '#ff8a90'], 'Copy your save code first if you might want it back.', `TYPE ERASE TO CONFIRM:  ${this.confirm.typing}${Math.floor(G.time * 2) % 2 ? '_' : ' '}`],
-      then: () => { G.save = newSave(); writeSave(); this.close(); Pause.close(); Title.enter(); G.toast = { text: 'YOUR SAVE WAS ERASED', t: 4 }; } };
+      then: () => { G.save = newSave(); G.noSave = false; writeSave(); this.close(); Pause.close(); Title.enter(); G.toast = { text: 'YOUR SAVE WAS ERASED', t: 4 }; } };
   },
   // A code or file was given to load: check it, then ask
   offer(text) {
@@ -124,7 +124,7 @@ const Options = {
     const n = r.save, o = G.save, about = s => `level ${s.level} ${rankOf(s)}-rank hunter, ${s.shadows.length} ${s.shadows.length === 1 ? 'shadow' : 'shadows'}, ${s.clears || 0} ${s.clears === 1 ? 'clear' : 'clears'}`;
     Sfx.play('gift');
     this.confirm = { title: 'LOAD THIS SAVE?', sel: 0, yes: 'LOAD IT', no: 'KEEP MINE', lines: [`It holds a ${about(n)}.`, `Yours is a ${about(o)}.`, ['Yours is replaced. Copy its code first if you want to keep it.', '#ffd75a']],
-      then: () => { G.save = n; writeSave(); this.close(); Pause.close(); Title.enter(); G.toast = { text: `SAVE LOADED: LEVEL ${n.level} ${rankOf(n)}-RANK`, t: 4 }; } };
+      then: () => { G.save = n; G.noSave = false; writeSave(); this.close(); Pause.close(); Title.enter(); G.toast = { text: `SAVE LOADED: LEVEL ${n.level} ${rankOf(n)}-RANK`, t: 4 }; } };
   },
 
   // ---------------------------------------------------------------- keys

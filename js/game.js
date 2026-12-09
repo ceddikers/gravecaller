@@ -53,6 +53,7 @@ function bootGame() {
   // Either way the music's samples start loading now, so it plays the moment sound is allowed.
   Sfx.init();
   Title.enter();
+  if (G.saveNote) G.toast = { text: G.saveNote, t: 14 };   // (a save that couldn't be read: data/data.js loadSave)
   if (/[?&]run\b/.test(location.search)) startRun();
   if (/[?&]lab\b/.test(location.search)) { G.lab = { god: true }; if (/[?&]red\b/.test(location.search)) G.redStart = true; if (/lab=vael/.test(location.search)) G.gate = 'hall'; if (/lab=bell/.test(location.search)) G.gate = 'chapel'; if (/lab=matron/.test(location.search)) G.gate = 'silk'; if (/lab=thole/.test(location.search)) G.gate = 'stair'; if (/lab=chiyo/.test(location.search)) G.gate = 'garden'; if (/lab=serpent/.test(location.search)) G.gate = 'grove'; if (/lab=twins/.test(location.search)) G.gate = 'gallows'; if (/lab=demon/.test(location.search)) G.gate = 'moon'; if (/lab=mage/.test(location.search)) startExam('B'); else if (/lab=eschar/.test(location.search)) startExam('C'); else if (/lab=rourke/.test(location.search)) startExam('D'); else { startRun(); enterRoom(gateNow().rooms.length - 1); } }
 }

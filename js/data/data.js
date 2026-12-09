@@ -7,8 +7,8 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.99.9';
-const BUILD_NAME = 'Fewer Moves';
+const GAME_VERSION = '0.99.10';
+const BUILD_NAME = 'Safer Saves';
 
 // Marshal, the fifth, is only won in a Red Gate (world/red.js), and only by a boss's shadow
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander', 'Marshal'];
@@ -305,12 +305,25 @@ function readSave(raw) {
   return s;
 }
 
+// Plan 21 build 9: the last good save from before this session is kept beside it (writeSave). If the save can't be
+// read, that one is loaded instead, and the broken one is kept untouched under its own key.
+const SAVE_BACKUP_KEY = 'gravecaller_save_backup';
+const SAVE_BROKEN_KEY = 'gravecaller_save_broken';
 function loadSave() {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (raw) return readSave(raw);
-  } catch (e) { /* storage unavailable: play without saving */ }
-  return newSave();
+  let raw = null;
+  try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { return newSave(); }   // (storage unavailable: play without saving)
+  if (!raw) return newSave();
+  try { return readSave(raw); } catch (e) {
+    if (e && e.message === 'newer') throw e;
+    try { localStorage.setItem(SAVE_BROKEN_KEY, raw); } catch (e2) { /* full */ }
+    try {
+      const bak = localStorage.getItem(SAVE_BACKUP_KEY);
+      if (bak) { const s = readSave(bak); G.saveNote = 'YOUR SAVE COULD NOT BE READ. THE BACKUP FROM YOUR LAST SESSION WAS LOADED'; return s; }
+    } catch (e3) { /* the backup is no better */ }
+    G.saveNote = 'YOUR SAVE COULD NOT BE READ. IT IS KEPT; LOAD A SAVE CODE OR FILE IN OPTIONS > SAVE';
+    G.noSave = true;   // (nothing is written over it until he loads one or starts again)
+    return newSave();
+  }
 }
 
 // The save as a code to copy somewhere safe (Options, SAVE), and back. The code is the save's text in base 64
@@ -338,8 +351,22 @@ function fromSaveCode(text) {
 
 function writeSave() {
   if (G.trial || G.state === 'bestiary') return;   // nothing done in the bestiary or its trials counts
+  if (G.lab || G.watch || G.noSave) return;         // nor in a lab fight (?lab), nor over a save that couldn't be read
   if (typeof Run !== 'undefined') Run.sync();       // (a run under way is kept with it: world/run.js)
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(G.save)); } catch (e) { /* ignore */ }
+  try {
+    // the first write of a session keeps the save from before it as the backup (loadSave)
+    if (!writeSave.backed) {
+      writeSave.backed = true;
+      const old = localStorage.getItem(SAVE_KEY);
+      let good = false; try { good = !!old && !!readSave(old); } catch (e) { good = false; }   // (only one that reads)
+      if (good) localStorage.setItem(SAVE_BACKUP_KEY, old);
+    }
+    localStorage.setItem(SAVE_KEY, JSON.stringify(G.save));
+    G.saveFail = false;
+  } catch (e) {
+    if (!G.saveFail) { G.toast = { text: 'YOUR PROGRESS COULD NOT BE SAVED (THE BROWSER REFUSED). COPY A SAVE CODE IN OPTIONS > SAVE', t: 10 }; console.warn('save failed', e); }
+    G.saveFail = true;
+  }
 }
 
 // Settings, each with its default, so a file from an older build gets the new ones untouched (Options, ui/options.js)

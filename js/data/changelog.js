@@ -5,6 +5,11 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.99.10', name: 'Safer Saves', lines: [
+    "The save from before each session is kept as a backup. If your save can't be read, the backup is loaded and you are told, and the broken one is kept, not written over.",
+    "If the browser refuses to save your progress, you are told at once, and pointed to OPTIONS > SAVE to copy a save code.",
+    "A fight in the boss lab never saves anything.",
+  ] },
   { v: '0.99.9', name: 'Fewer Moves', lines: [
     "Vorn's five raid attacks (the mirage, the abyss, the slice, the wake and the rush) and three of his swords (Sheathed, Ribbon and Hundred) are Red Vorn's only now.",
     "Hollow fights on his own with 7 moves instead of 11: Loops, Grit, Tacks and the knife are gone.",

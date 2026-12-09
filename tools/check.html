@@ -238,6 +238,38 @@ const FULL_SAVE = `(() => {
       a = all(sim(0.3, { bot: false }));
       check(`fresh save window: ${tab}`, !a.length, short(a));
     }
+    // plan 21 build 9: a save from the middle of the game's life (tools/fixtures/mid-save.json) loads and every window opens
+    const MID = await (await fetch('fixtures/mid-save.json', { cache: 'reload' })).text();
+    r = ev(`(() => { G.save = readSave(${JSON.stringify(MID)}); G.settings.tut = false; Tut.on = null; Hub.enter(); return [G.save.level, G.save.job, !!G.save.talents.tTempered].join(); })()`);
+    check('a mid-game save loads (and loses Tempered)', r === '19,gloam,false', r);
+    for (const tab of ['status', 'skills', 'shadows', 'forge', 'throne', 'feats', 'controls']) {
+      ev(`Hub.open('${tab}')`);
+      a = all(sim(0.3, { bot: false }));
+      check(`mid-game save window: ${tab}`, !a.length, short(a));
+    }
+    // every place at home, on the mid-game save and on one far along
+    for (const [name, setup] of [['mid-game', `G.save = readSave(${JSON.stringify(MID)});`], ['far along', FULL_SAVE]]) {
+      ev(setup); ev('Hub.win = false; Hub.enter();');
+      for (const [place, open, close] of [['gate', 'GatePicker.open()', 'GatePicker.close()'], ['chest', 'Chest.open()', 'Chest.close()'], ['slate', 'Slate.open()', 'Slate.close()'], ['low gate', 'LowGate.open()', 'LowGate.close()']]) {
+        ev(open);
+        a = all(sim(0.3, { bot: false }));
+        ev(close);
+        check(`${name} save, ${place} window`, !a.length, short(a));
+      }
+    }
+    // the Forge makes one item of each slot; a Dispatch party goes and comes back with salt
+    ev(FULL_SAVE);
+    r = ev(`(() => { const s = G.save; return Object.keys(SLOTS).map(slot => { const id = Object.keys(ITEMS).find(k => ITEMS[k].slot === slot && !ITEMS[k].job); delete s.items[id]; for (const [m, n] of Object.entries(ITEMS[id].cost)) s.mats[m] = n; return forgeItem(s, id) && ownsItem(s, id); }).join(); })()`);
+    check('the Forge makes one item of each slot', r === 'true,true,true', r);
+    r = ev(`(() => { const s = G.save; s.away = []; const gate = dispatchGates(s)[0], t = s.shadows[0].type; const went = sendParty(s, gate, [t]); s.worked = true; const back = partiesHome(s); return [went, back.length, back[0] && back[0].salt > 0, s.away.length].join(); })()`);
+    check('a Dispatch party goes and comes back with salt', r === 'true,1,true,0', r);
+    // a lab fight never writes progress; a save the browser refuses says so
+    r = ev(`(() => { writeSave(); const before = localStorage.getItem(SAVE_KEY); G.lab = { god: true }; G.save.level = 77; writeSave(); const same = localStorage.getItem(SAVE_KEY) === before; G.lab = null;
+      const set0 = Storage.prototype.setItem; Storage.prototype.setItem = function () { throw new Error('full'); }; G.toast = null; G.saveFail = false; writeSave(); Storage.prototype.setItem = set0;
+      const said = !!G.toast && /COULD NOT BE SAVED/.test(G.toast.text); G.toast = null; G.saveFail = false; return [same, said].join(); })()`);
+    check('a lab fight never saves, and a refused save is said', r === 'true,true', r);
+    ev('Hub.win = false; G.save = newSave(); G.settings.tut = false; Tut.on = null; Hub.enter();');   // (back to the fresh save the next checks read)
+
     // plan 21 build 2: a new hunter sees only what does something; a save far along sees everything
     r = ev(`JSON.stringify([HUB_TABS.filter(([id]) => Shown.tab(G.save, id)).length, HOME.places.filter(q => Shown.place(G.save, q.id)).map(q => q.id).join()])`);
     check('a fresh save shows 3 tabs and only the gate and the slate', r === '[3,"gate,slate"]', r);
