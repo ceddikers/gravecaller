@@ -5,6 +5,9 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.97.4', name: 'Underdrawing', lines: [
+    ["When the Ronin General paints his dragon, its whole outline is sketched faintly on the floor first, so you can see where it goes. The brush lays wet grey ink that darkens to black behind it, flings drops of ink beside the body, and you hear it as it goes.", s => !!(s.bosses.ronin && s.bosses.ronin.clears)],
+  ] },
   { v: '0.97.3', name: 'Wet Painting', lines: [
     ["The Ink Temple's four ink wells are carved stone basins of still black ink.", s => (s.rank || 0) > 2],
     ["In the General's mechanics: the anchors are iron stakes that rise out of the wells with the cord wound round them and fray as you cut; the seal stone is carved, with a knob and cord, and its shadow is soft; the painted dragon is brushed in wet ink with spines, legs, a head and whiskers, and its knots are tied cord.", s => !!(s.bosses.ronin && s.bosses.ronin.clears)],

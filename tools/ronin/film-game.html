@@ -6,12 +6,16 @@
 // cropped round the middle of the screen and laid on one sheet (tools/ronin/film.sh cuts the sheet into a GIF).
 //   ?do=move=<id> | seal | dot  &act=2 &stance=crane  &pre=<seconds stepped first, not filmed>  &dur=<seconds filmed>
 //   &cut=<s>: in a mechanic, the anchors/knots are struck one after another, one blow every <s>/hits seconds (a win)
+//   &auto=<n>: the hunter plays it himself: walks (held keys) to the nearest uncut anchor/knot and cuts it with light
+//     attacks, for n of them (99 = all, a win; fewer = a fail he was working at)
+//   &gap=<s>: with auto, after each cut he spends that long moving and dashing about (kept busy: a fail that's close)
+//   &follow: with zoom, the camera follows the hunter (a quarter of the way toward the boss) instead
 //   &zoom=0.6 &cx=800 &cy=760 &up=120: the camera held on that spot of the court at that zoom (a wide shot)
 //   &frames=1: each frame kept as a PNG data URL in window.__frames (no sheet; tools/ronin/film-cdp.js reads them)
 //   &every=2 (30 a second)  &cw=720 &ch=450 (crop)  &cols=4  &dy=-60 (crop centre moved up)
 const Q = new URLSearchParams(location.search), num = (k, d) => (Q.has(k) ? +Q.get(k) : d);
 const DO = Q.get('do') || 'move=eight', ACT = num('act', 1), ST = Q.get('stance') || '', PRE = num('pre', 0), DUR = num('dur', 4), EV = num('every', 2);
-const CUT = num('cut', 0), ZOOM = num('zoom', 0), CX = num('cx', 800), CY = num('cy', 760), UP = num('up', 120), FRAMES = Q.has('frames');
+const AUTO = num('auto', 0), GAP = num('gap', 0), CUT = num('cut', 0), ZOOM = num('zoom', 0), CX = num('cx', 800), CY = num('cy', 760), UP = num('up', 120), FRAMES = Q.has('frames');
 const CW = num('cw', 720), CH = num('ch', 450), COLS = num('cols', 4), DY = num('dy', -40), K = num('k', 1), FW = Math.round(CW * K), FH = Math.round(CH * K);
 const f = document.getElementById('f');
 f.onload = () => {
@@ -26,12 +30,25 @@ f.onload = () => {
         b.gapT = 999; b.queue = []; b.move = null; b.state = 'idle';
         P.x = b.x + 40; P.y = b.y + 200; G.lab = { god: true }; drawLab = () => {};
         window.__pin = { x: P.x, y: P.y };
+        window.__auto = ${AUTO}; window.__done = 0; window.__gap = ${GAP}; window.__wait = 0; window.__seen = 0; window.__wt = 0; G.lockInput = false; Stage.letterbox && Stage.letterbox(false); const tg = Cam.toGround.bind(Cam); Cam.toGround = (x, y) => window.__aimPt || tg(x, y);
         if ('${DO}' === 'seal') b.startMech('seal');
         else if ('${DO}' === 'dot') b.startMech('dot');
         else b.begin('${DO.slice(5)}');
       })()`);
-      const step = n => E(`for (let i = 0; i < ${n}; i++) { if (${CUT} && G.boss.M && !G.boss.M.over) { const M = G.boss.M, L = M.L, qs = M.anchors || M.knots, q = qs.find(q => !q.cut); M.cutT = (M.cutT || 0) + 1 / 60; if (q && M.cutT >= ${CUT} / L.hits) { M.cutT = 0; q.hp -= 1; q.hitT = 0.25; Sfx.play('rnClack'); } } G.player.x = __pin.x; G.player.y = __pin.y; G.player.hp = G.player.maxHp; if (Tut.on) Tut.on = null; frame(1 / 60); }`);
-      if (ZOOM) E(`updateCamera = rdt => Cam.update(rdt, scrX(${CX}, ${CY}), scrY(${CX}, ${CY}, ${UP}), BASE_ZOOM * ${ZOOM}, null);`);
+      const step = n => E(`for (let i = 0; i < ${n}; i++) { if (${CUT} && G.boss.M && !G.boss.M.over) { const M = G.boss.M, L = M.L, qs = M.anchors || M.knots, q = qs.find(q => !q.cut); M.cutT = (M.cutT || 0) + 1 / 60; if (q && M.cutT >= ${CUT} / L.hits) { M.cutT = 0; q.hp -= 1; q.hitT = 0.25; Sfx.play('rnClack'); } } if (__auto) { const P = G.player, M = G.boss.M, K = Input.keys; for (const c of ['KeyW','KeyA','KeyS','KeyD']) K[c] = false;
+          const qs = M && !M.over && M.phase === 'live' ? (M.anchors || M.knots) : null; window.__done = qs ? qs.filter(q => q.cut).length : __done;
+          if (__done > __seen) { __seen = __done; __wait = __gap; }
+          if (__wait > 0) { __wait -= 1 / 60; __wt += 1 / 60; const a = Math.floor(__wt / 0.7) * 2.1, cx = Math.cos(a), cy = Math.sin(a); if (cx > 0.3) K.KeyD = true; if (cx < -0.3) K.KeyA = true; if (cy > 0.3) K.KeyS = true; if (cy < -0.3) K.KeyW = true;
+            if (Math.floor(__wt / 0.7) % 3 === 1 && P.state === 'move' && !P.buf && P.canAct('dash')) { P.aim = a; P.buf = { type: 'dash', t: 0.2 }; } }
+          const q = qs && __done < __auto && __wait <= 0 ? qs.filter(q => !q.cut).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y))[0] : null;
+          if (q) { const dx = q.x - P.x, dy = q.y - P.y, d = Math.hypot(dx, dy); window.__aimPt = { x: q.x, y: q.y };
+            if (d > 300 && P.state === 'move' && !P.buf && P.canAct && P.canAct('dash')) { P.aim = Math.atan2(dy, dx); P.buf = { type: 'dash', t: 0.2 }; }
+            if (d > 62) { if (dx > 14) K.KeyD = true; if (dx < -14) K.KeyA = true; if (dy > 14) K.KeyS = true; if (dy < -14) K.KeyW = true; }
+            else { P.aim = Math.atan2(dy, dx); if (!P.buf && (P.state === 'move' || P.canAct('light'))) P.buf = { type: 'light', t: 0.2 }; } }
+          else window.__aimPt = null; }
+        else { G.player.x = __pin.x; G.player.y = __pin.y; } G.player.hp = G.player.maxHp; if (Tut.on) Tut.on = null; frame(1 / 60); }`);
+      if (ZOOM && Q.has('follow')) E(`updateCamera = rdt => { const P = G.player, B = G.boss, x = lerp(P.x, B.x, 0.25), y = lerp(P.y, B.y, 0.25); Cam.update(rdt, scrX(x, y), scrY(x, y, ${UP}), BASE_ZOOM * ${ZOOM}, null); };`);
+      else if (ZOOM) E(`updateCamera = rdt => Cam.update(rdt, scrX(${CX}, ${CY}), scrY(${CX}, ${CY}, ${UP}), BASE_ZOOM * ${ZOOM}, null);`);
       step(Math.round(PRE * 60));
       if (FRAMES) {
         const n = Math.round(DUR * 60 / EV), gc = W.document.querySelector('canvas'), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = FW; c.height = FH;

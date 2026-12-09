@@ -65,8 +65,10 @@ Object.assign(RoninGeneral.prototype, {
       Object.assign(this.M, { path, done: 0, knots: RN_KNOTS.map(k => { const p = path[Math.round(k * (path.length - 1))]; return { x: p.x, y: p.y, f: k, r: 46, hp: L.hits, max: L.hits, cut: false, hitT: 0 }; }) });
       this.M.saved = RnCourt.px.slice();
       this.M.ink = rnDragonInk(path);
-      // a faint grey sketch of where he'll paint, so its whole length can be read from the start
-      for (let i = 0; i < path.length; i += 2) { const [X, Y] = rnArt(path[i].x, path[i].y); RnCourt.dot(X, Y, INK_C[6]); RnCourt.dot(X + 1, Y, INK_C[6]); }
+      // the whole dragon sketched faintly on the floor in a broken pale wash, so it can be read before the brush gets there
+      { const has = new Set(this.M.ink.px.map(q => q[2] * 8192 + q[1]));
+        for (const q of this.M.ink.px) { const k = q[2] * 8192 + q[1], edge = !has.has(k - 1) || !has.has(k + 1) || !has.has(k - 8192) || !has.has(k + 8192);
+          if (edge ? inoise2(52, q[1] / 3, q[2] / 3) > 0.3 : inoise2(53, q[1] / 2, q[2] / 2) > 0.8) RnCourt.dot(q[1], q[2], INK_C[edge ? 5 : 6]); } }
       RnCourt.show();
     }
     this.go('mech');
@@ -219,7 +221,10 @@ Object.assign(RoninGeneral.prototype, {
     }
     // the painting: tail to head over the clock, written into the floor's own picture as it goes
     const want = Math.min(n, Math.floor(clamp(k / L.clock, 0, 1) * n));
-    if (want > M.done) { rnDragonReveal(M.ink, want / n); M.done = want; if ((M.showT = (M.showT || 0) + dt) > 0.08) { M.showT = 0; RnCourt.show(); } }
+    const wet = rnDragonReveal(M.ink, want / n, k); M.done = Math.max(M.done, want);
+    if ((wet || want > M.done) && (M.showT = (M.showT || 0) + dt) > 0.06) { M.showT = 0; RnCourt.show(); }
+    if (want < n && (M.dropT = (M.dropT || 0) - dt) <= 0) { M.dropT = 0.22; const p = path[want]; f.splash({ x: p.x, y: p.y, u: 3 }, 3, p.ang, 0.8, 0.5); }
+    if (want < n && (M.brushT = (M.brushT || 0) - dt) <= 0) { M.brushT = 1.5; Sfx.play('rnBrush'); }
     if (M.knots.every(q => q.cut)) { M.over = 'won'; M.ot = 0; return; }
     if (k >= L.clock) { M.over = 'fail'; M.ot = 0; for (const e of [-1, 1]) { const h = path[n - 1], c = Math.cos(h.ang), s = Math.sin(h.ang), [X, Y] = rnArt(h.x - s * e * 26 + c * 12, h.y + c * e * 26 + s * 12).map(Math.round); for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (i * i + j * j * 1.6 <= 10) RnCourt.dot(X + i, Y + j, INK_V[1]); } RnCourt.show(); Sfx.play('rnSeal'); return; }
     // the wet painting slows the hunter
@@ -294,7 +299,7 @@ function rnDragonInk(path) {
     }
     // the wet shine, in patches on its upper side
     if (!lv && v * q.ny < 0 && qv > 0.25 && qv < 0.62 && inoise2(48, s / 18, v / 6) > 0.7) lv = 3;
-    put(X, Y, f, lv);
+    put(X, Y, f + 0.011 * qv * qv + (inoise2(51, X / 4, Y / 4) - 0.5) * 0.004, lv);
   }
   // solid tapering ink along a curve (spines, legs, claws, horns, mane, whiskers): w0 at the root to w1 at the tip
   const taper = (pts, w0, w1, f, dryTip = 0.3) => {
@@ -333,14 +338,32 @@ function rnDragonInk(path) {
     const wh = []; for (let k = 0; k <= 16; k++) { const t = k / 16; wh.push(H(44 + t * 230, sd * (16 + t * 50 + Math.sin(t * 5.5) * 34))); }
     taper(wh, 5, 0.6, 1, 0.3);
   }
+  // ink flung off the brush: drops beside the body, each with a few small satellites, landing as the brush passes
+  for (let k = 0; k < 90; k++) {
+    const f0 = 0.03 + R() * 0.95, p = at(f0), [c, sn, nx, ny] = frame(p), sd = R() < 0.5 ? -1 : 1, dd = W(f0) * (1.05 + R() * 0.7) + R() * R() * 60, al = (R() - 0.3) * 30;
+    const cx = (p.x + nx * sd * dd + c * al) * S, cy = (p.y + ny * sd * dd + sn * al) * TS, rp = 0.6 + R() * R() * 2.6, lag = 0.004 + dd / 4000;
+    for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (i * i + j * j <= rp * rp) put(Math.round(cx) + i, Math.round(cy) + j, f0 + lag, rp > 1.6 ? 0 : 1);
+    for (let m = 0; m < 3; m++) if (R() < 0.6) put(Math.round(cx + (c * 6 + (R() - 0.5) * 8) * (m + 1) * 0.7), Math.round(cy + (sn * 6 + (R() - 0.5) * 8) * (m + 1) * 0.5), f0 + lag + 0.002, 2);
+  }
   // every pixel with the moment the painting reaches it (0..1 of the clock)
   const out = [];
-  for (const [k, [f, lv]] of buf) out.push([f, k % 8192, Math.floor(k / 8192), INK_C[Math.min(lv, RN_FLOOR_TOP)]]);
+  for (const [k, [f, lv]] of buf) out.push([f, k % 8192, Math.floor(k / 8192), INK_C[Math.min(lv, RN_FLOOR_TOP)], INK_C[Math.min(lv + 3, RN_FLOOR_TOP)], INK_C[Math.min(lv + 1, RN_FLOOR_TOP)]]);
   out.sort((p, q) => p[0] - q[0]);
   return { px: out, i: 0 };
 }
 // lay the painting up to fraction f of its length
-function rnDragonReveal(K, f) { const P = K.px; while (K.i < P.length && P[K.i][0] <= f) { const q = P[K.i++]; RnCourt.dot(q[1], q[2], q[3]); } }
+// lay the painting up to fraction f of its length at time now: fresh ink lands pale, darkens, and soaks in to its tone
+// over about half a second, so the brush leaves a wet edge behind it. Returns whether any ink is still wet.
+function rnDragonReveal(K, f, now) {
+  const P = K.px, Wt = K.wet || (K.wet = []);
+  while (K.i < P.length && P[K.i][0] <= f) { const q = P[K.i]; RnCourt.dot(q[1], q[2], q[4]); Wt.push([now, K.i, 0]); K.i++; }
+  let j = 0;
+  for (const w of Wt) { const age = now - w[0], q = P[w[1]];
+    if (age > 0.55) { RnCourt.dot(q[1], q[2], q[3]); continue; }
+    if (age > 0.18 && !w[2]) { w[2] = 1; RnCourt.dot(q[1], q[2], q[5]); }
+    Wt[j++] = w; }
+  Wt.length = j; return j > 0;
+}
 
 // ---------------------------------------------------------------- drawing the mechanics
 Object.assign(RoninGeneral.prototype, {
