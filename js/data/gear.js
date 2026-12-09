@@ -135,7 +135,7 @@ const matHow = id => {
   const M = MATS[id];
   if (M.how) return M.how;
   if (M.gate) return `Enemies in the ${GATES[M.gate].name} sometimes leave it.`;
-  return M.part ? `Break ${bossPoss(M.part[0])} ${M.says}, then win.` : `${BOSSES[M.boss].name.replace(/^the /, 'The ')} sometimes leaves one when beaten.`;
+  return M.part ? `Break ${M.part.length > 2 ? 'any part of ' + BOSSES[M.part[0]].name.replace(/^the /, 'the ') : bossPoss(M.part[0]) + ' ' + M.says}, then win. Each part broken gives one.` : `${BOSSES[M.boss].name.replace(/^the /, 'The ')} sometimes leaves one when beaten.`;
 };
 const bossPoss = type => { const n = BOSSES[type].name.replace(/^The /, 'the '); return n + '\'s'; };
 
@@ -259,11 +259,15 @@ const itemStat = it => (it.slot === 'weapon' ? `+${GEAR.atk} attack` : it.slot =
 const newWorn = () => ({ weapon: null, armour: null, charm: null });
 // Whether he is wearing an item. Called many times a step, so it does almost nothing.
 const wears = id => { const w = G.save.worn; return !!w && w[ITEMS[id].slot] === id; };
-const matCount = (s, id) => (s.mats && s.mats[id]) || 0;
+// Plan 21 build 8c: one part per boss. A boss's other part materials became aliases of its first one (onePart, run once
+// everything is loaded: data/one-part.js); a save or a line that names an old one reads the boss's part.
+const MAT_ALIAS = {};
+const matId = id => MAT_ALIAS[id] || id;
+const matCount = (s, id) => (s.mats && s.mats[matId(id)]) || 0;
 // Whether he may know of a material or an item yet (no spoilers, the user 2026-12-05): a gate's material once its gate
 // is open, a boss's keepsake or part once that boss is beaten, an item once he could know every material in it.
 const bossBeaten = (s, b) => bossRec(s, b).clears > 0;
-const matKnown = (s, id) => { const M = MATS[id]; return id === 'salt' || matCount(s, id) > 0 || (M.gate ? gateOpen(s, M.gate) : M.boss ? bossBeaten(s, M.boss) : M.part ? bossBeaten(s, M.part[0]) : true); };
+const matKnown = (s, id) => { id = matId(id); const M = MATS[id]; return id === 'salt' || matCount(s, id) > 0 || (M.gate ? gateOpen(s, M.gate) : M.boss ? bossBeaten(s, M.boss) : M.part ? bossBeaten(s, M.part[0]) : true); };
 // (an item made for one job, ITEMS[id].job, is only shown to and made by that job: the Ronin General's brush and scythe)
 const jobFits = (s, id) => !ITEMS[id].job || ITEMS[id].job === s.job;
 const itemKnown = (s, id) => ownsItem(s, id) || (jobFits(s, id) && Object.keys(ITEMS[id].cost || {}).every(m => matKnown(s, m)));
@@ -295,7 +299,7 @@ function fixGear(s) {
   for (const id in mats) {
     if (!Number.isFinite(mats[id]) || mats[id] <= 0) continue;
     // a part saved quietly before anything was made from it (boss.part) becomes its material
-    const [type, name] = id.split('.'), m = name ? Object.keys(MATS).find(k => partOf(MATS[k], type, name)) : id;
+    const [type, name] = id.split('.'), m = name ? Object.keys(MATS).find(k => partOf(MATS[k], type, name)) : matId(id);
     if (m && MATS[m]) s.mats[m] = matCount(s, m) + Math.floor(mats[id]);
     else if (/^[a-z]+\.[a-zA-Z]+$/.test(id)) s.mats[id] = Math.floor(mats[id]);
   }
@@ -307,7 +311,7 @@ function fixGear(s) {
 // ---------------------------------------------------------------- what is left behind
 
 const matsCount = () => !G.trial && !G.lab && !G.yard && !G.again && G.state === 'run';
-const addMat = (s, id, n) => { s.mats[id] = matCount(s, id) + n; };
+const addMat = (s, id, n) => { s.mats[matId(id)] = matCount(s, id) + n; };
 
 // Something has died on the road: it may leave salt, and its gate's material. Shadows, the dead he raised
 // and bosses leave nothing, and each room (or floor) can only give so much.

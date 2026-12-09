@@ -328,6 +328,13 @@ const FULL_SAVE = `(() => {
     r = ev(`(() => { const s = newSave(); s.used = { rend: 29 }; const n = TALENTS[SOCKETS.rend]; const a = socketHidden(s, n); s.used.rend = 30; const b = socketHidden(s, n);
       const o = readSave(JSON.stringify(Object.assign(newSave(), { clears: 2 }))); delete o.cut21; const old = readSave(JSON.stringify(o)); return [a, b, versionsShown(old, 'rend'), !!TALENTS.twinVer].join(); })()`);
     check("a skill's versions show after 30 uses, and Twin Versions is gone", r === 'true,false,true,false', r);
+    // plan 21 build 8c: one part per boss; old parts convert one for one, recipes ask for the boss's part
+    r = ev(`(() => { const o = newSave(); o.mats = { fang: 1, mane: 2, shackle: 1, vHorn: 1, vTip: 2 }; const s = readSave(JSON.stringify(o));
+      const bosses = new Set(Object.values(MATS).filter(M => M.part && !M.how).map(M => M.part[0]));
+      const one = [...bosses].every(b => Object.values(MATS).filter(M => M.part && !M.how && M.part[0] === b).length === 1);
+      const costsOk = Object.values(ITEMS).every(it => Object.keys(it.cost).every(m => MATS[m]));
+      return [s.mats.fang, s.mats.vHorn, one, costsOk, matCount(s, 'mane')].join(); })()`);
+    check('each boss leaves one kind of part, old parts carry over, and every recipe names a real material', r === '4,3,true,true,4', r);
     ev('Hub.win = false; Options.open();');
     for (const pg of ev('OPT_PAGES.map(p => p[0])')) { ev(`Options.page = '${pg}'`); a = all(sim(0.2, { bot: false })); check(`options page: ${pg}`, !a.length, short(a)); }
     ev('Options.on = false; Title.enter();');

@@ -5,6 +5,11 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.99.8', name: 'One Part Each', lines: [
+    "Each boss leaves one kind of part instead of one for each part you can break: break any part of it and win, and you get one for each part broken. Which part you break still matters in the fight. The Ronin General's sword binding stays its own.",
+    "Recipes that asked for two of a boss's parts ask for two of its one part. Parts you already had are kept, one for one.",
+    "The chest groups what you have by gate, with a count for each.",
+  ] },
   { v: '0.99.7', name: 'Fewer Bonuses', lines: [
     "Fight grades no longer add to your stats. They stay as your best with each boss, and S or better still adds to the chance to rise. A save from before gets stat points back: 1 for each S, 2 for each SS, 3 for each SSS.",
     "Tempering's Tempered (+2 to every stat) and the Umbra tree's Twin Versions (both versions of a skill at once) are gone. Their talent points come back.",

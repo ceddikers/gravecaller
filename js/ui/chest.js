@@ -3,11 +3,9 @@
 // only what each item takes (X / Y); the whole hoard is here (the user's ask, after v0.33.0). Hover or pick one to see
 // where it comes from and what it goes into.
 
-const CHEST_GROUPS = [
-  ['FROM THE GATES', id => id === 'salt' || !!MATS[id].gate],
-  ['KEEPSAKES', id => !!MATS[id].boss],
-  ['BROKEN PARTS', id => !!MATS[id].part],
-];
+// (plan 21 build 8c: grouped by gate, each with its count; a gate with nothing he knows of isn't shown)
+const matGate = id => { const M = MATS[id], b = M.boss || (M.part && M.part[0]); return M.gate || Object.keys(GATES).find(g => GATES[g].boss === b) || 'exam'; };
+const chestGroups = () => [['GRAVE SALT', id => id === 'salt'], ...Object.keys(GATES).map(g => [GATES[g].name.toUpperCase(), id => id !== 'salt' && matGate(id) === g]), ['EXAMS', id => id !== 'salt' && matGate(id) === 'exam']];
 
 // Spare materials can be traded for salt (v0.46.0): only what no item he hasn't made yet still needs.
 // (Every unmade item counts, known or not, so a trade never costs him a later recipe.)
@@ -29,7 +27,7 @@ const Chest = {
   // every material, in the order drawn
   // only what he may know of: no future gate's or boss's materials (the user, 2026-12-05)
   ids(f) { return Object.keys(MATS).filter(id => f(id) && matKnown(G.save, id)); },
-  order() { return CHEST_GROUPS.flatMap(([, f]) => this.ids(f)); },
+  order() { return chestGroups().flatMap(([, f]) => this.ids(f)); },
   // what it goes into: each item that takes some, and how many
   uses(id) { return Object.keys(ITEMS).filter(k => ITEMS[k].cost && ITEMS[k].cost[id] && itemKnown(G.save, k)).map(k => [k, ITEMS[k].cost[id]]); },
 
@@ -39,8 +37,8 @@ const Chest = {
     let j = i;
     if (Bind.menu('right', true)) j = Math.min(L.length - 1, i + 1);
     if (Bind.menu('left', true)) j = Math.max(0, i - 1);
-    if (Bind.menu('down', true)) j = Math.min(L.length - 1, i + per);
-    if (Bind.menu('up', true)) j = Math.max(0, i - per);
+    if (Bind.menu('down', true)) j = Math.min(L.length - 1, i + 4);
+    if (Bind.menu('up', true)) j = Math.max(0, i - 4);
     if (j !== i) { this.sel = L[j]; Sfx.play('ui', 0.3); }
   },
 
@@ -48,23 +46,20 @@ const Chest = {
     const s = G.save, m = Input.mouse, { x, y, w, h, cell, per } = CHEST;
     box(0, 0, VW, VH, 'rgba(2,3,12,0.6)');
     panel(x, y, w, h, 'YOUR CHEST');
-    // the grid, a heading for each kind
-    let yy = y + 74;
-    for (const [title, f] of CHEST_GROUPS) {
-      const ids = this.ids(f), have = ids.reduce((k, id) => k + (matCount(s, id) > 0), 0);
-      if (!ids.length) continue;
-      txt(title, x + 34, yy + 10, 11, '#8fb4e8', 'left', 700, 3);
-      txt(`${have} / ${ids.length}`, x + 34 + per * cell - 6, yy + 10, 10, '#66749c', 'right', 700, 1);
-      yy += 20;
+    // the grid: a heading for each gate, two gates to a row
+    const G2 = chestGroups().map(([title, f]) => [title, this.ids(f)]).filter(([, ids]) => ids.length), colW = Math.floor(per / 2) * cell + 6;
+    G2.forEach(([title, ids], gi) => {
+      const gx = x + 34 + (gi % 2) * colW, gy = y + 66 + Math.floor(gi / 2) * (CHEST.tall + 22), have = ids.reduce((k, id) => k + (matCount(s, id) > 0), 0);
+      txt(title, gx, gy + 10, 10, '#8fb4e8', 'left', 700, 2);
+      txt(`${have} / ${ids.length}`, gx + colW - 14, gy + 10, 10, '#66749c', 'right', 700, 1);
       ids.forEach((id, k) => {
-        const cx = x + 34 + (k % per) * cell, cy = yy + Math.floor(k / per) * CHEST.tall, n = matCount(s, id), on = this.sel === id;
+        const cx = gx + k * cell, cy = gy + 16, n = matCount(s, id), on = this.sel === id;
         rowPlate(cx, cy, cell - 6, CHEST.tall - 6, on ? 'gold' : n ? 'blue' : undefined);
         stamp(iconArt(MATS[id].icon, !n), cx + (cell - 6 - 36) / 2, cy + 2);
         txt(String(n), cx + (cell - 6) / 2, cy + CHEST.tall - 12, 10, n ? '#ffffff' : '#56648c', 'center', 800, 0);
         if (m.x >= cx && m.x < cx + cell - 6 && m.y >= cy && m.y < cy + CHEST.tall - 6) { if (this.sel !== id) this.sel = id; }
       });
-      yy += Math.ceil(ids.length / per) * CHEST.tall + 12;
-    }
+    });
 
     // the one picked
     const id = this.sel, M = MATS[id], n = matCount(s, id), dx = x + 34 + per * cell + 14, dw = x + w - 30 - dx;
