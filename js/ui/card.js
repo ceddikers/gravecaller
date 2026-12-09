@@ -33,13 +33,9 @@ const HunterCard = {
       ['SHADOWS', `${(s.shadows || []).length} RAISED   ·   ${cmdOf(s)} COMMAND`],
     ];
     if (best) out.push(['STRONGEST SHADOW', `${(best.name || SHADOW_DEFS[best.type].name).toUpperCase()}   ${GRADES[best.grade].toUpperCase()}   LV ${best.level}`]);
-    // his shadows' Aspects that aren't stat points (those show in violet on the stats along the foot: shadows/aspects.js)
-    const A = typeof aspectsNow === 'function' ? aspectsNow(s) : {}, pc = v => Math.round(v * 1000) / 10 + '%';
-    const extra = Object.keys(A).filter(k => !ASPECT_STATS[k] && A[k]).map(k => ({ mana: `+${A[k]} MANA`, counter: `+${pc(A[k])} COUNTER`, critD: `+${pc(A[k])} CRIT DMG`, leech: `${pc(A[k])} HEAVY LEECH`, stagger: `+${pc(A[k])} STAGGER`, cd: `-${pc(A[k])} COOLDOWNS`, heavy: `+${pc(A[k])} HEAVY` }[k]));
-    if (extra.length) out.push(['ASPECTS', extra.slice(0, 3).join('   ·   ')]);
+    // (his shadows' tier bonus shows in violet on the stats along the foot: shadows/aspects.js)
     if (s.kin && Object.keys(s.kin).length) out.push(['GRAVE KIN', `${Object.keys(s.kin).length} FOUND`]);   // (jobs/powers.js)
     out.push(['MEMORIES FOUND', String((s.mems || []).length)]);
-    if (gradePct(s)) out.push(['FIGHT GRADES', `+${gradePct(s)}% ALL STATS`]);   // (boss/grade.js)
     if (red) out.push(['TITLES', String(red)]);
     return out;
   },

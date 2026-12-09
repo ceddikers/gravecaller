@@ -273,7 +273,7 @@ const FULL_SAVE = `(() => {
     // plan 21 build 5: one name per thing. No player-facing string may use a retired word (the changelog keeps its
     // history, and people may talk as they like), and no description runs over 40 words.
     {
-      const RETIRED = /\b(finishers?|splinters?|experience|gifts?|champions?|units|records|three a gate)\b/i, bad = [];
+      const RETIRED = /\b(finishers?|splinters?|experience|gifts?|champions?|units|records|three a gate|aspects?)\b/i, bad = [];
       const srcs = [...W.document.scripts].map(x => x.getAttribute('src')).filter(u => u && u.startsWith('js/') && !/changelog|talk\.js|render3d|\/lab/.test(u));
       for (const u of srcs) {
         const src = await fetch('../' + u.split('?')[0]).then(x => x.text());
@@ -317,6 +317,17 @@ const FULL_SAVE = `(() => {
     r = ev(`(() => { G.settings.seenVer = '0.1.0'; Title.enter(); const shut = Title.panel === null; News.open(); News.draw(520, 70, 710, 580); return [shut, News.unseen(), News.older].join(); })()`);
     check("WHAT'S NEW waits to be opened, and starts short", r === 'true,false,false', r);
     ev(FULL_SAVE);
+    // plan 21 build 8a/8b: an old save gets the cut stat bonuses back as points once; the squad gives a tier bonus
+    r = ev(`(() => { const o = Object.assign(newSave(), { clears: 3, level: 12, points: 2, grades: { ashfang: 6, bell: 4 } }); o.talents = { tTempered: true, tSunder: true }; delete o.cut21;
+      const s = readSave(JSON.stringify(o)), again = readSave(JSON.stringify(s)), fresh = readSave(JSON.stringify(newSave()));
+      return [s.points, !!s.talents.tTempered, s.cutBack && s.cutBack.talent, again.points, !!fresh.cutBack].join(); })()`);
+    check('cut stat bonuses come back as points once, only to old saves', r === '6,false,1,6,false', r);
+    r = ev(`(() => { const s = newSave(); s.shadows = [{ type: 'ridgeback', grade: 2, level: 5, xp: 0, deployed: true, lead: true }, { type: 'fangling', grade: 0, level: 5, xp: 0, deployed: true }]; fixSquad(s); const A = aspectsNow(s); return [A.all, A.str, A.int].join(); })()`);
+    check('each shadow in the squad gives its tier bonus to every stat, the lead double', r === '5,5,5', r);
+    // plan 21 build 8d: a skill's versions show after 30 uses (an old save sees them all), and BOTH is gone
+    r = ev(`(() => { const s = newSave(); s.used = { rend: 29 }; const n = TALENTS[SOCKETS.rend]; const a = socketHidden(s, n); s.used.rend = 30; const b = socketHidden(s, n);
+      const o = readSave(JSON.stringify(Object.assign(newSave(), { clears: 2 }))); delete o.cut21; const old = readSave(JSON.stringify(o)); return [a, b, versionsShown(old, 'rend'), !!TALENTS.twinVer].join(); })()`);
+    check("a skill's versions show after 30 uses, and Twin Versions is gone", r === 'true,false,true,false', r);
     ev('Hub.win = false; Options.open();');
     for (const pg of ev('OPT_PAGES.map(p => p[0])')) { ev(`Options.page = '${pg}'`); a = all(sim(0.2, { bot: false })); check(`options page: ${pg}`, !a.length, short(a)); }
     ev('Options.on = false; Title.enter();');
@@ -466,7 +477,7 @@ const FULL_SAVE = `(() => {
     sim(6, { bot: false, until: '!Loading.on' }); ev('Tut.on = null; G.settings.tut = false; G.player.recalc();');
     r = ev(`(() => { const hp = G.player.maxHp, k1 = gradeK(); Object.assign(G.run, { perfects: 6, counters: 2, staggers: 2, parts: 2, time: 60, potions: 0, hits: 0, stone: 3 });
       onBossDead(); const R = G.results; return [k1, R.grade, R.gradeKeep.more, G.save.grades.matron, gradeK(), G.player.maxHp > hp, (R.odds ? R.odds.parts : []).some(p => p[0] === 'FIGHT GRADE SSS' && p[1] === 15), keepGrade(G.save, 'matron', 4).up, G.save.grades.matron].join(); })()`);
-    check('a best grade adds to all stats once per boss, and S or better adds to the chance to rise', r === '1.01,6,3,6,1.04,true,true,false,6', r);
+    check('a best grade is kept as a record and adds nothing to stats (plan 21), and S or better adds to the chance to rise', r === '1,6,0,6,1,false,true,false,6', r);
     ev("G.enemies = G.enemies.filter(e => e !== G.boss); G.player.iframes = 99; G.sub = 'results';");
     a = all(sim(1.2, { bot: false })); ev('frame(1 / 60, true)'); a = a.concat(all(null));
     check('the results draw with the fight grade', !a.length && ev('G.results.gt > 0'), short(a));

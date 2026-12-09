@@ -415,7 +415,7 @@ function statTip(st, p, n) {
   G.save = real;
   const N = STATS, then = (a, b) => (a === b ? `${a} (as high as it goes)` : `${a}, then ${b}`);
   const asp = typeof aspectsNow === 'function' ? aspectsNow()[st.id] || 0 : 0;
-  return [[st.name[0] + st.name.slice(1).toLowerCase(), 'title'], ...(asp ? [[`+${asp} from your shadows' Aspects, counted in the numbers below`, 'num']] : []), ...{
+  return [[st.name[0] + st.name.slice(1).toLowerCase(), 'title'], ...(asp ? [[`+${asp} from your shadows' tier bonus, counted in the numbers below`, 'num']] : []), ...{
     str: () => [[`Attack: +${N.strAtk} a point`], [then(Math.round(p.atkP), Math.round(q.atkP)), 'num']],
     agi: () => [[`Attack speed: +${pc(N.agiSpd)} a point, up to +${pc(N.spdMax)}`], [then(pc(p.aspd), pc(q.aspd)), 'num'], [`Crit chance: +${pc(N.agiCrit)} a point`], [then(pc(p.crit), pc(q.crit)), 'num'], [`Dash charge back: -${N.agiDash} s a point, down to ${N.dashMin} s`], [then(p.dashCdMax.toFixed(3) + ' s', q.dashCdMax.toFixed(3) + ' s'), 'num']],
     vit: () => [[`Health: +${N.vitHp} a point`], [then(p.maxHp, q.maxHp), 'num']],

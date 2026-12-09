@@ -64,12 +64,7 @@
     pot0.call(this);
     if (tal('tHands') && this.potions < n) this.hp = Math.min(this.maxHp, hp + (this.hp - hp) * TN.hands);
   };
-  // Tempered: +2 to every stat
-  P0.recalc = function () {
-    const s = G.save && G.save.stats, on = s && tal('tTempered');
-    if (on) for (const k in s) s[k] += 2;
-    try { return re0.call(this); } finally { if (on) for (const k in s) s[k] -= 2; }
-  };
+  // (Tempered, +2 to every stat, was cut in plan 21: a save that had it gets its point back, data/shown.js)
 }
 // Salt Nose
 {

@@ -12,7 +12,7 @@ const FGRADE = {
   names: ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'],
   min: [0, 40, 55, 70, 80, 90, 97],          // the Dominance each needs
   col: ['#8a94a8', '#7fd0a0', '#5fb8ff', '#b48cff', '#ffcf5a', '#ff9a3a', '#ff4a5a'],
-  stats: [0, 0, 0, 0, 0.01, 0.02, 0.03],     // all stats, for a boss's best grade
+  stats: [0, 0, 0, 0, 0, 0, 0],              // (plan 21: no longer adds to stats; old saves got stat points for it)
   arise: [0, 0, 0, 0, 5, 10, 15],            // + to the chance to rise, for this kill's grade
 };
 
@@ -49,10 +49,8 @@ function gradeTip(s, type) {
     ['Fight grade', 'title'],
     ['Every boss kill gets a fight grade from its Dominance:'],
     [FGRADE.names.map((n, i) => `${n} ${FGRADE.min[i]}+`).join('   '), 'num'],
-    ['Your best grade with each boss adds to all your stats (health, mana, attack, skill power, crit chance): S +1%, SS +2%, SSS +3%. Each boss counts once.'],
     ['S or better also adds to the chance of the boss rising: S +5%, SS +10%, SSS +15%.'],
     ...(type ? [[`Your best with ${BOSSES[type].name}: ${best >= 0 ? FGRADE.names[best] : 'none yet'}`, 'num']] : []),
-    [`All your stats now: +${gradePct(s)}%`, 'num'],
   ];
 }
 
@@ -74,6 +72,5 @@ function drawGradeCard(res, x, y, w = 180, h = 236) {
   if (G_.more) txt(`+${G_.more}% ALL STATS`, x + w / 2, y + 182, 12, '#8affb8', 'center', 800, 2);
   else if (g < 4) txt(`S AT ${FGRADE.min[4]} DOMINANCE`, x + w / 2, y + 182, 10, 'rgba(200,220,255,0.55)', 'center', 700, 1);
   if (FGRADE.arise[g] && res.odds) txt(`+${FGRADE.arise[g]}% TO RISE`, x + w / 2, y + 204, 10, '#b49cff', 'center', 800, 2);
-  txt(`ALL STATS +${gradePct()}%`, x + w / 2, y + h - 14, 10, 'rgba(200,220,255,0.6)', 'center', 700, 1);
   tipFor(x, y, w, h, () => gradeTip(G.save, type));
 }

@@ -68,6 +68,24 @@ const Shown = {
 
 // On loading a save from before plan 21's build 3 (raw: the save as stored, without newSave's fields): whatever it
 // already had, it keeps (Gravecall, the crown). Saves made since carry shown21.
+// Plan 21 build 8a: fight grades no longer add to all stats, and Tempering's Tempered (+2 to every stat) is gone. A save
+// from before gets the same back once: stat points for each boss's best grade (S 1, SS 2, SSS 3), and Tempered's
+// talent point (dropping it from his talents frees the point), and Twin Versions' the same way (build 8d).
+const CUT21 = { gradePts: [0, 0, 0, 0, 1, 2, 3] };
+function fixCuts21(s, raw) {
+  if (raw && raw.cut21) return;
+  s.cut21 = 1;
+  if (!raw) return;
+  const back = { stats: 0, talent: 0 };
+  for (const t in s.grades || {}) back.stats += CUT21.gradePts[s.grades[t]] || 0;
+  if (s.talents && s.talents.tTempered) { delete s.talents.tTempered; back.talent++; }
+  if (s.talents && s.talents.twinVer) { delete s.talents.twinVer; back.talent++; }
+  s.twinVer = null;
+  s.usedOld = 1;   // (versions of every skill stay shown: talents.js versionsShown)
+  if (back.stats) s.points = (s.points || 0) + back.stats;
+  if (back.stats || back.talent) s.cutBack = back;   // (said once at home: ui/hub.js)
+}
+
 function fixShown(s, raw) {
   if (raw && raw.shown21) return;
   s.graveGiven = s.ariseUnlocked ? 1 : 0;

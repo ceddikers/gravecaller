@@ -205,14 +205,14 @@ const BRANCHES = {
   // Sovereign (docs/plan/17 section 5.4, step 14). What they do: jobs/sovereign.js; numbers: SV.
   sovereign: { name: 'Sovereign', line: 'The army', col: '#b49cff', open: true, nodes: [
     T_('roster1', 'Deep Roster', 0, '+1 Command point.'),
-    T_('kin', 'Kinship', 0, () => `Your lead shadow's Aspect is ${Math.round((SV.kin - 1) * 100)}% stronger (3x its Aspect in all, instead of 2x).`),
+    T_('kin', 'Kinship', 0, () => `Your lead shadow's tier bonus is ${Math.round((SV.kin - 1) * 100)}% stronger (3x in all, instead of 2x).`),
     T_('order', 'Standing Order', 0, () => `Shadows you send at an enemy with a tap of Command keep to it until it dies, and deal ${Math.round((SV.order - 1) * 100)}% more damage to it.`),
     T_('fury', 'Shared Fury', 1, () => `A heavy attack that spends four pips or more sends every shadow at what it hit, at ${SV.fury}x damage for their next attack.`),
     T_('rearise', 'Rearise', 1, () => `Fallen shadows re-form by themselves in ${SV.rearise} s instead of ${REFORM_TIME} s, and re-forming one by hand costs no mana.`),
     T_('quick', 'Quick Call', 1, () => `The Pair bar fills ${Math.round((SV.quick - 1) * 100)}% faster.`),
     T_('ranks', 'Close Ranks', 2, () => `Shadows within ${meters(SV.ranks.r)} of you deal ${Math.round((SV.ranks.k - 1) * 100)}% more damage.`),
     T_('exchange', 'Shadow Exchange', 2, () => `Tap Command while it is cooling down to swap places with your lead shadow. You can't be hit for ${SV.exchange.safe} s as you do. Once every ${SV.exchange.cd} s.`),
-    T_('second', 'Second Aspect', 2, () => `The boss shadow with the highest tier that you own but have not deployed also gives its Aspect, at half.`),
+    T_('second', 'Second Bonus', 2, () => `The boss shadow with the highest tier that you own but have not deployed also gives its tier bonus, at half.`),
     T_('encore', 'Encore', 2, () => `For ${SV.encore} s after a pair skill, signatures cost no Authority.`),
     T_('first', 'First Command', 3, () => `The first signature in each fight costs no Authority, and every signature that hits a boss adds ${SV.first} Stagger.`),
     T_('legion', 'Legion', 4, 'You have two more points of Command.'),
@@ -242,7 +242,6 @@ const BRANCHES = {
     T_('chainSp', 'Spell Chain', 2, () => `Use ${UV.chain} different skills in a row and the first one's cooldown ends at once.`),
     T_('ublade', 'Umbral Blade', 2, p => `Each time you have spent ${UV.ublade.spend} mana on skills, your light attacks also throw a short slash for ${UV.ublade.time} s: ${p.atkP} attack × ${UV.ublade.k} = ${Math.round(p.atkP * UV.ublade.k)}.`),
     T_('burn', 'Chain Burn', 2, () => 'A skill used at four pips or more spends all your pips instead of mana. Used while a boss is flashing blue, its hits count as a counter.'),
-    T_('twinVer', 'Twin Versions', 2, () => `Gives the skills listed here a third choice, BOTH, which uses both of their versions at once: ${TWINABLE.map(id => (BRANCHES.skills.nodes.find(n => n.skill === id) || { name: id }).name).join(', ')}. Pick it under the skill's socket. One skill at a time.`),
     T_('seal5', 'Fifth Seal', 3, () => `A fifth skill slot, on ${typeof Bind !== 'undefined' ? Bind.label('skill5') : 'V'}. Fill it at home, under SKILLS.`),
     T_('price', 'Blood Price', 4, () => `Skills cost health instead of mana: ${UV.price.hp} health for each point of mana they would cost (never your last point). Each skill hit heals you for ${Math.round(UV.price.heal * 100)}% of its damage.`),
   ] },
@@ -258,7 +257,7 @@ const BRANCHES = {
     T_('iron', 'Iron Will', 2, () => `Once each fight, a hit that would kill you leaves you at 1 health instead and throws back every enemy within ${meters(UV.iron.r)}.`),
     T_('gasp', 'Last Gasp', 2, () => `Below ${Math.round(UV.gasp.at * 100)}% health, potions heal ${UV.gasp.k}× as much.`),
     T_('berserk', 'Berserk', 3, () => `Below ${Math.round(UV.berserk.at * 100)}% health you move and attack ${Math.round(UV.berserk.spd * 100)}% faster and gain Authority ${UV.berserk.auth}× as fast.`),
-    T_('lone', 'Lone Monarch', 4, () => `With none of your shadows standing, each point of Command gives you ${Math.round(UV.lone.dmg * 100)}% more damage and ${Math.round(UV.lone.taken * 100)}% less damage taken. With none deployed, you also get one boss shadow's Aspect, picked here, at its tier.`),
+    T_('lone', 'Lone Monarch', 4, () => `With none of your shadows standing, each point of Command gives you ${Math.round(UV.lone.dmg * 100)}% more damage and ${Math.round(UV.lone.taken * 100)}% less damage taken. With none deployed, you also get one boss shadow's tier bonus, picked here.`),
   ] },
   blade: { name: 'Blade', line: 'Light and heavy attacks', col: '#ffd75a', open: true, nodes: [
     T_('whet', 'Honed', 0, () => `Every ${['', '', 'second', 'third', 'fourth'][TN.honed.every]} light attack in a row on the same enemy deals ${Math.round(TN.honed.k * 100)}% more. Hitting something else, or a heavy attack, starts the count again.`),
@@ -305,7 +304,6 @@ const BRANCHES = {
     T_('tSalt', 'Salt Nose', 1, () => `+${Math.round((TN.salt - 1) * 100)}% Grave Salt from everything.`),
     T_('tTrophy', 'Trophy Hunter', 2, () => `+${Math.round(TN.trophy * 100)}% damage to a boss for each of its parts you have broken.`),
     T_('tHands', 'Steady Hands', 2, () => `Potions heal ${Math.round((TN.hands - 1) * 100)}% more.`),
-    T_('tTempered', 'Tempered', 3, '+2 to every stat.', { kind: 'key' }),
   ] },
   // the versions of each skill: one talent opens both, with no row rule (docs/plan/17 section 5.8)
   skills: { name: 'Skills', line: 'Two more versions of each skill', col: '#6ac8ff', open: true, nodes: [
@@ -400,7 +398,7 @@ const footingK = () => TN.footing * ((tal('tFoot1') ? 1 : 0) + (tal('tFoot2') ? 
 // Which version of a skill he uses: 'A', 'B' or '' for the plain one.
 const mutOf = id => (socketFor(id) ? G.save.muts[id] || '' : '');
 // Whether version v of a skill is on: its own pick, or both at once (Twin Versions, data above)
-const twinOf = id => tal('twinVer') && G.save.twinVer === id && TWINABLE.includes(id) && !!mutOf(id);
+const twinOf = id => false;   // (Twin Versions, both at once, was cut in plan 21: a save that had it gets its point back)
 const verIs = (id, v) => mutOf(id) === v || twinOf(id);
 const SOCKETS = {};
 for (const id in TALENTS) if (TALENTS[id].kind === 'socket' && MUTS[TALENTS[id].skill]) SOCKETS[TALENTS[id].skill] = id;
@@ -410,13 +408,17 @@ const socketFor = skill => !!SOCKETS[skill] && tal(SOCKETS[skill]);
 const talentSealed = n => (n.line ? false : n.kind === 'shadow' ? !n.boss : !BRANCHES[n.branch].open || (n.kind === 'socket' && !MUTS[n.skill]));
 
 // A socket for a skill he hasn't learned: its name and what it holds stay hidden (the user, 2026-12-05).
-const socketHidden = (s, n) => n.kind === 'socket' && !!SKILLS[n.skill] && !ownsSkill(s, n.skill);
+// Plan 21 build 8d: and a skill's versions show only once he has used it VER_USES times (a save from before sees them all).
+const VER_USES = 30;
+const skillUses = (s, id) => (s.used && s.used[id]) || 0;
+const versionsShown = (s, id) => !!s.usedOld || skillUses(s, id) >= VER_USES;
+const socketHidden = (s, n) => n.kind === 'socket' && !!SKILLS[n.skill] && (!ownsSkill(s, n.skill) || (!s.talents[n.id] && !versionsShown(s, n.skill)));
 // Why a talent can't be learned now, or '' if it can.
 function talentBlock(s, id) {
   const n = TALENTS[id];
   if (!throneOpen(s)) return 'Defeat Ashfang to wake the Throne';
   if (talentSealed(n)) return 'Not in the game yet';
-  if (socketHidden(s, n)) return 'It opens once you know its skill';
+  if (socketHidden(s, n)) return ownsSkill(s, n.skill) ? `It opens once you have used its skill ${VER_USES} times` : 'It opens once you know its skill';
   if (s.talents[id]) return 'Learned';
   if (n.branch && BRANCHES[n.branch].job && BRANCHES[n.branch].job !== jobOf(s)) return `Walk the ${BRANCHES[n.branch].name} path first`;
   if (n.kind === 'shadow') { if (!s.shadows.some(q => (n.shadows || [n.boss]).includes(q.type))) return `Raise ${n.need || SHADOW_DEFS[n.boss].name} as a shadow first`; }

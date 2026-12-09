@@ -42,6 +42,10 @@ const Hub = {
       if (id === 'grave') G.toast = { text: `NEW SKILL: GRAVECALL  ${key ? `[${key}]` : '-  PUT IT ON A KEY IN SKILLS'}`, t: 7 };
       if (id === 'one') G.toast = { text: 'ONE SHADOW OF EACH TYPE NOW: YOUR REPEATS WERE FOLDED INTO THEM. SEE SHADOWS', t: 8 };
     }
+    // (plan 21 build 8a: what an older save got back for the cut stat bonuses, said once)
+    if (!G.toast && s.cutBack) { const c = s.cutBack; G.toast = { text: [c.stats ? `+${c.stats} STAT POINTS` : '', c.talent ? `+${c.talent} TALENT ${c.talent > 1 ? 'POINTS' : 'POINT'}` : ''].filter(Boolean).join(' AND ') + " BACK: SOME BONUSES WERE CUT (WHAT'S NEW SAYS WHICH)", t: 9 }; delete s.cutBack; writeSave(); }
+    // (plan 21 build 8d: skills whose versions opened in a gate)
+    if (!G.toast && s.verNew && s.verNew.length) { G.toast = { text: `NEW AT THE SEAT: VERSIONS OF ${s.verNew.map(id => SKILLS[id].name.toUpperCase()).join(', ')}`, t: 7 }; s.verNew = []; writeSave(); }
     if (!G.toast && trees.length) G.toast = { text: `THE THRONE HAS ${trees.length > 1 ? 'NEW TREES' : 'A NEW TREE'}: ${trees.map(id => (id === 'shadows' ? 'SOCKETS' : treeInfo(id).name.toUpperCase())).join(', ')}`, t: 7 };
     if (!G.toast && s.homes <= 1) G.toast = { text: `${Bind.move()} TO WALK.  ${Bind.label('command')} BY THE GATE TO CHOOSE ONE.  ${Bind.label('status')} FOR THE SYSTEM WINDOW`, t: 8 };
     // he walks out of the gate
@@ -430,7 +434,7 @@ function drawShadowsPanel(x, y, w, h) {
   const rows = [
     ...(big ? [['BOND', `${B.name}: ${B.say(B, sh.grade)}`, !sh.deployed || sh === lead, () => [[B.name, 'title'], ['Only the bond of whoever leads is on.'], ...GRADES.map((g, i) => [`${g}: ${B.by(B, i)}`, i === sh.grade ? 'num' : 'text'])]]] : []),
     // (what it gives him while it is in the squad: shadows/aspects.js)
-    ...(typeof aspectRow === 'function' && aspectRow(sh, lead) ? [['ASPECT', aspectRow(sh, lead).text, sh.deployed && !G.exam, aspectRow(sh, lead).tip]] : []),
+    ...(typeof aspectRow === 'function' && aspectRow(sh, lead) ? [['TIER BONUS', aspectRow(sh, lead).text, sh.deployed && !G.exam, aspectRow(sh, lead).tip]] : []),
     ['SIGNATURE', `${SIGS[sh.type].name}: ${sigSay(sh.type, lv(15))}`, true],
     ...(T ? [['LEVEL 5', `${T.name}: ${T.say(T)}`, lv(5)]] : []),
     ...(T && WOLF[sh.type] ? [['LEVEL 10', `Second Bite: after a lunge, bites whatever is in reach for × ${GNASH.mult} damage`, lv(10)]] : []),

@@ -5,6 +5,12 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.99.7', name: 'Fewer Bonuses', lines: [
+    "Fight grades no longer add to your stats. They stay as your best with each boss, and S or better still adds to the chance to rise. A save from before gets stat points back: 1 for each S, 2 for each SS, 3 for each SSS.",
+    "Tempering's Tempered (+2 to every stat) and the Umbra tree's Twin Versions (both versions of a skill at once) are gone. Their talent points come back.",
+    "Shadows no longer each give a different Aspect. Every shadow in the squad gives a TIER BONUS to every stat: +1 at Common and Elite, +2 at Knight and Commander, +3 at Marshal. Whoever leads still gives double, and bonds are unchanged.",
+    "A skill's two versions show at the Seat after you have used that skill 30 times. A save from before sees them all.",
+  ] },
   { v: '0.99.6', name: 'Easier to Read', lines: [
     "WHAT'S NEW no longer opens by itself after an update: its button on the title says NEW instead. It shows the newest three versions, and SHOW OLDER for the rest.",
     "OPTIONS has an ACCESSIBILITY page: warning colours, impact flashes, screen shake and holds are there now.",

@@ -76,7 +76,6 @@ const GLYPHS = {
   chainSp: ['ww.......', 'w.w......', '.wcc.....', '..c.cc...', '....c.cc.', '......c.w', '.......ww', '.........', '.........'],
   ublade: ['.......ww', '......wwc', '.....wwc.', '....wwc..', '.c.wwc.c.', '..wwc.c..', '.wwc.c...', 'wwc.c....', '.c.c.....'],
   burn: ['....w....', '...wcw...', '..wc.cw..', '..wc.cw..', '.wcc.ccw.', '.wc.w.cw.', '.wcwwwcw.', '..wcccw..', '...www...'],
-  twinVer: ['ww.....cc', 'w.w...c.c', '.w.w.c.c.', '..w.wc.c.', '...wwc...', '..c.cw.w.', '.c.c..w.w', 'c.c....ww', 'cc.......'],
   seal5: ['wwwwwwwww', 'w.......w', 'w.ccccc.w', 'w.c.....w', 'w.cccc..w', 'w.....c.w', 'w.cccc..w', 'w.......w', 'wwwwwwwww'],
   price: ['....c....', '...ccc...', '..ccccc..', '.ccwcccc.', '.cwccccc.', '.ccccccc.', '..ccccc..', '...ccc...', '.........'],
   hardy: ['.wwwwwww.', 'wcccccccw', 'wcccwcccw', 'wccwwwccw', 'wcccwcccw', '.wcccccw.', '..wcccw..', '...wcw...', '....w....'],
@@ -129,7 +128,6 @@ const GLYPHS = {
   tSalt: ['....w....', '...www...', '..wwcww..', '.wwcccww.', '..wwcww..', '...www...', '....w....', '.........', 'c.c.c.c.c'],
   tTrophy: ['.c.....c.', '.cc...cc.', '..ccccc..', '..cwcwc..', '..ccccc..', '...ccc...', '....w....', '...www...', '..wwwww..'],
   tHands: ['..w.w.w..', '..w.w.w..', '.ww.w.ww.', '.wwwwwww.', '.wwwwwww.', '..wwwww..', '...ccc...', '..ccccc..', '...ccc...'],
-  tTempered: ['.wwwwwww.', '.wwwwwww.', '....w....', '....w....', '....w....', 'ccccccccc', '.ccccccc.', '...ccc...', '.ccccccc.'],
   lock: ['...ccc...', '..c...c..', '..c...c..', '.ccccccc.', '.cccdccc.', '.ccdddcc.', '.cccdccc.', '.ccccccc.', '.........'],
 };
 const SEALED_GLYPH = {
@@ -182,9 +180,8 @@ const TREES = {
       tSunder: [246, 424], tFoot1: [396, 436], tPockets: [546, 424],
       tFoot2: [296, 328], tSalt: [496, 328],
       tTrophy: [296, 234], tHands: [496, 234],
-      tTempered: [396, 140],
     },
-    links: ['tSunder tFoot2', 'tFoot1 tFoot2', 'tFoot1 tSalt', 'tPockets tSalt', 'tFoot2 tTrophy', 'tSalt tHands', 'tTrophy tTempered', 'tHands tTempered'],
+    links: ['tSunder tFoot2', 'tFoot1 tFoot2', 'tFoot1 tSalt', 'tPockets tSalt', 'tFoot2 tTrophy', 'tSalt tHands'],
     shape: (x, y) => inPoly(x, y, [[-150, 150], [150, 150], [120, 176], [60, 184], [70, 230], [-70, 230], [-60, 184], [-120, 176]]) || y > 20 && y < 70 && Math.abs(x) < 70 || Math.abs(x) < 9 && y >= 70 && y < 140,
   },
   // the skill book: one socket per skill with versions, no rows. The left page has the level skills and Gravecall (room
@@ -220,10 +217,10 @@ const TREES = {
     at: {
       well: [250, 436], overflow: [400, 430], long: [550, 424],
       echo: [200, 340], sigil: [350, 336], cold: [500, 330],
-      chainSp: [130, 242], ublade: [276, 238], burn: [422, 234], twinVer: [568, 230],
+      chainSp: [130, 242], ublade: [276, 238], burn: [422, 234],
       seal5: [270, 142], price: [430, 50],
     },
-    links: ['well echo', 'well sigil', 'overflow sigil', 'long cold', 'echo chainSp', 'echo ublade', 'sigil ublade', 'sigil burn', 'cold burn', 'cold twinVer', 'chainSp seal5', 'ublade seal5', 'seal5 price'],
+    links: ['well echo', 'well sigil', 'overflow sigil', 'long cold', 'echo chainSp', 'echo ublade', 'sigil ublade', 'sigil burn', 'cold burn', 'chainSp seal5', 'ublade seal5', 'seal5 price'],
     shape: (x, y) => inRound(x, y, -18, 121, 114) && !inRound(x, y, 34, 98, 96) || [[92, 60], [126, 108], [84, 150], [150, 44]].some(([a, c]) => Math.abs(x - a) + Math.abs(y - c) < 4),
   },
   // a tongue of black fire
@@ -457,30 +454,28 @@ function drawTalentCard(id, x, y, w, h) {
 }
 function talentChanged() { G.player.recalc(); G.player.resetTalents(); writeSave(); }
 
-// Lone Monarch: which boss shadow's Aspect he carries when none are deployed (shadows/aspects.js)
+// Lone Monarch: which boss shadow's tier bonus he carries when none are deployed (shadows/aspects.js)
 function drawLonePick(x, y, w) {
   const s = G.save, all = loneChoices(s);
-  if (!all.length) { txtWrap('Arise a boss shadow to pick its Aspect here.', x, y + 20, w, 12, '#ffd75a'); return; }
+  if (!all.length) { txtWrap('Arise a boss shadow to pick it here.', x, y + 20, w, 12, '#ffd75a'); return; }
   let i = all.findIndex(q => q.type === s.loneAsp);
   const go = d => { i = i < 0 ? (d > 0 ? 0 : all.length - 1) : (i + d + all.length) % all.length; s.loneAsp = all[i].type; talentChanged(); Sfx.play('ui'); };
   if (btn(x, y, 32, 32, '<', { size: 12, gap: 0 })) go(-1);
   if (btn(x + w - 32, y, 32, 32, '>', { size: 12, gap: 0 })) go(1);
-  const q = all[i], A = q && ASPECTS[q.type];
+  const q = all[i];
   box(x + 38, y, w - 76, 32, 'rgba(5,9,28,0.7)');
-  txt(q ? `${SHADOW_DEFS[q.type].name.toUpperCase()}: ${aspectSay(A.k, aspectOne(q))}` : 'PICK AN ASPECT', x + w / 2, y + 21, q && txtWidth(`${SHADOW_DEFS[q.type].name.toUpperCase()}: ${aspectSay(A.k, aspectOne(q))}`, 11, 0) > w - 86 ? 9 : 11, q ? '#e0c8ff' : '#ffd75a', 'center', 700, 0);
-  tipFor(x + 38, y, w - 76, 32, () => [['Lone Monarch Aspect', 'title'], ['With no shadows deployed, you get this Aspect at the tier of your best one of that shadow. Not in exams.'], ...(loneAspect(s) ? [['In use now.', 'num']] : [['Not in use: a shadow is deployed.', 'text']])]);
+  txt(q ? `${SHADOW_DEFS[q.type].name.toUpperCase()}: ${aspectSay('all', aspectOne(q))}` : 'PICK A BOSS SHADOW', x + w / 2, y + 21, q && txtWidth(`${SHADOW_DEFS[q.type].name.toUpperCase()}: ${aspectSay('all', aspectOne(q))}`, 11, 0) > w - 86 ? 9 : 11, q ? '#e0c8ff' : '#ffd75a', 'center', 700, 0);
+  tipFor(x + 38, y, w - 76, 32, () => [['Lone Monarch', 'title'], ['With no shadows deployed, you get the tier bonus of your best one of that shadow. Not in exams.'], ...(loneAspect(s) ? [['In use now.', 'num']] : [['Not in use: a shadow is deployed.', 'text']])]);
 }
 // Which version of a skill to use.
 function drawVersions(id, x, y, w) {
-  const s = G.save, twin = twinOf(id), now = twin ? 'AB' : mutOf(id), p = G.player, all = [{ id: '', name: 'Plain', line: 'The skill as you learned it.', say: () => [] }, ...MUTS[id]];
-  // (Twin Versions: both at once, for one skill at a time)
-  if (tal('twinVer') && TWINABLE.includes(id)) all.push({ id: 'AB', name: 'Both', line: `${MUTS[id][0].name} and ${MUTS[id][1].name} at once (Twin Versions). Only one skill can use both.`, say: () => [] });
+  const s = G.save, now = mutOf(id), p = G.player, all = [{ id: '', name: 'Plain', line: 'The skill as you learned it.', say: () => [] }, ...MUTS[id]];
   const wide = all.map(M => txtWidth(M.name.toUpperCase(), 10)), spare = (w - 6 * (all.length - 1) - wide.reduce((a, b) => a + b, 0)) / all.length;
   let bx = x;
   all.forEach((M, i) => {
     const bw = Math.floor((wide[i] + spare) / 2) * 2;
     if (btn(bx, y, bw, 32, M.name.toUpperCase(), { size: 10, gap: 0, active: now === M.id }) && now !== M.id) {
-      if (M.id === 'AB') { s.twinVer = id; if (!s.muts[id]) s.muts[id] = 'A'; } else { s.muts[id] = M.id; if (s.twinVer === id) s.twinVer = null; }
+      s.muts[id] = M.id;
       talentChanged();
     }
     tipFor(bx, y, bw, 32, () => [[M.name, 'title'], [M.line], ...M.say(p).map(([k, v]) => [`${k[0] + k.slice(1).toLowerCase()}: ${v}`, 'num'])]);
