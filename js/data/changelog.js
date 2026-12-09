@@ -5,6 +5,9 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.97.2', name: 'Paper and Water', lines: [
+    ["The Ink Temple's floors have their own music: a quiet piece for exploring, and a faster one with shamisen and taiko when enemies close in.", s => (s.rank || 0) > 2],
+  ] },
   { v: '0.97.1', name: 'Torn Binding', lines: [
     ["When the Ronin General's sword binding breaks, the ropes split, unwind and hang torn from the sheath, and the paper seals tear in two. His tiger spirit has rounder hips and ears that show from behind.", s => !!(s.bosses.ronin && s.bosses.ronin.clears)],
     ["His shadow has a Grave Kin gift: every 4th shadow hit on the same threaded enemy bursts as ink for 40% of your attack.", s => !!(s.bosses.ronin && s.bosses.ronin.clears)],

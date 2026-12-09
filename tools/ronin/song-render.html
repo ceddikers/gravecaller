@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>render a song</title></head><body><pre id="out">rendering</pre>
+<script>
+// tools/ronin/song-render.html?id=gate-temple : renders one song from the game's score and samples, writes it as base64 WAV
+// into #out (for tools/ronin/song-render.sh, headless)
+function load(src) { return new Promise(ok => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ok; document.head.appendChild(s); }); }
+function wav(b) {
+  const L = b.getChannelData(0), R = b.numberOfChannels > 1 ? b.getChannelData(1) : L, n = L.length, sr = b.sampleRate;
+  const buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 4, true);
+  for (let i = 0; i < n; i++) { v.setInt16(44 + i * 4, Math.max(-1, Math.min(1, L[i])) * 32767, true); v.setInt16(46 + i * 4, Math.max(-1, Math.min(1, R[i])) * 32767, true); }
+  return new Uint8Array(buf);
+}
+(async () => {
+  const out = document.getElementById('out');
+  try {
+    await load('../../js/core/score.js'); SCORE.root = '../../music/samples/';
+    for (const f of ['moon', 'ronin']) await load('../../js/music/' + f + '.js');
+    const id = new URLSearchParams(location.search).get('id'), S = SONGS[id];
+    await Score.need(id);
+    const b = await Score.render(id, 0, S.sections.length, 2, 'song'), u = wav(b);
+    let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    out.textContent = 'WAV ' + btoa(s);
+  } catch (e) { out.textContent = 'ERROR ' + e.stack; }
+})();
+</script></body></html>

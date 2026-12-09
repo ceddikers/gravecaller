@@ -125,6 +125,84 @@ const RONIN3 = {
 };
 SONGS['boss-ronin-3'] = RONIN3;
 
-// his gate's floors use the moonlit way's music until the temple has its own
-if (SONGS['gate-moon'] && !SONGS['gate-temple']) { SONGS['gate-temple'] = SONGS['gate-moon']; if (SONGS['gate-moon-hush']) SONGS['gate-temple-hush'] = SONGS['gate-moon-hush']; }
+// ===================================================================================== THE INK TEMPLE'S FLOORS
+// THE INK TEMPLE · "Wet Ink". The floors' fight theme, played when enemies close in. E in scale (E F A B C), 4/4,
+// 126 bpm. Not the garden's raid (A in scale, 154, hammered sixteenths): here the shamisen picks eighths in a steady
+// walking pattern, plucked low strings answer on the off-beats, and the koto states the first two bars of his tune
+// (TA), so his theme is in the walls before you meet him. The middle is the shakuhachi over held strings and the
+// men's voices; the end is a bar of near silence and one wooden stamp, like a seal coming down.
+const { arp } = Mu;
+const T_ROOTS = ['E', 'E', 'A', 'E', 'F', 'F', 'A', 'B'];
+const T_CH = { E: 'E3 B3 E4 F4', A: 'A2 E3 A3 C4', F: 'F2 C3 F3 A3', B: 'B2 F3 B3 E4' };
+const T_LOW = { E: 'E2', A: 'A1', F: 'F1', B: 'B1' };
+// the koto: his tune's head (TA's first two bars), twice, the second time falling to A
+const T_HEAD = TA[0] + ' | ' + TA[1] + ' | r.16 | r.16 | ' + TA[0] + ' | E5.6 C5.2 A4.8 | r.16 | r.16';
+const T_ACC = [1.25, 0.8, 0.95, 0.8, 1.1, 0.8, 0.95, 0.85];
+function templeWalk(full) {
+  const ev = [
+    ...arp(T_ROOTS.map(r => T_CH[r]), [0, 2, 1, 2, 0, 3, 1, 2], 'gmsham', 0, B4({ every: 2, dyn: full ? 'mf' : 'mp', acc: T_ACC, release: 0.2 })),
+    ...arp(T_ROOTS.map(r => T_LOW[r] + ' ' + T_LOW[r].replace(/\d/, d => +d + 1)), [-1, 0, -1, 1, -1, 0, -1, 0], 'cbspic', 0, B4({ every: 2, dyn: 'mf' })),
+    ...seq((full ? 'f ' : 'mf ') + T_HEAD, 'gmkoto', 0, B4({ release: 1.5 })),
+    ...drums('X.......x.......|X.......x.....x.', 'taiko', 0, 8, B4()),
+    ...drums(full ? '4.6.4.6.4.6.4.6.' : '....6.......6...', 'shime', 0, 8, B4()),
+    ...drums('X...............|................|................|........X.......', 'odaiko', 0, 8, B4()),
+  ];
+  if (full) ev.push(
+    ...seq('mf ' + T_HEAD, 'gmshaku', 0, B4({ ...SHAKU, oct: -1 })),
+    ...pads(T_ROOTS.map(r => T_CH[r].split(' ').slice(0, 2).join(' ')), 'vc', 0, B4({ dyn: 'mp' })),
+    ...drums('..x...x...x...x.', 'wood', 0, 8, B4()),
+  );
+  return ev;
+}
+const TEMPLE = {
+  title: 'THE INK TEMPLE', name: 'Wet Ink', info: "E in scale · 4/4 · 126 bpm · plays when enemies close in · shamisen walking in eighths, plucked low strings, koto with the general's tune, shakuhachi, cellos, men's voices, taiko, shime, giant drum, wood", bpm: 126, barLen: 16, cls: 'floor', loop: 1, gain: 0.76, in: 1.5, out: 4,
+  mix: { gmsham: 0.26, cbspic: 0.44, gmkoto: 0.3, gmshaku: 0.34, vc: 0.3, cb: 0.4, gmoohs: 0.22, taiko: 0.3, shime: 0.2, odaiko: 0.3, wood: 0.2, rin: 0.3, gong: 0.28 },
+  sections: [
+    { name: 'INTRO', bars: 2, build: () => [
+      hit('rin', 1, 0, 0, 'mf', B4()),
+      ...arp(['E3 B3 E4 F4', 'E3 B3 E4 F4'], [0, 2, 1, 2], 'gmsham', 0, B4({ every: 2, dyn: 'mp', acc: [0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95] })),
+      ...drums('X...............|X.......X...x.x.', 'taiko', 0, 2, B4()),
+    ] },
+    { name: 'WALK', bars: 8, build: () => templeWalk(false) },
+    { name: 'SCROLL', bars: 8, build: () => [
+      hit('gong', 0, 0, 0, 'mp', B4()),
+      ...seq('mf ' + line(TB), 'gmshaku', 0, B4(SHAKU)),
+      ...pads(VOX, 'gmoohs', 0, B4({ dyn: 'p' })),
+      ...pads(['A2 E3', 'C3 F3', 'A2 E3', 'B2 E3', 'A2 E3', 'C3 F3', 'C3 F3', 'B2 E3'], 'vc', 0, B4({ dyn: 'mp' })),
+      ...seq('mp ' + line(RB.map(r => r + '.16')), 'cb', 0, B4({ release: 1 })),
+      ...arp(CB.map(c => c), [0, -1, 1, -1, 2, -1, 1, -1], 'gmsham', 0, B4({ every: 2, dyn: 'p' })),
+      ...drums('X...............|........x.......', 'odaiko', 0, 8, B4()),
+      ...drums('....x.......x...', 'shime', 0, 8, B4()),
+    ] },
+    // near silence, then the seal: a held low E, two koto notes, one wooden stamp and the drum under it
+    { name: 'SEAL', bars: 2, build: () => [
+      ...seq('pp E2.32', 'cb', 0, B4({ release: 1 })),
+      ...seq('p r.8 F4.4 E4.4 | r.16', 'gmkoto', 0, B4({ release: 2 })),
+      hit('wood', 0, 1, 8, 'f', B4()), hit('taiko', 0, 1, 8, 'f', B4()), hit('odaiko', 1, 1, 12, 'mf', B4()),
+    ] },
+    { name: 'WALK · FULL', bars: 8, build: () => templeWalk(true) },
+  ],
+};
+// THE INK TEMPLE · HUSH · "Paper and Water", for exploring. E in scale, 58 bpm, pp to mp. A low drone on E, the
+// court's water: koto notes falling one at a time like ink dripping from a scroll; his tune's first bar far off on
+// the shakuhachi, once early and once late; the men's voices once; the temple bowl struck twice.
+const T_DRIPS = [[2, 'B5'], [3, 'E5'], [6, 'F5'], [7, 'C6'], [11, 'A5'], [13, 'E5'], [17, 'B5'], [19, 'F5'], [22, 'E6']];
+const TEMPLE_HUSH = {
+  title: 'THE INK TEMPLE · HUSH', name: 'Paper and Water', info: "E in scale · 58 bpm · a drone on E, koto drips, a far shakuhachi with the general's tune, men's voices, the temple bowl", bpm: 58, barLen: 16, cls: 'floor', loop: 1, amb: 'cave', in: 3, out: 3, gain: 0.8,
+  mix: { cb: 0.3, vc: 0.24, gmkoto: 0.24, gmshaku: 0.3, gmoohs: 0.22, rin: 0.3 },
+  sections: [
+    { name: 'INTRO', bars: 1, build: () => [...seq('pp E2.16<', 'cb', 0, B4({ attack: 2 }))] },
+    { name: 'HUSH', bars: 24, build: () => [
+      ...seq('pp E2.192 E2.192', 'cb', 0, B4({ attack: 2 })),
+      ...seq('pp E3+B3.128< r.64 A2+E3.128> r.64', 'vc', 0, B4({ attack: 2, v: 0.8 })),
+      ...seq('pp ' + TA[0] + ' | ' + TA[1] + ' | ' + TA[2], 'gmshaku', 4, B4({ ...SHAKU, breath: 0.7 })),
+      ...seq('pp ' + TA[4] + ' | ' + TA[5] + ' | ' + TA[6], 'gmshaku', 16, B4({ ...SHAKU, breath: 0.7 })),
+      ...T_DRIPS.flatMap(([b, n], i) => seq(`pp r.${(i * 5) % 12} ${n}.6`, 'gmkoto', b, B4({ release: 2.5 }))),
+      ...pads(['A2 E3 C4'], 'gmoohs', 10, B4({ dyn: 'pp', per: 3 })),
+      hit('rin', 2, 0, 0, 'pp', B4()), hit('rin', 1, 14, 0, 'pp', B4()),
+    ] },
+  ],
+};
+SONGS['gate-temple'] = TEMPLE;
+SONGS['gate-temple-hush'] = TEMPLE_HUSH;
 })();
