@@ -308,6 +308,11 @@ const FULL_SAVE = `(() => {
       }
       G.save = keep; return out.join(', ') || 'ok'; })()`);
     check('early bosses bring their moves in a few at a time', r === 'ok', r);
+    // plan 21 build 7: the gate screen with every gate open (each card draws its boss), HARDER, and the Desk's two modes
+    ev(FULL_SAVE);
+    r = ev(`(() => { try { G.save.job = 'gloam'; Hub.enter(); Hub.arrive = 0; Hub.haul = null; GatePicker.open(); for (const c of GatePicker.list()) { GatePicker.sel = c; GatePicker.omens = false; GatePicker.draw(); GatePicker.omens = true; GatePicker.draw(); } GatePicker.omens = false; GatePicker.close();
+      Hub.open('feats'); for (const m of ['one', 'roll']) { Again.mode = m; Hub.drawWindow(); } Again.mode = 'one'; Hub.win = false; return 'ok'; } catch (e) { return e.message; } })()`);
+    check('the gate screen, HARDER and the Desk draw with every gate open', r === 'ok', r);
     ev('Hub.win = false; Options.open();');
     for (const pg of ev('OPT_PAGES.map(p => p[0])')) { ev(`Options.page = '${pg}'`); a = all(sim(0.2, { bot: false })); check(`options page: ${pg}`, !a.length, short(a)); }
     ev('Options.on = false; Title.enter();');

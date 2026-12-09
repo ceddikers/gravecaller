@@ -88,8 +88,14 @@ function drawAgainResults(res) {
 }
 
 // The Mastery tab's last row: FIGHT AGAIN, Normal or Red, from which act, and the bests
+// (plan 21: with the Roll open, the same row has two modes, ONE BOSS and ALL IN A ROW, so replaying bosses is one place)
 function drawAgainRow(x, y, w, type) {
   const s = G.save;
+  if (Roll.open(s, false)) {
+    const roll = Again.mode === 'roll';
+    [['ONE BOSS', 'one'], ['ALL IN A ROW', 'roll']].forEach(([l, m], i) => { if (btn(x + 40 + i * 136, y + 74, 132, 26, l, { size: 10, gap: 1, active: (m === 'roll') === roll })) Again.mode = m; });
+    if (roll) { drawRollRow(x + 40, y + 5, w - 80); return; }
+  }
   if (!Again.can(s, type)) { txt('BEAT IT ONCE, AND YOU CAN FIGHT IT AGAIN FROM HERE', x + 50, y + 26, 11, 'rgba(160,180,210,0.6)', 'left', 700, 1); return; }
   const canRed = Again.canRed(s, type), red = Again.red && canRed, acts = AGAIN_ACTS[type].length, act = Math.min(Again.act, acts), b = Again.best(s, type, red);
   if (btn(x + 40, y, 190, 40, 'FIGHT AGAIN', { size: 14, active: true })) { Hub.win = false; Again.start(type, red, act); return; }

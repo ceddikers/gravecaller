@@ -495,8 +495,7 @@ function drawFeatsPanel(x, y, w, h) {
   }
   }   // (shadows)
   txt(allFeats(s, type) ? 'All five challenges are done: that earned a talent point.' : 'Finish all five challenges to earn a talent point.', x + 50, Shown.shadows(s) ? gy + 78 : gy, 12, '#ffe08a', 'left', 600, 0.5);
-  drawAgainRow(x, y + h - 64, w, type);   // FIGHT AGAIN (world/again.js)
-  drawRollRow(x + 40, y + h + 10, w - 80);   // THE ROLL, under the panel (world/roll.js)
+  drawAgainRow(x, y + h - 64, w, type);   // FIGHT AGAIN, and THE ROLL as its other mode (world/again.js, world/roll.js)
 }
 
 // What every key does, with the player's own keys. Changing them is in Options (ui/options.js).

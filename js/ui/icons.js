@@ -439,10 +439,13 @@ const PORTRAIT_AT = {
   weaver: [0.5, 0.5], matron: [0.5, 0.67], spiderling: [0.5, 0.52], leaper: [0.5, 0.56], imp: [0.5, 0.48], golem: [0.5, 0.5], stormling: [0.5, 0.42], eel: [0.5, 0.3],
 };
 const portraits = {}, portraitSprites = {};
+// (Vorn's and the Ronin General's own kits are only their art: their bodies are their shadows' kinds)
+const PORTRAIT_AS = { demon: 'vorn', ronin: 'rnGeneral' };
 function portraitSprite(type) {
   if (type in portraitSprites) return portraitSprites[type];
-  if (!WOLF[type] && !KITS[type]) return (portraitSprites[type] = null);
-  const w = makeMob(type, 0, 0, 'ally'), kit = w.kit;
+  const as = PORTRAIT_AS[type] && (WOLF[PORTRAIT_AS[type]] || (KITS[PORTRAIT_AS[type]] || {}).def) ? PORTRAIT_AS[type] : type;
+  if (!WOLF[as] && !(KITS[as] && KITS[as].def)) return (portraitSprites[type] = null);
+  const w = makeMob(as, 0, 0, 'ally'), kit = w.kit;
   w.state = 'chase'; w.t = 0; w.flairCd = 99; w.ang = w.rig.ang = w.lastAng = Math.PI / 2;
   w.rig.reset(0, 0, Math.PI / 2);
   if (kit) { w.hidden = false; w.z = kit.hover || 0; w.burst = w.up = true; if (w.pool) { w.pool.k = 1; w.rig.c.rise = w.rig.sp.pose.rise; } }

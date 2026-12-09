@@ -256,14 +256,10 @@ const Bestiary = {
     const tx = x + (art ? 124 : 30);
     txt(bossWhere(t).toUpperCase(), tx, y + 50, 13, col, 'left', 700, 3);
     txt(examOfBoss(t) ? EXAMS[examOfBoss(t)].name : `${GATES[gateOfBoss(t)].rank}`, tx, y + 72, 11, '#a4bce4', 'left', 700, 2);
-    // the record, then what it leaves
-    const ag = Again.can(s, t) ? Again.best(s, t, false) : null, sh = s.shadows.find(o => o.type === t);
+    // what it leaves (plan 21: its record, times and grades are kept at the Desk at home, not here)
     const parts = Object.values(MATS).filter(M => M.part && M.part[0] === t), keep = Object.values(MATS).find(M => M.boss === t);
     const rows = [
-      ['BEATEN', `${r.clears} ${r.clears === 1 ? 'time' : 'times'}`],
-      ['BEST TIME', r.best === null || r.best === undefined ? '-' : fmtTime(r.best)],
-      ...(ag ? [['FOUGHT AGAIN', `best ${ag.best === null ? '-' : fmtTime(ag.best)}, Dominance ${ag.dom}`]] : []),
-      ['YOUR SHADOW', sh ? `${GRADES[sh.grade][0].toUpperCase() + GRADES[sh.grade].slice(1)}, level ${sh.level}` : SHADOW_DEFS[t] ? 'not raised yet' : 'it cannot be raised'],
+      ['ITS SHADOW', SHADOW_DEFS[t] ? 'can be raised' : 'cannot be raised'],
       ...(parts.length ? [['PARTS TO BREAK', parts.map(M => M.says).join(', ')]] : []),
       ...(parts.length ? [['THEY LEAVE', parts.map(M => M.name).join(', ')]] : []),
       ...(keep ? [['KEEPSAKE', `${keep.name}, sometimes`]] : []),
@@ -275,10 +271,7 @@ const Bestiary = {
     });
     txt('WATCH takes you to its arena: call any move, as often as you like.', x + 30, y + h - 96, 11, 'rgba(200,220,255,0.7)', 'left', 600, 0);
     txt('It cannot hurt you, and it will not fall.', x + 30, y + h - 78, 11, 'rgba(200,220,255,0.7)', 'left', 600, 0);
-    if (Again.can(s, t)) {
-      txt('FIGHT AGAIN is the real fight. It pays nothing.', x + w - 250, y + h - 33, 11, 'rgba(200,220,255,0.7)', 'right', 600, 0);
-      if (btn(x + w - 230, y + h - 56, 200, 36, 'FIGHT AGAIN', { size: 13 })) { Again.start(t, false, 1, 'bestiary'); return; }
-    }
+    // (FIGHT AGAIN is at the Desk at home, with the Roll: one place to replay bosses, plan 21)
     txt(`${Bind.label('up')} / ${Bind.label('down')}  BOSS      ENTER  WATCH      TAB  MONSTERS      ESC  BACK`, cx, 702, 10, 'rgba(180,205,255,0.7)', 'center', 600, 2);
   },
 };

@@ -196,25 +196,42 @@ function omenStep(dt) {
     // (the picker under the omens window doesn't take the mouse)
     if (this.omens) mouseAway(() => draw0.call(this)); else draw0.call(this);
     if (!this.on) return;
+    // HARDER (plan 21): the Red Gate and the Omens, the two ways to make a beaten gate harder for more pay, in one place
     const c = this.sel, can = this.can(c), by = VH - 82;
-    if (c.kind !== 'gate' || this.red(c) || !can || !Omens.open(s, c.id)) { this.omens = false; return; }
-    const list = Omens.picked(c.id), label = list.length ? `OMENS: ${list.length}   +${Math.round(Omens.payOf(list) * 100)}%` : 'OMENS';
-    if (!this.omens && btn(VW / 2 - 100, by - 46, 200, 32, label, { size: 11, active: list.length > 0 })) { this.omens = true; return; }
+    const redCan = c.kind === 'gate' && redOpen(s, c.id), omCan = c.kind === 'gate' && Omens.open(s, c.id);
+    if (!can || (!redCan && !omCan)) { this.omens = false; return; }
+    const list = Omens.picked(c.id), red = this.red(c);
+    const label = red ? `HARDER: RED   +${Math.round((RED.pay - 1) * 100)}%` : list.length ? `HARDER: ${list.length} OMEN${list.length > 1 ? 'S' : ''}   +${Math.round(Omens.payOf(list) * 100)}%` : 'HARDER';
+    if (!this.omens && btn(VW / 2 - 110, by - 46, 220, 32, label, { size: 11, active: red || list.length > 0 })) { this.omens = true; Sfx.play('ui'); return; }
     if (this.omens) this.drawOmens(c.id);
   };
   GatePicker.drawOmens = function (id) {
-    const ks = Object.keys(OMENS), w = 960, h = 190 + ks.length * 50, x = VW / 2 - w / 2, y = Math.round((VH - h) / 2), list = Omens.picked(id);
+    const s = G.save, redCan = redOpen(s, id), omCan = Omens.open(s, id), reds = G.settings.red || (G.settings.red = {}), red = redCan && !!reds[id];
+    const ks = omCan ? Object.keys(OMENS) : [], w = 960, top = redCan ? 92 : 0, h = 150 + top + (omCan ? 40 + ks.length * 50 : 0), x = VW / 2 - w / 2, y = Math.round((VH - h) / 2), list = Omens.picked(id);
     box(0, 0, VW, VH, 'rgba(2,3,12,0.6)');
-    panel(x, y, w, h, 'OMENS');
-    txt(`${GATES[id].name.toUpperCase()}: PICK ANY. EACH MAKES THE RUN HARDER AND PAYS MORE XP AND GRAVE SALT`, VW / 2, y + 80, 11, '#a4bce4', 'center', 700, 1);
-    ks.forEach((k, i) => {
-      const O = OMENS[k], ry = y + 106 + i * 50, on = list.includes(k);
-      // (a tick box is placed by its middle: this lines them up on the left)
-      if (tickBox(x + 30 + (26 + txtWidth(O.name, 13, 2)) / 2, ry, O.name, on, 13)) { Omens.toggle(id, k); Sfx.play(on ? 'ui' : 'marked', 0.5); }
-      txt(O.say, x + 240, ry + 14, 12, on ? '#ffffff' : '#c4d4ee', 'left', 600, 0);
-      txt(`+${Math.round(O.pay * 100)}%`, x + w - 40, ry + 14, 13, on ? '#ffd27a' : '#8a94b0', 'right', 800, 2);
-    });
-    txt(`TOTAL  +${Math.round(Omens.payOf(list) * 100)}% XP AND GRAVE SALT`, VW / 2, y + h - 70, 13, list.length ? '#ffd27a' : '#8a94b0', 'center', 800, 3);
+    panel(x, y, w, h, 'HARDER');
+    let ry = y + 74;
+    if (redCan) {
+      // the Red Gate: on or off
+      if (tickBox(x + 30 + (26 + txtWidth('RED GATE', 13, 2)) / 2, ry, 'RED GATE', red, 13)) { reds[id] = !red; writeSettings(); Sfx.play(red ? 'gift' : 'marked', 0.5); }
+      txt('Its third floor alone, then its boss: stronger, and with new moves.', x + 240, ry + 14, 12, red ? '#ffffff' : '#c4d4ee', 'left', 600, 0);
+      txt(`You may fall to the boss ${RED.tries} times. Every anchor must break.`, x + 240, ry + 34, 12, red ? '#ffffff' : '#c4d4ee', 'left', 600, 0);
+      txt(`+${Math.round((RED.pay - 1) * 100)}%`, x + w - 40, ry + 14, 13, red ? '#ffd27a' : '#8a94b0', 'right', 800, 2);
+      ry += top;
+    }
+    if (omCan) {
+      txt(red ? 'OMENS: NOT IN A RED GATE' : 'OMENS: PICK ANY. EACH MAKES THE RUN HARDER AND PAYS MORE', x + 30, ry + 10, 11, red ? '#6a7290' : '#a4bce4', 'left', 700, 1);
+      ry += 40;
+      ks.forEach((k, i) => {
+        const O = OMENS[k], on = list.includes(k), yy = ry + i * 50, dim = red;
+        // (a tick box is placed by its middle: this lines them up on the left)
+        if (tickBox(x + 30 + (26 + txtWidth(O.name, 13, 2)) / 2, yy, O.name, on && !dim, 13) && !dim) { Omens.toggle(id, k); Sfx.play(on ? 'ui' : 'marked', 0.5); }
+        txt(O.say, x + 240, yy + 14, 12, dim ? '#5a6280' : on ? '#ffffff' : '#c4d4ee', 'left', 600, 0);
+        txt(`+${Math.round(O.pay * 100)}%`, x + w - 40, yy + 14, 13, !dim && on ? '#ffd27a' : '#8a94b0', 'right', 800, 2);
+      });
+    }
+    const pay = red ? RED.pay - 1 : Omens.payOf(list);
+    txt(`TOTAL  +${Math.round(pay * 100)}% XP AND GRAVE SALT`, VW / 2, y + h - 70, 13, pay > 0 ? '#ffd27a' : '#8a94b0', 'center', 800, 3);
     if (btn(VW / 2 - 90, y + h - 52, 180, 34, 'DONE', { size: 12 })) { this.omens = false; Sfx.play('ui'); }
   };
 

@@ -118,6 +118,8 @@ const TUT_FIGHT = {
     say: () => [`Hold ${Bind.label('command')} by him to see his BOONS: bigger powers for this run. One is free; a second costs Grave Salt.`] },
   hazard: { title: 'A HAZARD ROOM', at: null, when: c => !!c.r.active && c.r.active.goal === 'traps' && c.r.active.on,
     say: () => ['The floor here is a trap. Each plate glows before it strikes: be somewhere else when it does.', 'Clear the room and you choose a memory.'] },
+  finds: { title: 'FINDS', at: null, when: c => Object.values(FIND_HELP).some(F => F.near()),
+    say: () => [`Some floors hide a FIND. Walk up to it and press ${Bind.label('command')}.`, 'Each one you meet is explained under HELP, in the System window.'] },
   champion: { title: 'A MARKED ENEMY', at: null, when: c => !!markedNear(560),
     say: () => { const e = markedNear(900), T = e && TRAITS_M[e.marked.trait]; return [`One of them is marked: ${Math.round((MARK.size - 1) * 100)}% bigger, ${Math.round((MARK.dmg - 1) * 100)}% harder hitting, ${MARK.steady}× harder to stagger, and it pays more.`, ...(T ? [`${T.name}: ${T.say}.`] : []), 'Rest the mouse on its bar at the top to read what it does.']; } },
   statuses: { title: 'BUFFS AND DEBUFFS', at: () => statusRect(), when: c => !!statusRect(),
@@ -174,20 +176,20 @@ const TUT_HOME = {
   wForge: { title: 'THE FORGE', at: [512, 130, 276, 34], win: 'forge', say: () => ['Three kinds, a tab each. A gold diamond marks something you can make now.', 'Picking a weapon or armour shows it on him before you make it.'] },
   wShadows: { title: 'SHADOWS', at: [512, 136, 696, 34], win: 'shadows', say: () => ['Each shadow costs Command to bring; the diamonds show how much you have. One can LEAD, which costs 1 and gives its bond.', 'A shadow grows with you, and learns more at levels 5, 10 and 15.'] },
   wFeats: { title: 'THE DESK', at: [520, 200, 680, 266], win: 'feats', say: () => ['Five challenges for every boss. Each is worth a stat point, and all five a talent point.', 'Every kill gets a fight grade, D to SSS. Your best of S or better with each boss adds to all your stats.'] },
-  omens: { title: 'OMENS', at: () => [VW / 2 - 108, VH - 136, 216, 44], pick: true, say: () => ['A gate whose boss you have beaten can take OMENS: harder rules you pick before you go in.', 'Each one says exactly what it changes, and pays more XP and Grave Salt.'] },
+  omens: { title: 'HARDER', at: () => [VW / 2 - 118, VH - 136, 236, 44], pick: true, say: () => ['A gate whose boss you have beaten can be made HARDER: OMENS are harder rules you pick before you go in.', 'Each one says exactly what it changes, and pays more XP and Grave Salt.'] },
   gates: { title: 'CHOOSING A GATE', at: null, pick: true, say: () => ['A column for each rank. The level beside a gate is what it expects of you.', "Beating a gate's boss opens the next gate."] },
   // (the first time a Red Gate is open, not before: plan 21)
-  redGate: { title: 'A RED DIAMOND', at: null, pick: true, say: () => ["A red diamond means that gate's Red Gate is open: the same gate, far crueller, with its own reward.", `Its boss has ${RED.tries} tries. Pick NORMAL or RED on the gate's card.`] },
+  redGate: { title: 'A RED DIAMOND', at: null, pick: true, say: () => ["A red diamond means that gate's Red Gate is open: the same gate, far crueller, with its own reward.", `You may fall to its boss ${RED.tries} times. Turn it on under HARDER.`] },
 };
 const TUTS = { ...TUT_FIGHT, ...TUT_HOME };
 
 // Plan 21 build 4: calmer teaching.
 // NOTE tips never stop the game: a small card at the left edge for a few seconds.
-const TUT_NOTE = new Set(['map', 'level', 'hall', 'glight', 'fire', 'champion', 'statuses', 'shop', 'enrage', 'steady', 'charges', 'squad']);
+const TUT_NOTE = new Set(['finds', 'map', 'level', 'hall', 'glight', 'fire', 'champion', 'statuses', 'shop', 'enrage', 'steady', 'charges', 'squad']);
 // these always stop the game, however soon after another tip: missing them gets you killed
 const TUT_MUST = new Set(['move', 'light', 'heavy', 'dash', 'skill', 'potion', 'blue', 'knocked', 'held', 'mech', 'boss', 'red', 'anchor', 'mems', 'fallen', 'soul']);
 // not before his first boss fight: the first run teaches fighting, the rest can wait
-const TUT_LATER = new Set(['glight', 'fire', 'champion', 'statuses', 'hazard', 'shop']);
+const TUT_LATER = new Set(['finds', 'glight', 'fire', 'champion', 'statuses', 'hazard', 'shop']);
 const TUT_GAP = 25;      // seconds between two tips that stop the game; one due sooner shows as a note instead
 const TUT_NOTE_T = 7;    // how long a note stays
 
@@ -246,6 +248,7 @@ const Tut = {
       if (this.runRef !== G.run) { this.runRef = G.run; this.runT = 0; }
       this.runT += 1 / 60;   // (his own time in this run: the run's clock only counts fights)
       const c = { s, p, b, r: G.room, run: G.run, t: this.runT, seen: k => this.seen(k), bossT: this.bossT, near: d => G.enemies.some(e => !e.dead && !e.hidden && dist(e, p) < d) };
+      noteFinds(s);   // (ui/help.js)
       const early = !s.clears && !s.bossMet;   // (before his first boss fight: plan 21)
       for (const k in TUT_FIGHT) if (!s.tut[k] && !(early && TUT_LATER.has(k)) && TUT_FIGHT[k].when(c)) return k;
       return null;

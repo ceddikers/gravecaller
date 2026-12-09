@@ -5,6 +5,13 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.99.5', name: 'One Place Each', lines: [
+    "The gate screen has one HARDER button. It holds the Red Gate (on or off) and the six Omens, with one line that adds up the pay. A Red Gate takes no Omens.",
+    "At the Desk, FIGHT AGAIN and THE ROLL are one row with two modes: ONE BOSS and ALL IN A ROW.",
+    "Records live at the Desk and on the gate card. The Bestiary shows what a boss is and what it leaves, and replaying is done from the Desk.",
+    "Lost hunters, old wounds, the old root, leaks, the wandering Undertaker and dens are FINDS: one short note the first time you meet one, and each one you meet is explained under HELP.",
+    "Fixed: the gate screen crashed once Vorn's or the Ronin General's gate was open.",
+  ] },
   { v: '0.99.4', name: 'A Few Moves at a Time', lines: [
     "Ashfang, the Bell Warden, Matron Silk and Vael no longer use every move from the start. Their first phase has at most 6 kinds of move, and each later phase adds at most 5.",
     "Each one keeps its four hardest moves until you have beaten it once. The next fight's name card says it HAS NEW MOVES.",

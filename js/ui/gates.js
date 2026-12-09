@@ -71,10 +71,7 @@ const GatePicker = {
     }
     // the one picked: its own buttons
     const c = this.sel, by = VH - 82, can = this.can(c);
-    if (c.kind === 'gate' && redOpen(s, c.id)) {
-      const reds = G.settings.red || (G.settings.red = {}), red = !!reds[c.id];
-      [['NORMAL', false], ['RED', true]].forEach(([label, on], i) => { if (btn(VW / 2 - 330 + i * 106, by + 8, 102, 30, label, { size: 10, gap: 1, active: red === on })) { reds[c.id] = on; writeSettings(); Sfx.play(on ? 'marked' : 'gift', 0.5); } });
-    }
+    // (Red and Omens are one HARDER button above ENTER: world/omens.js, plan 21)
     if (c.kind === 'gate' && !this.red(c) && can && deepOpen(s, c.id) && tickBox(VW / 2 + 270, by + 15, 'START ON FLOOR 3', !!G.settings.deep)) { G.settings.deep = !G.settings.deep; writeSettings(); }
     const label = c.kind === 'exam' ? (examPast(s, c.id) ? EXAMS[c.id].again : EXAMS[c.id].name) : this.red(c) ? 'ENTER RED GATE' : 'ENTER GATE';
     if (btn(VW / 2 - 110, by, 220, 46, label, { size: label.length > 14 ? 12 : 16, disabled: !can })) { this.go(c); return; }
