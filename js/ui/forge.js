@@ -11,6 +11,13 @@ function drawForgePanel(x, y, w, h) {
   panel(x, y, w, h, 'FORGE');
   // only items he may know of: none from a gate or boss he hasn't reached (the user, 2026-12-05)
   const known = Object.keys(ITEMS).filter(id => itemKnown(s, id));
+  // nothing he could know of yet (a fresh save): say so, instead of reading an item that isn't there
+  if (!known.length) {
+    Hub.item = null; Hub.tryOn = null;
+    txt('NOTHING TO FORGE YET', x + w / 2, y + h / 2 - 8, 14, '#ffffff', 'center', 800, 1);
+    txt('Bring materials back from a gate.', x + w / 2, y + h / 2 + 16, 11, '#9aa8cc', 'center', 600, 0);
+    return;
+  }
   if (!ITEMS[Hub.item] || !known.includes(Hub.item)) { Hub.item = known.find(id => canForge(s, id)) || known[0]; Hub.tryOn = Hub.item; }
 
   // every item of one kind at a time (there are too many for one list): a tab for each place it's worn

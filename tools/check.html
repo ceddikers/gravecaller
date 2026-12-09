@@ -229,6 +229,23 @@ const FULL_SAVE = `(() => {
       a = all(sim(0.3, { bot: false }));
       check(`home window: ${tab}`, !a.length, short(a));
     }
+    // a fresh save: every window as a level-1 hunter sees it (the Forge crashed here before v0.98.2)
+    ev('Hub.win = false; G.save = newSave(); G.settings.tut = false; Tut.on = null; Hub.enter();');
+    a = all(sim(1, { bot: false }));
+    check('home draws on a fresh save', !a.length, short(a));
+    for (const tab of ['status', 'skills', 'shadows', 'forge', 'throne', 'feats', 'controls']) {
+      ev(`Hub.open('${tab}')`);
+      a = all(sim(0.3, { bot: false }));
+      check(`fresh save window: ${tab}`, !a.length, short(a));
+    }
+    // the opening with a first frame shorter than one step (crashed before v0.98.2), then a normal one
+    ev('Hub.win = false; G.save = newSave(); Opening.start();');
+    r = (() => { try { W.frame(0, true); W.frame(0.004, true); W.frame(1 / 60, true); return errs(); } catch (e) { return ['THROWN ' + e.message]; } })();
+    check('the opening survives a very short first frame', !r.length, short(r));
+    // no two tips may share a key: the later one silently replaces the first (AUTHORITY was lost this way)
+    r = await fetch('../js/ui/tutor.js').then(x => x.text());
+    const named = (r.match(/^  [A-Za-z0-9_]+: \{/gm) || []).map(k => k.trim().split(':')[0]), twice = named.filter((k, i) => named.indexOf(k) !== i);
+    check('every tip has its own key', !twice.length, twice.join(', '));
     ev('Hub.win = false; Options.open();');
     for (const pg of ev('OPT_PAGES.map(p => p[0])')) { ev(`Options.page = '${pg}'`); a = all(sim(0.2, { bot: false })); check(`options page: ${pg}`, !a.length, short(a)); }
     ev('Options.on = false; Title.enter();');

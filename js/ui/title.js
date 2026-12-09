@@ -31,7 +31,8 @@ const Title = {
     const list = [];
     if (this.hasProgress()) list.push(['continue', 'CONTINUE']);
     list.push(['new', this.confirmNew > G.time ? 'CLICK AGAIN TO ERASE SAVE' : 'NEW GAME']);
-    list.push(['controls', 'CONTROLS'], ['options', 'OPTIONS'], ['news', "WHAT'S NEW"], ['bestiary', 'BESTIARY'], ['showcase', 'ANIMATION SHOWCASE']);
+    list.push(['controls', 'CONTROLS'], ['options', 'OPTIONS'], ['news', "WHAT'S NEW"], ['bestiary', 'BESTIARY']);
+    // (the Animation Showcase left the menu in v0.98.2: it had broken, and the Bestiary's WATCH shows the bosses; showcase.html stays as a dev page)
     return list;
   },
 
@@ -46,7 +47,6 @@ const Title = {
     else if (id === 'news') { this.panel = this.panel === id ? null : id; if (this.panel) News.open(); }
     else if (id === 'options') { this.panel = null; Options.open(); }
     else if (id === 'bestiary') Bestiary.enter();
-    else if (id === 'showcase') window.location.href = 'showcase.html';
   },
 
   toHub(tab) { Hub.enter(tab); },

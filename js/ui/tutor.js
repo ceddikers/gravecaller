@@ -65,7 +65,7 @@ const TUT_FIGHT = {
     say: () => ['The walls hold you in, and it shuts soon.', 'Hit the narrow end (the lid) until it breaks, then get out that way.'] },
   thread: { title: 'THE THREAD', at: null, when: c => !!c.b && c.b.type === 'demon' && !!c.b.body && (c.b.body.fx.live || []).some(h => h.tether),
     say: () => ['Your shadow is held on a thread. Go past the pale ring and it pulls you back into a cut.', 'Dodge inside the ring.'] },
-  crown: { title: 'THE CROWN', at: null, when: c => !!c.b && c.b.type === 'demon' && !!c.b.body && (c.b.body.fx.live || []).some(h => h.crown && h.t > 0.6),
+  vornCrown: { title: 'THE CROWN', at: null, when: c => !!c.b && c.b.type === 'demon' && !!c.b.body && (c.b.body.fx.live || []).some(h => h.crown && h.t > 0.6),
     say: () => ["While any of those swords stands, he can't be hurt, and he heals.", 'Each breaks to one hit.'] },
   hole: { title: 'THE HOLE', at: null, when: c => !!c.b && c.b.type === 'demon' && !!c.b.body && (c.b.body.fx.live || []).some(h => h.hole),
     say: () => ['The hole pulls you in, then slams shut.', 'Walk away from it, or dash.'] },
@@ -177,7 +177,11 @@ const Tut = {
   off() { return G.settings.tutor === 'off' || (/[?&]step/.test(location.search) && !/[?&]tut/.test(location.search)); },
   seen(id) { return !!(G.save.tut && G.save.tut[id]); },
   // A save from before the tutorial has fought already: only what is new to it is explained.
-  ready(s) { if (!s.tut) s.tut = s.clears > 0 || s.level > 3 ? Object.fromEntries(Object.keys(TUT_FIGHT).map(k => [k, 1])) : {}; },
+  ready(s) { if (!s.tut) s.tut = s.clears > 0 || s.level > 3 ? Object.fromEntries(Object.keys(TUT_FIGHT).map(k => [k, 1])) : {};
+    // v0.98.2: Vorn's crown tip shared the key 'crown' with AUTHORITY and overwrote it, so 'crown' in an old save meant
+    // Vorn's. Move it across once, so AUTHORITY is finally shown.
+    if (!s.tut.crownFix) { if (s.tut.crown) { s.tut.vornCrown = 1; delete s.tut.crown; } s.tut.crownFix = 1; }
+  },
   reset() { G.save.tut = {}; writeSave(); },
   show(id) { this.on = id; this.t = 0; G.save.tut[id] = 1; writeSave(); Sfx.play('ui', 0.6); },
 

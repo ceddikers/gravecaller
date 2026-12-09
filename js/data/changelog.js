@@ -5,6 +5,12 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.98.2', name: 'First Steps', lines: [
+    "Fixed: opening the Forge on a new game, before any item could be made, crashed the game. It now says there is nothing to forge yet.",
+    "Fixed: New Game could crash on its very first frame on fast screens.",
+    "Fixed: the AUTHORITY tip (how the crown fills and pays for signatures) was never shown, because Vorn's crown tip had the same name and replaced it. Both now show.",
+    "The Animation Showcase left the title menu: it had stopped working. The Bestiary's WATCH shows every beaten boss.",
+  ] },
   { v: '0.98.0', name: 'Felt Hits', lines: [
     "Pressing dash with no charges left, or a skill that is still cooling down, now clicks and makes its slot flash red and shake. Before, nothing happened. The dash dial's empty slices flash red too.",
     "Getting hit now briefly freezes the game, longer for harder hits (up to a tenth of a second for a quarter of your health). The screen edges flash red, but the middle stays clear so you can see what comes next.",

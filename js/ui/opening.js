@@ -38,6 +38,7 @@ const Opening = {
     h.place(700, 700, Math.PI / 2 - 0.5);   // (fallen toward us, so the kneel reads; he turns to the gate as he walks)
     // lying where he fell
     h.dead = true; h.deadT = 9; h.state = 'dead';
+    h.update(STEP);   // one step now, so he has a pose before the first frame draws him (a fast first frame had none)
     this.at0 = null;
     Sfx.intensity(false);
   },
@@ -126,6 +127,7 @@ const Opening = {
   // Where the hero's feet are on the stage, in art pixels
   heroArt() {
     const h = this.hero, J = h.rig.J || h.rig.lerpJ(1);
+    if (!J || !J.root) return [HERO.x, HERO.y];
     const rx = scrX(J.root.x, J.root.y), ry = scrY(J.root.x, J.root.y);
     if (!this.at0) this.at0 = [rx, ry];
     const k = BASE_ZOOM / APX;
