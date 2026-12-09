@@ -8,6 +8,8 @@ const Cam = {
   loose: false,                    // past the top or bottom of the room, or on its way back
   pz: 0, pv: 0,                     // zoom punch spring (fraction of zoom)
   sa: 0, st: 0, sd: 1, ox: 0, oy: 0, // shake amplitude, time left, duration, current offset
+  jx: 0, jy: 0, jt: 0,              // the shake's jitter, held a moment (picked 40 times a second, not every frame)
+  kx: 0, ky: 0, kvx: 0, kvy: 0,     // the kick: a spring pushed along the line of a blow, which settles back
 
   // Linear decay over `dur`. A weaker shake never cuts a stronger one short.
   shake(a, dur = 0.3) {
@@ -16,10 +18,18 @@ const Cam = {
     if (a >= cur) { this.sa = a; this.st = this.sd = dur; }
   },
 
+  // Kick the view along a blow (ang: its direction on the ground, the way the struck thing is driven), about a pixels
+  // at most; it springs back in about a tenth of a second.
+  kick(ang, a) {
+    a *= G.settings ? clamp((G.settings.shake ?? 100) / 100, 0, 1) : 1;
+    this.kvx += Math.cos(ang) * a * 24; this.kvy += Math.sin(ang) * TILT * a * 24;
+  },
+
   // Kick the zoom spring. The peak is roughly `a` (0.03 = 3% closer).
   punch(a) { this.pv += a * 16; },
 
   snap(x, y, zoom = BASE_ZOOM) {
+    this.kx = this.ky = this.kvx = this.kvy = 0;
     this.x = x; this.y = y; this.zoom = this.want = zoom; this.pz = this.pv = 0; this.loose = false;
   },
 
@@ -47,8 +57,11 @@ const Cam = {
     }
     this.st = Math.max(0, this.st - rdt);
     const a = this.st > 0 ? this.sa * this.st / this.sd : 0;
-    this.ox = rand(-a, a);
-    this.oy = rand(-a, a);
+    if ((this.jt -= rdt) <= 0) { this.jt = 1 / 40; this.jx = rand(-1, 1); this.jy = rand(-1, 1); }
+    this.kvx += (-420 * this.kx - 30 * this.kvx) * rdt; this.kx += this.kvx * rdt;
+    this.kvy += (-420 * this.ky - 30 * this.kvy) * rdt; this.ky += this.kvy * rdt;
+    this.ox = this.jx * a + this.kx;
+    this.oy = this.jy * a + this.ky;
   },
 
   apply(ctx) {

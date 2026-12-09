@@ -20,6 +20,9 @@ const Sfx = (() => {
   let ac = null, master = null, noiseBuf = null, droneGain = null, droneFilter = null, droneHush = null, hushed = false, out = null, away = false;
   const bus = {};
   let now = null;   // the volume this sound's parts go to
+  // Each play of an effect or a voice is a touch higher or lower and a touch quieter (one shift for all its parts), so
+  // a light chain or a horde doesn't play the same sound over and over
+  let pk = 1, vk = 1;
   let trace = null; // (for the checks: which volume each part went to)
   const traced = node => { if (trace) trace.push(Object.keys(bus).find(k => bus[k] === node)); return node; };
 
@@ -57,6 +60,7 @@ const Sfx = (() => {
 
   function tone(f0, f1, dur, type = 'sine', vol = 0.3, delay = 0) {
     if (!ac) return;
+    f0 *= pk; f1 *= pk; vol *= vk;
     const t = ac.currentTime + delay;
     const o = ac.createOscillator(), g = ac.createGain();
     o.type = type;
@@ -70,6 +74,7 @@ const Sfx = (() => {
 
   function noise(dur, f0, f1, vol = 0.3, q = 1, type = 'bandpass', delay = 0) {
     if (!ac) return;
+    f0 *= pk; f1 *= pk; vol *= vk;
     const t = ac.currentTime + delay;
     const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
     s.buffer = noiseBuf; s.loop = true;
@@ -89,6 +94,7 @@ const Sfx = (() => {
   // gain shaped the same way, panned across so the cut travels
   function swish({ t = 0, dur = 0.2, f0 = 700, fp = 3200, f1 = 900, q = 1.6, vol = 0.6, pan = 0.6, peak = 0.45 } = {}) {
     if (!ac) return;
+    vol *= vk;
     const T = ac.currentTime + t, k = vary(), d = dur * vary(0.12), tp = T + d * peak;
     const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.playbackRate.value = k;
     const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 180;
@@ -103,6 +109,7 @@ const Sfx = (() => {
   // struck or ringing metal: inharmonic partials, each with its own decay
   function ring({ t = 0, f = 2300, dur = 0.9, vol = 0.12, parts = [1, 2.76, 5.4, 8.9], bend = 0.995 } = {}) {
     if (!ac) return;
+    f *= pk; vol *= vk;
     const T = ac.currentTime + t, k = vary(0.04);
     parts.forEach((m, i) => {
       const o = ac.createOscillator(), g = ac.createGain(), dd = dur / (1 + i * 0.7);
@@ -114,6 +121,7 @@ const Sfx = (() => {
   // a burst of filtered noise and a falling sine (the transients and bodies), through the room
   function burst({ t = 0, dur = 0.05, f = 2000, type = 'bandpass', q = 1, vol = 0.4, f1 } = {}) {
     if (!ac) return;
+    f *= pk; if (f1) f1 *= pk; vol *= vk;
     const T = ac.currentTime + t, s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
     const fl = ac.createBiquadFilter(); fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f, T);
     if (f1) fl.frequency.exponentialRampToValueAtTime(f1, T + dur);
@@ -122,6 +130,7 @@ const Sfx = (() => {
   }
   function thump({ t = 0, f0 = 160, f1 = 45, dur = 0.16, vol = 0.5 } = {}) {
     if (!ac) return;
+    f0 *= pk; f1 *= pk; vol *= vk;
     const T = ac.currentTime + t, o = ac.createOscillator(), g = ac.createGain();
     o.frequency.setValueAtTime(f0, T); o.frequency.exponentialRampToValueAtTime(f1, T + dur);
     g.gain.setValueAtTime(vol, T); g.gain.exponentialRampToValueAtTime(0.0001, T + dur);
@@ -130,6 +139,7 @@ const Sfx = (() => {
   // a blade along a sheath: rough noise rising, with a fast flutter for the grain
   function scrape({ t = 0, dur = 0.32, f0 = 1800, f1 = 5200, vol = 0.18 } = {}) {
     if (!ac) return;
+    f0 *= pk; f1 *= pk; vol *= vk;
     const T = ac.currentTime + t, s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
     const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 6;
     bp.frequency.setValueAtTime(f0, T); bp.frequency.exponentialRampToValueAtTime(f1, T + dur);
@@ -182,6 +192,7 @@ const Sfx = (() => {
 
   function voice(f0, f1, dur, vol, q = 6, delay = 0) {
     if (!ac) return;
+    f0 *= pk; f1 *= pk; vol *= vk;
     const t = ac.currentTime + delay;
     const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
     o.type = 'sawtooth';
@@ -197,7 +208,7 @@ const Sfx = (() => {
     o.start(t); o.stop(t + dur + 0.02);
   }
 
-  const fresh = {}; let meter_ = null;
+  const fresh = {}, last = {}; let meter_ = null;
   const sounds = {
     // the other monsters' voices, and what they fight with (s: how big it is)
     groan(s = 1) { voice(96 / s, 62 / s, 0.6, 0.15, 5); noise(0.5, 420, 160, 0.05, 2); },
@@ -685,8 +696,11 @@ const Sfx = (() => {
     play(name, arg) {
       const fn = fresh[name] || sounds[name];
       if (!ac || !fn) return;
-      now = bus[SOUND_KIND_OF[name] || 'fx'];
-      try { fn(arg); } finally { now = null; }
+      last[name] = performance.now();
+      const kind = SOUND_KIND_OF[name] || 'fx';
+      now = bus[kind];
+      if (kind === 'fx' || kind === 'voice') { pk = 1 + (Math.random() * 2 - 1) * 0.035; vk = 1 - Math.random() * 0.12; }
+      try { fn(arg); } finally { now = null; pk = vk = 1; }
     },
     playOld(name, arg) {
       if (!ac || !sounds[name]) return;
@@ -694,11 +708,13 @@ const Sfx = (() => {
       try { sounds[name](arg); } finally { now = null; }
     },
     add(map) { Object.assign(fresh, map); },
+    // seconds since a sound last played (Infinity if never)
+    since(name) { return last[name] == null ? Infinity : (performance.now() - last[name]) / 1000; },
     // (for tools/sfx-lab.html) a meter on the master volume
     meter() { if (!ac) return null; if (!meter_) { meter_ = ac.createAnalyser(); meter_.fftSize = 2048; master.connect(meter_); } return meter_; },
     has(name) { return !!(fresh[name] || sounds[name]); },
     // the building blocks, for core/sfx-new.js: they go to the sound's own volume, and into the room
-    kit: { tone, noise, voice, koto, swish, ring, burst, thump, scrape, vary, job, STEEL, send: n => send(n), ctx: () => ac, noise_: () => noiseBuf },
+    kit: { pk: () => pk, vk: () => vk, tone, noise, voice, koto, swish, ring, burst, thump, scrape, vary, job, STEEL, send: n => send(n), ctx: () => ac, noise_: () => noiseBuf },
     volumes,
     // (core/music.js) the context, the music volume and the noise, once sound has woken
     deck() { return ac ? { ac, out: bus.music, noise: noiseBuf } : null; },

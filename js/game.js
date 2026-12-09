@@ -679,7 +679,8 @@ function drawRun(alpha) {
 
   const p = G.player;
   if (G.slowT > 0 && G.sub === 'play') { ctx.fillStyle = 'rgba(40,120,255,0.10)'; ctx.fillRect(0, 0, VW, VH); }
-  if (p.hurtFlash > 0) { ctx.fillStyle = `rgba(255,30,20,${p.hurtFlash * 0.7})`; ctx.fillRect(0, 0, VW, VH); }
+  // hurt: a light red over everything (the red mostly at the edges, below, so the next blow can still be seen)
+  if (p.hurtFlash > 0) { ctx.fillStyle = `rgba(255,30,20,${p.hurtFlash * 0.3})`; ctx.fillRect(0, 0, VW, VH); }
   if (p.hp < p.maxHp * 0.3 && !p.dead) {
     ctx.globalAlpha = 0.25 + Math.sin(G.time * 6) * 0.1;
     ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#ff5040'; ctx.fillRect(0, 0, VW, VH);
@@ -694,6 +695,7 @@ function drawRun(alpha) {
   if (G.sub === 'cine') drawCineScene();
   uiStart();
   if (G.sub !== 'cine') drawWorldText();
+  if (p.hurtFlash > 0 && G.sub === 'play') edgeFade('#e0281e', 0.35, 0.9, (soft ? 0.4 : 0.7) * (p.hurtK || 1) * Math.ceil(clamp(p.hurtFlash / 0.25, 0, 1) * 4) / 4);
   if (imp && imp.rim > 0) edgeFade('#b8d2ff', 0.45, 0.95, (G.settings.flashes === 'soft' ? 0.2 : 0.55) * Math.ceil(clamp(imp.rim / 0.12, 0, 1) * 4) / 4);
   if (Stage.lb > 0.01) letterbox(74 * Stage.lb);
   if (G.sub === 'cine') drawCine();

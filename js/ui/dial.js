@@ -3,7 +3,7 @@
 // A ring (open in the middle, the user's second picture) cut into one slice per charge, so the cuts change when he holds more; full slices are lit, and the one
 // coming back fills round like a clock hand. Hidden while every charge is there. The count is under it. Drawn in UI pixels, like the rest of the HUD.
 
-const DIAL = { r: 8, hole: 3.6, off: [40, -34], lit: '#8fd2ff', hi: '#e6f6ff', shade: '#62acef', fill: '#2b4c86', edge: '#a8dcff', empty: '#141a38', line: '#04050f', flash: 0.35 };
+const DIAL = { r: 8, hole: 3.6, off: [40, -34], lit: '#8fd2ff', hi: '#e6f6ff', shade: '#62acef', fill: '#2b4c86', edge: '#a8dcff', empty: '#141a38', line: '#04050f', flash: 0.35, no: '#9a2632', deny: 0.3 };
 
 // where it sits on screen (logical pixels): up and right of his head, following him
 function dashDialAt(p = G.player) {
@@ -24,7 +24,9 @@ function drawDashDial(p) {
   const fade = have < n ? 1 : clamp(1 - (G.time - p.dialFullAt - DIAL.flash) / 0.3, 0, 1);
   p.dialSeen = true;
   if (fade <= 0) return;
-  const { x, y } = dashDialAt(p);
+  // a dash pressed with none left (player.js: deny): the empty slices go red and the dial shakes side to side
+  const dn = p.denied && p.denied.i === 2 ? G.time - p.denied.t : 9, no = dn < DIAL.deny;
+  const at = dashDialAt(p), x = at.x + (no ? Math.round(Math.sin(dn * 70) * 3 * (1 - dn / DIAL.deny)) : 0), y = at.y;
   ctx.globalAlpha = fade;
   inPixels(M => {
     const X = Math.round(M.a * x + M.e), Y = Math.round(M.d * y + M.f), R = DIAL.r, slice = Math.PI * 2 / n;
@@ -39,7 +41,7 @@ function drawDashDial(p) {
         if (Math.min(within, slice - within) * d < 0.75) col = DIAL.line;
         else {
           const on = s < have || (s === have && within / slice <= k);
-          if (!on) col = DIAL.empty;
+          if (!on) col = no && dn < DIAL.deny * 0.7 ? DIAL.no : DIAL.empty;
           else if (fl && fl.i === s) col = DIAL.hi;
           // the one coming back: dim, with a bright hand at its leading edge
           else if (s === have) col = (k * slice - within) * d < 1.1 ? DIAL.edge : DIAL.fill;

@@ -54,13 +54,13 @@ function smp(inst, o = {}) {
   }
   const b = S.buf[s.f];
   if (!b) return;
-  rate *= Math.pow(2, (o.st || 0) / 12) * K.vary(o.wob ?? 0.02);
+  rate *= Math.pow(2, (o.st || 0) / 12) * K.vary(o.wob ?? 0.02) * K.pk();   // (and the play's own shift: core/audio.js)
   const T = ac.currentTime + (o.t || 0), src = ac.createBufferSource(), g = ac.createGain();
   src.buffer = b; src.playbackRate.value = rate;
   let node = src;
   if (o.lp) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; f.Q.value = o.q || 0.7; node.connect(f); node = f; }
   if (o.hp) { const f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = o.hp; node.connect(f); node = f; }
-  const vol = o.vol ?? 0.4, dur = o.dur || b.duration / rate;
+  const vol = (o.vol ?? 0.4) * K.vk(), dur = o.dur || b.duration / rate;
   g.gain.setValueAtTime(vol, T);
   if (o.dur) { g.gain.setValueAtTime(vol, T + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, T + dur); }
   node.connect(g);

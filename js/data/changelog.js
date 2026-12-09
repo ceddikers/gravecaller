@@ -5,6 +5,12 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.98.0', name: 'Felt Hits', lines: [
+    "Pressing dash with no charges left, or a skill that is still cooling down, now clicks and makes its slot flash red and shake. Before, nothing happened. The dash dial's empty slices flash red too.",
+    "Getting hit now briefly freezes the game, longer for harder hits (up to a tenth of a second for a quarter of your health). The screen edges flash red, but the middle stays clear so you can see what comes next.",
+    "The camera now jolts the way a hit drives its target, both when you hit and when you are hit, with less random shaking. SCREEN SHAKE in Options turns this down too.",
+    "Each hit, swing, step and monster voice now plays a little higher or lower and a little quieter each time, so long chains and big crowds don't repeat the same sound.",
+  ] },
   { v: '0.97.5', name: 'One Circle', lines: [
     ["The Ronin General's release has more of him in it: he dips the bare blade in the ink at his feet, drags its point round himself in one brush-stroke circle, then rips it up over his head, and the painted world runs out from his circle.", s => !!(s.bosses.ronin && s.bosses.ronin.clears)],
   ] },

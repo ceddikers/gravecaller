@@ -85,7 +85,9 @@ function drawHud() {
   ];
   const sw = 60, x0 = 334;
   slots.forEach((sl, i) => {
-    const x = x0 + i * (sw + 6), y = VH - 78, off = sl.off || sl.dim;
+    // a press that couldn't go (player.js: deny): the slot shakes and is ringed red for a moment
+    const dn = p.denied && p.denied.i === i ? G.time - p.denied.t : 9, no = dn < 0.3;
+    const x = x0 + i * (sw + 6) + (no ? Math.round(Math.sin(dn * 70) * 3 * (1 - dn / 0.3)) : 0), y = VH - 78, off = sl.off || sl.dim;
     stamp(slotArt(sl.hot ? 'hot' : off ? 'off' : 'on'), x, y);
     if (sl.icon && !sl.off) stamp(iconArt(sl.icon, !!sl.dim), x + 12, y + 17);
     txt(sl.key, x + sw / 2, y + 15, txtWidth(sl.key, 11) > sw - 8 ? 9 : 11, off ? '#66748f' : '#ffffff', 'center', 800, 0, 'line');
@@ -96,6 +98,7 @@ function drawHud() {
       box(x + 4, y + 50 - rows, sw - 8, 2, '#7cc0ff');
     }
     if (sl.counter && !off) diamond(x + sw - 10, y + 44, 3, '#6ab8ff');
+    if (no && dn < 0.22) { const c = '#e0404c'; box(x + 2, y + 2, sw - 4, 2, c); box(x + 2, y + 50, sw - 4, 2, c); box(x + 2, y + 2, 2, 50, c); box(x + sw - 4, y + 2, 2, 50, c); }
     if (sl.secs && sl.cd > 0) txt(sl.cd.toFixed(1), x + sw / 2, y + 48, 11, '#e8d8b0', 'center', 800, 0, 'line');
     // mana cost, bottom left: red while there isn't enough, gold while it's free
     if (sl.cost !== undefined) txt(String(sl.cost), x + 6, y + 48, 11, sl.cost === 0 ? '#ffd75a' : sl.dim ? '#ff7a6a' : '#7fb8ff', 'left', 800, 0, 'line');

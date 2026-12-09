@@ -62,7 +62,10 @@ function feel(tier, target) {
   const T = TIERS[tier];
   if (!T) return;
   G.hitstop = Math.max(G.hitstop, T.stop);
-  Cam.shake(T.shake, 0.16 + tier * 0.08);
+  // the view is knocked the way the blow drives what it struck (from the hunter to it), with less jitter
+  const p = G.player, dir = target && p && target !== p && (target.x !== p.x || target.y !== p.y);
+  if (dir) Cam.kick(Math.atan2(target.y - p.y, target.x - p.x), T.shake * 0.5);
+  Cam.shake(T.shake * (dir ? 0.6 : 1), 0.16 + tier * 0.08);
   if (T.zoom) Cam.punch(T.zoom);
   if (T.frame && target) G.impact = { t: 0.05, rim: 0.12, target };
   if (T.slow) G.slowT = Math.max(G.slowT, T.slow);

@@ -110,7 +110,11 @@ class Player {
     if (ctrl.light) { this.buf = { type: 'light', t: 0.25 }; this.lightPress = G.simTime; }   // (when it was pressed: On the Beat, player/memories.js)
     else if (ctrl.lightHeld && !this.buf) this.buf = { type: 'light', t: 0.03 }; // hold to keep chaining
     if (ctrl.smash) this.buf = { type: 'smash', t: 0.25 };
-    if (ctrl.dash) this.buf = { type: 'dash', t: 0.25 };
+    if (ctrl.dash) {
+      // no charge, and none back before the press would run out: said at once, not swallowed
+      if (this.dashN < 1 && this.dashCd > 0.25 && this.state !== 'knock') { this.deny(2); this.buf = null; }
+      else this.buf = { type: 'dash', t: 0.25 };
+    }
     SLOT_KEYS.forEach((k, i) => { if (ctrl[k.toLowerCase()]) this.buf = { type: 'skill', slot: i, t: 0.25 }; });
     this.heldSkill = ctrl.held || [];
   }
@@ -283,6 +287,15 @@ class Player {
     if (this.decayT <= 0) { this.pips--; this.decayT = 0.25; }
   }
 
+  // A press that can't go: a dull click, and its slot on the action bar (2 dash, 3+ skills) flashes red and shakes
+  // (ui/ui.js; the dash dial too: ui/dial.js). Sounds no more than once in a fifth of a second, and not twice
+  // when the skill already said it.
+  deny(i) {
+    if (Sfx.since('deny') > 0.2 && G.time - (this.denied ? this.denied.t : -9) > 0.2) Sfx.play('deny');
+    this.denied = { i, t: G.time };
+  }
+  skillMark() { return `${this.mp}|${this.state}|${this.t}|${Object.values(this.cd).join()}|${this.shadeN}|${G.projectiles.length}`; }
+
   // What the current state allows next (the cancel table in docs/plan/02-combat-and-skills.md).
   canAct(type) {
     if (this.state === 'move') return true;
@@ -329,7 +342,13 @@ class Player {
       this.lightN = (this.lightN || 0) + 2;   // (a heavy attack breaks Honed's count)
       return true;
     }
-    if (type === 'skill') { this.useSkill(slot, moving); return true; }   // a press it can't use is swallowed
+    if (type === 'skill') {
+      // a press it can't use is swallowed, but says so: if nothing about him changed, it didn't go
+      const was = this.skillMark();
+      this.useSkill(slot, moving);
+      if (this.skillMark() === was) this.deny(3 + slot);
+      return true;
+    }
     return false;
   }
 
@@ -711,13 +730,18 @@ class Player {
     this.hp -= dmg; this.tempo = 0;
     this.memHurt(dmg);
     this.iframes = 0.5; this.hurtFlash = 0.25;
+    // how hard it landed, 0.5 to 1 (a quarter of his health or more is the most): a freeze on the blow and red
+    // at the screen's edges (game.js), longer and redder the harder (a hazard's tick gets neither)
+    this.hurtK = clamp(dmg / this.maxHp * 4, 0.5, 1);
+    if (!opts.hazard && dmg > 0) G.hitstop = Math.max(G.hitstop, 0.035 + 0.075 * (this.hurtK - 0.5) * 2);
     this.rig.flinch = 1;
     if (G.boss) G.run.hits++;
     const a = src ? angTo(src, this) : 0, shove = opts.shove ?? 380;   // (shove: 0 is no push at all)
     if (!kept.firm && src) { this.kx = Math.cos(a) * shove; this.ky = Math.sin(a) * shove; }
     this.hurtFwd = !!src && Math.cos(angDiff(this.thU, a)) > 0.25;   // struck from behind
     FX.bitBurst(this.x, this.y, 50, 12, { ang: a, speed: 300, cols: ['#ffffff', '#ff6a4a', '#8c1020'] });
-    Sfx.play('hurt'); Cam.shake(10, 0.3);
+    Sfx.play('hurt'); Cam.shake(src ? 6 : 10, 0.3);
+    if (src) Cam.kick(a, 4 + 6 * this.hurtK);   // (the view is knocked the way he is)
     FX.burst(this.x, this.y, 12, '#ff5a4a', { z: 50 });
     FX.text(this.x, this.y, '-' + Math.round(dmg), '#ff6a5a', 16, 110);
     if (this.hp <= 0 && !this.bondStay()) { this.hp = 0; this.dead = true; this.deadT = 0; this.state = 'dead'; this.z = 0; onPlayerDeath(); }
