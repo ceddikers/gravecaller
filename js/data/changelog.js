@@ -5,6 +5,9 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.97.5', name: 'One Circle', lines: [
+    ["The Ronin General's release has more of him in it: he dips the bare blade in the ink at his feet, drags its point round himself in one brush-stroke circle, then rips it up over his head, and the painted world runs out from his circle.", s => !!(s.bosses.ronin && s.bosses.ronin.clears)],
+  ] },
   { v: '0.97.4', name: 'Underdrawing', lines: [
     ["When the Ronin General paints his dragon, its whole outline is sketched faintly on the floor first, so you can see where it goes. The brush lays wet grey ink that darkens to black behind it, flings drops of ink beside the body, and you hear it as it goes.", s => !!(s.bosses.ronin && s.bosses.ronin.clears)],
   ] },

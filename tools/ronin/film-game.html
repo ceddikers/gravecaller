@@ -4,7 +4,7 @@
 <script>
 // The Ronin General in the real game, filmed: the game is stepped by hand at 60 a second and every `every`th frame is
 // cropped round the middle of the screen and laid on one sheet (tools/ronin/film.sh cuts the sheet into a GIF).
-//   ?do=move=<id> | seal | dot  &act=2 &stance=crane  &pre=<seconds stepped first, not filmed>  &dur=<seconds filmed>
+//   ?do=move=<id> | seal | dot | release (his 60% release, a scene: the hunter stands free, not pinned)  &act=2 &stance=crane  &pre=<seconds stepped first, not filmed>  &dur=<seconds filmed>
 //   &cut=<s>: in a mechanic, the anchors/knots are struck one after another, one blow every <s>/hits seconds (a win)
 //   &auto=<n>: the hunter plays it himself: walks (held keys) to the nearest uncut anchor/knot and cuts it with light
 //     attacks, for n of them (99 = all, a win; fewer = a fail he was working at)
@@ -33,6 +33,7 @@ f.onload = () => {
         window.__auto = ${AUTO}; window.__done = 0; window.__gap = ${GAP}; window.__wait = 0; window.__seen = 0; window.__wt = 0; G.lockInput = false; Stage.letterbox && Stage.letterbox(false); const tg = Cam.toGround.bind(Cam); Cam.toGround = (x, y) => window.__aimPt || tg(x, y);
         if ('${DO}' === 'seal') b.startMech('seal');
         else if ('${DO}' === 'dot') b.startMech('dot');
+        else if ('${DO}' === 'release') { b.x = 560; b.y = 520; b.body.x = b.x; b.body.y = b.y; P.x = 900; P.y = 980; b.release(); }
         else b.begin('${DO.slice(5)}');
       })()`);
       const step = n => E(`for (let i = 0; i < ${n}; i++) { if (${CUT} && G.boss.M && !G.boss.M.over) { const M = G.boss.M, L = M.L, qs = M.anchors || M.knots, q = qs.find(q => !q.cut); M.cutT = (M.cutT || 0) + 1 / 60; if (q && M.cutT >= ${CUT} / L.hits) { M.cutT = 0; q.hp -= 1; q.hitT = 0.25; Sfx.play('rnClack'); } } if (__auto) { const P = G.player, M = G.boss.M, K = Input.keys; for (const c of ['KeyW','KeyA','KeyS','KeyD']) K[c] = false;
@@ -46,7 +47,7 @@ f.onload = () => {
             if (d > 62) { if (dx > 14) K.KeyD = true; if (dx < -14) K.KeyA = true; if (dy > 14) K.KeyS = true; if (dy < -14) K.KeyW = true; }
             else { P.aim = Math.atan2(dy, dx); if (!P.buf && (P.state === 'move' || P.canAct('light'))) P.buf = { type: 'light', t: 0.2 }; } }
           else window.__aimPt = null; }
-        else { G.player.x = __pin.x; G.player.y = __pin.y; } G.player.hp = G.player.maxHp; if (Tut.on) Tut.on = null; frame(1 / 60); }`);
+        else if ('${DO}' !== 'release') { G.player.x = __pin.x; G.player.y = __pin.y; } G.player.hp = G.player.maxHp; if (Tut.on) Tut.on = null; frame(1 / 60); }`);
       if (ZOOM && Q.has('follow')) E(`updateCamera = rdt => { const P = G.player, B = G.boss, x = lerp(P.x, B.x, 0.25), y = lerp(P.y, B.y, 0.25); Cam.update(rdt, scrX(x, y), scrY(x, y, ${UP}), BASE_ZOOM * ${ZOOM}, null); };`);
       else if (ZOOM) E(`updateCamera = rdt => Cam.update(rdt, scrX(${CX}, ${CY}), scrY(${CX}, ${CY}, ${UP}), BASE_ZOOM * ${ZOOM}, null);`);
       step(Math.round(PRE * 60));

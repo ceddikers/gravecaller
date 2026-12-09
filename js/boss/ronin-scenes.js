@@ -86,7 +86,7 @@ const RnDomain = {
       for (let i = 0; i < n; i++) { const b = Math.floor((o.in ? most - d[i] : d[i]) / STEP); order[fill[b]++] = i; }
       Object.assign(this, { key, order, start: count, nb, STEP });
     }
-    this.front = { to, r: 0, done: 0, edge: 0, speed: o.speed || 700, band: o.band || INK_C[0], bandW: o.bandW || 40, acc: 0, flake: o.flake };
+    this.front = { to, r: o.r0 || 0, done: 0, edge: 0, speed: o.speed || 700, band: o.band || INK_C[0], bandW: o.bandW || 40, acc: 0, flake: o.flake };
   },
   update(dt) {
     const F = this.front; if (!F) return;
@@ -177,6 +177,19 @@ Object.assign(RnCourt, {
     relPlant: { form: 1, dur: 30, breathe: 0.3, keys: [{ t: 0, p: { ...RN_IDLE } }, { t: 0.45, p: { ...PLANT, crouch: 5, lean: 0.14 } }, { t: 0.7, p: { ...PLANT } }, { t: 30, p: { ...PLANT } }] },
     // the binding pulled off: his left hand drawn up along the sword and out, the cloth unwinding behind it
     unbind: { form: 1, dur: 30, breathe: 0.3, keys: [{ t: 0, p: { ...PLANT } }, { t: 0.4, p: { ...PLANT, hL: { f: 14, s: -2, u: 14 } } }, { t: 1.2, p: { ...PLANT, twist: 0.3, turn: -0.2, hL: { f: 10, s: -20, u: 34 } } }, { t: 30, p: { ...PLANT, twist: 0.3, hL: { f: 6, s: -22, u: 30 } } }] },
+    // the release's painting: the bare blade dipped in the pool at his feet, one low turn dragging its point round him
+    // on the floor (an ink circle), then ripped up over his head, flinging the ink at the sky, and lowered in a slow arc
+    // into the release pose
+    enso: { form: 2, dur: 30, breathe: 0.1, keys: [
+      { t: 0, p: { ...RN_IDLE2, crouch: 3 } },
+      { t: 0.35, p: { ...RN_IDLE2, crouch: 8, lean: 0.32, head: -0.2, twist: 0.4, hR: { f: 16, s: 14, u: -16 }, hL: { f: 10, s: -8, u: -10 }, wy: 0.8, wp: -1.2 } },
+      { t: 0.6, p: { ...RN_IDLE2, crouch: 9, lean: 0.3, head: -0.14, twist: 0.5, hR: { f: 12, s: 24, u: -14 }, hL: { f: 6, s: -12, u: -6 }, wy: 1.3, wp: -0.75, spin: 0, gu: 60 } },
+      { t: 1.2, p: { spin: 3.14, twist: 0.46, gx: -60 } },
+      { t: 1.8, p: { spin: 6.28, twist: 0.5, crouch: 9.4, gx: 0 } },
+      { t: 2.05, p: { crouch: 1, lean: -0.14, head: 0.26, twist: -0.4, spin: 6.58, hR: { f: 10, s: -2, u: 36 }, hL: { f: 4, s: -14, u: 6 }, wy: -0.4, wp: 1.4, gu: 240 } },
+      { t: 2.45, p: { crouch: 2, lean: -0.1, head: 0.2, spin: 6.58, hR: { f: 12, s: 2, u: 34 }, wy: -0.3, wp: 1.25, gu: 160 } },
+      { t: 3.6, p: { ...RN_BANKAI, spin: 6.28, hot: 0.8, gx: -160, gu: 260 } },
+      { t: 30, p: { ...RN_BANKAI, spin: 6.28, hot: 1 } }] },
     // the death poem: writing on the floor, the blade's point low and moving
     poem: { form: 2, loop: 2.4, breathe: 0.3, keys: [{ t: 0, p: { ...RN_IDLE2, crouch: 4 } }, { t: 0.8, p: { ...RN_IDLE2, crouch: 6, lean: 0.2, hR: { f: 20, s: 10, u: -16 }, wy: 0.9, wp: -1.0 } },
       { t: 1.6, p: { ...RN_IDLE2, crouch: 6, lean: 0.2, twist: -0.3, hR: { f: 20, s: -6, u: -16 }, wy: 0.2, wp: -1.0 } }, { t: 2.4, p: { ...RN_IDLE2, crouch: 4 } }] },
@@ -244,24 +257,40 @@ Object.assign(RoninGeneral.prototype, {
     }
     // he dissolves into ink and is re-formed in the black coat; the ink runs out from the bare blade over everything
     if (k > 3.0 && k < 3.6 && (this.wispT = (this.wispT || 0) + dt) > 0.04) { this.wispT = 0; const J = this.rig.J; for (const q of [J.head, J.chest, J.O, J.aR[2], J.aL[2]]) if (q) f.wisp(q, 2); }
-    if (k > 3.4 && this.once('form2')) {
-      this.play('bankai', B.dir); Sfx.play('rnRing'); Sfx.play('rnSurge');
-      RnDomain.spread(B.x, B.y, RnDomain.paint(), { speed: 760, bandW: 50 });
+    if (k > 3.4 && this.once('form2')) { this.play('enso', B.dir); Sfx.play('rnRing'); this.ensoPts = []; }
+    // the circle: his point dragged round him on the floor in one turn, laid as one brush stroke (heavy where it lands,
+    // thinning, lifting off dry just short of closing), timed to arrive where his point is
+    if (k > 3.98 && this.once('e0')) { const p = B.tip(); this.ensoA = Math.atan2(p.y - B.y, p.x - B.x); this.ensoR = Math.hypot(p.x - B.x, p.y - B.y); Sfx.play('rnBrush'); }
+    if (k > 4.06 && this.once('e1')) {
+      const p = B.tip(), da = Math.atan2(p.y - B.y, p.x - B.x) - this.ensoA, sg = Math.sin(da) >= 0 ? 1 : -1, R = clamp(this.ensoR, 60, 140), pts = [], times = [], n = 64, span = TAU * 0.93;
+      for (let i = 0; i <= n; i++) { const u = i / n, a = this.ensoA + sg * span * u, r = R * (1 + 0.04 * Math.sin(u * 7.3)); pts.push({ x: B.x + Math.cos(a) * r, y: B.y + Math.sin(a) * r, u: 0 }); times.push(u * 1.18); }
+      f.stroke(pts, { w: 15, times, hold: 4.2, dry: 1.6, wait: -0.08 });
+      this.ensoPts = pts; this.ensoSg = sg;
+    }
+    // drops thrown off the point as it goes round
+    if (k > 4.06 && k < 5.2 && (this.ensoT = (this.ensoT || 0) + dt) > 0.06) { this.ensoT = 0; const p = B.tip(); f.drops.push({ x: p.x, y: p.y, u: 4, vx: (p.x - B.x) * 1.6 + rand(-20, 20), vy: (p.y - B.y) * 1.6 + rand(-20, 20), vu: rand(40, 110), t: 0, r: rand(1.2, 2.2) }); }
+    // the circle closes and he rips the blade up: the ink flung at the sky, and the painted world runs out from the circle
+    if (k > 5.45 && this.once('fling')) {
+      const p = B.tip(), q = this.ensoPts, R = q.length ? q.reduce((a, e) => a + Math.hypot(e.x - B.x, e.y - B.y), 0) / q.length : 90;
+      Sfx.play('rnSurge'); Sfx.play('rnSplash'); Cam.shake(8, 0.4);
+      for (let i = 0; i < 40; i++) f.drops.push({ x: p.x, y: p.y, u: Math.max(20, p.u), vx: rand(-260, 260), vy: rand(-620, -260), vu: rand(320, 620), t: 0, r: rand(1.4, 2.6) });
+      f.splash({ x: B.x, y: B.y, u: 6 }, 14, -Math.PI / 2, 2.4, 1);
+      RnDomain.spread(B.x, B.y, RnDomain.paint(), { speed: 760, bandW: 50, r0: Math.max(40, R - 20) });
       if (G.room) G.room.art = { ...RN_COURT_ART, ...RN_DOMAIN_ART };
     }
-    if (k > 3.4 && k < 6.4 && (this.pourT = (this.pourT || 0) + dt) > 0.05) { this.pourT = 0; const p = B.along(rand(20, RN_BLADE - 2)); f.drops.push({ x: p.x, y: p.y, u: p.u, vx: rand(-10, 10), vy: rand(-10, 10), vu: 0, t: 0, r: rand(1.2, 2) }); }
+    if (k > 5.45 && k < 8.4 && (this.pourT = (this.pourT || 0) + dt) > 0.05) { this.pourT = 0; const p = B.along(rand(20, RN_BLADE - 2)); f.drops.push({ x: p.x, y: p.y, u: p.u, vx: rand(-10, 10), vy: rand(-10, 10), vu: 0, t: 0, r: rand(1.2, 2) }); }
     // the held beat: the pose, and silence for one breath
-    if (k > 6.4 && this.once('hush')) { RnDomain.set(true); G.room.art = { ...RN_COURT_ART, ...RN_DOMAIN_ART }; }
+    if (k > 8.4 && this.once('hush')) { RnDomain.set(true); G.room.art = { ...RN_COURT_ART, ...RN_DOMAIN_ART }; this.play('bankai', B.dir); }
     // the seal stamps on the paper sky behind him, huge, in vermilion
-    if (k > 7.6 && this.once('seal')) { RnCourt.sealUp(Math.round(RN_COURT.W * ART_S / 2), -160, 44, 9001, false, 'dot'); RnCourt.show(); Sfx.play('rnSeal'); Sfx.play('rnClack'); Cam.shake(6, 0.3); }
+    if (k > 9.4 && this.once('seal')) { RnCourt.sealUp(Math.round(RN_COURT.W * ART_S / 2), -160, 44, 9001, false, 'dot'); RnCourt.show(); Sfx.play('rnSeal'); Sfx.play('rnClack'); Cam.shake(6, 0.3); }
     // the ink off the blade flies out in one ring across the floor (it throws you back; it doesn't hurt), and his music
-    if (k > 7.8 && this.once('ring')) {
+    if (k > 9.6 && this.once('ring')) {
       for (let i = 0; i < 36; i++) { const a = i / 36 * TAU; f.drops.push({ x: B.x, y: B.y, u: 30, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, vu: 120, t: 0, r: 2 }); }
       const a = angTo(B, P), q = clamp(1 - dist(B, P) / 700, 0.2, 1); P.kx = Math.cos(a) * 900 * q; P.ky = Math.sin(a) * 900 * q;
       Cam.shake(10, 0.5); Sfx.play('rnTaiko');
       this.songNow = undefined; this.act = 2; this.enrage = Math.floor(this.enrage / 2); this.setIdx = 0;
     }
-    if (k < 8.6) return;
+    if (k < 10.4) return;
     Stage.letterbox(false);
     this.stance = null; this.inStance = 0;
     this.endMove(); this.gapT = 0.3;
