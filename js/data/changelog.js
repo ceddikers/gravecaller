@@ -5,6 +5,9 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.99.12', name: 'Tougher Bosses', lines: [
+    "Every boss has more health, more the further you go: the first gate boss has 1.25 times what it had, the next 1.75 times, rising to 3 times by the end of D rank and staying at 3 times after that.",
+  ] },
   { v: '0.99.11', name: 'Tidy', lines: [
     "Housekeeping only: old code nothing used is gone (the stone Measure exam, Thole's unused second pair skill), and a few picture stores that only grew are emptied once full, so a long session uses less memory.",
   ] },
