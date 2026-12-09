@@ -28,6 +28,9 @@ const Hub = {
     this.room = G.room = Home.make();
     Object.assign(G, { enemies: [], allies: [], projectiles: [], hazards: [], souls: [], corpses: [], decoys: [], phantoms: [], pools: [], wheel: null, fKey: null, boss: null, cine: null, lab: null, impact: null, toast: null, trans: null, tokens: 0, hitstop: 0, slowT: 0, lvlBanner: 0, hold: 0, fade: 1, lockInput: false });
     FX.clear(); Stage.reset(); Sfx.intensity(false);
+    // plan 21: Gravecall opens with the Bell Warden now, and the Throne's trees one or two at a time (data/shown.js)
+    if (Shown.grave(s) && !s.graveGiven) { s.graveGiven = 1; equipNew(s, 'grave'); addNews(s, 'grave'); writeSave(); }
+    const trees = throneOpen(s) ? Shown.newTrees(s) : [];
     if (Array.isArray(s.news) && s.news.length) {
       const id = s.news.shift();
       if (!s.news.length) delete s.news;
@@ -39,6 +42,7 @@ const Hub = {
       if (id === 'grave') G.toast = { text: `NEW SKILL: GRAVECALL  ${key ? `[${key}]` : '-  PUT IT ON A KEY IN SKILLS'}`, t: 7 };
       if (id === 'one') G.toast = { text: 'ONE SHADOW OF EACH TYPE NOW: YOUR REPEATS WERE FOLDED INTO THEM. SEE SHADOWS', t: 8 };
     }
+    if (!G.toast && trees.length) G.toast = { text: `THE THRONE HAS ${trees.length > 1 ? 'NEW TREES' : 'A NEW TREE'}: ${trees.map(id => (id === 'shadows' ? 'SOCKETS' : treeInfo(id).name.toUpperCase())).join(', ')}`, t: 7 };
     if (!G.toast && s.homes <= 1) G.toast = { text: `${Bind.move()} TO WALK.  ${Bind.label('command')} BY THE GATE TO CHOOSE ONE.  ${Bind.label('status')} FOR THE SYSTEM WINDOW`, t: 8 };
     // he walks out of the gate
     const p = G.player = new Player();

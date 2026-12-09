@@ -27,7 +27,7 @@ const REVIVE = { after: 1.6, hp: 0.6 };
 
 const Omens = {
   // whether this gate can have omens: its boss beaten, and dungeon floors to put them on
-  open(s, id) { return !!GATES[id] && typeof deepOpen === 'function' && deepOpen(s, id); },
+  open(s, id) { return !!GATES[id] && typeof deepOpen === 'function' && deepOpen(s, id) && Shown.bellBeaten(s); },   // (plan 21: after the Bell Warden)
   // what he has picked for a gate
   picked(id) { return ((G.settings.omens || {})[id] || []).filter(k => OMENS[k]); },
   toggle(id, k) {

@@ -143,7 +143,9 @@ const SEALED_GLYPH = {
 const THRONE = {
   x: 38, y: 178, w: 792, h: 486, rows: [424, 328, 234, 140, 50],
   // (the Path tree, for the job he walks, comes after the two first branches; with no job there is no tab for it)
-  get tabs() { const j = G.save && jobOf(G.save); return ['blade', 'phantom', ...(j ? [j] : []), 'skills', 'tempering', 'shadows', 'sovereign', 'umbra', 'vessel']; },
+  get tabs() { return this.tabsFor(G.save); },
+  // only the trees he has reached (data/shown.js, plan 21): two at first, the rest as he goes
+  tabsFor(s) { const j = s && jobOf(s); return ['blade', 'phantom', ...(j ? [j] : []), 'skills', 'tempering', 'shadows', 'sovereign', 'umbra', 'vessel'].filter(id => !s || id === j || Shown.tree(s, id)); },
   pick: 'whet', last: {}, over: null, armed: 0, flash: null,
 };
 // at: each talent's place, from the tree's corner. links: the ways between them (only for show: what a
@@ -347,6 +349,7 @@ function drawThronePanel() {
 
   // a tab for each tree, with the points spent in it
   // (each tab as wide as its name needs, sharing out what is left, so long names fit)
+  if (!T.tabs.includes(treeOf(T.pick))) T.pick = treeNodes(T.tabs[0])[0].id;   // (a tree not open yet: plan 21)
   const now = treeOf(T.pick), gap = 4, tabName = id => (id === 'shadows' ? 'Sockets' : BRANCHES[id] && BRANCHES[id].job ? 'Path' : treeInfo(id).name).toUpperCase();
   const need = T.tabs.map(id => txtWidth(tabName(id), 10) + 14), spare = (T.w - gap * (T.tabs.length - 1) - need.reduce((a, b) => a + b, 0)) / T.tabs.length;
   const tws = need.map(q => Math.floor((q + spare) / 2) * 2);

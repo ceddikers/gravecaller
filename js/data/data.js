@@ -7,8 +7,8 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.99.0';
-const BUILD_NAME = 'Less at Once';
+const GAME_VERSION = '0.99.1';
+const BUILD_NAME = 'One Tree at a Time';
 
 // Marshal, the fifth, is only won in a Red Gate (world/red.js), and only by a boss's shadow
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander', 'Marshal'];
@@ -196,6 +196,7 @@ function newSave() {
     drills: {}, yard: 0,   // Brannoch's drills done, and how many times he has stepped into the ring
     tut: {},               // tutorial tips he has seen (ui/tutor.js)
     grades: {},            // his best fight grade with each boss, 0 D to 6 SSS (boss/grade.js)
+    shown21: 1, graveGiven: 0, crownKept: 0, treesSeen: [],   // plan 21: Gravecall and the crown open later now; old saves keep them (data/shown.js)
     again: {},             // FIGHT AGAIN's bests: { boss or 'boss.red': { best, dom, n } } (world/again.js)
     version: SAVE_VERSION,
   };
@@ -288,6 +289,7 @@ function readSave(raw) {
   if ((o.version || 1) > SAVE_VERSION) throw new Error('newer');
   let s = Object.assign(newSave(), { version: 1 }, o);
   while (s.version < SAVE_VERSION && MIGRATIONS[s.version]) s = MIGRATIONS[s.version](s);
+  if (typeof fixShown === 'function') fixShown(s, o);   // (data/shown.js: what an older save had stays)
   fixLoadout(s);
   if (!s.bosses || typeof s.bosses !== 'object') s.bosses = {};
   if (!s.grades || typeof s.grades !== 'object' || Array.isArray(s.grades)) s.grades = {};

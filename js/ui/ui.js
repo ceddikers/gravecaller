@@ -503,7 +503,7 @@ function drawControlsPanel(x, y, w, h) {
     [Bind.skills(), 'Your skills. Choose them at home, under Skills'],
     ...(Shown.shadows(G.save) ? [
       [`${C()}  TAP`, 'Order every shadow to strike the enemy nearest the cursor'],
-      [`${C()}  HOLD`, 'Slow time and pick a shadow. Let go to fire its signature'],
+      ...(hasCrown(G.save) ? [[`${C()}  HOLD`, 'Slow time and pick a shadow. Let go to fire its signature']] : []),
       [`${C()}  NEARBY`, `${Bind.holdWord() === 'HOLD' ? 'Hold' : 'Press'} near a soul to raise it, or near a fallen shadow to re-form it`],
     ] : [[`${C()}`, 'Use what you are standing by, or talk to someone']]),
     [Bind.label('potion'), 'Potion (three per run)'],

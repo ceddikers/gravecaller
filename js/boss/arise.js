@@ -37,7 +37,7 @@ function ariseOdds(s, type, dom) {
 function settleArise(s, type, dom) {
   const owned = s.shadows.find(x => x.type === type), first = !s.ariseUnlocked;
   s.ariseUnlocked = true;
-  if (first) { equipNew(s, 'grave'); addNews(s, 'grave'); }
+  // (Gravecall now comes with the Bell Warden: Hub.enter puts it on a key when it opens, plan 21)
   if (owned) {
     // a boss he already has: half a level every kill, and a grade if this kill was cleaner
     const improved = dom.grade > owned.grade, was = owned.level;

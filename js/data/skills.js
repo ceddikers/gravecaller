@@ -78,7 +78,7 @@ SKILLS.outcry = {
 };
 
 SKILLS.grave = {
-  name: 'Gravecall', label: 'GRAVE', owned: s => !!s.ariseUnlocked, how: 'Defeat Ashfang', cost: GRAVE.cost, cd: GRAVE.cd,
+  name: 'Gravecall', label: 'GRAVE', owned: s => Shown.grave(s), how: 'Defeat the Bell Warden', cost: GRAVE.cost, cd: GRAVE.cd,
   line: 'Every small enemy that just died near you gets up and fights for you. They come back at full strength, not as weak as the ones you killed.',
   say: p => [['RAISES', `up to ${GRAVE.most}, for ${GRAVE.life} s`], ['REACH', `${GRAVE.r} units`], ['THE DEAD', `for ${GRAVE.since} s after they fall. A low flame burns on each`], ['TOO FEW', `this gate's own dead make up ${GRAVE.least}`], ['COMMAND', 'none']],
 };
@@ -109,7 +109,7 @@ function fixLoadout(s) {
 
 // The first Ashfang kill gives this, not the D rank, so hunters have it for the exam.
 const hasStep = s => s.clears > 0;
-const hasCrown = s => s.ariseUnlocked;
+const hasCrown = s => Shown.crown(s);   // (plan 21: a second boss, or a shadow at level 2; data/shown.js)
 
 // ---------------------------------------------------------------- Authority
 

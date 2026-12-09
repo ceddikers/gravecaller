@@ -244,6 +244,19 @@ const FULL_SAVE = `(() => {
     ev(FULL_SAVE);
     r = ev(`JSON.stringify([HUB_TABS.filter(([id]) => Shown.tab(G.save, id)).length, HOME.places.filter(q => Shown.place(G.save, q.id)).length])`);
     check('a save far along shows every tab and place', r === JSON.stringify([ev('HUB_TABS.length'), ev('HOME.places.length')]), r);
+    // plan 21 build 3: the Throne's trees, Gravecall and the crown open one step at a time; an old save keeps what it had
+    r = ev(`(() => { const s = newSave(), out = [], step = () => out.push(THRONE.tabsFor(s).length + (Shown.grave(s) ? 'g' : '') + (hasCrown(s) ? 'c' : ''));
+      Object.assign(s, { level: 8, clears: 1, ariseUnlocked: true }); step();
+      s.bosses.bell = { clears: 1, best: 100 }; step();
+      s.rank = 1; step();
+      s.rank = 2; step();
+      return out.join(' '); })()`);
+    check('Throne trees, Gravecall and the crown open in steps', r === '2 5gc 6gc 8gc', r);
+    r = ev(`(() => { const s = readSave(JSON.stringify(Object.assign(newSave(), { clears: 1, ariseUnlocked: true, level: 6, shown21: undefined, loadout: ['rend', 'grave', null, null] }))); return [Shown.grave(s), hasCrown(s), s.loadout[1]].join(); })()`);
+    check('a save from before keeps Gravecall on its key and the crown', r === 'true,true,grave', r);
+    r = ev(`(() => { const s = readSave(JSON.stringify(Object.assign(newSave(), { clears: 1, ariseUnlocked: true, level: 6 }))); return [Shown.grave(s), hasCrown(s)].join(); })()`);
+    check('a new save after one kill has neither yet', r === 'false,false', r);
+    ev(FULL_SAVE);
     // the opening with a first frame shorter than one step (crashed before v0.98.2), then a normal one
     ev('Hub.win = false; G.save = newSave(); Opening.start();');
     r = (() => { try { W.frame(0, true); W.frame(0.004, true); W.frame(1 / 60, true); return errs(); } catch (e) { return ['THROWN ' + e.message]; } })();

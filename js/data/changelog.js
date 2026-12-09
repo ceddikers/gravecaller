@@ -5,6 +5,13 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.99.1', name: 'One Tree at a Time', lines: [
+    "The first Ashfang kill no longer opens everything at once. It wakes the Throne with two trees, BLADE and PHANTOM, and gives you Arise, your first shadow and Riposte.",
+    "The crown, Authority and signatures (holding the Command key) open once you have beaten a second boss, or a shadow reaches level 2. SOVEREIGN and SOCKETS open with them.",
+    "Gravecall and OMENS now come with the Bell Warden, with VESSEL. TEMPERING opens at D rank, SKILLS (skill versions) once you know three skills from boss parts or reach C rank, and UMBRA at C rank.",
+    "Talent points are never lost: points from levels wait for their tree, and a tree you have put points in always shows. A note at home says when a tree opens, and every tree now has its own first-time tip.",
+    "A save from before this keeps Gravecall and the crown.",
+  ] },
   { v: '0.99.0', name: 'Less at Once', lines: [
     "A new hunter is shown only what does something for him yet. The System window starts with STATUS, SKILLS and CONTROLS; the Throne and Mastery join after your first boss, the Forge once you could make something, and Shadows with your first shadow.",
     "At home the same goes for places: the Forge, the Seat, the Desk and your chest can't be used, and show no name, until they do something. The Low Gate stays dark until D rank and your first shadow.",
