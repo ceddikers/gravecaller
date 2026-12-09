@@ -5,9 +5,13 @@
 // The Ronin General in the real game, filmed: the game is stepped by hand at 60 a second and every `every`th frame is
 // cropped round the middle of the screen and laid on one sheet (tools/ronin/film.sh cuts the sheet into a GIF).
 //   ?do=move=<id> | seal | dot  &act=2 &stance=crane  &pre=<seconds stepped first, not filmed>  &dur=<seconds filmed>
+//   &cut=<s>: in a mechanic, the anchors/knots are struck one after another, one blow every <s>/hits seconds (a win)
+//   &zoom=0.6 &cx=800 &cy=760 &up=120: the camera held on that spot of the court at that zoom (a wide shot)
+//   &frames=1: each frame kept as a PNG data URL in window.__frames (no sheet; tools/ronin/film-cdp.js reads them)
 //   &every=2 (30 a second)  &cw=720 &ch=450 (crop)  &cols=4  &dy=-60 (crop centre moved up)
 const Q = new URLSearchParams(location.search), num = (k, d) => (Q.has(k) ? +Q.get(k) : d);
 const DO = Q.get('do') || 'move=eight', ACT = num('act', 1), ST = Q.get('stance') || '', PRE = num('pre', 0), DUR = num('dur', 4), EV = num('every', 2);
+const CUT = num('cut', 0), ZOOM = num('zoom', 0), CX = num('cx', 800), CY = num('cy', 760), UP = num('up', 120), FRAMES = Q.has('frames');
 const CW = num('cw', 720), CH = num('ch', 450), COLS = num('cols', 4), DY = num('dy', -40), K = num('k', 1), FW = Math.round(CW * K), FH = Math.round(CH * K);
 const f = document.getElementById('f');
 f.onload = () => {
@@ -26,8 +30,16 @@ f.onload = () => {
         else if ('${DO}' === 'dot') b.startMech('dot');
         else b.begin('${DO.slice(5)}');
       })()`);
-      const step = n => E(`for (let i = 0; i < ${n}; i++) { G.player.x = __pin.x; G.player.y = __pin.y; G.player.hp = G.player.maxHp; if (Tut.on) Tut.on = null; frame(1 / 60); }`);
+      const step = n => E(`for (let i = 0; i < ${n}; i++) { if (${CUT} && G.boss.M && !G.boss.M.over) { const M = G.boss.M, L = M.L, qs = M.anchors || M.knots, q = qs.find(q => !q.cut); M.cutT = (M.cutT || 0) + 1 / 60; if (q && M.cutT >= ${CUT} / L.hits) { M.cutT = 0; q.hp -= 1; q.hitT = 0.25; Sfx.play('rnClack'); } } G.player.x = __pin.x; G.player.y = __pin.y; G.player.hp = G.player.maxHp; if (Tut.on) Tut.on = null; frame(1 / 60); }`);
+      if (ZOOM) E(`updateCamera = rdt => Cam.update(rdt, scrX(${CX}, ${CY}), scrY(${CX}, ${CY}, ${UP}), BASE_ZOOM * ${ZOOM}, null);`);
       step(Math.round(PRE * 60));
+      if (FRAMES) {
+        const n = Math.round(DUR * 60 / EV), gc = W.document.querySelector('canvas'), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = FW; c.height = FH;
+        const sx = Math.round(gc.width / 2 - CW / 2), sy = Math.round(gc.height / 2 - CH / 2 + DY); window.__frames = [];
+        g.imageSmoothingEnabled = K < 1; g.imageSmoothingQuality = 'high';
+        for (let i = 0; i < n; i++) { step(EV); g.drawImage(gc, sx, sy, CW, CH, 0, 0, FW, FH); __frames.push(c.toDataURL('image/png')); }
+        document.title = 'FILMED ' + n; return;
+      }
       const n = Math.round(DUR * 60 / EV), rows = Math.ceil(n / COLS), s = document.getElementById('s'), g = s.getContext('2d');
       s.width = FW * COLS; s.height = FH * rows; g.imageSmoothingEnabled = K < 1; g.imageSmoothingQuality = 'high';
       const gc = W.document.querySelector('canvas'), sx = Math.round(gc.width / 2 - CW / 2), sy = Math.round(gc.height / 2 - CH / 2 + DY);

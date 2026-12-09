@@ -136,15 +136,65 @@ const RnCourt = {
       if (fr < 0.08) k = 0; else if (fr < 0.2) k = 1; else if (fr < 0.28) k = 4;
       return GRAV[k];
     });
-    // the ink wells: a stone rim, still dark water
-    for (const [cx, cy] of RN_WELLS_ART) {
-      rect(cx - 36, cy - 21, cx + 36, cy + 24, (x, y) => {
-        const ex = Math.abs(x - cx), ey = y - cy;
-        if (ex < 26 && ey > -12 && ey < 13) return WATER[ey < -9 ? 0 : (hash2(x >> 2, y, 3) > 0.92 ? 3 : (x + y) % 11 === 0 ? 2 : 1)];
-        if (ey >= 20) return STONE[0];
-        return STONE[ey < -18 || ex > 33 ? 1 : ey > 13 ? 2 : ((x >> 3) + (y >> 2)) % 2 ? 4 : 3];
+    // the ink wells: each a basin cut from one rough stone, sunk level with the gravel. Its rim is uneven and rounded
+    // over (lit from the upper left, smooth patches of grain, no speckle), its outer face shows on the near side, its
+    // inner wall on the far side, and inside it still black ink holding a pale band of the overcast sky, two faint
+    // rings and a wet sheen. Ink has run over the lip in one place; a few loose stones lie in the raked rings.
+    const INKW = T(['#060609', '#0c0c11', '#15151c', '#20212a', '#363944', '#596070', '#8c929e']);
+    const GRIT = T(['#4e4e55', '#66666d', '#7f7f86', '#98989e', '#b2b2b6', '#c8c8ca']);
+    RN_WELLS_ART.forEach(([cx, cy], wi) => {
+      const RX = 34, RY = 20, sd = wi * 1.7 + 0.4;
+      const wob = (a, k) => 1 + 0.025 * Math.sin(3 * a + sd) + 0.016 * Math.sin(5 * a + sd * 2.3 + k) + 0.01 * Math.sin(9 * a - sd + k * 2);
+      const stain = 1.5 + Math.sin(sd * 3.1) * 0.5;   // where ink ran over the lip (the near left or right)
+      // the ink's run over the lip: a thin line out from the inside edge along this way, wider where it pooled
+      const sx = Math.cos(stain), sy = Math.sin(stain), run = (x, y, w) => { const ux = (x - cx) / RX, uy = (y - cy) / RY, along = ux * sx + uy * sy; return along > 0.6 && Math.abs((-ux * sy + uy * sx) * RX) < w * (0.7 + (along - 0.6) * 2.4); };
+      const angD = (a, b) => Math.abs(((a - b) % TAU + TAU * 1.5) % TAU - Math.PI);
+      // loose stones first: under the rim's shadow
+      for (let k = 0; k < 4; k++) {
+        const a = sd * 2 + k * 1.9 + Math.sin(k * 7 + sd) * 0.5, rr = 1.2 + 0.18 * hash2(k, wi, 5), px0 = cx + Math.cos(a) * RX * rr, py0 = cy + Math.sin(a) * RY * rr, r = 2 + Math.round(hash2(k, wi, 6) * 2);
+        rect(px0 - r - 1, py0 - r, px0 + r + 2, py0 + r + 2, (x, y) => {
+          const ex = (x - px0) / r, ey = (y - py0) / (r * 0.7); if (ex * ex + ey * ey > 1) return Math.hypot(ex - 0.2, ey - 0.9) < 0.9 ? GRAV[1] : 0;
+          return GRIT[ey < -0.3 && ex < 0.3 ? 4 : ey > 0.45 ? 1 : 2 + (noise(x, y, 2, 40 + k) > 0.6 ? 1 : 0)];
+        });
+      }
+      rect(cx - RX - 6, cy - RY - 5, cx + RX + 7, cy + RY + 9, (x, y) => {
+        const dx = (x - cx) / RX, dy = (y - cy) / RY, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx), out = wob(a, 0), inn = 0.64 * wob(a, 1.3);
+        const grain = noise(x, y, 3, 50 + wi) * 0.6 + noise(x, y, 9, 60 + wi) * 0.4;
+        if (d > out) {
+          // its near side's outer face, 3 px tall, and the shadow it throws on the gravel
+          const af = Math.atan2((y - 4 - cy) / RY, dx);
+          if (dy > 0 && Math.hypot(dx, (y - 4 - cy) / RY) <= wob(af, 0)) {
+            if (run(x, y - 3, 1.4)) return GRIT[0];
+            const k = y - (cy + Math.sqrt(Math.max(0, 1 - dx * dx / (out * out))) * RY * out);
+            return GRIT[k < 1 ? 3 : k < 2 ? 1 : grain > 0.62 ? 1 : 0];
+          }
+          const e = d - out;
+          if (e < 0.05 + Math.max(0, dy) * 0.07) return GRAV[dy > -0.2 ? 1 : 2];
+          if (e < 0.1 + Math.max(0, dy) * 0.1 && dy > -0.4) return GRAV[2];
+          return 0;
+        }
+        if (d > inn) {
+          // the rim, rounded over: t 0 at the inside edge, 1 at the outside
+          const t = (d - inn) / (out - inn), lit = -(dx * 0.55 + dy * 0.85) / (d || 1);
+          if (run(x, y, 1.8)) return t < 0.3 ? INKW[2] : GRIT[t > 0.7 ? 1 : 0];
+          if (t < 0.14 && dy > 0.1) return GRIT[4];
+          if (t > 0.9 && dy < -0.2) return GRIT[5];
+          const v = Math.sin(t * Math.PI) * 0.55 + (t - 0.5) * lit * 1.1 + (grain - 0.5) * 0.55 + 0.2;
+          return GRIT[clamp(Math.round(1 + v * 3.4), 1, 5)];
+        }
+        // inside: the ink sits 4 px down; the far inner wall shows above it
+        const iy = (y - cy - 5) / RY, ex = dx / (inn * 0.94), ey = iy / (inn * 0.9), di = Math.hypot(ex, ey);
+        if (di > 1) return dy < 0 ? (di < 1.12 ? INKW[2] : GRIT[grain > 0.55 ? 1 : 0]) : INKW[1];
+        // the ink: darker toward the walls, the sky's pale band held near the far side, two broken rings, a sheen
+        let k = di > 0.84 ? 0 : 1;
+        const band = 1 - Math.abs((ey + 0.42) / 0.2), fade = 1 - Math.abs(ex) / 0.75, wave = noise(x * 0.5, y * 2, 4, 70 + wi);
+        if (band > 0 && fade > 0) { const q = band * fade * (0.6 + wave * 0.6); k = q > 0.75 ? 4 : q > 0.42 ? 3 : q > 0.15 ? 2 : k; }
+        for (const rr of [0.38, 0.66]) if (Math.abs(di - rr) < 0.035 && Math.sin(Math.atan2(ey, ex) * 3 + sd + rr * 9) > -0.2) k = Math.max(k, 2);
+        const hx = ex + 0.42, hy = ey + 0.5;
+        if (hx * hx * 2 + hy * hy * 9 < 0.02) k = 6; else if (hx * hx * 2 + hy * hy * 9 < 0.06) k = Math.max(k, 5);
+        return INKW[k];
       });
-    }
+    });
     // the bamboo spout into a round stone basin, by the back right well
     { const bx = FW - 60, by = 16;
       rect(bx - 16, by - 6, bx + 16, by + 10, (x, y) => { const e = Math.hypot((x - bx) / 16, (y - by - 2) / 8); if (e > 1) return 0; return e < 0.62 ? WATER[(x + y) % 7 ? 1 : 3] : ROCK[y < by ? 3 : 2]; });
