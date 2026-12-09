@@ -191,28 +191,23 @@ const Bestiary = {
     const L = this.list(), boss = this.tab === 'bosses', k = boss ? 'bsel' : 'sel', seen = L.filter(q => q.known).length;
     if (btn(40, 90, 112, 30, 'MONSTERS', { size: 11, gap: 1, active: !boss })) this.setTab('beasts');
     if (btn(156, 90, 112, 30, 'BOSSES', { size: 11, gap: 1, active: boss })) this.setTab('bosses');
-    txt(`${seen} OF ${L.length} SEEN`, 40, 140, 10, '#86a8e0', 'left', 700, 2);
+    txt(`${seen} ${boss ? 'BEATEN' : 'MET'}`, 40, 140, 10, '#86a8e0', 'left', 700, 2);   // (no total: that would tell how many are still to come)
     // the list: as many as fit, scrolled to keep the one picked in view (the wheel scrolls it too), with a bar beside it.
-    // What he hasn't met and beaten is a dark row with no name.
-    const y0 = 152, gap = 48, tall = 42, mid = tall / 2, rows = Math.min(L.length, Math.floor((582 - y0) / gap)), most = L.length - rows;
+    // Only what he has met (or beaten) is listed: no dark rows for the rest, which would show how many there are (plan 21).
+    const vis = L.map((q, i) => i).filter(i => L[i].known), at = Math.max(0, vis.indexOf(this[k]));
+    const y0 = 152, gap = 48, tall = 42, mid = tall / 2, rows = Math.min(vis.length, Math.floor((582 - y0) / gap)), most = vis.length - rows;
     if (this.top === undefined) this.top = 0;
-    if (this.seenSel !== this[k]) { this.seenSel = this[k]; if (this[k] < this.top) this.top = this[k]; if (this[k] >= this.top + rows) this.top = this[k] - rows + 1; }
+    if (this.seenSel !== this[k]) { this.seenSel = this[k]; if (at < this.top) this.top = at; if (at >= this.top + rows) this.top = at - rows + 1; }
     if (Input.mouse.wheel && Input.mouse.x < 290) { this.top += Math.sign(Input.mouse.wheel); Input.mouse.wheel = 0; }
     this.top = clamp(this.top, 0, Math.max(0, most));
-    for (let i = this.top; i < this.top + rows; i++) {
-      const q = L[i], y = y0 + (i - this.top) * gap, on = q.known && i === this[k];
-      if (!q.known) {
-        rowPlate(40, y, 228, tall);
-        txt('?  ?  ?', 54, y + mid - 3, 14, '#4a5680', 'left', 700, 2);
-        txt(boss ? 'NOT YET BEATEN' : 'NOT YET MET', 54, y + mid + 15, 10, '#3e4a70', 'left', 600, 2);
-        continue;
-      }
+    for (let r = this.top; r < this.top + rows; r++) {
+      const i = vis[r], q = L[i], y = y0 + (r - this.top) * gap, on = i === this[k];
       if (btn(40, y, 228, tall, '', { active: on }) && !on) { Sfx.play('ui'); if (boss) this.bsel = i; else this.pickBeast(i); }
       txt((boss ? BOSSES[q.id].name : KITS[q.id].name).toUpperCase(), 54, y + mid - 3, 14, '#ffffff', 'left', 700, 2);
       txt((boss ? bossWhere(q.id) : KITS[q.id].gate).toUpperCase(), 54, y + mid + 15, 10, on ? '#e4f2ff' : '#86a8e0', 'left', 600, 2);
     }
     if (most > 0) {
-      const H = rows * gap - 6, th = Math.max(24, Math.round(H * rows / L.length)), ty = y0 + Math.round((H - th) * this.top / most);
+      const H = rows * gap - 6, th = Math.max(24, Math.round(H * rows / vis.length)), ty = y0 + Math.round((H - th) * this.top / most);
       box(272, y0, 4, H, '#0a1030'); box(272, ty, 4, th, '#5fa8f8'); box(272, ty, 2, th, '#a8d4ff');
     }
     if (btn(40, 650, 236, 34, 'BACK', { size: 12 })) { this.leave(); return; }

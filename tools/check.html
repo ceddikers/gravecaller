@@ -238,6 +238,12 @@ const FULL_SAVE = `(() => {
       a = all(sim(0.3, { bot: false }));
       check(`fresh save window: ${tab}`, !a.length, short(a));
     }
+    // plan 21 build 2: a new hunter sees only what does something; a save far along sees everything
+    r = ev(`JSON.stringify([HUB_TABS.filter(([id]) => Shown.tab(G.save, id)).length, HOME.places.filter(q => Shown.place(G.save, q.id)).map(q => q.id).join()])`);
+    check('a fresh save shows 3 tabs and only the gate and the slate', r === '[3,"gate,slate"]', r);
+    ev(FULL_SAVE);
+    r = ev(`JSON.stringify([HUB_TABS.filter(([id]) => Shown.tab(G.save, id)).length, HOME.places.filter(q => Shown.place(G.save, q.id)).length])`);
+    check('a save far along shows every tab and place', r === JSON.stringify([ev('HUB_TABS.length'), ev('HOME.places.length')]), r);
     // the opening with a first frame shorter than one step (crashed before v0.98.2), then a normal one
     ev('Hub.win = false; G.save = newSave(); Opening.start();');
     r = (() => { try { W.frame(0, true); W.frame(0.004, true); W.frame(1 / 60, true); return errs(); } catch (e) { return ['THROWN ' + e.message]; } })();

@@ -206,10 +206,7 @@ function drawRollResults(res) {
 // In the Mastery tab, top right: the Roll, Normal or Red, and its bests
 function drawRollRow(x, y, w) {
   const s = G.save, n = Roll.list(s, false).length, red = Roll.open(s, true);
-  if (!Roll.open(s, false)) {
-    txt(`THE ROLL: BEAT ${ROLL_AT.least} GATE BOSSES TO OPEN IT (${n} SO FAR)`, x, y + 20, 10, 'rgba(160,180,210,0.6)', 'left', 700, 1);
-    return;
-  }
+  if (!Roll.open(s, false)) return;   // (not shown at all until it opens: plan 21)
   const r = Roll.rec(s, false);
   if (btn(x, y, 150, 30, 'THE ROLL', { size: 12, active: true })) { Hub.win = false; Roll.start(false); return; }
   tipFor(x, y, 150, 30, () => [['The Roll', 'title'], [`Every gate boss you have beaten, one after another: ${Roll.list(s, false).map(t => BOSSES[t].name).join(', ')}.`], ['One life. Your health carries over. Three potions, and one more after each kill.'], ['It pays nothing. The first time through gives a title and a new scarf colour.'], [r.best === null ? `Furthest so far: ${r.far} of ${n}` : `Best time: ${fmtTime(r.best)}`, 'num']]);

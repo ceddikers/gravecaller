@@ -31,7 +31,8 @@ const Title = {
     const list = [];
     if (this.hasProgress()) list.push(['continue', 'CONTINUE']);
     list.push(['new', this.confirmNew > G.time ? 'CLICK AGAIN TO ERASE SAVE' : 'NEW GAME']);
-    list.push(['controls', 'CONTROLS'], ['options', 'OPTIONS'], ['news', "WHAT'S NEW"], ['bestiary', 'BESTIARY']);
+    list.push(['controls', 'CONTROLS'], ['options', 'OPTIONS'], ['news', "WHAT'S NEW"]);
+    if (BEASTS.some(b => beastKnown(b.id)) || BOSS_ORDER.some(t => BOSSES[t] && bossKnown(t))) list.push(['bestiary', 'BESTIARY']);   // (once anything is in it: plan 21)
     // (the Animation Showcase left the menu in v0.98.2: it had broken, and the Bestiary's WATCH shows the bosses; showcase.html stays as a dev page)
     return list;
   },

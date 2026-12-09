@@ -447,7 +447,7 @@ function drawFeatsPanel(x, y, w, h) {
       ['BEST TIME', R.best === null ? '-' : fmtTime(R.best), '#ffffff'],
       ['SHADOW', sh ? GRADES[sh.grade].toUpperCase() : 'NOT RAISED', sh ? GRADE_COL[sh.grade] : 'rgba(200,220,255,0.5)'],
       ['GRADE', bg >= 0 ? FGRADE.names[bg] : '-', bg >= 0 ? FGRADE.col[bg] : 'rgba(200,220,255,0.5)'],
-    ].map(([a, b, c]) => ({ a, b, c, wa: txtWidth(a, 12, 2), wb: txtWidth(b, 13, 2) }));
+    ].filter(([a]) => a !== 'SHADOW' || Shown.shadows(s)).map(([a, b, c]) => ({ a, b, c, wa: txtWidth(a, 12, 2), wb: txtWidth(b, 13, 2) }));
     const total = items.reduce((n, q) => n + q.wa + 10 + q.wb, 0), gap = Math.floor((w - 100 - total) / (items.length - 1));
     let ix = x + 50;
     for (const q of items) {
@@ -467,6 +467,7 @@ function drawFeatsPanel(x, y, w, h) {
     txt(FEAT_SAYS, x + w - 60, yy + 20, 12, done ? 'rgba(255,215,90,0.7)' : '#7fe0ff', 'right', 700, 2);
   });
   const gy = y + 134 + list.length * 52 + 26;
+  if (Shown.shadows(s)) {
   txt('SHADOW GRADE BY DOMINANCE', x + 50, gy, 12, 'rgba(180,210,255,0.8)', 'left', 600, 3);
   { // each grade right after the last, with the spare room shared out between them
     const L = GRADES.map((g, i) => `${g.toUpperCase()} ${GRADE_MIN[i]}+`), W = L.map(s => txtWidth(s, 13, 1) * 1.1);
@@ -484,7 +485,8 @@ function drawFeatsPanel(x, y, w, h) {
     drawScars(type, n, x + 70 + txtWidth(say, 12, 0.5) + n * 10, gy + 34);
     tipFor(x + 46, gy + 34, w - 100, 30, () => [['Chance to rise', 'title'], [`${BOSSES[type].name}'s will: ${O.parts[0][1]}%`, 'num'], [`Challenges: ${O.parts[2][1]}%  (${ARISE.feat}% each)`, 'num'], [`Grudge: ${O.parts[3][1]}%  (${ARISE.grudge}% each time it refuses)`, 'num'], ...(wears('candle') ? [[`Toller's Candle: ${GEAR.candle.arise}%`, 'num']] : []), [`Dominance: up to ${top.parts[1][1]}%  (${ARISE.dom}% a point)`, 'num'], [`Fight grade S or better: +${FGRADE.arise[4]}% to +${FGRADE.arise[6]}%`, 'num'], ['Once it is yours, raising its grade never fails.']]);
   }
-  txt(allFeats(s, type) ? 'All five challenges are done: that earned a talent point.' : 'Finish all five challenges to earn a talent point.', x + 50, gy + 78, 12, '#ffe08a', 'left', 600, 0.5);
+  }   // (shadows)
+  txt(allFeats(s, type) ? 'All five challenges are done: that earned a talent point.' : 'Finish all five challenges to earn a talent point.', x + 50, Shown.shadows(s) ? gy + 78 : gy, 12, '#ffe08a', 'left', 600, 0.5);
   drawAgainRow(x, y + h - 64, w, type);   // FIGHT AGAIN (world/again.js)
   drawRollRow(x + 40, y + h + 10, w - 80);   // THE ROLL, under the panel (world/roll.js)
 }
@@ -499,9 +501,11 @@ function drawControlsPanel(x, y, w, h) {
     [Bind.label('heavy'), 'Heavy attack. It uses your pips: more pips make it stronger'],
     [Bind.label('dash'), 'Dash. Dodging at the last moment slows time and keeps your chain'],
     [Bind.skills(), 'Your skills. Choose them at home, under Skills'],
-    [`${C()}  TAP`, 'Order every shadow to strike the enemy nearest the cursor'],
-    [`${C()}  HOLD`, 'Slow time and pick a shadow. Let go to fire its signature'],
-    [`${C()}  NEARBY`, `${Bind.holdWord() === 'HOLD' ? 'Hold' : 'Press'} near a soul to raise it, or near a fallen shadow to re-form it`],
+    ...(Shown.shadows(G.save) ? [
+      [`${C()}  TAP`, 'Order every shadow to strike the enemy nearest the cursor'],
+      [`${C()}  HOLD`, 'Slow time and pick a shadow. Let go to fire its signature'],
+      [`${C()}  NEARBY`, `${Bind.holdWord() === 'HOLD' ? 'Hold' : 'Press'} near a soul to raise it, or near a fallen shadow to re-form it`],
+    ] : [[`${C()}`, 'Use what you are standing by, or talk to someone']]),
     [Bind.label('potion'), 'Potion (three per run)'],
     [Bind.label('status'), 'Status and level-up screen. Escape pauses'],
   ];

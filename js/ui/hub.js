@@ -62,7 +62,7 @@ const Hub = {
     const s = G.save, id = GATES[G.gate] ? G.gate : 'kennel', red = redOpen(s, id) && !!(G.settings.red || {})[id];
     return red ? RED.col : gateOpen(s, id) ? GATES[id].glow || '#4a9cff' : '#4a5470';
   },
-  open(tab) { this.win = true; G.hubTab = tab || G.hubTab || 'status'; this.tryOn = null; Sfx.play('ui'); },
+  open(tab) { this.win = true; G.hubTab = tab || G.hubTab || 'status'; if (!Shown.tab(G.save, G.hubTab)) G.hubTab = Shown.firstTab(G.save); this.tryOn = null; Sfx.play('ui'); },
   use(q) {
     if (q.kind === 'talk') { Talk.start(q.P); return; }
     if (q.act === 'gates') GatePicker.open();
@@ -235,8 +235,11 @@ const Hub = {
     stamp(ditherArt('hubtop', UI_W, 74, '#03030c', (x, y) => 0.85 * (1 - y / 74), 10), 0, 0);
     stamp(ditherArt('hubfoot', UI_W, 100, '#03030c', (x, y) => 0.9 * Math.min(1, y / 50), 10), 0, VH - 200);
     if (G.hubTab === 'throne') box(0, 0, VW, VH, 'rgba(2,3,12,0.45)');
-    HUB_TABS.forEach(([id, label], i) => {
-      const x = 490 + i * 106;
+    if (!Shown.tab(s, G.hubTab)) G.hubTab = Shown.firstTab(s);
+    // only the tabs that do something for him yet (data/shown.js), right-aligned as before
+    const tabs = HUB_TABS.filter(([id]) => Shown.tab(s, id));
+    tabs.forEach(([id, label], i) => {
+      const x = 490 + (HUB_TABS.length - tabs.length + i) * 106;
       if (btn(x, 22, 104, 38, label, { size: 12, gap: 1, active: G.hubTab === id })) { G.hubTab = id; this.tryOn = null; }
       if ((id === 'status' && s.points > 0) || (id === 'forge' && anyForge(s)) || (id === 'throne' && throneOpen(s) && talentsLeft(s) > 0)) diamond(x + 95, 28, 3, '#ffd75a');
     });

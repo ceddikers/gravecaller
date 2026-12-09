@@ -5,6 +5,14 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.99.0', name: 'Less at Once', lines: [
+    "A new hunter is shown only what does something for him yet. The System window starts with STATUS, SKILLS and CONTROLS; the Throne and Mastery join after your first boss, the Forge once you could make something, and Shadows with your first shadow.",
+    "At home the same goes for places: the Forge, the Seat, the Desk and your chest can't be used, and show no name, until they do something. The Low Gate stays dark until D rank and your first shadow.",
+    "The Controls page explains shadow orders only once you can raise shadows. Mastery shows the shadow grades and the chance to rise only once shadows exist, and the Roll only once it is open.",
+    "The Bestiary lists only what you have met or beaten, with no dark rows for the rest, and it joins the title menu once it has something in it.",
+    "The gate tip no longer explains Red Gates before you can open one. A new tip does, the first time one opens. The post's GRAB drill appears once something has held you.",
+    "Nothing is lost: a save that is further along sees everything it saw before.",
+  ] },
   { v: '0.98.2', name: 'First Steps', lines: [
     "Fixed: opening the Forge on a new game, before any item could be made, crashed the game. It now says there is nothing to forge yet.",
     "Fixed: New Game could crash on its very first frame on fast screens.",

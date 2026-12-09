@@ -145,7 +145,7 @@ const TUT_HOME = {
   home: { title: 'HOME', at: null, when: c => c.home && Hub.arrive <= 0,
     say: () => ['The hunters\' gatehouse. Everything you do between gates is in this hall, and the people here have things to say.', `Walk up to something and press ${Bind.label('command')}.`] },
   system: { title: 'THE SYSTEM', at: [6, VH - 46, 250, 30], when: c => c.home && c.seen('home') && c.homeT > 4,
-    say: () => [`${Bind.label('status')} opens the System window anywhere: status, skills, the Throne, the Forge, your shadows and your records.`, 'A gold diamond beside it means there is something to spend or make.'] },
+    say: () => [`${Bind.label('status')} opens the System window anywhere: your status, skills and controls. More tabs appear as you earn them.`, 'A gold diamond beside it means there is something to spend or make.'] },
   gate: { title: 'THE GATE', near: 'gate', say: () => ['Every gate you have opened is through here, with your best time, best grade and the challenges still to do in each.', 'Beating a gate\'s boss opens the next; the rank exams open the rank after.'] },
   forge: { title: 'THE FORGE', near: 'forge', say: () => ['Dagny makes weapons, armour and charms from what the gates leave. Each shows what it takes and how much of it you have.', 'A weapon changes your fourth heavy attack.'] },
   chest: { title: 'YOUR CHEST', near: 'chest', say: () => ['Everything you have gathered, where each thing comes from, and what it can be made into.'] },
@@ -167,7 +167,9 @@ const TUT_HOME = {
   wShadows: { title: 'SHADOWS', at: [512, 136, 696, 34], win: 'shadows', say: () => ['Each shadow costs Command to bring; the diamonds show how much you have. One can LEAD, which costs 1 and gives its bond.', 'A shadow grows with you, and learns more at levels 5, 10 and 15.'] },
   wFeats: { title: 'MASTERY', at: [520, 200, 680, 266], win: 'feats', say: () => ['Five challenges for every boss. Each is worth a stat point, and all five a talent point.', 'Every kill gets a fight grade, D to SSS. Your best of S or better with each boss adds to all your stats.'] },
   omens: { title: 'OMENS', at: () => [VW / 2 - 108, VH - 136, 216, 44], pick: true, say: () => ['A gate whose boss you have beaten can take OMENS: harder rules you pick before you go in.', 'Each one says exactly what it changes, and pays more XP and Grave Salt.'] },
-  gates: { title: 'CHOOSING A GATE', at: null, pick: true, say: () => ['A column for each rank. The level beside a gate is what it expects of you.', 'A red diamond means its Red Gate is open: the same gate, far crueller, with its own reward.'] },
+  gates: { title: 'CHOOSING A GATE', at: null, pick: true, say: () => ['A column for each rank. The level beside a gate is what it expects of you.', "Beating a gate's boss opens the next gate."] },
+  // (the first time a Red Gate is open, not before: plan 21)
+  redGate: { title: 'A RED DIAMOND', at: null, pick: true, say: () => ["A red diamond means that gate's Red Gate is open: the same gate, far crueller, with its own reward.", `Its boss has ${RED.tries} tries. Pick NORMAL or RED on the gate's card.`] },
 };
 const TUTS = { ...TUT_FIGHT, ...TUT_HOME };
 
@@ -220,6 +222,7 @@ const Tut = {
     if (G.state !== 'hub' || !Hub.on) return null;
     if (GatePicker.on) {
       if (!s.tut.gates) return 'gates';
+      if (!s.tut.redGate && Object.keys(GATES).some(id => redOpen(s, id))) return 'redGate';
       const g = GatePicker.sel;
       return !s.tut.omens && !GatePicker.omens && g && g.kind === 'gate' && !GatePicker.red(g) && GatePicker.can(g) && Omens.open(s, g.id) ? 'omens' : null;
     }

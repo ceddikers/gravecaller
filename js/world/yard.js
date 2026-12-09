@@ -52,13 +52,15 @@ function metTypes(s) {
 }
 
 // What the post can do, set at the slate: [id, name, what it does, what it teaches]
+// (GRAB only once he has been held by something, so it means something: plan 21)
+const postShown = (s, id) => id !== 'grab' || s.clears > 0 || !!(s.tut && s.tut.held);
 const POST_MODES = [
-  ['still', 'STILL', 'It stands there and takes it.', 'Chains, finishers, damage'],
+  ['still', 'STILL', 'It stands there and takes it.', 'Light attack chains, heavy attacks, damage'],
   ['swing', 'SWING', `A slow, marked swing every ${YARD.swing.every} seconds.`, 'The perfect dodge'],
   ['blue', 'BLUE', 'The same swing, with the blue flash.', 'Counters, and which of your moves can counter'],
   ['floor', 'FLOOR', 'Circles, cones, lanes and rings, at a boss\'s timing.', 'Reading shapes'],
   ['grab', 'GRAB', 'A hooked chain, thrown at you.', 'Breaking out: press any attack'],
-  ['crowd', 'CROWD', `${YARD.crowd.n} small enemies that keep coming.`, 'Sweeps and Gravecall'],
+  ['crowd', 'CROWD', `${YARD.crowd.n} small enemies that keep coming.`, 'Fighting many at once'],
 ];
 
 // Brannoch's drills. got: how far along this visit is, need: how far it has to get
@@ -730,14 +732,15 @@ const Slate = {
   },
 
   drawPost(X, y, W) {
-    POST_MODES.forEach(([id, name, what, teach], i) => {
+    const modes = POST_MODES.filter(([id]) => postShown(G.save, id));
+    modes.forEach(([id, name, what, teach], i) => {
       const yy = y + i * 50, on = Yard.mode === id;
       if (btn(X + 30, yy, W - 60, 44, '', { active: on })) { Yard.setMode(id); if (G.yard) this.close(); }
       txt(name, X + 50, yy + 28, 14, on ? '#ffffff' : '#dcecff', 'left', 700, 2);
       txt(what, X + 160, yy + 20, 12, '#cfe2ff', 'left', 600, 0);
       txt(`TEACHES: ${teach.toUpperCase()}`, X + 160, yy + 37, 10, '#8fb4e8', 'left', 700, 1);
     });
-    const yy = y + POST_MODES.length * 50 + 8;
+    const yy = y + modes.length * 50 + 8;
     txt(`Its health fills again, broken parts grow back in ${YARD.regrow} s, and a full stagger bar holds it down ${YARD.down} s.`, X + 34, yy + 16, 11, '#a4bce4', 'left', 600, 0);
     if (G.yard) {
       const Yd = G.yard;

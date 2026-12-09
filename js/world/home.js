@@ -582,8 +582,8 @@ const Home = {
     T(hx(1060), hy(404) + 4, 48, 300, { stand: true, col: [255, 200, 130], flame: dim });                     // the registry's wall lamp
     T(hx(114), hy(302) + 6, 60, 300, { stand: true, col: [255, 180, 110], flame: dim });                      // a lamp in the lodge
     T(hx(372), hy(HOME_FOOT - 22), 8, 200, { stand: true, col: [255, 190, 110], flame: dim });                // Quill's lantern
-    T(hx(806), 6, 40, 250, { stand: true, col: [140, 90, 255], flame: ['#2a1460', '#4a2ca0', '#efe6ff'] });   // the Low Gate
-    T(hx(884), hy(HOME_FOOT + 8) + 10, 26, 170, { stand: true, col: [255, 214, 150], flame: ['#020306', '#04060c', '#ffffff'] });   // a little light on his chest, so it is found
+    if (Shown.place(s, 'low')) T(hx(806), 6, 40, 250, { stand: true, col: [140, 90, 255], flame: ['#2a1460', '#4a2ca0', '#efe6ff'] });   // the Low Gate (dark until it can be used: data/shown.js)
+    if (Shown.place(s, 'chest')) T(hx(884), hy(HOME_FOOT + 8) + 10, 26, 170, { stand: true, col: [255, 214, 150], flame: ['#020306', '#04060c', '#ffffff'] });   // a little light on his chest, so it is found (once it holds something)
     T(hx(276), hy(430), 260, 560, { stand: true, col: [190, 200, 240], flame: ['#020306', '#04060c', '#ffffff'] });   // moonlight on the yard (no glow of its own)
     const gateLamp = T(HOME.portal.x, 6, HOME.portal.z, 520, { stand: true, col: [90, 150, 255], flame: ['#020306', '#04060c', '#ffffff'] });          // the gate's own light
     const seat = [[hx(1036), hy(HOME_FOOT + 20)], [hx(1124), hy(HOME_FOOT + 20)]].map(([x, y]) => [x, y, warm ? T(x, y, 42, 330, { base: 0, stand: true, col: [150, 110, 255], flame: HOME_THRONE_FLAME }) : null]);
@@ -682,7 +682,7 @@ const Home = {
     const room = this.room;
     if (!room) return null;
     let best = null, bd = 1e9;
-    for (const q of HOME.places) { const d = Math.hypot(p.x - q.x, p.y - q.y); if (d < q.reach && d < bd) { bd = d; best = { kind: 'place', ...q }; } }
+    for (const q of HOME.places) { if (!Shown.place(G.save, q.id)) continue; const d = Math.hypot(p.x - q.x, p.y - q.y); if (d < q.reach && d < bd) { bd = d; best = { kind: 'place', ...q }; } }
     for (const P of room.people) {
       const d = Math.hypot(p.x - P.x, p.y - P.y) - 25;
       if (d < 70 && d < bd) { bd = d; best = { kind: 'talk', id: P.id, name: PEOPLE[P.id].name.toUpperCase(), P }; }
@@ -693,4 +693,4 @@ const Home = {
 
 // When he dies to a boss, the people at home hear of it (data/talk.js)
 const onPlayerDeath0 = onPlayerDeath;
-onPlayerDeath = function () { if (G.boss && !G.exam && !G.trial && !G.again && !G.yard) Home.news = { died: G.boss.type }; onPlayerDeath0(); };
+onPlayerDeath = function () { if (G.boss && !G.exam && !G.trial && !G.again && !G.yard) { Home.news = { died: G.boss.type }; G.save.bossMet = 1; } onPlayerDeath0(); };
