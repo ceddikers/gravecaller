@@ -120,6 +120,8 @@ const BELL = {
     midnight: ['dongS', 'dong', 'dongF', 'dongS', 'dongF', 'dong'],
     qhours: ['qtr0', 'qtr1', 'qtr2', 'qtr3'], slack: ['slack'], choir: ['choir'], line: ['cast', 'heave'],
   },
+  // (Outside the Red Chapel not all of these come at once: MOVE_DEAL in framework.js holds some back to his second act, and
+  // others until he has been beaten once.)
   acts: [
     { name: 'The Hours', gate: 0.52, slow: 13, sets: [['toll1'], ['short'], ['cast'], ['skim'], ['slack'], ['punch', 'long'], ['peal'], ['qhours'], ['line'], ['answer'], ['out3', 'toll1'], ['rushS'], ['toll2', 'short'], ['ls', 'skim'], ['hurl', 'punch', 'rush', 'punch', 'fetch'], ['castS'], ['answer', 'punch'], ['peal'], ['in3', 'rush'], ['toll3'], ['sl', 'punch'], ['rush', 'cast'], ['skim', 'toll2'], ['peal', 'toll2']] },
     { name: 'The Clapper', gate: 0, slow: 12, sets: [['mace'], ['bash'], ['choir', 'mace'], ['roll', 'mace'], ['answer', 'bash'], ['dong2', 'bash'], ['sweep', 'skim'], ['in3'], ['qhours', 'bash'], ['slack', 'sweep'], ['line', 'dong1'], ['peal'], ['mace', 'dong1'], ['cast', 'bash'], ['hurl', 'sweep', 'rush', 'mace', 'fetch'], ['lsl'], ['dong3', 'answer'], ['roll', 'sweep', 'rush'], ['bash', 'sweep'], ['skim', 'mace'], ['peal'], ['out3', 'dong1'], ['sl', 'dong2']] },
@@ -879,7 +881,7 @@ class BellWarden {
     if (['dying', 'corpse', 'intro', 'turn', 'requiemGo'].includes(this.state)) return null;
     const P = G.player, mine = src === P, front = Math.abs(angDiff(this.ang, angTo(this, src || P)));
 
-    if (this.S && this.S.blue && (this.state === 'strike' || (this.state === 'recover' && lateCounter(this, opts))) && mine && opts.counter && front < 1.3) { this.countered(dmg); return 'hit'; }
+    if (this.S && this.S.blue && (this.state === 'strike' || (this.state === 'recover' && lateCounter(this, opts))) && mine && opts.counter && front < COUNTER_ARC) { this.countered(dmg); return 'hit'; }
 
     // The bell on his arm stops everything from in front. It can still be cracked.
     if (this.guarding && front < BELL.guard) {

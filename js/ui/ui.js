@@ -10,6 +10,13 @@ function drawBossIntro(b) {
   box(90, 520, 6, 86, a); box(90, 520, 2, 86, hi); box(96, 522, 2, 86, dark);
   txt(B.name.toUpperCase(), 114, 574, B.size, '#ffffff', 'left', 800, 12);
   txt(B.title, 118, 604, 17, sub, 'left', 600, 8);
+  // (plan 21: the fight after the first kill brings the moves held back from the first; framework.js MOVE_DEAL)
+  if (b.newMoves === undefined) {
+    const s = G.save;
+    b.newMoves = !!(s && MOVE_DEAL[b.type] && !b.red && !G.again && !G.watch && !G.lab && bossRec(s, b.type).clears === 1 && !(s.newMoves || {})[b.type]);
+    if (b.newMoves) (s.newMoves = s.newMoves || {})[b.type] = 1;
+  }
+  if (b.newMoves) txt(`${B.name.toUpperCase()} HAS NEW MOVES`, 118, 632, 12, '#ffd75a', 'left', 700, 4);
   ctx.globalAlpha = 1;
 }
 
@@ -131,7 +138,8 @@ function drawHud() {
     else if (p.kdLying() && p.upCd <= 0) txt('SPACE: GET UP', VW / 2, VH - 190, 14, '#e8d8b0', 'center', 800, 3, 'line');
   }
   // (not while a boss's name is up: a long title runs across it)
-  if (!(b && b.state === 'intro')) {
+  // (and only once a pip is lit: before that there is no heavy attack worth naming. Plan 21)
+  if (!(b && b.state === 'intro') && (p.pips > 0 || p.flourish)) {
     if (next.counter) diamond(cx + txtWidth('HEAVY ATTACK: ' + next.name, 12, 3) / 2 + 14, cy - 24, 2, '#6ab8ff');
     txt('HEAVY ATTACK: ' + next.name, cx, cy - 18, 12, gold ? '#ffd75a' : '#cfe2ff', 'center', 700, 3, 'line');
   }

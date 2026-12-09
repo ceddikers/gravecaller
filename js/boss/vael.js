@@ -79,6 +79,8 @@ const VAEL = {
     word: ['wordA', 'wordB'], word2: ['right', 'wordA', 'wordB'], borrow: ['borrow'], borrow2: ['borrow', 'borrow'],
     measure: ['measure'], gallows: ['gallows'], measure2: ['right', 'left', 'measure'], gallows2: ['slip', 'gallows'], gallows3: ['right', 'slip', 'gallows'],
   },
+  // (Outside the Red Hall not all of these come at once: MOVE_DEAL in framework.js holds some back to later acts, and his
+  // four from v0.37.0 until he has been beaten once.)
   acts: [
     { name: 'The Oathless', gate: 0.7, slow: 9, sets: [['chain1'], ['chain2', 'slip1'], ['measure'], ['word'], ['guard', 'chain1'], ['gallows'], ['kneel'], ['borrow'], ['slip2', 'measure'], ['late1', 'wave'], ['chain3', 'gallows2'], ['fan', 'slip1', 'measure'], ['sink', 'gallows2'], ['late2', 'measure'], ['slip1', 'guard'], ['draw3', 'measure2'], ['chain2', 'wave', 'gallows2'], ['late1', 'slip2'], ['gallows3', 'chain1']] },
     { name: 'The Dead Sun', gate: 0.42, slow: 9, sets: [['chain4'], ['circle', 'chain2'], ['borrow2', 'word'], ['volley', 'gallows2'], ['loose', 'chain2', 'measure'], ['sink', 'slip1'], ['kneel', 'gallows2'], ['late3', 'gallows2'], ['draw4', 'measure'], ['guard', 'slip2'], ['loose', 'sink', 'gallows3'], ['slip3', 'measure2'], ['waveX', 'late1'], ['fan', 'chain1', 'gallows2'], ['loose', 'draw3'], ['chain3', 'measure'], ['volley', 'chain1'], ['wave', 'sink', 'measure2'], ['late2', 'guard'], ['gallows3', 'chain2']] },
@@ -985,7 +987,7 @@ class Vael {
     const P = G.player, mine = src === P, front = Math.abs(angDiff(this.ang, angTo(this, src || P)));
 
     // Counter: a hit that can counter, on his front during the blue flash.
-    if (this.S && this.S.blue && (this.state === 'swing' || (!this.clash && this.state === 'recover' && lateCounter(this, opts))) && mine && opts.counter && front < 1.3) {
+    if (this.S && this.S.blue && (this.state === 'swing' || (!this.clash && this.state === 'recover' && lateCounter(this, opts))) && mine && opts.counter && front < COUNTER_ARC) {
       G.run.counters = (G.run.counters || 0) + 1;
       Sfx.play('counter'); Sfx.play('vaelParry'); feel(5, this);
       FX.ring(this.x, this.y, 20, 260, '#6ab8ff', 0.5, 10);

@@ -352,7 +352,7 @@ class Vorn {
     // (gone into a shadow, there's nothing to hit; nor while staged)
     if (this.staged || this.hidden) return null;
     const P = G.player, mine = src === P, front = Math.abs(angDiff(this.ang, angTo(this, src || P)));
-    if ((this.blueNow || lateCounter(this, opts)) && mine && opts.counter && front < 1.3) {
+    if ((this.blueNow || lateCounter(this, opts)) && mine && opts.counter && front < COUNTER_ARC) {
       G.run.counters = (G.run.counters || 0) + 1;
       Sfx.play('counter'); feel(5, this);
       FX.ring(this.x, this.y, 20, 280, '#6ab8ff', 0.5, 10);

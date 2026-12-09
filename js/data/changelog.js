@@ -5,6 +5,14 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.99.4', name: 'A Few Moves at a Time', lines: [
+    "Ashfang, the Bell Warden, Matron Silk and Vael no longer use every move from the start. Their first phase has at most 6 kinds of move, and each later phase adds at most 5.",
+    "Each one keeps its four hardest moves until you have beaten it once. The next fight's name card says it HAS NEW MOVES.",
+    "Your first kennel run meets only kennel wolves: no spiderlings or imps from later gates.",
+    "Counters are simpler: one light attack, then a heavy attack, started while the boss shows blue. You no longer need to be in front of it, only not behind it.",
+    "WOUND UP and ENRAGED are one row now, ENRAGED, with one number: how much harder the boss hits.",
+    "The HEAVY ATTACK name over your pips shows only once a pip is lit.",
+  ] },
   { v: '0.99.3', name: 'One Name Each', lines: [
     "Each thing has one name now. The System window's THRONE and MASTERY tabs are THE SEAT and THE DESK, like the places at home. The trees inside are still the Throne's.",
     "Shadows have a TIER (Common to Marshal). Fight grades (D to SSS) are always called fight grades. Named enemies are MARKED ENEMIES, never champions, and their tip gives the real numbers.",

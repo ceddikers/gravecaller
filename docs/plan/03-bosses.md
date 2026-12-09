@@ -65,6 +65,10 @@ These come from the user's feedback on Chalice, Emberfall and The Seven Flames, 
     slow one (the fast one in a Red Gate, `boss/enrage.js`). A buff it gives itself (a stance, a phase haste) shows in the
     row under its bar through `BOSSES[type].status(b)`, and anything it puts on the hunter (poison, a snare) is pushed onto
     `STATUS.you` (`ui/status.js`), each with a pixel mark and plain words for what it does.
+19. **Meet an early boss a few moves at a time** (plan 21, v0.99.4). For E-rank and D-rank gate bosses: phase 1 has at
+    most 6 kinds of move, and each later phase adds at most 5. A boss's hardest moves are held back until it has been
+    beaten once; the next fight's name card says so ("HAS NEW MOVES"). Red versions are not limited, and neither is C
+    rank and up. The table is `MOVE_DEAL` in `boss/framework.js`; the quick check counts the moves.
 
 ---
 

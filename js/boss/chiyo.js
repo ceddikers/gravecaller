@@ -889,7 +889,7 @@ class Chiyo {
   takeHit(dmg, src, opts = {}) {
     if (this.staged) return null;
     const P = G.player, mine = src === P, front = Math.abs(angDiff(this.ang, angTo(this, src || P)));
-    if ((this.blueNow || lateCounter(this, opts)) && mine && opts.counter && front < 1.3) {
+    if ((this.blueNow || lateCounter(this, opts)) && mine && opts.counter && front < COUNTER_ARC) {
       G.run.counters = (G.run.counters || 0) + 1;
       if (this.M && this.M.home && this.M.blue && this.M.blue[0] > 2) G.run.slowed = (G.run.slowed || 0) + 1;
       Sfx.play('counter'); feel(5, this);

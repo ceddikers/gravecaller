@@ -10,6 +10,8 @@
 // which returns finished ones ({ id, kind, icon, name, left, max, n, say: string }), and a new thing that can be
 // on the hunter is pushed onto STATUS.you.
 
+// how much harder a boss hits from winding up and from enrage together
+const rageTotal = b => (1 + 0.1 * (b.enrage || 0)) * (b.rageStage ? Enrage.k(b) : 1) - 1;
 const STATUS = {
   // ---- on the hunter
   you: [
@@ -38,12 +40,13 @@ const STATUS = {
 
   // ---- on a boss (or anything else, though only the boss's row is shown)
   foe: [
-    { id: 'enrage', kind: 'buff', icon: 'flame', col: 'orange', name: 'ENRAGED', get: b => { const st = b.rageStage; return st ? { n: Math.min(st, ENRAGE.steps), col: st > ENRAGE.steps ? 'red' : 'orange' } : null; },
-      say: b => { const st = b.rageStage, k = Enrage.k(b) - 1, frenzy = st > ENRAGE.steps;
-        return frenzy ? `IN A FRENZY. It moves and hits ${pctOf(k)} harder and barely rests between attacks.`
-          : `The fight has gone long. It moves and hits ${pctOf(k)} harder. ${st < ENRAGE.steps ? `Every ${ENRAGE.step} s it grows angrier` : 'It grows no angrier now'}, and at ${fmtTime(b.rageAt * ENRAGE.frenzy)} it goes into a frenzy.`; } },
-    { id: 'fury', kind: 'buff', icon: 'up', col: 'red', name: 'WOUND UP', get: b => (b.enrage > 0 ? { n: b.enrage } : null),
-      say: (b, s) => `It hits ${pctOf(0.1 * s.n)} harder. It winds up a little more each time it goes round its attacks again. Half of it goes at each new phase.` },
+    // (plan 21: one row for a boss getting stronger. WOUND UP, +10% a step each time it goes round its attacks again,
+    // used to be a row of its own beside this one; the number is now the two together.)
+    { id: 'enrage', kind: 'buff', icon: 'flame', col: 'orange', name: 'ENRAGED', get: b => { const st = b.rageStage || 0, w = b.enrage || 0; if (!st && !w) return null; return { n: Math.round(rageTotal(b) * 100), col: st > ENRAGE.steps ? 'red' : 'orange' }; },
+      say: b => { const st = b.rageStage || 0, w = b.enrage || 0, frenzy = st > ENRAGE.steps;
+        if (frenzy) return `IN A FRENZY. It moves and hits ${pctOf(rageTotal(b))} harder and barely rests between attacks.`;
+        return `It hits ${pctOf(rageTotal(b))} harder.` + (w ? ' It winds up more each time it goes round its attacks again, and half of that goes at each new phase.' : '')
+          + (st ? ` The fight has gone long: it moves faster too. ${st < ENRAGE.steps ? `Every ${ENRAGE.step} s it grows angrier` : 'It grows no angrier now'}, and at ${fmtTime(b.rageAt * ENRAGE.frenzy)} it goes into a frenzy.` : ''); } },
     { id: 'weak', kind: 'debuff', icon: 'down', col: 'violet', name: 'WEAKENED', get: b => (b.weakT > G.simTime ? { left: b.weakT - G.simTime, max: MEM.falter.time } : null),
       say: () => `It deals ${pctOf(1 - MEM.falter.k)} less damage to you. (FALTER)` },
     { id: 'slow', kind: 'debuff', icon: 'glass', col: 'tan', name: 'SLOWED', get: b => (b.webT > G.simTime && b.webK < 1 ? { left: b.webT - G.simTime } : null),

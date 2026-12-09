@@ -58,6 +58,8 @@ const ASH = {
   },
   // Acts: health gate, sets in order, and gap: the damage window between sets. snap3 = three bites,
   // pounce3 = three pounces, stalk2 = twice, charge2 = two charges, call2 = two doors, charge5 = the finale.
+  // (Outside the Red Kennel not all of these come at once: MOVE_DEAL in framework.js holds some back to later acts, and his
+  // four from v0.34.0 until he has been beaten once.)
   acts: [
     // (v0.20.x: gaps were [0.7, 1], [0.5, 0.8] and [0.4, 0.7]; kick and blaze added, and most sets after the first
     // pass are a move longer)
@@ -1134,7 +1136,7 @@ class Ashfang {
     if (this.state === 'jawHold' && this.held && src && src !== P && src.team === 'ally' && P.wrap === this.held) this.held.q.dead = true;
 
     // Counter: a hit that can counter, on his front during the blue flash, cancels the lunge and drops him.
-    if ((this.state === 'lunge' || lateCounter(this, opts)) && src === P && opts.counter && Math.abs(angDiff(this.ang, angTo(this, P))) < 1.2) {
+    if ((this.state === 'lunge' || lateCounter(this, opts)) && src === P && opts.counter && Math.abs(angDiff(this.ang, angTo(this, P))) < COUNTER_ARC) {
       G.run.counters = (G.run.counters || 0) + 1;
       Sfx.play('counter'); feel(5, this);
       FX.ring(this.x, this.y, 20, 260, '#6ab8ff', 0.5, 10);

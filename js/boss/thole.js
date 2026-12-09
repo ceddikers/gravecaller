@@ -561,7 +561,7 @@ class Thole {
   takeHit(dmg, src, opts = {}) {
     if (['dying', 'corpse', 'intro', 'change', 'rise'].includes(this.state) || this.z > 70) return null;
     const P = G.player, mine = src === P, front = Math.abs(angDiff(this.ang, angTo(this, src || P))), M = this.M;
-    if (((this.state === 'move' && M.blue && this.body.t < M.blue) || lateCounter(this, opts)) && mine && opts.counter && front < 1.3) {
+    if (((this.state === 'move' && M.blue && this.body.t < M.blue) || lateCounter(this, opts)) && mine && opts.counter && front < COUNTER_ARC) {
       G.run.counters = (G.run.counters || 0) + 1;
       Sfx.play('counter'); Sfx.play('thLost'); feel(5, this);
       FX.ring(this.x, this.y, 20, 280, '#6ab8ff', 0.5, 10);

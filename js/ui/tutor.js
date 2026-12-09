@@ -84,7 +84,7 @@ const TUT_FIGHT = {
   slice: { title: 'ONE SLICE', at: null, when: c => !!c.b && c.b.type === 'demon' && !!c.b.body && (c.b.body.fx.live || []).some(h => h.slice),
     say: () => ['Only the pale slice of the floor is safe. He does it twice,', 'and the second slice is somewhere else.'] },
   blue: { title: 'A BLUE FLASH', at: null, when: c => !!c.b && bossBlue(c.b) && dist(c.p, c.b) < 520,
-    say: () => ['It flashed BLUE: this one attack can be COUNTERED.', 'One light attack, then a heavy attack, from in front, started while the blue shows. It knocks the boss flat.', 'The diamond on a key marks a move that can counter.'] },
+    say: () => ['It flashed BLUE: one light attack, then a heavy attack, started while it shows, COUNTERS it and knocks it flat.', 'A blue diamond on a key marks a skill that can counter too.'] },
   knocked: { title: 'KNOCKED DOWN', at: null, when: c => c.p.state === 'knock' && !!c.p.kn && c.p.kn.down,
     say: () => ['The biggest hits throw you off your feet. Nothing can hit you while you are down.', `You get up by yourself, or press ${Bind.label('dash')} to GET UP at once. GET UP is on your action bar and can be used every ${KNOCK.cd} seconds.`] },
   steady: { title: 'STEADY', at: null, when: c => c.seen('knocked') && c.p.state !== 'knock' && (c.p.kdGuard || 0) > 0,

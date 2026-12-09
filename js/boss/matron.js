@@ -54,6 +54,8 @@ const MATRON = {
     dress: { tell: 1.55, lock: 0.5, speed: 620, fall: 0.16, r: 150 },
     venom: { tell: 0.8, n: [3, 4, 5], every: 0.42, fly: 1.25, r: 80, dmg: 17, patch: 62, rec: 1.45 },
   },
+  // (Outside the Red Hollow not all of these come at once: MOVE_DEAL in framework.js holds some back to later acts, and her
+  // four from v0.36.0 until she has been beaten once.)
   acts: [
     { name: 'The Larder', gate: 0.62, slow: 9, sets: [['stabs'], ['spit'], ['drop'], ['cage'], ['rope'], ['lunge'], ['spit', 'stabs'], ['venom'], ['loom'], ['cradle'], ['pull'], ['spit3', 'cage'], ['pluck'], ['net', 'venom'], ['drop', 'lunge'], ['brood', 'stabs', 'cage'], ['spit', 'pull'], ['net', 'pluck'], ['stabs', 'drop', 'venom']] },
     { name: 'The Net', gate: 0.26, slow: 9, sets: [['drop', 'cage'], ['net', 'stabs'], ['cradle', 'stabs'], ['loom', 'lunge'], ['venom', 'pluck'], ['spit3', 'pull'], ['lunge', 'stabs', 'cage'], ['brood', 'drop'], ['rope', 'cage'], ['spit', 'venom', 'pluck'], ['stabs', 'lunge'], ['net', 'drop'], ['cage', 'venom'], ['pull', 'stabs'], ['spit3', 'pluck', 'lunge'], ['drop', 'spit', 'venom']] },
@@ -849,7 +851,7 @@ class Matron {
   takeHit(dmg, src, opts = {}) {
     if (['dying', 'corpse', 'intro', 'weaveGo', 'turn3'].includes(this.state) || this.hidden || this.z > 70) return null;
     const P = G.player, mine = src === P, front = Math.abs(angDiff(this.ang, angTo(this, src || P)));
-    if ((this.state === 'lunge' || (this.state === 'dart' && this.t < 0.14) || lateCounter(this, opts)) && mine && opts.counter && front < 1.3) {
+    if ((this.state === 'lunge' || (this.state === 'dart' && this.t < 0.14) || lateCounter(this, opts)) && mine && opts.counter && front < COUNTER_ARC) {
       G.run.counters = (G.run.counters || 0) + 1;
       Sfx.play('counter'); Sfx.play('matScream', 1.2); feel(5, this);
       FX.ring(this.x, this.y, 20, 280, '#6ab8ff', 0.5, 10);

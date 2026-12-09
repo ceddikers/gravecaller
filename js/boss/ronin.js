@@ -349,7 +349,7 @@ class RoninGeneral {
       return null;
     }
     const front = Math.abs(angDiff(this.ang, angTo(this, src || P)));
-    if ((this.blueNow || lateCounter(this, opts)) && mine && opts.counter && front < 1.4) {
+    if ((this.blueNow || lateCounter(this, opts)) && mine && opts.counter && front < COUNTER_ARC) {
       G.run.counters = (G.run.counters || 0) + 1;
       Sfx.play('counter'); Sfx.play('rnSeal'); feel(5, this);
       FX.ring(this.x, this.y, 20, 300, '#6ab8ff', 0.5, 10);

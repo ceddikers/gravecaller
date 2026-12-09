@@ -293,6 +293,21 @@ const FULL_SAVE = `(() => {
         return long.join(', ') || 'ok'; })()`);
       check('no description over 40 words', r === 'ok', r);
     }
+    // plan 21 build 6: an early boss's first fight has at most 6 kinds of move in its first act and 5 more in each later
+    // one, and nothing held back for the second fight; after one kill every move can come
+    r = ev(`(() => { const keep = G.save, out = [], COMBO = { ls: ['long', 'short'], sl: ['long', 'short'], lsl: ['long', 'short'], castS: ['cast', 'short'], rushS: ['rush', 'short'] };
+      const fams = (b, sets) => new Set(sets.flat().flatMap(m => { const f = moveRange(b, m).fam; return b.type === 'bell' && COMBO[f] ? COMBO[f] : [f]; }));
+      for (const [t, A] of [['ashfang', ASH.acts], ['bell', BELL.acts], ['matron', MATRON.acts], ['vael', VAEL.acts]]) for (const kills of [0, 1]) {
+        G.save = newSave(); if (kills) { G.save.clears = 1; G.save.bosses[t] = { clears: 1, best: 100 }; }
+        let had = new Set(), all = new Set();
+        A.forEach((act, i) => { const b = { type: t, act: i + 1 }, now = fams(b, dealtSets(b, act.sets)), add = [...now].filter(f => !had.has(f));
+          if (!kills && add.length > (i ? 5 : 6)) out.push(t + ' act ' + (i + 1) + ' +' + add.length);
+          if (!kills && [...now].some(f => MOVE_DEAL[t].held.includes(f))) out.push(t + ' holds nothing back');
+          now.forEach(f => had.add(f)); fams(b, act.sets).forEach(f => all.add(f)); });
+        if (kills && had.size < all.size) out.push(t + ' after a kill: ' + had.size + ' of ' + all.size);
+      }
+      G.save = keep; return out.join(', ') || 'ok'; })()`);
+    check('early bosses bring their moves in a few at a time', r === 'ok', r);
     ev('Hub.win = false; Options.open();');
     for (const pg of ev('OPT_PAGES.map(p => p[0])')) { ev(`Options.page = '${pg}'`); a = all(sim(0.2, { bot: false })); check(`options page: ${pg}`, !a.length, short(a)); }
     ev('Options.on = false; Title.enter();');

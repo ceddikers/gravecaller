@@ -95,12 +95,48 @@ function setWeight(b, set, at, rest = true) {
   return w;
 }
 
+// The early bosses meet the hunter a few moves at a time (docs/plan/21, build 6): at most 6 kinds of move in the first
+// act, and at most 5 new ones in each act after it. Their act tables (and the Red versions, which keep everything) are
+// left as they are; this takes moves out of them. Moves are named as RANGES knows them (snap3 is snap, toll2 is toll).
+// from: the act a move first comes in; until then it is taken out of every set it is in.
+// held: their hardest moves, taken out until the boss has been beaten once.
+//   Ashfang:  act I snap, pounce, charge, lunge, call; II adds kick, stalk, blaze, rebound, shake
+//   Warden:   act I toll, long, short, punch (jabs), cast, peal; II adds rush, mace, sweep, bash, dong (and the
+//             long/short, cast/short and rush/short combinations)
+//   Matron:   act I stabs, spit, pull, drop, lunge, brood; II adds net, pluck, cage, venom; III adds bite
+//   Vael:     act I chain, late, measure, gallows, guard, draw; II adds slip, wave, sink, volley, loose; III adds fan,
+//             waveX, shears
+// (The Warden's skim, Drowned Answer, whirls, swinging bell and rolled bell wait with his four as well: he has two
+// acts, so there is no later act left to give them.)
+const MOVE_DEAL = {
+  ashfang: { from: { kick: 2, stalk: 2, blaze: 2, rebound: 2, shake: 2 }, held: ['chain', 'jaw', 'bars', 'pack'] },
+  bell: { from: { ls: 2, sl: 2, lsl: 2, castS: 2, rushS: 2, rush: 2, mace: 2, sweep: 2, bash: 2, dong: 2 }, held: ['qhours', 'slack', 'choir', 'line', 'skim', 'answer', 'out', 'in', 'hurl', 'fetch', 'roll'] },
+  matron: { from: { net: 2, pluck: 2, cage: 2, venom: 2, bite: 3 }, held: ['cradle', 'rope', 'loom', 'dress'] },
+  vael: { from: { slip: 2, wave: 2, sink: 2, volley: 2, loose: 2, fan: 3, waveX: 3, shears: 3 }, held: ['circle', 'word', 'borrow', 'kneel'] },
+};
+// Whether the hunter has beaten this boss (no save, as on some test pages: as if he had)
+const bossBeatenOnce = b => !G.save || typeof bossRec !== 'function' || bossRec(G.save, b.type).clears > 0;
+// The sets an act can use now. A set loses the moves that aren't come yet; one left empty, or left the same as a whole
+// set already in the act, goes. If nothing at all were left, the act keeps every set it has.
+function dealtSets(b, sets) {
+  const D = MOVE_DEAL[b.type];
+  if (!D || b.red) return sets;
+  const beaten = bossBeatenOnce(b), ok = m => { const f = moveRange(b, m).fam; return (D.from[f] || 1) <= b.act && (beaten || !D.held.includes(f)); };
+  const kept = sets.map(s => s.filter(ok)), seen = new Set(sets.filter((s, j) => kept[j].length === s.length).map(s => s.join())), out = [];
+  kept.forEach((s, j) => {
+    if (!s.length) return;
+    if (s.length < sets[j].length) { if (seen.has(s.join())) return; seen.add(s.join()); }
+    out.push(s);
+  });
+  return out.length ? out : sets;
+}
+
 // The next set of an act. An act opens with its first set. After that, each is picked by how far off the hunter
 // is and by what is rested (see above), and never the same one twice running. From the act's `slow`th set on, a
-// slow kill makes him angrier: enrage goes up once every `every` sets.
+// slow kill makes him angrier: enrage goes up once every `every` sets. (Only the sets MOVE_DEAL leaves are weighed.)
 // once: those that only come once in an act.
-function nextSetOf(b, { sets, slow }, every, once = () => false) {
-  const i = b.setIdx++, key = s => s.join();
+function nextSetOf(b, { sets: all, slow }, every, once = () => false) {
+  const sets = dealtSets(b, all), i = b.setIdx++, key = s => s.join();
   if (i >= slow && (i - slow) % every === 0) { b.loops++; b.enrage++; }
   if (!i) b.onceDone = {};
   let set = sets[0];

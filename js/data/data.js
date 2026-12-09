@@ -7,8 +7,8 @@ const SETTINGS_KEY = 'gravecaller_settings';
 
 // Shown in the bottom-right corner so playtest notes can say which build they were on.
 // Bump the minor number each milestone, the patch number for fixes in between.
-const GAME_VERSION = '0.99.3';
-const BUILD_NAME = 'One Name Each';
+const GAME_VERSION = '0.99.4';
+const BUILD_NAME = 'A Few Moves at a Time';
 
 // Marshal, the fifth, is only won in a Red Gate (world/red.js), and only by a boss's shadow
 const GRADES = ['Common', 'Elite', 'Knight', 'Commander', 'Marshal'];
@@ -133,21 +133,22 @@ function resetStats(s) {
 // Room sizes are ground units (see space/ground.js).
 // The road to each boss is different every run: picks, mixes and xp are explained in world/layouts.js.
 // (In the kennel, the first two rooms are the upper kennels and the next two the lower ones.) A gate's
-// own enemies come most often. The rest are strays from gates that haven't opened yet.
+// own enemies come most often. The rest are strays from gates that haven't opened yet. (Not in the first two rooms,
+// which are all his first run takes: those are kennel wolves only, docs/plan/21 build 6.)
 const ROOMS = [
   { art: 'kennel', xp: 72, picks: ['yard', 'columns', 'pens'], mixes: [
     [[['fangling', 3]], [['fangling', 3]]],
     [[['fangling', 2]], [['fangling', 4]]],
-    [[['spiderling', 4]], [['fangling', 3]]],
-    [[['fangling', 2]], [['spiderling', 3], ['fangling', 1]]],
-    [[['imp', 1], ['fangling', 1]], [['fangling', 3]]],
+    [[['fangling', 4]], [['fangling', 3]]],
+    [[['fangling', 2]], [['fangling', 4]]],
+    [[['fangling', 2]], [['fangling', 3]]],
   ] },
   { art: 'kennel', xp: 85, picks: ['columns', 'pens', 'run', 'bridges'], mixes: [
     [[['fangling', 3]], [['fangling', 2], ['howler', 1]]],
     [[['fangling', 2], ['howler', 1]], [['fangling', 3]]],
-    [[['imp', 2]], [['fangling', 2], ['imp', 1]]],
-    [[['spiderling', 4]], [['fangling', 2], ['howler', 1]]],
-    [[['fangling', 2], ['imp', 1]], [['spiderling', 4]]],
+    [[['fangling', 2]], [['fangling', 3]]],
+    [[['fangling', 4]], [['fangling', 2], ['howler', 1]]],
+    [[['fangling', 3]], [['fangling', 4]]],
   ] },
   { art: 'deep', xp: 115, picks: ['broken', 'cross', 'bridges', 'run'], mixes: [
     [[['fangling', 3]], [['fangling', 2], ['ridgeback', 1]]],
