@@ -92,7 +92,7 @@ const COUNTER_LATE = 0.35;
 const COUNTER_ARC = 2.0;
 // (Read, a Phantom talent: each counter landed in the fight gives longer)
 const readK = () => (tal('read') ? Math.min(TN.read.most, TN.read.k * ((G.run && G.run.counters) || 0)) : 0);
-const lateCounter = (b, opts) => !!opts.counter && opts.ctrOf === b && G.simTime - opts.ctrAt <= COUNTER_LATE + readK() && !b.down && !b.staged;
+const lateCounter = (b, opts) => !!opts.counter && opts.ctrOf === b && G.simTime - opts.ctrAt <= COUNTER_LATE * assistWin() + readK() && !b.down && !b.staged;
 
 // Four small corners round the part he is aiming at.
 function drawAimedPart(g) {

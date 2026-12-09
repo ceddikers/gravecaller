@@ -313,6 +313,10 @@ const FULL_SAVE = `(() => {
     r = ev(`(() => { try { G.save.job = 'gloam'; Hub.enter(); Hub.arrive = 0; Hub.haul = null; GatePicker.open(); for (const c of GatePicker.list()) { GatePicker.sel = c; GatePicker.omens = false; GatePicker.draw(); GatePicker.omens = true; GatePicker.draw(); } GatePicker.omens = false; GatePicker.close();
       Hub.open('feats'); for (const m of ['one', 'roll']) { Again.mode = m; Hub.drawWindow(); } Again.mode = 'one'; Hub.win = false; return 'ok'; } catch (e) { return e.message; } })()`);
     check('the gate screen, HARDER and the Desk draw with every gate open', r === 'ok', r);
+    // plan 21 build 8g: a new version marks WHAT'S NEW instead of opening it, and it shows three versions until SHOW OLDER
+    r = ev(`(() => { G.settings.seenVer = '0.1.0'; Title.enter(); const shut = Title.panel === null; News.open(); News.draw(520, 70, 710, 580); return [shut, News.unseen(), News.older].join(); })()`);
+    check("WHAT'S NEW waits to be opened, and starts short", r === 'true,false,false', r);
+    ev(FULL_SAVE);
     ev('Hub.win = false; Options.open();');
     for (const pg of ev('OPT_PAGES.map(p => p[0])')) { ev(`Options.page = '${pg}'`); a = all(sim(0.2, { bot: false })); check(`options page: ${pg}`, !a.length, short(a)); }
     ev('Options.on = false; Title.enter();');

@@ -5,6 +5,12 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.99.6', name: 'Easier to Read', lines: [
+    "WHAT'S NEW no longer opens by itself after an update: its button on the title says NEW instead. It shows the newest three versions, and SHOW OLDER for the rest.",
+    "OPTIONS has an ACCESSIBILITY page: warning colours, impact flashes, screen shake and holds are there now.",
+    "New: TEXT SIZE. Large makes tips, notes and the words under the mouse a quarter bigger.",
+    "New: ASSIST. Take 75% or 50% damage, and give perfect dodges and counters a window 50% wider. Fights pay the same, and their grade shows ASSIST.",
+  ] },
   { v: '0.99.5', name: 'One Place Each', lines: [
     "The gate screen has one HARDER button. It holds the Red Gate (on or off) and the six Omens, with one line that adds up the pay. A Red Gate takes no Omens.",
     "At the Desk, FIGHT AGAIN and THE ROLL are one row with two modes: ONE BOSS and ALL IN A ROW.",

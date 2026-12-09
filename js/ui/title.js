@@ -18,8 +18,9 @@ const Title = {
     G.state = 'title';
     Hub.leave();
     this.panel = null; this.confirmNew = 0; this.fade = 1; this.t = 0; this.sel = 0;
-    // a new version: what changed opens by itself (ui/news.js), once
-    if (News.unseen()) { if (this.hasProgress()) { this.panel = 'news'; News.open(); } else News.quiet(); }
+    // a new version: WHAT'S NEW is marked NEW until he opens it (plan 21: it no longer opens by itself). A save that
+    // has never played has nothing to catch up on.
+    if (News.unseen() && !this.hasProgress()) News.quiet();
   },
 
   hasProgress() {
@@ -188,6 +189,7 @@ const Title = {
       ctx.globalAlpha = k;
       const warn = id === 'new' && this.confirmNew > G.time;
       if (btn(x - (1 - k) * 40, y, w, hgt, label, { size: warn ? 12 : 15, active: this.sel === i || this.panel === id })) this.act(id);
+      if (id === 'news' && News.unseen()) txt('NEW', x - (1 - k) * 40 + w - 16, y + hgt / 2 + 5, 10, '#ffd75a', 'right', 800, 2);
       ctx.globalAlpha = 1;
     });
     txt(`${Bind.label('up')} / ${Bind.label('down')} OR ARROWS TO CHOOSE   ·   ENTER TO SELECT`, 86, items.length > 6 ? 674 : 656, 11, 'rgba(180,205,255,0.7)', 'left', 600, 2);

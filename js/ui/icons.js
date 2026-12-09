@@ -530,7 +530,7 @@ function drawTip() {
   const lines = Tip.lines, m = Input.mouse;
   Tip.lines = null;
   if (!lines) return;
-  const LOOK = { title: [14, '#e4f2ff', 22], text: [12, '#c4d8f8', 18], num: [12, '#7fe0ff', 18] }, W = 330, rows = [];
+  const k = textK(), z = n => Math.round(n * k), LOOK = { title: [z(14), '#e4f2ff', z(22)], text: [z(12), '#c4d8f8', z(18)], num: [z(12), '#7fe0ff', z(18)] }, W = z(330), rows = [];
   for (const [s, kind] of lines) {
     const [size, color, step] = LOOK[kind || 'text'];
     let cur = '';

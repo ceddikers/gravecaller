@@ -66,6 +66,7 @@ function drawGradeCard(res, x, y, w = 180, h = 236) {
   ctx.save(); ctx.globalAlpha *= k;
   drawGradeLetter(g, x + w / 2, y + 116 + Math.round((1 - k) * 12), g >= 5 ? (g === 6 ? 50 : 60) : 72, res.gt);
   ctx.restore();
+  if (res.assist || (G.run && G.run.assist)) txt('ASSIST', x + w - 12, y + 30, 9, '#9fc4f0', 'right', 700, 1);   // (ui/access.js)
   const G_ = res.gradeKeep || { was: -1, up: false, more: 0 };
   if (G_.up && G_.was >= 0) txt(`NEW BEST  ·  WAS ${FGRADE.names[G_.was]}`, x + w / 2, y + 156, 10, '#ffd75a', 'center', 800, 1);
   else if (G_.up) txt('NEW BEST', x + w / 2, y + 156, 10, '#ffd75a', 'center', 800, 2);

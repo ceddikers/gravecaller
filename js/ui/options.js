@@ -12,7 +12,7 @@ const Fps = {
   draw() { if (G.settings && G.settings.fps) txt(`${this.show} FPS`, 16, 24, 11, this.show >= 55 ? '#8affb8' : this.show >= 30 ? '#ffd75a' : '#ff8a7a', 'left', 700, 1, 'line'); },
 };
 
-const OPT_PAGES = [['controls', 'CONTROLS'], ['sound', 'SOUND'], ['display', 'DISPLAY'], ['game', 'GAME'], ['save', 'SAVE']];
+const OPT_PAGES = [['controls', 'CONTROLS'], ['sound', 'SOUND'], ['display', 'DISPLAY'], ['game', 'GAME'], ['access', 'ACCESSIBILITY'], ['save', 'SAVE']];
 const OPTB = { x: 60, y: 30, w: 1160, h: 660, rx: 340, rw: 840, top: 116, foot: 586, rh: 40, crh: 34 };
 const ON_OFF = [[true, 'ON'], [false, 'OFF']];
 const setting = (k, v) => { G.settings[k] = v; writeSettings(); };
@@ -63,8 +63,6 @@ const Options = {
       pickRow('ART STYLE', 'style', ['A', 'B'].map(k => [k, `${k}.  ${STYLES[k].name.toUpperCase()}`]), 'Changes the look of every character. The title\'s ANIMATION SHOWCASE shows both styles side by side.', 'A'),
       pickRow('DEPTH BLUR', 'blur', ON_OFF, 'Softens what is far up the screen, as a lens would.', true),
       { kind: 'choice', label: 'FULL SCREEN', values: ON_OFF, help: 'Fill the whole screen. Escape also leaves it.', get: () => !!document.fullscreenElement, set: v => fullScreen(v), dflt: () => {} },
-      { kind: 'slider', id: 'shake', label: 'SCREEN SHAKE', help: 'How hard the screen shakes when blows land. 0 is none at all.', get: () => G.settings.shake ?? 100, set: v => setting('shake', v), dflt: () => { G.settings.shake = 100; } },
-      pickRow('IMPACT FLASHES', 'flashes', [['full', 'FULL'], ['soft', 'SOFT']], 'Soft dims the dark and white frames on the biggest hits, and the glow round the edge of the screen.', 'full'),
       pickRow('DAMAGE NUMBERS', 'numbers', [['all', 'ALL'], ['mine', 'MINE ONLY'], ['off', 'OFF']], 'Mine only hides what your shadows do. Off hides every number of damage. Heals and pickups still show.', 'all'),
       pickRow('FRAME COUNTER', 'fps', ON_OFF, 'How many pictures a second the game draws, in the top corner.', false),
     ];
@@ -77,9 +75,19 @@ const Options = {
       pickRow('TUTORIAL', 'tutor', [['on', 'ON'], ['off', 'OFF'], ['again', 'SHOW ALL AGAIN']], 'A short tip the first time you meet something, in a gate or at home. SHOW ALL AGAIN brings back the ones you have seen.', 'on'),
       pickRow('KEY TIPS', 'tips', ON_OFF, 'What a key on the action bar does, when the mouse rests on it.', true),
       pickRow('HOLD TO KEEP ATTACKING', 'holdChain', ON_OFF, `Hold ${Bind.label('light')} to keep swinging light attacks. Off: one press, one swing.`, true),
-      pickRow('HOLDS', 'holds', [['hold', 'HOLD'], ['toggle', 'PRESS TO START AND STOP']], `For raising a soul, re-forming a shadow, taking something and Arise: hold ${Bind.label('command')}, or press it once to start and again to stop.`, 'hold'),
       pickRow('SPRINT OUT OF FIGHTS', 'sprint', ON_OFF, 'With nothing hostile near, he breaks into a sprint after a moment of running.', true),
+    ];
+  },
+  // (plan 21: what helps you see, hear and play, together; ui/access.js)
+  access() {
+    return [
+      pickRow('TEXT SIZE', 'textSize', [['normal', 'NORMAL'], ['large', 'LARGE']], 'Large makes tips, notes and the words under the mouse a quarter bigger.', 'normal'),
       pickRow('WARNING COLOURS', 'warnColours', [['usual', 'RED AND BLUE'], ['second', 'AMBER AND STRIPES']], 'The second pair is for colour-blind players: warnings on the floor turn amber, and what can be countered flashes in blue stripes.', 'usual'),
+      pickRow('IMPACT FLASHES', 'flashes', [['full', 'FULL'], ['soft', 'SOFT']], 'Soft dims the dark and white frames on the biggest hits, and the glow round the edge of the screen.', 'full'),
+      { kind: 'slider', id: 'shake', label: 'SCREEN SHAKE', help: 'How hard the screen shakes when blows land. 0 is none at all.', get: () => G.settings.shake ?? 100, set: v => setting('shake', v), dflt: () => { G.settings.shake = 100; } },
+      pickRow('HOLDS', 'holds', [['hold', 'HOLD'], ['toggle', 'PRESS TO START AND STOP']], `For raising a soul, re-forming a shadow, taking something and Arise: hold ${Bind.label('command')}, or press it once to start and again to stop.`, 'hold'),
+      pickRow('ASSIST: DAMAGE TAKEN', 'assistDmg', [[100, '100%'], [75, '75%'], [50, '50%']], 'Less damage reaches you. Fights pay the same, and their grade shows ASSIST.', 100),
+      pickRow('ASSIST: WIDER WINDOWS', 'assistWin', [['off', 'OFF'], ['on', 'ON']], `A perfect dodge and a counter can start ${Math.round((ASSIST.win - 1) * 100)}% later. Fights pay the same, and their grade shows ASSIST.`, 'off'),
     ];
   },
   save() {

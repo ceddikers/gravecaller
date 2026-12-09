@@ -282,16 +282,17 @@ const Tut = {
   // A note: the tip's words in a small card at the left edge, over the game, which goes on
   drawNote() {
     const N = this.note; if (!N || this.on) return;
-    const T = TUTS[N.id], a = Math.min(1, N.t / 0.2, (TUT_NOTE_T - N.t) / 0.5), PW = 340;
+    const K = textK(), FS = Math.round(11 * K), LS = Math.round(15 * K);
+    const T = TUTS[N.id], a = Math.min(1, N.t / 0.2, (TUT_NOTE_T - N.t) / 0.5), PW = Math.round(340 * K);
     if (!T || a <= 0) return;
-    const wrap = l => { const out = []; for (const word of l.split(' ')) { const i = out.length - 1; if (i >= 0 && txtWidth(out[i] + ' ' + word, 11, 0) <= PW - 40) out[i] += ' ' + word; else out.push(word); } return out; };
+    const wrap = l => { const out = []; for (const word of l.split(' ')) { const i = out.length - 1; if (i >= 0 && txtWidth(out[i] + ' ' + word, FS, 0) <= PW - 40) out[i] += ' ' + word; else out.push(word); } return out; };
     let rows; try { rows = T.say().map(wrap); } catch (e) { this.note = null; return; }
-    const n = rows.reduce((q, r) => q + r.length, 0), PH = 70 + n * 15 + (rows.length - 1) * 6;
+    const n = rows.reduce((q, r) => q + r.length, 0), PH = 70 + n * LS + (rows.length - 1) * 6;
     const px = 20, py = Math.round(VH / 2 - PH / 2 + 30);
     ctx.globalAlpha = a;
     panel(px, py, PW, PH, T.title);
     let yy = py + 74;
-    for (const r of rows) { for (const l of r) { txt(l, px + 20, yy, 11, '#e4f2ff', 'left', 600, 0); yy += 15; } yy += 6; }
+    for (const r of rows) { for (const l of r) { txt(l, px + 20, yy, FS, '#e4f2ff', 'left', 600, 0); yy += LS; } yy += 6; }
     ctx.globalAlpha = 1;
   },
 
@@ -306,8 +307,9 @@ const Tut = {
       box(x - 2, y - 2, w + 4, 2, '#ffd75a'); box(x - 2, y + h, w + 4, 2, '#ffd75a'); box(x - 2, y, 2, h, '#ffd75a'); box(x + w, y, 2, h, '#ffd75a');
     } else box(0, 0, VW, VH, dark);
     // the words: beside the window, on whichever side has the room
-    const lines = T.say(), PW = 520, wrap = l => { const out = []; for (const word of l.split(' ')) { const i = out.length - 1; if (i >= 0 && txtWidth(out[i] + ' ' + word, 12, 0) <= PW - 56) out[i] += ' ' + word; else out.push(word); } return out; };
-    const rows = lines.map(wrap), n = rows.reduce((a, r) => a + r.length, 0), PH = 78 + n * 17 + (rows.length - 1) * 8 + 30;
+    const K = textK(), FS = Math.round(12 * K), LS = Math.round(17 * K);   // (TEXT SIZE: ui/access.js)
+    const lines = T.say(), PW = Math.round(520 * K), wrap = l => { const out = []; for (const word of l.split(' ')) { const i = out.length - 1; if (i >= 0 && txtWidth(out[i] + ' ' + word, FS, 0) <= PW - 56) out[i] += ' ' + word; else out.push(word); } return out; };
+    const rows = lines.map(wrap), n = rows.reduce((a, r) => a + r.length, 0), PH = 78 + n * LS + (rows.length - 1) * 8 + 30;
     let px = (VW - PW) / 2, py = (VH - PH) / 2 - 40;
     if (R) {
       const [x, y, w, h] = R;
@@ -318,7 +320,7 @@ const Tut = {
     ctx.globalAlpha = k;
     panel(px, py, PW, PH, T.title);
     let yy = py + 84;
-    for (const r of rows) { for (const l of r) { txt(l, px + 28, yy, 12, '#e4f2ff', 'left', 600, 0); yy += 17; } yy += 8; }
+    for (const r of rows) { for (const l of r) { txt(l, px + 28, yy, FS, '#e4f2ff', 'left', 600, 0); yy += LS; } yy += 8; }
     txt(`[${Bind.label('command')}]  OR CLICK:  GO ON`, px + PW - 26, py + PH - 16, 10, this.t > 0.45 ? '#ffd75a' : '#66749c', 'right', 700, 2);
     ctx.globalAlpha = 1;
   },

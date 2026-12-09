@@ -7,10 +7,10 @@ const verNum = v => String(v || '0').split('.').map(Number);
 const verNewer = (a, b) => { const A = verNum(a), B = verNum(b); for (let i = 0; i < 3; i++) if ((A[i] || 0) !== (B[i] || 0)) return (A[i] || 0) > (B[i] || 0); return false; };
 
 const News = {
-  scroll: 0, since: null,
+  scroll: 0, since: null, older: false,
   unseen() { return !G.settings.seenVer || verNewer(GAME_VERSION, G.settings.seenVer); },
   // marks it read; what was newer than the last version he saw stays marked NEW while it's open
-  open() { this.since = G.settings.seenVer || null; this.scroll = 0; G.settings.seenVer = GAME_VERSION; writeSettings(); },
+  open() { this.since = G.settings.seenVer || null; this.scroll = 0; this.older = false; G.settings.seenVer = GAME_VERSION; writeSettings(); },
   // a save that has never played starts with nothing to catch up on
   quiet() { G.settings.seenVer = GAME_VERSION; writeSettings(); },
   // each version and the lines this save may see (none: left out)
@@ -25,12 +25,15 @@ const News = {
     // lay it out first, to know how far it scrolls
     const rows = [];
     let at = 0;
-    for (const c of this.entries()) {
+    // (plan 21: the newest three, and the rest behind SHOW OLDER, so an update is a short read)
+    const all = this.entries(), shown = this.older ? all : all.slice(0, 3);
+    for (const c of shown) {
       const fresh = !this.since || verNewer(c.v, this.since);
       rows.push({ kind: 'head', c, fresh, y: at }); at += 30;
       for (const l of c.lines) { const n = wrapLines(l, W - 22, 12).length; rows.push({ kind: 'line', l, y: at, n }); at += n * 18 + 6; }
       at += 14;
     }
+    if (!this.older && all.length > 3) { rows.push({ kind: 'older', y: at }); at += 44; }
     const most = Math.max(0, at - H);
     if (m.x >= x && m.x <= x + w && m.y >= y && m.y <= y + h && m.wheel) this.scroll += m.wheel * 0.5;
     this.scroll = clamp(this.scroll, 0, most);
@@ -45,6 +48,8 @@ const News = {
         txt(r.c.name.toUpperCase(), L + 34 + vw, ry + 16, 14, '#ffffff', 'left', 800, 2);
         if (r.fresh) txt('NEW', L + W, ry + 16, 11, '#ffd75a', 'right', 800, 2);
         box(L, ry + 24, W, 2, 'rgba(127,176,255,0.25)');
+      } else if (r.kind === 'older') {
+        if (ry >= T - 10 && ry + 34 <= T + H + 10 && btn(L + W / 2 - 100, ry, 200, 32, 'SHOW OLDER', { size: 11 })) { this.older = true; Sfx.play('ui', 0.5); }
       } else {
         diamond(L + 10, ry + 9, 2, '#a4bce4');
         txtWrap(r.l, L + 22, ry + 14, W - 22, 12, '#dbe8ff', 'left', 0, 18);
