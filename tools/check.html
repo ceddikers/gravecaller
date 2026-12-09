@@ -335,6 +335,10 @@ const FULL_SAVE = `(() => {
       const costsOk = Object.values(ITEMS).every(it => Object.keys(it.cost).every(m => MATS[m]));
       return [s.mats.fang, s.mats.vHorn, one, costsOk, matCount(s, 'mane')].join(); })()`);
     check('each boss leaves one kind of part, old parts carry over, and every recipe names a real material', r === '4,3,true,true,4', r);
+    // plan 21 build 8e/8f: Vorn's raid moves and three swords are Red only; Hollow has 7 moves of his own
+    r = ev(`(() => { const n = DM_FIGHT.acts.flatMap(A => A.sets.flat()).filter(m => DM_RED_ONLY.includes(m)).length, red = dmRedActsNow().flatMap(A => A.sets.flat()).filter(m => DM_RED_ONLY.includes(m)).length;
+      return [n, red > 0, TW_SOLO.hollow.length, BOSSES.bell.lab.includes('castS')].join(); })()`);
+    check("Vorn's raid moves are Red only, Hollow has 7 moves of his own, the Warden's combos aren't listed apart", r === '0,true,7,false', r);
     ev('Hub.win = false; Options.open();');
     for (const pg of ev('OPT_PAGES.map(p => p[0])')) { ev(`Options.page = '${pg}'`); a = all(sim(0.2, { bot: false })); check(`options page: ${pg}`, !a.length, short(a)); }
     ev('Options.on = false; Title.enter();');

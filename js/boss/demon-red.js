@@ -108,6 +108,14 @@ Object.assign(DMM, { hall: { far: 2000, link: 5.2 }, debt: { far: 2000, link: 2.
 for (const id in DM_RED_MOVES) DMM[id].end = DM_ACTS[id].dur;
 Object.assign(RANGES.demon, { hall: 'any:16', debt: 'any:12', sever: 'any:18' });
 const DM_RED_SETS = [[], [['hall'], ['hall', 'four'], ['rain', 'hall'], ['wake', 'hall']], [['debt'], ['sever'], ['sever', 'debt'], ['mirage', 'debt'], ['abyss', 'debt'], ['sever', 'unseen']]];
+// Plan 21 build 8e: Vorn had 51 moves. The five raid moves and three of his swords (Sheathed, Ribbon, Hundred, the last of
+// each form's arsenal) are Red Vorn's only now: every set that uses one moves from his fight to the Red one.
+const DM_RED_ONLY = ['wake', 'rush', 'mirage', 'abyss', 'slice', 'iai', 'ribbon', 'hundred'];
+DM_FIGHT.acts.forEach((A, i) => {
+  const red = A.sets.filter(q => q.some(m => DM_RED_ONLY.includes(m)));
+  A.sets = A.sets.filter(q => !red.includes(q));
+  DM_RED_SETS[i].push(...red.filter(q => !DM_RED_SETS[i].some(r => r.join() === q.join())));
+});
 let dmRedActs = null;
 const dmRedActsNow = () => dmRedActs || (dmRedActs = DM_FIGHT.acts.map((A, i) => ({ ...A, sets: [...A.sets, ...DM_RED_SETS[i]] })));
 

@@ -5,6 +5,11 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.99.9', name: 'Fewer Moves', lines: [
+    "Vorn's five raid attacks (the mirage, the abyss, the slice, the wake and the rush) and three of his swords (Sheathed, Ribbon and Hundred) are Red Vorn's only now.",
+    "Hollow fights on his own with 7 moves instead of 11: Loops, Grit, Tacks and the knife are gone.",
+    "The Bell Warden's Cast and Close and Through and Round are no longer listed apart in WATCH: they are his cast and his rush with a short swing after.",
+  ] },
   { v: '0.99.8', name: 'One Part Each', lines: [
     "Each boss leaves one kind of part instead of one for each part you can break: break any part of it and win, and you get one for each part broken. Which part you break still matters in the fight. The Ronin General's sword binding stays its own.",
     "Recipes that asked for two of a boss's parts ask for two of its one part. Parts you already had are kept, one for one.",

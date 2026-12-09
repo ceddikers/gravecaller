@@ -268,7 +268,7 @@ BOSSES.bell = {
     return b;
   },
   rise() {},                       // his shadow's bell makes no sound
-  lab: ['toll1', 'toll3', 'long', 'short', 'ls', 'lsl', 'punch', 'rush', 'peal', 'hurl', 'fetch', 'cast', 'castS', 'skim', 'answer', 'rushS', 'out3', 'in3', 'roll', 'mace', 'sweep', 'bash', 'dong3', 'midnight', 'qhours', 'slack', 'choir', 'line'],
+  lab: ['toll1', 'toll3', 'long', 'short', 'ls', 'lsl', 'punch', 'rush', 'peal', 'hurl', 'fetch', 'cast', 'skim', 'answer', 'out3', 'in3', 'roll', 'mace', 'sweep', 'bash', 'dong3', 'midnight', 'qhours', 'slack', 'choir', 'line'],
   labAct(b, a) { b.act = Math.min(2, a); },
   labCheck: ['REQUIEM', b => { if (b.act === 1) { b.queue = []; b.go('requiemGo'); } }],
 };

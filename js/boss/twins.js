@@ -18,7 +18,8 @@ const TW_FIGHT = {
 // each brother's own moves, for when he fights on his own beside the other
 const TW_SOLO = {
   hale: ['hdrop', 'hmow', 'hhaft', 'hshoulder', 'hround', 'hbare', 'hdrag'],
-  hollow: ['ohook', 'olash', 'oheel', 'oswing', 'oloops', 'ogrit', 'ofeint', 'otrip', 'opossum', 'ocheap', 'otacks'],
+  // (plan 21 build 8f: his 11 cut to the 7 that read differently; Loops, Grit, Tacks and the knife are gone from his fight)
+  hollow: ['ohook', 'olash', 'oheel', 'oswing', 'ofeint', 'otrip', 'opossum'],
 };
 
 // What each kind of blow does. who: whose blow it is (where it comes from, and who a counter knocks down).
@@ -57,11 +58,11 @@ const twWho = id => { const D = TW_SCENES[id]; return D.hale && D.hollow ? 'both
 
 // The sets of each act. The first set opens the act; after that the hunter's range from Hale and what is resting pick
 const TW_SETS = [
-  { slow: 12, sets: [['hdrop'], ['hmow', 'hhaft'], ['ohook'], ['olash', 'oheel'], ['block'], ['hdrag'], ['oswing', 'olash'], ['vault'], ['line'], ['hquarter'], ['oloops'], ['hshoulder', 'hround'], ['cover'], ['ogrit'], ['ofeint'], ['otacks']] },
-  { slow: 12, sets: [['tohale'], ['lift'], ['relay'], ['hdrag', 'hmow'], ['clothes'], ['gate'], ['stripes'], ['backs'], ['olash', 'ocheap'], ['hshoulder', 'hround'], ['longswing'], ['otrip'], ['opossum'], ['tripdrop'], ['blind'], ['lowmow'], ['underarm'], ['hauled'], ['ohook', 'hdrop'], ['oheel', 'hhaft']] },
+  { slow: 12, sets: [['hdrop'], ['hmow', 'hhaft'], ['ohook'], ['olash', 'oheel'], ['block'], ['hdrag'], ['oswing', 'olash'], ['vault'], ['line'], ['hquarter'], ['hshoulder', 'hround'], ['cover'], ['ofeint']] },
+  { slow: 12, sets: [['tohale'], ['lift'], ['relay'], ['hdrag', 'hmow'], ['clothes'], ['gate'], ['stripes'], ['backs'], ['hshoulder', 'hround'], ['longswing'], ['otrip'], ['opossum'], ['tripdrop'], ['blind'], ['lowmow'], ['underarm'], ['hauled'], ['ohook', 'hdrop'], ['oheel', 'hhaft']] },
 ];
 // what a brother does with his fast moves while the other is down
-const TW_ALONE = { hale: ['hmow', 'hhaft', 'hbare', 'hshoulder'], hollow: ['olash', 'oheel', 'ogrit', 'ohook'] };
+const TW_ALONE = { hale: ['hmow', 'hhaft', 'hbare', 'hshoulder'], hollow: ['olash', 'oheel', 'ohook'] };
 RANGES.twins = {
   hdrop: 'mid', hmow: 'close', hhaft: 'close', hshoulder: 'close', hround: 'close', hbare: 'close', hdrag: 'far', hquarter: 'any:20',
   ohook: 'far', olash: 'mid', oheel: 'close', oswing: 'far', oloops: 'mid', ogrit: 'close', ofeint: 'far', otacks: 'close', otrip: 'mid', opossum: 'close', ocheap: 'close',
@@ -842,7 +843,7 @@ BOSSES.twins = {
     if (b.hollow.st === 'prep') out.push({ id: 'knot', kind: 'buff', icon: 'thread', col: 'tan', name: 'TYING A NOOSE', left: Math.max(0, b.hollow.act.dur - b.hollow.t), say: 'Hollow is tying a noose. Hit him to stop it.' });
     return out;
   },
-  lab: ['hdrop', 'hmow', 'hhaft', 'hshoulder', 'hround', 'hbare', 'hdrag', 'hquarter', 'ohook', 'olash', 'oheel', 'oswing', 'oloops', 'ogrit', 'ofeint', 'otacks', 'otrip', 'opossum', 'ocheap',
+  lab: ['hdrop', 'hmow', 'hhaft', 'hshoulder', 'hround', 'hbare', 'hdrag', 'hquarter', 'ohook', 'olash', 'oheel', 'oswing', 'ofeint', 'otrip', 'opossum',
     'block', 'line', 'vault', 'cover', 'tohale', 'lift', 'relay', 'clothes', 'gate', 'stripes', 'backs', 'longswing', 'tripdrop', 'blind', 'lowmow', 'underarm', 'hauled', 'haul', 'sentence'],
   labAct(b, a) { b.labForm(a); },
   labCheck: ['THE SENTENCE', b => { b.queue = []; if (b.state === 'idle') b.startMove('sentence'); }],
