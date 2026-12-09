@@ -115,32 +115,81 @@ function rnHilt(M, at, n, e) {
 }
 // Sealed: the sheathed nodachi, bound shut. Ropes of straw round it at three places, zigzag paper hanging from each,
 // and paper seals laid along it with vermilion brush marks. seals collects the brush marks to lay on top.
-function RN_sealed(M, hand, d, side, len, seals, flutter) {
-  const { n, e, at } = rnFrame(M, hand, d, side);
+// tear (seconds since his binding broke, or null): the ropes split at the top one after another down the sheath, each
+// half unwinds off the sheath and falls to hang from the knot underneath, swinging hard at first and settling into a
+// slow sway; the middle rope's paper is gone (torn off as scraps), the others' hang from the loose ends; each seal splits
+// across its middle and both halves peel up and stay curled back, the brush mark broken in two
+function RN_sealed(M, hand, d, side, len, seals, flutter, tear) {
+  const { n, e, at } = rnFrame(M, hand, d, side), torn = tear != null && tear >= 0, down = { x: 0, y: 0, u: -1 };
   rnHilt(M, at, n, e);
   // the sheath: thick and black, wider at the mouth, a dark iron cap at the end
   M.mass(at(4.4), at(len * 0.55), 2.2, 2, 'sheath', 0.7);
   M.mass(at(len * 0.55), at(len - 2), 2, 1.7, 'sheath', 0.7);
   M.mass(at(len - 3), at(len), 1.9, 1.4, 'iron', 1.2);
-  // the ropes, twisted: a ring of straw and a twist line over it
-  for (const x of [8, len * 0.42, len * 0.78]) {
-    for (let k = -1; k <= 1; k++) M.mass(at(x + k * 1.3, 0, 0), at(x + k * 1.3 + 0.7, 0, 0), 3.4, 3.4, 'rope', 0.6);
-    // zigzag paper (shide) hanging off the rope, two strips, each in three folds
-    for (const s of [-1, 1]) {
-      const fl = Math.sin(flutter + x * 0.3 + s) * 1.2, top = at(x, s * 2.6, 0), down = { x: 0, y: 0, u: -1 };
-      let p = top;
-      for (let j = 0; j < 3; j++) {
-        const q = M.add(M.add(M.add(p, down, 3.8), e, s * (j % 2 ? -1.6 : 1.6) + fl * 0.4), n, fl * 0.3);
-        M.poly([p, M.add(p, e, s * 2), M.add(q, e, s * 2), q], 'paper', { b: 0.2 + (j % 2) * 0.1 });
-        p = q;
-      }
+  // zigzag paper (shide) hanging from p: folds strips of three-ish folds, s which way it zigzags
+  const shide = (p, s, fl, folds, pd = down) => {
+    for (let j = 0; j < folds; j++) {
+      const q = M.add(M.add(M.add(p, pd, 3.8), e, s * (j % 2 ? -1.6 : 1.6) + fl * 0.4), n, fl * 0.3);
+      M.poly([p, M.add(p, e, s * 2), M.add(q, e, s * 2), q], 'paper', { b: 0.2 + (j % 2) * 0.1 });
+      p = q;
     }
-  }
+  };
+  const ease = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
+  // the ropes, twisted: a ring of straw and a twist line over it
+  [8, len * 0.42, len * 0.78].forEach((x, ri) => {
+    const tl = torn ? tear - ri * 0.09 : -1;
+    if (tl <= 0) {
+      for (let k = -1; k <= 1; k++) M.mass(at(x + k * 1.3, 0, 0), at(x + k * 1.3 + 0.7, 0, 0), 3.4, 3.4, 'rope', 0.6);
+      for (const s of [-1, 1]) shide(at(x, s * 2.6, 0), s, Math.sin(flutter + x * 0.3 + s) * 1.2, 3);
+      return;
+    }
+    // torn: the ring is cut where it is highest; each half runs from the knot (lowest) round to the cut end
+    const top = Math.atan2(n.u, e.u), R = 3.4, N = 7, seg = Math.PI * R / N, p = ease(tl / 0.5);
+    const ring = a => at(x, Math.cos(a) * R, Math.sin(a) * R);
+    const knot = ring(top + Math.PI), swing = 0.7 + 2.6 * Math.exp(-tl * 2.2), out = M.norm(M.add(e, d, 0.25));
+    M.ball(knot, 1.3, 'rope', 0.6);
+    for (const s of [-1, 1]) {
+      let prev = knot;
+      for (let j = 1; j <= N; j++) {
+        const f = j / N, onRing = ring(top + Math.PI + s * Math.PI * f * (1 - 0.04));
+        // hanging: straight down from the knot, the two ends splayed apart, swinging (more toward the end)
+        const sw = Math.sin(flutter * 1.3 + ri * 1.7 + s * 0.9 - f * 1.4) * swing * Math.pow(f, 1.4);
+        const hang = M.add(M.add(M.add(knot, down, seg * j * 0.92), out, s * (0.6 + f * 1.4) + sw), n, sw * 0.5 + 0.8 * f);
+        // the cut end lets go first and the rope peels off the sheath toward the knot
+        const w = ease(p * 1.7 - (1 - f) * 0.7), pt = M.mix(onRing, hang, w);
+        const r0 = lerp(1.55, 0.85, ease(p * 1.3)) * (1 - f * 0.25), r1 = lerp(1.55, 0.85, ease(p * 1.3)) * (1 - (f + 1 / N) * 0.25);
+        M.mass(prev, pt, r0, Math.max(0.5, r1), 'rope', 0.6);
+        prev = pt;
+      }
+      // the frayed end: a few straws splayed out
+      if (p > 0.3) for (const k of [-1, 0, 1]) M.rod(prev, M.add(M.add(prev, down, 1.6), out, k * 0.9 + s * 0.3), 'rope', 0.5, 0.4);
+      // the paper: the middle rope's is gone, the others' hang from the cut end
+      if (ri !== 1) shide(prev, s, Math.sin(flutter + x * 0.3 + s) * 1.2 * (0.6 + swing * 0.4), 2);
+    }
+  });
   // the seals: paper strips laid along the sheath between the ropes, each with a brush mark
-  for (const [a, z] of [[12, 22], [len * 0.47, len * 0.6], [len * 0.83, len * 0.94]]) {
-    M.poly([at(a, -2, 2.4), at(z, -1.9, 2.3), at(z, 1.9, 2.3), at(a, 2, 2.4)], 'paper', { b: 0.24 });
-    seals.push([at(a + 2, 0.2, 2.6), at(lerp(a, z, 0.45), -0.4, 2.6), at(z - 2, 0.4, 2.6)]);
-  }
+  [[12, 22], [len * 0.47, len * 0.6], [len * 0.83, len * 0.94]].forEach(([a, z], si) => {
+    const tl = torn ? tear - 0.05 - si * 0.09 : -1;
+    if (tl <= 0) {
+      M.poly([at(a, -2, 2.4), at(z, -1.9, 2.3), at(z, 1.9, 2.3), at(a, 2, 2.4)], 'paper', { b: 0.24 });
+      seals.push([at(a + 2, 0.2, 2.6), at(lerp(a, z, 0.45), -0.4, 2.6), at(z - 2, 0.4, 2.6)]);
+      return;
+    }
+    // split across the middle; each half stays stuck at its far end and its torn end peels up and curls back
+    const m = (a + z) / 2, p = ease(tl / 0.4), sway = Math.sin(flutter * 1.1 + si * 2.1) * (0.08 + 0.3 * Math.exp(-tl * 2.5));
+    for (const s of [-1, 1]) {
+      const far = s < 0 ? a : z, L = Math.abs(m - far), flap = Math.min(L * 0.55, 3.6), stuck = m - s * flap - s * 0.6 * p;
+      const th = p * (1.25 + si * 0.15) + sway;
+      // the flat part, still pasted down
+      M.poly([at(far, -2, 2.4), at(stuck, -1.95, 2.35), at(stuck, 1.95, 2.35), at(far, 2, 2.4)], 'paper', { b: 0.24 });
+      // the peeled flap: hinged at 'stuck', lifted by th, its torn edge ragged
+      const fp = (u, w) => at(stuck + s * u * Math.cos(th), w, 2.4 + u * Math.sin(th));
+      const rag = [-1.95, -1, 0, 1, 1.95].map((w, k) => fp(flap * (0.85 + (k % 2 ? 0.15 : -0.05) * (s > 0 ? 1 : -1) * 0.8 + 0.05), w));
+      M.poly([fp(0, -1.95), rag[0], rag[1], rag[2], rag[3], rag[4], fp(0, 1.95)], 'paper', { b: 0.3 - th * 0.08 });
+      // the brush mark, broken where the paper split
+      seals.push(s < 0 ? [at(a + 2, 0.2, 2.6), at(stuck - 0.4, -0.3, 2.6)] : [at(stuck + 0.4, -0.2, 2.6), at(z - 2, 0.4, 2.6)]);
+    }
+  });
   return at(len);
 }
 // Released: the blade itself. Long and slim, a slight curve back toward the spine, black, a paper-white edge on the
@@ -349,7 +398,7 @@ const RONIN = KITS.ronin = {
       if (holds) {
         const d = M.norm(M.D(J.w));
         if (rel) RN_blade(M, ha, d, c.S, RN_BLADE, edges, q.coat);
-        else RN_sealed(M, ha, d, c.S, RN_SEALED, seals, f.tick * 0.11);
+        else RN_sealed(M, ha, d, c.S, RN_SEALED, seals, f.tick * 0.11, q.tear);
       }
     }
     // the cord from the pommel (form 2), and the seal at its end

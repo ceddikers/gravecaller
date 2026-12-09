@@ -100,6 +100,8 @@ class RnBody {
     else { this.angS = undefined; this.ang = face; }
     this.loosen(P, dt); this.wind(P);
     this.m = { form: this.formOver || A.form || 1, hot: P.hot || 0, grip: (P.grip || 0) > 0.5 };
+    // his binding torn (a broken part): seconds since it tore, for the sealed sword's drawing (it stays torn)
+    if (this.tearT != null) { this.tearT += dt; this.m.tear = this.tearT; }
     R.vx = 0; R.vy = 0; R.x = this.x; R.y = this.y; R.z = this.z || 0; R.ang = this.ang; R.t = R.pose(this.strip(P));
     R.update(dt);
   }

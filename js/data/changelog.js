@@ -5,6 +5,10 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.97.1', name: 'Torn Binding', lines: [
+    ["When the Ronin General's sword binding breaks, the ropes split, unwind and hang torn from the sheath, and the paper seals tear in two. His tiger spirit has rounder hips and ears that show from behind.", s => !!(s.bosses.ronin && s.bosses.ronin.clears)],
+    ["His shadow has a Grave Kin gift: every 4th shadow hit on the same threaded enemy bursts as ink for 40% of your attack.", s => !!(s.bosses.ronin && s.bosses.ronin.clears)],
+  ] },
   { v: '0.97.0', name: 'The Ink Temple', lines: [
     ['A new B-rank gate, the Ink Temple, opens once you hold B rank. Its boss is the first B-rank gate boss: two forms, two mechanics and a last act of his own.', s => (s.rank || 0) > 2],
     ["He has his own music for each form and his own sounds, made from the music's drums, bells and flutes.", s => (s.rank || 0) > 2],

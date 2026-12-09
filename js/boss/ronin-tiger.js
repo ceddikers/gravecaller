@@ -234,8 +234,14 @@ const TIGER = KITS.tiger = {
         M.mass({ ...p, u: p.u + R(1.3) }, { ...toe, u: toe.u + R(0.9) }, R(2.2), R(1.7), 'leg', 0.4);   // the big paw, its toes spread
         for (const t of [-1, 0, 1]) M.ball(M.add({ ...toe, u: toe.u + R(0.8) }, b.S, R(t * 1.25)), R(1.05), 'leg', 0.4);
       } else {
-        M.mass(A(hip, 0.4, sd * 2.6, -4.6), M.mix(A(hip, 0.4, sd * 2.6, -4.6), m, 0.85), R(5.2), R(2.8), 'coat', 0.5);             // the haunch, down to the knee
-        M.mass(A(hip, -2.6, sd * 2.2, -4.2), M.mix(m, w, 0.3), R(4.2), R(2), 'coat', 0.5);   // the back of the thigh
+        // the haunch, rounded like a big cat's: a full thigh muscle swelling out and forward from the hip, tapering into
+        // the knee; behind it the hamstrings curve from the sitting bone back and down into the gaskin (no flat slab)
+        const top = A(hip, 0.2, sd * 2.7, -3.4), belly = M.add(M.mix(top, m, 0.42), b.S, R(sd * 0.7)), isch = A(hip, -3, sd * 2.1, -5.4);
+        const ham = M.add(M.add(M.mix(m, w, 0.18), flat, R(-2.2)), b.U, R(1.6)), gas = M.mix(m, w, 0.55);
+        M.mass(top, belly, R(4.6), R(5.1), 'coat', 0.5);                                   // the top of the thigh, off the hip
+        M.mass(belly, M.mix(belly, m, 0.9), R(5.1), R(2.6), 'coat', 0.5);                  // the thigh's swell, into the knee
+        M.mass(isch, ham, R(3.9), R(2.9), 'coat', 0.5);                                    // the hamstrings, curving back
+        M.mass(ham, gas, R(2.9), R(1.7), 'coat', 0.5);                                     // ...and down into the gaskin
         M.mass(m, w, R(2.1), R(1.4), 'leg', 0.5);                                         // the shin, to a bony hock
         M.mass(w, p, R(1.4), R(1.7), 'leg', 0.45);
         M.mass({ ...p, u: p.u + R(1.1) }, { ...toe, u: toe.u + R(0.8) }, R(1.9), R(1.5), 'leg', 0.4);
@@ -248,7 +254,7 @@ const TIGER = KITS.tiger = {
     M.mass(A(mid, 3, 0, -5.4), A(hip, 4.5, 0, -4.8), R(6.2), R(4.9), 'coat', 0.5);       // ribs to the waist
     M.mass(A(mid, 2, 0, -9.2), A(hip, 5.5, 0, -7.4), R(3.8), R(2.8), 'white', 0.5);      // the white belly
     M.mass(A(mid, -1, 0, -4.4), A(hip, 0, 0, -4.4), R(5), R(5), 'coat', 0.5);            // the loins
-    M.mass(A(hip, -1.4, 0, -4.6), A(hip, -3, 0, -4.9), R(5.2), R(4.6), 'coat', 0.5);     // the rump
+    M.mass(A(hip, -1.2, 0, -4.4), A(hip, -3.1, 0, -5.4), R(5.4), R(4.3), 'coat', 0.5);   // the rump, rounding down to the tail
     // ---- a thick neck, a white throat
     M.mass(A(sho, 1.5, 0, -4.2), M.mix(nb, head, 0.75), R(6.2), R(4.9), 'coat', 0.5);
     M.mass(M.add(nb, b.U, R(-3.6)), H(-0.8, 0, -3.4), R(4), R(3.2), 'white', 0.5);
@@ -262,14 +268,19 @@ const TIGER = KITS.tiger = {
     if (jaw > 0.15) M.mass(M.mix(hg, jt, 0.25), M.mix(H(4.6, 0, -1.7), jt, 0.4), RH(1.8), RH(1.4), 'mouth', 0.3);   // the open mouth
     M.mass(M.mix(hg, jt, 0.2), jt, RH(2.3), RH(1.6), 'white', 0.5);                          // the chin and lower jaw
     // ears: small and round, set wide, black backs; laid back when it commits
-    const ea = clamp(J.ears || 0, 0, 1), ears = [];
+    // (white fronts, black backs. Each is a round-tipped plate standing up off the skull so it shows against the paper
+    // from behind and three-quarter behind, not a black ball sunk in the head; from the side a little mass gives it body)
+    const ea = clamp(J.ears || 0, 0, 1);
     for (const sd of [-1, 1]) {
-      // (white fronts, black backs: from the side half and half, from behind two black rounds)
-      const e0 = H(-1.7, sd * 2.6, 3.6), e1 = H(-2 - ea * 1.7, sd * (3.1 + ea * 0.5), 5.7 - ea * 1.9);
-      M.mass(M.add(e0, h.F, RH(-0.5)), M.add(e1, h.F, RH(-0.5)), RH(1.8), RH(1.1), 'ink', 0.6);
-      M.mass(M.add(e0, h.F, RH(0.4)), M.add(e1, h.F, RH(0.3)), RH(1.6), RH(0.9), 'white', 0.4);
-      ears.push(M.add(M.mix(e0, e1, 0.45), h.F, RH(-2.1)));
-    }
+      const base = H(-1.6 - ea * 0.4, sd * 3, 4.5 - ea * 0.6), sv = M.norm(M.add(h.S, h.U, -sd * 0.25));
+      const upv = M.norm(M.add(M.add(h.U, h.F, -(0.12 + ea * 1.1)), h.S, sd * (0.1 + ea * 0.2)));
+      const E = (x, y, z = 0) => M.add(M.add(M.add(base, sv, RH(sd * x)), upv, RH(y)), h.F, RH(z));
+      const rim = [[-1.5, 0], [-1.65, 1.2], [-1.3, 2.3], [-0.55, 3], [0.25, 3.15], [1, 2.6], [1.45, 1.5], [1.45, 0]];
+      M.mass(E(0, -1.2, -0.85), E(0.1, 1.6, -0.85), RH(1.3), RH(0.85), 'ink', 0.6);    // its root and back: round and black from the side
+      M.poly(rim.map(([x, y]) => E(x, y, -0.35)), 'ink', { b: 0.08 });                    // the black back
+      M.poly(rim.map(([x, y]) => E(x * 0.72, y * 0.8 + 0.2, 0.5)), 'white', { b: 0.12 }); // the pale inside
+      M.ball(E(0.05, 1.05, -1.35), RH(0.72), 'white', 0.3);                               // the white spot on its back
+          }
     // ---- the tail: heavy at the root
     for (let i = 0; i < tail.length - 1; i++) { const t0 = i / (tail.length - 1), t1 = (i + 1) / (tail.length - 1); M.mass(tail[i], tail[i + 1], R(lerp(2.5, 1.45, t0)), R(lerp(2.5, 1.45, t1)), 'tail', 0.45); }
     M.flush(0.75);
@@ -354,7 +365,6 @@ const TIGER = KITS.tiger = {
       M.line(M.mix(hg, jt, 0.85), M.add(M.mix(hg, jt, 0.85), jf.U, R(0.6 + jaw * 0.6)), K.R.fang[2], 1.2 * k);
     }
     // the white spot on the back of each ear
-    for (const e of ears) if (M.face(M.sub(zero, h.F)) > 0.1) { M.dot(e, K.R.white[3], 1.2 * k); if (big) M.dot(M.add(e, h.U, 0.8), K.R.white[3], 1.2 * k); }
     // the white ruff: tufts sweeping back and out off its cheeks, the tiger's outline
     for (const sd of [-1, 1]) for (let j = 0; j < (big ? 6 : 4); j++) {
       const hh = hash2(j, sd + 3, 13), t = j / 5, p = H(-1.2 - t * 1.6, sd * (4 + hh * 0.5), 0.6 - t * 3.6);

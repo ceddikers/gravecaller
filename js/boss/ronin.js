@@ -92,7 +92,7 @@ RnBody.prototype.go = function (id, dir = this.dir) {
   };
   // the shed copy hits as he does
   const shed = rnShed;
-  rnShed = function (T, id, wait) { shed(T, id, wait); const C = T.copies[T.copies.length - 1]; if (C) { C.boss = T.boss; C.stanceNow = T.stanceNow; } };
+  rnShed = function (T, id, wait) { shed(T, id, wait); const C = T.copies[T.copies.length - 1]; if (C) { C.boss = T.boss; C.stanceNow = T.stanceNow; if (T.tearT != null) C.tearT = 9; } };
 }
 
 // ---- every warning hurts when it fills (only in the fight: the viewer's warnings are only drawn)
@@ -433,7 +433,7 @@ Object.assign(RoninGeneral.prototype, {
     Sfx.play('break'); feel(5, this);
     if (name === 'gourd') { Sfx.play('rnSplash'); f.splash({ ...at, u: at.u }, 22, 0, Math.PI, 1); f.wash(at.x, at.y, 46, { life: 4, grow: 8 }); }
     else if (name === 'arm') { Sfx.play('rnSplash'); f.splash({ ...at }, 16, this.ang + Math.PI / 2, 1.2, 1); f.wisp(at, 10); }
-    else if (name === 'binding') { Sfx.play('rnTear'); f.scrap({ ...at, u: at.u + 6 }, 16, 1.2); f.wisp(at, 6); }
+    else if (name === 'binding') { this.body.tearT = 0; Sfx.play('rnTear'); f.scrap({ ...at, u: at.u + 6 }, 16, 1.2); f.wisp(at, 6); }
     else { Sfx.play('rnTear'); f.scrap({ ...at, u: at.u + 10 }, 12, 1); if (!this.down && !this.staged && this.state !== 'mech' && this.state !== 'last') this.knockDown(1.6); }
   },
 });

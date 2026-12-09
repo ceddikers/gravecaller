@@ -191,6 +191,8 @@ addEventListener('load', () => {
     ctrl = {};
     const took = G.simTime - t0;
     want('a level-21 hunter breaks it inside the down window, not at once', b.parts.binding.broken && took > 1.5, took.toFixed(1) + ' s, atk ' + P.atkP);
+    go(1, () => 0);
+    want('and the cloth is drawn torn on his sword from then on', b.body.m.tear > 0.5, String(b.body.m.tear));
   });
 
   test('the counter', () => {

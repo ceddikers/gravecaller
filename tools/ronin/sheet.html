@@ -7,6 +7,7 @@
 <script>
 // One movement at one moment, from all eight directions (or ?dirs=0,2,4), side by side; ?rows=1,2,3 stacks one row per form.
 //   ?act=rest &at=seconds &dirs= &cw= &ch= (art pixels) &zoom= &dy= &who2 (hunter beside) &mood=grin
+//   &tear=s: his binding torn s seconds before the first frame (0: it tears as the film starts)
 const Q = new URLSearchParams(location.search), num = (k, d) => (Q.has(k) ? +Q.get(k) : d);
 if (Q.has('dbg')) window.DBG = 1;
 { let n = 1; Math.random = () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -56,7 +57,7 @@ addEventListener('load', () => {
   if (Q.has('film')) {
     const n = num('film', 12), every = num('every', 0.08);
     out.width = n * cw; out.height = ch;
-    S.play(rows[0], dirs[0]); S.dx = num('dx', 0); S.dy = num('dy', 0); S.lock = S.look();
+    S.play(rows[0], dirs[0]); if (Q.has('tear')) S.D.tearT = num('tear', 0) - (2 + num('at', 0) * 60) / 60; S.dx = num('dx', 0); S.dy = num('dy', 0); S.lock = S.look();
     for (let k = 0; k < 2 + num('at', 0) * 60; k++) S.update(1 / 60);
     for (let i = 0; i < n; i++) {
       if (i) for (let k = 0; k < Math.round(every * 60); k++) S.update(1 / 60);
@@ -66,7 +67,7 @@ addEventListener('load', () => {
     rows.length = 0;
   }
   rows.forEach((act, r) => dirs.forEach((d, i) => {
-    S.play(act, d); S.dy = num('dy', 0); 
+    S.play(act, d); if (Q.has('tear')) S.D.tearT = num('tear', 0) - (2 + num('at', 0) * 60) / 60; S.dy = num('dy', 0); 
     for (let k = 0; k < 2 + num('at', 0) * 60; k++) S.update(1 / 60);
     S.D.rig.spr = undefined; S.D.formOver = 0;
     Cam.x += S.dx / Cam.zoom; Cam.y += S.dy / Cam.zoom;

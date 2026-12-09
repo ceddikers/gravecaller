@@ -149,3 +149,59 @@ how far each joint moved and how much that move changed from the last frame's (t
 - In the fight the sprite is repainted at 30 fps (`pixMon` `fast`) and placed at 60 fps. Painting it 60 times a second
   would need a `pixMon` option, and painting is not cheap.
 - The ability never changes facing, so nothing snaps between the 8 directions.
+
+# Polish 2: the binding tears, rounder haunches, ears from behind (2026-12-09)
+
+No damage or timing changes. Pictures are in `tools/ronin/shots/polish2/`.
+
+## The binding (his form-1 breakable part) now tears on his model
+- **`js/boss/ronin-model.js`, `RN_sealed`** takes `tear`: seconds since the binding broke, or null while it is whole.
+  - The three straw ropes split at their highest point, one after another down the sheath (0.09 s apart).
+  - Each half unwinds off the sheath, cut end first, over about 0.5 s. It falls to hang from a knot on the underside.
+  - The ends swing hard at first and settle into a slow sway (`0.7 + 2.6·e^(-2.2t)`). They thin as they unwind and fray at the tip.
+  - The middle rope's paper is gone (the break's `scrap` effect throws it). The other two ropes' paper hangs from the cut ends.
+  - Each paper seal splits across its middle. Both halves peel up and stay curled back, with ragged edges.
+  - The vermilion brush mark is broken in two.
+  - Everything is a smooth ease. Nothing pops.
+  - With `tear` null the sword is drawn exactly as before.
+- **`js/boss/ronin-body.js`:** `RnBody.update` counts `this.tearT` up and passes it as `m.tear`. It stays torn for the rest of form 1.
+- **`js/boss/ronin.js`:**
+  - `breakPart('binding')` sets `body.tearT = 0`.
+  - The ink copies he sheds are drawn already torn.
+- **`tools/ronin/sheet.html`:** added `&tear=s`, the binding torn s seconds before the first frame. `&tear=0&film=60&every=0.0333` films the tear.
+- **`tools/ronin-fight.html`:** one new check in "the binding": the cloth is drawn torn after the break. The page now reports 65 checks.
+
+## The tiger (`js/boss/ronin-tiger.js`, drawing only; the rig and motion are untouched)
+- **Haunches.** The single haunch cone and the straight back-of-thigh cone are replaced with:
+  - a thigh that swells out and forward from the hip and tapers into the knee;
+  - hamstrings that curve from the sitting bone back and down into the gaskin, in two pieces so the back edge bows;
+  - a rump that rounds down toward the tail.
+  - From behind, the hips are now wider than the waist and round. From the side, the back of the thigh no longer reads as a flat slab.
+- **Ears.** Each ear is now a round-tipped plate standing up off the skull:
+  - a black back and a pale inside;
+  - a small black mass at the root, which gives it body from the side;
+  - a white spot ball on the back.
+  - They sit higher (u 4.5) and wider (3.0), so from behind and three-quarter behind they show as black ears with white spots at the skull's top corners, against the paper.
+  - From the front they show pale insides with a black rim.
+  - The old four-dot "spot" overlay is gone (it looked like dice or eyes).
+
+## Pictures (`shots/polish2/`)
+- **Binding, 8 facings:**
+  - `binding-before-rest.png` / `binding-after-rest.png`
+  - `binding-before-down.png` / `binding-after-down.png` (torn, settled)
+- **Binding tear GIFs:** `binding-tear-rest-7.gif`, `binding-tear-rest-0.gif` and `binding-tear-down1-1.gif`, each 2 s at 30 fps.
+- **Tiger, 8 facings:** `tiger-before-big.png` / `tiger-after-big.png` (stand, stalk, run, spring).
+- **Close-ups:** `tiger-heads-before.png` / `tiger-heads-after.png`, and `tiger-haunch-closeup-before-top-after-bottom.png`.
+- **Run, three-quarter behind:** `tiger-run-back34-before.gif` / `-after.gif`.
+- **Other after GIFs:** `tiger-run-side-after.gif`, `tiger-ability-side-after.gif`, `tiger-ability-back34-after.gif`.
+- **Followed-camera ability, before and after:** `tiger-ability-follow-back34-*.gif`. Its camera loses the tiger at the top of the leap.
+
+## Checked
+- `bash tools/check.sh`: ALL OK (139).
+- `tools/ronin-fight.html`: ALL OK (65 checks).
+
+## Uncertain / next
+- The binding tear has only been seen on the sheet page, not in the lit courtyard.
+- The tear plays while he kneels (`down1`). There his sword is upright and partly behind his arm, so it reads smaller than on the rest sheet.
+- From straight side-on, the near ear's white back spot shows as a small dot on the ear.
+- From three-quarter behind, the far ear still lies over the back of the head rather than above it.

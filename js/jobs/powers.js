@@ -22,6 +22,8 @@ const KIN = {
   twinHale: { say: 'Reaping Order takes more from each thread' },
   twinHollow: { say: 'Shadows striking threaded enemies give you mana' },
   vorn: { say: 'Your heavy attacks on threaded enemies deal 15% more' },
+  // (the Ronin General's shadow is kind 'rnGeneral': KITS.ronin is his own art)
+  rnGeneral: { say: "Every 4th shadow hit on the same threaded enemy bursts as ink for 40% of your attack" },
 };
 const kinOn = type => JOB.on === 'mourn' && !!G.save && (G.save.shadows || []).some(s => s.deployed && s.type === type);
 // (the first time a gift does anything, it is named over his head and kept: the hunter card lists those found)
@@ -55,6 +57,7 @@ allyLanded = (src, t) => {
   if (kinOn('ashfang')) kinFound('ashfang');
   if (kinOn('serpent') && !(p.kinHealAt > G.simTime)) { p.kinHealAt = G.simTime + 0.5; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.005); kinFound('serpent'); }
   if (kinOn('twinHollow')) { p.mp = Math.min(p.maxMp, p.mp + 2); kinFound('twinHollow'); }
+  if (kinOn('rnGeneral') && !t.dead && (t.kinInkN = (t.kinInkN || 0) + 1) % 4 === 0 && p.rnBurst) { p.rnBurst(t, p.atkP * 0.4, 0.7); kinFound('rnGeneral'); }
   if (tal('mCortege')) { p.pips = Math.min(chainMax(), p.pips + 1); p.chainT = Math.max(p.chainT, 1); }
 };
 // they go for a threaded enemy first
