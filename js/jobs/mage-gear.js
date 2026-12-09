@@ -26,7 +26,7 @@ Object.assign(ITEMS, {
   rimewrit: {
     name: 'Rimewrit', slot: 'weapon', col: MAGE_COL, icon: 'iRimewrit', cost: { salt: 380, mgStone: 1, mgShard: 1 },
     say: () => `Heavy attacks deal ${pctOf(GEAR.rimewrit.k - 1)} more damage to an enemy that is down.`,
-    fin: () => `A long cut straight ahead, ${WFIN.rimewrit.range} units, that freezes the floor along it.`,
+    fin: () => `A long cut straight ahead, ${meters(WFIN.rimewrit.range)}, that freezes the floor along it.`,
   },
   mantle: {
     name: "Reader's Mantle", slot: 'armour', col: MAGE_COL, icon: 'iMantle', cost: { salt: 380, mgStone: 1, mgPage: 1 },

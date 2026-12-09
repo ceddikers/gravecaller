@@ -150,7 +150,7 @@ const ITEMS = {
   },
   clapper: {
     name: 'The Clapper', slot: 'weapon', col: '#6fe8c0', icon: 'iClapper', cost: { salt: 140, silt: 6, bronze: 1, bellShard: 1 },
-    say: p => `A heavy attack that lands leaves a silent echo there for ${GEAR.clapper.life} s, up to ${GEAR.clapper.most}. A heavy attack that lands and touches echoes rings them all instead of leaving one. Each deals ${p.atkP} attack × ${GEAR.clapper.mult} = ${Math.round(p.atkP * GEAR.clapper.mult)} damage and ${GEAR.clapper.stagger} Stagger within ${GEAR.clapper.r} units.`,
+    say: p => `A heavy attack that lands leaves a silent echo for ${GEAR.clapper.life} s, up to ${GEAR.clapper.most}. A heavy attack that touches echoes rings them all: each deals ${p.atkP} attack × ${GEAR.clapper.mult} = ${Math.round(p.atkP * GEAR.clapper.mult)} damage and ${GEAR.clapper.stagger} Stagger within ${meters(GEAR.clapper.r)}.`,
     fin: () => `The blade hauled down like a bell rope. It rings every echo in the room, and leaves a new one on each enemy it hits (up to ${GEAR.clapper.most}).`,
   },
   oathless: {
@@ -245,7 +245,7 @@ const ITEMS = {
   },
   draw: {
     name: "Dead Man's Draw", slot: 'charm', col: '#ffc87a', icon: 'iDraw', cost: { salt: 170, rust: 4, brass: 1 },
-    say: p => `A perfect dodge draws a ghost's gun and shoots the nearest enemy within ${GEAR.draw.range} units: ${p.atkP} attack × ${GEAR.draw.k} = ${Math.round(p.atkP * GEAR.draw.k)} damage and ${GEAR.draw.stagger} Stagger. At most every ${GEAR.draw.cd} s.`,
+    say: p => `A perfect dodge draws a ghost's gun and shoots the nearest enemy within ${meters(GEAR.draw.range)}: ${p.atkP} attack × ${GEAR.draw.k} = ${Math.round(p.atkP * GEAR.draw.k)} damage and ${GEAR.draw.stagger} Stagger. At most every ${GEAR.draw.cd} s.`,
   },
   blossom: {
     name: 'Fallen Blossom', slot: 'charm', col: '#ff8fb4', icon: 'iBlossom', cost: { salt: 200, petal: 8, bough: 1 },

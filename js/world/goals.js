@@ -15,7 +15,7 @@ const GOALS = {
   hold: { name: 'THREE SEALS', say: 'Stand in each until it fills', icon: 'gHold' },
   chase: { name: 'THE BURNING ROAD', say: 'Reach the far end before it reaches you', icon: 'gChase', layouts: ['burn'] },
   traps: { name: 'HAZARD ROOM', say: '', icon: 'gTraps', fight: true, layouts: ['teeth', 'rows'] },
-  rest: { name: 'A QUIET FIRE', say: 'Take one gift and go on', icon: 'gRest', layouts: ['hearth'] },
+  rest: { name: 'A QUIET FIRE', say: 'Take one boon and go on', icon: 'gRest', layouts: ['hearth'] },
 };
 const FIRST_GOALS = ['fight', 'stones', 'traps'];   // what the first room can be: he hasn't seen a door yet
 
@@ -331,14 +331,14 @@ const TRAITS_M = {
   blood: { name: 'BLOODED', color: '#ff4a3a', say: 'below half health it goes mad, faster and harder' },      // below half health it goes mad
   ember: { name: 'CINDERBORN', color: '#ff9a3a', say: 'its attacks leave the floor burning' },   // its attacks leave the floor burning
   pack: { name: 'PACKLORD', color: '#ffd75a', say: 'twice, as it weakens, it calls more of its kind' },      // twice, it calls for more
-  ward: { name: 'WARDED', color: '#7fd8ff', say: 'almost nothing gets through its ward until a finisher breaks it, and the ward comes back' },        // nearly nothing gets through its ward, until a finisher breaks it
+  ward: { name: 'WARDED', color: '#7fd8ff', say: 'almost nothing gets through its ward until a heavy attack breaks it, and the ward comes back' },        // nearly nothing gets through its ward, until a finisher breaks it
 };
 const MARK = { size: 1.2, dmg: 1.2, haste: 1, steady: 3.2, ward: 0.2, wardBack: 7, fire: 58, fireFor: 3, calls: [0.66, 0.33] };
 
 // What a marked one is, for the mouse on its bar
 function markedTip(e) {
   const T = TRAITS_M[e.marked.trait], P = typeof POWERS !== 'undefined' ? (e.powers || []).map(k => POWERS[k]).filter(Boolean) : [];
-  return [[e.marked.name.toUpperCase(), 'title'], ['A CHAMPION: bigger, harder hitting, hard to stagger, and it pays more', 'num'], [`${T.name}: ${T.say}.`], ...P.map(q => [`${q.name}: ${q.say}.`])];
+  return [[e.marked.name.toUpperCase(), 'title'], [`A MARKED ENEMY: ${Math.round((MARK.size - 1) * 100)}% bigger, ${Math.round((MARK.dmg - 1) * 100)}% harder hitting, ${MARK.steady}× harder to stagger, and it pays more`, 'num'], [`${T.name}: ${T.say}.`], ...P.map(q => [`${q.name}: ${q.say}.`])];
 }
 // A marked one that isn't a room's goal (a den's champion, an omen's): its bar at the top while it is close and awake
 function drawMarkedBar() {

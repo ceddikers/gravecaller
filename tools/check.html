@@ -258,7 +258,7 @@ const FULL_SAVE = `(() => {
     check('a new save after one kill has neither yet', r === 'false,false', r);
     ev(FULL_SAVE);
     // plan 21 build 4: no tip runs long, and HELP's tips page draws with every tip seen
-    r = ev(`(() => { const long = []; for (const k in TUTS) { let n = 0; try { n = TUTS[k].say().join(' ').split(/\s+/).length; } catch (e) {} if (n > 45) long.push(k + ' ' + n); } return long.join() || 'ok'; })()`);
+    r = ev(`(() => { const long = []; for (const k in TUTS) { let n = 0; try { n = TUTS[k].say().join(' ').split(/\\s+/).length; } catch (e) {} if (n > 45) long.push(k + ' ' + n); } return long.join() || 'ok'; })()`);
     check('every tip is 45 words or fewer', r === 'ok', r);
     r = ev(`(() => { const t = G.save.tut; G.save.tut = Object.fromEntries(Object.keys(TUTS).map(k => [k, 1])); try { Help.page = 'tips'; for (const [g] of HELP_GROUPS) { Help.group = g; Help.pick = null; drawHelpPanel(300, 100, 900, 520); } return 'ok'; } catch (e) { return e.message; } finally { G.save.tut = t; Help.page = 'controls'; } })()`);
     check('HELP shows every tip group', r === 'ok', r);
@@ -270,6 +270,29 @@ const FULL_SAVE = `(() => {
     r = await fetch('../js/ui/tutor.js').then(x => x.text());
     const named = (r.match(/^  [A-Za-z0-9_]+: \{/gm) || []).map(k => k.trim().split(':')[0]), twice = named.filter((k, i) => named.indexOf(k) !== i);
     check('every tip has its own key', !twice.length, twice.join(', '));
+    // plan 21 build 5: one name per thing. No player-facing string may use a retired word (the changelog keeps its
+    // history, and people may talk as they like), and no description runs over 40 words.
+    {
+      const RETIRED = /\b(finishers?|splinters?|experience|gifts?|champions?|units|records|three a gate)\b/i, bad = [];
+      const srcs = [...W.document.scripts].map(x => x.getAttribute('src')).filter(u => u && u.startsWith('js/') && !/changelog|talk\.js|render3d|\/lab/.test(u));
+      for (const u of srcs) {
+        const src = await fetch('../' + u.split('?')[0]).then(x => x.text());
+        src.split('\n').forEach((line, i) => {
+          if (/^\s*\/\//.test(line)) return;
+          for (const m of line.matchAll(/'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)) {
+            const t = (m[1] ?? m[2] ?? m[3]).replace(/\$\{[^}]*\}/g, '').replace('Crystal: Splinter', '');   // (code inside ${}, and one of Eschar's moves)
+            if (t.includes(' ') && RETIRED.test(t)) bad.push(`${u.split('?')[0]}:${i + 1} ${t.match(RETIRED)[0]}`);
+          }
+        });
+      }
+      check('no retired words in what the player reads', !bad.length, bad.slice(0, 6).join(', '));
+      r = ev(`(() => { const p = G.player || new Player(), long = [], words = t => String(t).split(/\\s+/).filter(Boolean).length;
+        for (const [name, o] of [['SKILLS', SKILLS], ['TALENTS', TALENTS], ['ITEMS', ITEMS], ['MUTS', MUTS], ['BONDS', BONDS]])
+          for (const id in o) for (const f of ['line', 'say', 'desc']) { let v = o[id] && o[id][f]; if (typeof v === 'function') { try { v = v(p, 1, G.save); } catch (e) { continue; } }
+            if (typeof v === 'string' && words(v) > 40) long.push(name + '.' + id + ' ' + words(v)); }
+        return long.join(', ') || 'ok'; })()`);
+      check('no description over 40 words', r === 'ok', r);
+    }
     ev('Hub.win = false; Options.open();');
     for (const pg of ev('OPT_PAGES.map(p => p[0])')) { ev(`Options.page = '${pg}'`); a = all(sim(0.2, { bot: false })); check(`options page: ${pg}`, !a.length, short(a)); }
     ev('Options.on = false; Title.enter();');
@@ -418,7 +441,7 @@ const FULL_SAVE = `(() => {
     ev(FULL_SAVE); ev("G.save.job = 'gloam'; G.save.grades = { bell: 4, ashfang: 2 }; G.gate = 'silk'; startRun(); enterRoom(gateNow().rooms.length - 1);");
     sim(6, { bot: false, until: '!Loading.on' }); ev('Tut.on = null; G.settings.tut = false; G.player.recalc();');
     r = ev(`(() => { const hp = G.player.maxHp, k1 = gradeK(); Object.assign(G.run, { perfects: 6, counters: 2, staggers: 2, parts: 2, time: 60, potions: 0, hits: 0, stone: 3 });
-      onBossDead(); const R = G.results; return [k1, R.grade, R.gradeKeep.more, G.save.grades.matron, gradeK(), G.player.maxHp > hp, (R.odds ? R.odds.parts : []).some(p => p[0] === 'GRADE SSS' && p[1] === 15), keepGrade(G.save, 'matron', 4).up, G.save.grades.matron].join(); })()`);
+      onBossDead(); const R = G.results; return [k1, R.grade, R.gradeKeep.more, G.save.grades.matron, gradeK(), G.player.maxHp > hp, (R.odds ? R.odds.parts : []).some(p => p[0] === 'FIGHT GRADE SSS' && p[1] === 15), keepGrade(G.save, 'matron', 4).up, G.save.grades.matron].join(); })()`);
     check('a best grade adds to all stats once per boss, and S or better adds to the chance to rise', r === '1.01,6,3,6,1.04,true,true,false,6', r);
     ev("G.enemies = G.enemies.filter(e => e !== G.boss); G.player.iframes = 99; G.sub = 'results';");
     a = all(sim(1.2, { bot: false })); ev('frame(1 / 60, true)'); a = a.concat(all(null));

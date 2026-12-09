@@ -84,7 +84,7 @@ function aspectRow(sh, lead) {
   return {
     text: `${aspectSay(A.k, v)}${leads ? `, doubled while it leads (${aspectSay(A.k, v * 2)})` : ''}`,
     tip: () => [['Aspect', 'title'], ['Every shadow in your squad gives you this, from the moment it is deployed, and you keep it if it falls. Whoever leads gives double. Not in exams.'],
-      ...(Array.isArray(A.v) ? GRADES.map((g, i) => [`${g}: ${aspectSay(A.k, A.v[i])}`, i === sh.grade ? 'num' : 'text']) : [['The same at every grade.', 'num']])],
+      ...(Array.isArray(A.v) ? GRADES.map((g, i) => [`${g}: ${aspectSay(A.k, A.v[i])}`, i === sh.grade ? 'num' : 'text']) : [['The same at every tier.', 'num']])],
   };
 }
 

@@ -25,26 +25,26 @@ const MILL = { id: 'MILL', time: 2.5, hits: 6, mult: 0.7, r: 120, w: 44, stagger
 
 SKILLS.odraw = {
   name: 'Oathless Draw', label: 'DRAW', owned: s => !!s.vaelSkill, how: "Break Vael's gauntlet", cost: ODRAW.cost, cd: ODRAW.cd, counter: true,
-  line: `Draw and cut straight down a line toward the cursor, going through everything on it. If a hit lands on you within ${ODRAW.guard} s of pressing it, you take no damage from that hit and the cut deals more. If Vael's shadow is out, he draws from the far end of the line.`,
-  say: p => [['DAMAGE', sum1(p, ODRAW.mult)], ['IF HIT AS YOU PRESS', `${sum1(p, ODRAW.answer)}, if a hit lands within ${ODRAW.guard} s of the press. You take no damage from that hit`], ['REACH', `${ODRAW.move} units`], ['STAGGER', `${ODRAW.stagger}`], ['VAEL', 'draws too, from the far end']],
+  line: `Cut straight down a line toward the cursor, through everything on it. A hit on you within ${ODRAW.guard} s of pressing does no damage and makes the cut stronger. If Vael's shadow is out, he draws from the far end.`,
+  say: p => [['DAMAGE', sum1(p, ODRAW.mult)], ['IF HIT AS YOU PRESS', `${sum1(p, ODRAW.answer)}, if a hit lands within ${ODRAW.guard} s of the press. You take no damage from that hit`], ['REACH', `${meters(ODRAW.move)}`], ['STAGGER', `${ODRAW.stagger}`], ['VAEL', 'draws too, from the far end']],
 };
 SKILLS.deadaim = {
   name: 'Dead Aim', label: 'AIM', owned: s => !!s.rourkeSkill, how: "Break one of Rourke's guns", cost: DEADAIM.cost, cd: DEADAIM.cd, noExam: true,
   line: 'Your shadow hand becomes a pistol. Three quick shots at the cursor. The third one knocks enemies back.',
-  say: p => [['EACH SHOT', sum1(p, DEADAIM.mult)], ['REACH', `${DEADAIM.reach} units, the first enemy in the way`], ['STAGGER', `${DEADAIM.stagger} a shot, ${DEADAIM.last.stagger} for the third`], ['MOVING', `${Math.round(DEADAIM.moveK * 100)}% speed`], ['EXAMS', 'not in exams']],
+  say: p => [['EACH SHOT', sum1(p, DEADAIM.mult)], ['REACH', `${meters(DEADAIM.reach)}, the first enemy in the way`], ['STAGGER', `${DEADAIM.stagger} a shot, ${DEADAIM.last.stagger} for the third`], ['MOVING', `${Math.round(DEADAIM.moveK * 100)}% speed`], ['EXAMS', 'not in exams']],
 };
 SKILLS.bloodwing = {
   name: 'Blood Wing', label: 'WING', owned: s => !!s.escharSkill, how: "Break Eschar's crystal", cost: BLOODW.cost, cd: BLOODW.cd, noExam: true,
   line: `A wing of shade opens at your back and sweeps a wide arc in front of you, then carries you back a step. Each enemy it hits gives back ${Math.round(BLOODW.heal * 100)}% of your health, up to ${Math.round(BLOODW.most * 100)}%.`,
-  say: p => [['DAMAGE', sum1(p, BLOODW.mult)], ['REACH', `${BLOODW.range} units, a wide arc in front`], ['HEALTH', `${Math.round(BLOODW.heal * 100)}% for each enemy hit, ${Math.round(BLOODW.most * 100)}% at most`], ['STAGGER', `${BLOODW.stagger}`], ['EXAMS', 'not in exams']],
+  say: p => [['DAMAGE', sum1(p, BLOODW.mult)], ['REACH', `${meters(BLOODW.range)}, a wide arc in front`], ['HEALTH', `${Math.round(BLOODW.heal * 100)}% for each enemy hit, ${Math.round(BLOODW.most * 100)}% at most`], ['STAGGER', `${BLOODW.stagger}`], ['EXAMS', 'not in exams']],
 };
 SKILLS.sheathe = {
   name: 'Sheathe', label: 'SHEATHE', owned: s => !!s.chiyoSkill, how: "Break Chiyo's sword guard", cost: SHEATHE.cost, cd: SHEATHE.cd,
-  line: `Sheathe your weapon. Your next attack or a second press draws it in one cut, harder the longer you waited, up to ${SHEATHE.wait} s. A perfect dodge while sheathed draws at full strength at once. If Chiyo's shadow is out, she draws with you from the other side.`,
-  say: p => [['DAMAGE', `${hit1(p, SHEATHE.lo)} drawn at once, up to ${hit1(p, SHEATHE.hi)} after ${SHEATHE.wait} s`], ['REACH', `${SHEATHE.range} units in front`], ['STAGGER', `${SHEATHE.stagger}`], ['SHEATHED', `you walk at ${Math.round(SHEATHE.moveK * 100)}% speed`], ['CHIYO', 'draws too, from the other side']],
+  line: `Sheathe your weapon. Your next attack or a second press draws it in one cut, stronger the longer you wait, up to ${SHEATHE.wait} s. A perfect dodge draws at full strength. If Chiyo's shadow is out, she draws with you.`,
+  say: p => [['DAMAGE', `${hit1(p, SHEATHE.lo)} drawn at once, up to ${hit1(p, SHEATHE.hi)} after ${SHEATHE.wait} s`], ['REACH', `${meters(SHEATHE.range)} in front`], ['STAGGER', `${SHEATHE.stagger}`], ['SHEATHED', `you walk at ${Math.round(SHEATHE.moveK * 100)}% speed`], ['CHIYO', 'draws too, from the other side']],
 };
 SKILLS.millstone = {
   name: 'Millstone', label: 'MILL', owned: s => !!s.serpentSkill, how: "Break the Living Sheath's tail", cost: MILL.cost, cd: MILL.cd,
   line: `A ring of coils turns round you for ${MILL.time} s, cutting whatever is on it ${MILL.hits} times. Enemy shots and small thrown things that touch it are destroyed. If the Living Sheath's shadow is out, the ring is wider.`,
-  say: p => [['EACH HIT', sum1(p, MILL.mult)], ['HITS', `${MILL.hits} in ${MILL.time} s`], ['REACH', `${MILL.r - MILL.w / 2} to ${MILL.r + MILL.w / 2} units round you`], ['ENEMY SHOTS', 'destroyed when they touch it (not large ones)'], ['LIVING SHEATH', `the ring is ${Math.round((MILL.wider - 1) * 100)}% wider`]],
+  say: p => [['EACH HIT', sum1(p, MILL.mult)], ['HITS', `${MILL.hits} in ${MILL.time} s`], ['REACH', `${meters(MILL.r - MILL.w / 2)} to ${meters(MILL.r + MILL.w / 2)} round you`], ['ENEMY SHOTS', 'destroyed when they touch it (not large ones)'], ['LIVING SHEATH', `the ring is ${Math.round((MILL.wider - 1) * 100)}% wider`]],
 };

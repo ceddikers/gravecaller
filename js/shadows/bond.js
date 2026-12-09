@@ -12,7 +12,7 @@ const packOnly = shadows => !shadows.some(s => s.deployed && isChampion(s.type))
 const BONDS = {
   ridgeback: {
     name: 'Broad Back', k: [0.4, 0.5, 0.6, 0.7, 0.8], range: 320, by: (B, g) => `${Math.round(B.k[g] * 100)}% of the hit`,
-    say: (B, g) => `while it is within ${B.range} units, it takes ${Math.round(B.k[g] * 100)}% of every hit meant for you`,
+    say: (B, g) => `while it is within ${meters(B.range)}, it takes ${Math.round(B.k[g] * 100)}% of every hit meant for you`,
   },
   ashfang: {
     name: 'Blood Scent', cd: [3.2, 2.8, 2.4, 2, 1.6], mult: 1.5, by: (B, g) => `every ${B.cd[g]} s`,
@@ -20,7 +20,7 @@ const BONDS = {
   },
   bell: {
     name: 'Sanctuary', cd: [18, 16, 14, 12, 10], stagger: [6, 8, 10, 12, 14], r: 240, by: (B, g) => `${B.stagger[g]} Stagger, every ${B.cd[g]} s`,
-    say: (B, g) => `a bell of shade covers you. It stops one whole hit, then rings: ${B.stagger[g]} Stagger to everything within ${B.r} units, and small enemies are thrown back. It returns after ${B.cd[g]} s`,
+    say: (B, g) => `a bell of shade covers you. It stops one whole hit, then rings: ${B.stagger[g]} Stagger to everything within ${meters(B.r)}, and small enemies are thrown back. It returns after ${B.cd[g]} s`,
   },
   vael: {
     name: 'Second Blade', every: 3, k: [0.45, 0.55, 0.7, 0.85, 1], delay: 0.3, by: (B, g) => `${Math.round(B.k[g] * 100)}% of its damage`,

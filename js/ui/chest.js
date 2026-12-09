@@ -89,7 +89,7 @@ const Chest = {
     if (worth) {
       const by = y + h - 122;
       txt(spare ? `SPARE: ${spare}  (NO RECIPE NEEDS THEM)` : 'NONE SPARE: THE FORGE STILL NEEDS THEM', dx + 16, by, 10, spare ? '#8ff0c0' : '#8a98bc', 'left', 700, 1);
-      if (spare && btn(dx + 16, by + 10, dw - 32, 30, `TRADE 1 FOR ${worth} SALT`, { size: 11 })) { tradeMat(s, id); Sfx.play('forge', 0.4); writeSave(); }
+      if (spare && btn(dx + 16, by + 10, dw - 32, 30, `TRADE 1 FOR ${worth} GRAVE SALT`, { size: 11 })) { tradeMat(s, id); Sfx.play('forge', 0.4); writeSave(); }
     }
     txt(`[${Bind.label('command')}] / ESC  CLOSE`, x + 34, y + h - 30, 10, '#8fb4e8', 'left', 700, 2);
     if (btn(x + w - 170, y + h - 56, 140, 34, 'CLOSE', { size: 12 })) { this.close(); Sfx.play('ui', 0.5); }

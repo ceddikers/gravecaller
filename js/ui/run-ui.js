@@ -346,7 +346,7 @@ const RunUI = {
     txtWrap(R.at === 'boss' ? 'Resuming puts you back at its door, as you reached it.' : 'Resuming starts that floor again from its way in. What you already took from it stays taken, and it pays nothing twice.', x + w / 2, y + 230, w - 140, 12, '#9fb4d8', 'center', 0, 18);
     if (btn(x + w / 2 - 290, y + 320, 270, 48, 'RESUME THE RUN', { size: 14 })) { Title.panel = null; const R = Run.saved(); if (R) Loading.go(Loading.gate(R.gate, !!R.red), () => Run.resume()); else Run.resume(); return; }
     if (btn(x + w / 2 + 20, y + 320, 270, 48, 'GO HOME', { size: 14 })) { Title.panel = null; Run.clear(); Title.toHub('status'); return; }
-    txt('GOING HOME ENDS THE RUN. EXPERIENCE, SHADOWS AND SALT ARE KEPT', x + w / 2, y + 400, 10, '#8aa0c8', 'center', 700, 1);
+    txt('GOING HOME ENDS THE RUN. XP, SHADOWS AND GRAVE SALT ARE KEPT', x + w / 2, y + 400, 10, '#8aa0c8', 'center', 700, 1);
   },
 };
 

@@ -5,6 +5,13 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.99.3', name: 'One Name Each', lines: [
+    "Each thing has one name now. The System window's THRONE and MASTERY tabs are THE SEAT and THE DESK, like the places at home. The trees inside are still the Throne's.",
+    "Shadows have a TIER (Common to Marshal). Fight grades (D to SSS) are always called fight grades. Named enemies are MARKED ENEMIES, never champions, and their tip gives the real numbers.",
+    "Anchor, never splinter. Heavy attack, never finisher. XP, never experience. Grave Salt, never just salt. Boons at a fire, souls to raise.",
+    "Distances are in metres (a hunter is about 2 m tall) instead of units.",
+    "The longest skill, talent and gear texts are cut to 40 words or fewer, and the vague 'for a while' tips say what they mean.",
+  ] },
   { v: '0.99.2', name: 'Fewer Stops', lines: [
     "Tips stop the game less. After one tip stops it, the next 25 seconds only show small notes at the left edge, and the game keeps going. Tips about something that can kill you still stop it.",
     "Some tips are always notes now: the map, level up, the grave light, fires, champions, buffs and debuffs, enrage, dash charges and the Undertaker.",

@@ -176,7 +176,7 @@ Object.assign(MEMS, {
   cuts: { name: "TAILOR'S CUTS", icon: 'yCuts', on: 'light', who: 'TAILOR WEN', line: '',
     say: () => `Every light attack that lands leaves a cut on the enemy. At ${MEM.cuts.need} cuts they all open at once: ${pctOf(MEM.cuts.k)} of your attack. Cuts fade after ${MEM.cuts.time} seconds without a new one.` },
   siphon: { name: 'SIPHON', icon: 'ySiphon', on: 'light', who: 'LEECH-HAND ORO', line: '',
-    say: () => `Every light attack that lands gives you ${MEM.siphon.mp} mana, and every finisher that lands gives you ${MEM.siphon.fin}.` },
+    say: () => `Every light attack that lands gives you ${MEM.siphon.mp} mana, and every heavy attack that lands gives you ${MEM.siphon.fin}.` },
   slip: { name: 'SIDESTEP', icon: 'ySlip', on: 'light', who: 'FENCER ALIS', line: '',
     say: () => 'Dashing out of a light attack keeps your chain going, and your next light attack is a critical hit.' },
   crack: { name: 'CRACKED', icon: 'yCrack', on: 'heavy', who: 'MASON TORV', line: '',

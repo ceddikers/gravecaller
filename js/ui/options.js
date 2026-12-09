@@ -330,7 +330,7 @@ const Pause = {
       if (G.exam) { this.close(); endExam(); return; }
       const red = isRed(), kept = Run.on() && (G.run.mems.length || G.run.deals.length);
       this.confirm = { title: red ? 'LEAVE THE RED GATE?' : 'LEAVE THE GATE?', sel: 0, yes: 'LEAVE', no: 'STAY',
-        lines: red ? [['WHAT YOU GATHERED HERE IS LOST.', '#ff8a90'], 'Experience and shadows are kept.'] : ['The run ends here. Experience, shadows and salt are kept.', ...(kept ? [["This run's memories and boons end with it.", '#9fd0ff']] : [])],
+        lines: red ? [['WHAT YOU GATHERED HERE IS LOST.', '#ff8a90'], 'XP and shadows are kept.'] : ['The run ends here. XP, shadows and Grave Salt are kept.', ...(kept ? [["This run's memories and boons end with it.", '#9fd0ff']] : [])],
         then: () => { this.close(); Hub.enter('status'); } };
     }
   },
@@ -355,7 +355,7 @@ const Pause = {
       if (btn(x + 60, by, w - 120, 46, label, { size: label.length > 16 ? 12 : 14, active: this.sel === i, gap: 3 })) this.act(id);
     });
     this.mx = m.x; this.my = m.y;
-    txt(`ESC  RESUME     ${Bind.label('status')}  STATUS`, VW / 2, y + h - 22, 10, 'rgba(180,205,255,0.7)', 'center', 600, 2);
+    txt(`ESC  RESUME     ${Bind.label('status')}  SYSTEM`, VW / 2, y + h - 22, 10, 'rgba(180,205,255,0.7)', 'center', 600, 2);
     if (busy) {
       Object.assign(m, keep);
       const a = drawConfirm(this.confirm);

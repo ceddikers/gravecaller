@@ -27,7 +27,7 @@ function ariseOdds(s, type, dom) {
     ['GRUDGE', (s.grudge[type] || 0) * ARISE.grudge],
     ...(wears('candle') ? [['CANDLE', GEAR.candle.arise]] : []),
     ...(lightsAll() ? [['GRAVE LIGHTS', LIGHTS.arise]] : []),   // all three of this run's lit (world/run.js)
-    ...(FGRADE.arise[fightGrade(dom)] ? [[`GRADE ${FGRADE.names[fightGrade(dom)]}`, FGRADE.arise[fightGrade(dom)]]] : []),   // S or better (boss/grade.js)
+    ...(FGRADE.arise[fightGrade(dom)] ? [[`FIGHT GRADE ${FGRADE.names[fightGrade(dom)]}`, FGRADE.arise[fightGrade(dom)]]] : []),   // S or better (boss/grade.js)
   ];
   return { parts, total: Math.min(100, parts.reduce((a, p) => a + p[1], 0)) };
 }
@@ -501,7 +501,7 @@ function drawCine() {
     ctx.globalAlpha = clamp((k - T.howl - 0.5) / 0.4, 0, 1);
     panel(VW / 2 - 290, 520, 580, 96);
     txt(`${shadeName(ariseKind()).toUpperCase()} HAS BECOME YOUR SHADOW`, VW / 2, 558, 17, '#cfeaff', 'center', 700, 4);
-    txt(`${GRADES[g].toUpperCase()} GRADE CHAMPION   -   BOND: ${BONDS[ariseKind()].name.toUpperCase()}`, VW / 2, 590, 14, GRADE_COL[g], 'center', 800, 3);
+    txt(`${GRADES[g].toUpperCase()} TIER   -   BOND: ${BONDS[ariseKind()].name.toUpperCase()}`, VW / 2, 590, 14, GRADE_COL[g], 'center', 800, 3);
     ctx.globalAlpha = 1;
   }
 }
@@ -512,7 +512,7 @@ function drawArisePrompt() {
   if (!O) {
     panel(VW / 2 - 300, 470, 600, 150);
     txt(`${name}'S SHADOW CAN RISE HIGHER`, VW / 2, 510, 16, '#cfeaff', 'center', 700, 3);
-    txt(`DOMINANCE ${res.dom.total}  -  ${GRADES[res.dom.grade].toUpperCase()} GRADE`, VW / 2, 540, 15, GRADE_COL[res.dom.grade], 'center', 800, 3);
+    txt(`DOMINANCE ${res.dom.total}  -  ${GRADES[res.dom.grade].toUpperCase()} TIER`, VW / 2, 540, 15, GRADE_COL[res.dom.grade], 'center', 800, 3);
   } else {
     const x = VW / 2 - 330, y = 388, w = 660;
     panel(x, y, w, 232);
@@ -525,7 +525,7 @@ function drawArisePrompt() {
       txt(q[0], cx, cy, 12, q[1] ? '#cfe2ff' : 'rgba(160,180,210,0.5)', 'left', 700, 2);
       txt(`+${q[1]}`, cx + 186, cy, 16, q[1] ? '#ffffff' : 'rgba(160,180,210,0.5)', 'right', 800, 1);
     });
-    txt(`${GRADES[res.dom.grade].toUpperCase()} GRADE IF IT RISES`, x + 222, y + under, 12, GRADE_COL[res.dom.grade], 'left', 700, 2);
+    txt(`${GRADES[res.dom.grade].toUpperCase()} TIER IF IT RISES`, x + 222, y + under, 12, GRADE_COL[res.dom.grade], 'left', 700, 2);
     txt(`IF IT RESISTS, PRESS [${Bind.label('command')}] AS IT LANDS TO HOLD THE LINE:  +${ARISE.hold}% EACH`, VW / 2, y - 14, 12, '#b49cff', 'center', 700, 2, '#03040f');
   }
   txt(`${Bind.holdWord()}  [${Bind.label('command')}]`, VW / 2, 586, 24, '#ffffff', 'center', 800, 8);

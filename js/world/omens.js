@@ -130,7 +130,7 @@ RUN_KEEP.push('omens');
   startRun = function (at, keep, from) {
     start0.apply(this, arguments);
     const o = Omens.now();
-    if (o && o.length && !keep && !from) G.toast = { text: `OMENS: ${o.map(k => OMENS[k].name).join(', ')}.  +${Math.round(Omens.payOf(o) * 100)}% XP AND SALT`, t: 5 };
+    if (o && o.length && !keep && !from) G.toast = { text: `OMENS: ${o.map(k => OMENS[k].name).join(', ')}.  +${Math.round(Omens.payOf(o) * 100)}% XP AND GRAVE SALT`, t: 5 };
   };
 }
 

@@ -79,7 +79,7 @@ const GatePicker = {
     const label = c.kind === 'exam' ? (examPast(s, c.id) ? EXAMS[c.id].again : EXAMS[c.id].name) : this.red(c) ? 'ENTER RED GATE' : 'ENTER GATE';
     if (btn(VW / 2 - 110, by, 220, 46, label, { size: label.length > 14 ? 12 : 16, disabled: !can })) { this.go(c); return; }
     if (btn(30, by + 6, 120, 34, 'BACK', { size: 12 })) { this.close(); return; }
-    if (c.kind === 'gate' && this.red(c)) tipFor(VW / 2 - 110, by, 220, 46, () => [['Red Gate', 'title'], ['The gate reopened a rank up: its third floor alone, then its boss.'], [`Its enemies have ${Math.round((RED.foeHp - 1) * 100)}% more health and hit ${Math.round((RED.foeDmg - 1) * 100)}% harder. Every hall has a marked one, and every anchor must break.`], [`The boss has ${Math.round((RED.bossHp - 1) * 100)}% more health, hits ${Math.round((RED.bossDmg - 1) * 100)}% harder, and has moves of his own.`], ['What you gather is held until the boss dies. Leave and it is lost.'], [`Pays ${RED.pay}x XP and salt. Only a Red kill can raise a Marshal (${GRADE_MIN[4]} Dominance).`, 'num']]);
+    if (c.kind === 'gate' && this.red(c)) tipFor(VW / 2 - 110, by, 220, 46, () => [['Red Gate', 'title'], ['The gate reopened a rank up: its third floor alone, then its boss.'], [`Its enemies have ${Math.round((RED.foeHp - 1) * 100)}% more health and hit ${Math.round((RED.foeDmg - 1) * 100)}% harder. Every hall has a marked one, and every anchor must break.`], [`The boss has ${Math.round((RED.bossHp - 1) * 100)}% more health, hits ${Math.round((RED.bossDmg - 1) * 100)}% harder, and has moves of his own.`], ['What you gather is held until the boss dies. Leave and it is lost.'], [`Pays ${RED.pay}x XP and Grave Salt. Only a Red kill can raise a Marshal (${GRADE_MIN[4]} Dominance).`, 'num']]);
   },
 
   card(c, x, y, w, h) {
@@ -110,7 +110,7 @@ const GatePicker = {
     // what he has done there
     if (beat) {
       const R = bossRec(s, c.boss), feats = featsOf(c.boss), got = feats.filter(f => s.feats[f.id]).length, sh = s.shadows.find(q => q.type === c.boss);
-      const bits = [R.best ? `BEST ${fmtTime(R.best)}` : 'BEATEN', feats.length ? `CHALLENGES ${got}/${feats.length}` : null, bestGrade(s, c.boss) >= 0 ? `GRADE ${FGRADE.names[bestGrade(s, c.boss)]}` : null].filter(Boolean);
+      const bits = [R.best ? `BEST ${fmtTime(R.best)}` : 'BEATEN', feats.length ? `CHALLENGES ${got}/${feats.length}` : null, bestGrade(s, c.boss) >= 0 ? `FIGHT GRADE ${FGRADE.names[bestGrade(s, c.boss)]}` : null].filter(Boolean);
       txt(bits.join('   '), tx, y + 66, 10, '#c8b4ff', 'left', 600, 0);
       // his shadow of it, and its grade, in the corner
       if (sh) { const gr = GRADES[sh.grade].toUpperCase(); txt(gr, x + w - 12, y + 66, 10, '#b89cff', 'right', 700, 0); diamond(x + w - 26 - txtWidth(gr, 10, 0), y + 62, 3, '#8a5cff'); }

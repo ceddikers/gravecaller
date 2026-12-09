@@ -53,10 +53,10 @@ const GALLOWS = { id: 'GALLOWS', wind: 0.16, active: 0.06, rec: 0.28, len: 480, 
 SKILLS.headsman = {
   name: 'Headsman', label: 'HEADSMAN', owned: s => !!s.haleSkill, how: "Break Hale's axe haft", cost: HEADSMAN.cost, cd: HEADSMAN.cd,
   line: 'Raise the blade high, hold it, and bring it down along a long narrow line. It wears down parts much faster than other skills.',
-  say: p => [['DAMAGE', sum1(p, HEADSMAN.mult)], ['REACH', `${HEADSMAN.range} units, a narrow line`], ['STAGGER', `${HEADSMAN.stagger}`], ['PARTS', `${HEADSMAN.part} times as much as other skills`], ['MOVING', '20% speed']],
+  say: p => [['DAMAGE', sum1(p, HEADSMAN.mult)], ['REACH', `${meters(HEADSMAN.range)}, a narrow line`], ['STAGGER', `${HEADSMAN.stagger}`], ['PARTS', `${HEADSMAN.part} times as much as other skills`], ['MOVING', '20% speed']],
 };
 SKILLS.gallows = {
   name: 'Gallows Hook', label: 'GALLOWS', owned: s => !!s.hollowSkill, how: "Break Hollow's hook", cost: GALLOWS.cost, cd: GALLOWS.cd,
   line: 'Throw a hook toward the cursor. It pulls a small enemy to you, or pulls you to a big one.',
-  say: p => [['DAMAGE', sum1(p, GALLOWS.mult)], ['REACH', `${GALLOWS.len} units`], ['STAGGER', `${GALLOWS.stagger}`], ['SMALL ENEMIES', 'pulled to you'], ['BIG ONES', `you are pulled to them, untouchable for ${GALLOWS.safe} s`]],
+  say: p => [['DAMAGE', sum1(p, GALLOWS.mult)], ['REACH', `${meters(GALLOWS.len)}`], ['STAGGER', `${GALLOWS.stagger}`], ['SMALL ENEMIES', 'pulled to you'], ['BIG ONES', `you are pulled to them, untouchable for ${GALLOWS.safe} s`]],
 };

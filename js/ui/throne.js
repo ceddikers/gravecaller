@@ -337,7 +337,7 @@ const sealArt = () => uiArt('seal', 400, 280, (R, g, W, H) => {
 
 function drawThronePanel() {
   const s = G.save, x = 24, y = 70, w = 1232, h = 606, T = THRONE, m = Input.mouse, at = { ...thronePlaces(), ...ringAt() };
-  panel(x, y, w, h, 'THE THRONE');
+  panel(x, y, w, h, 'THE SEAT');
   if (!throneOpen(s)) {
     stamp(sealArt(), x + w / 2 - 400, 428 - 280);
     slab(x + w / 2 - 250, y + 450, 500, 94);
@@ -468,7 +468,7 @@ function drawLonePick(x, y, w) {
   const q = all[i], A = q && ASPECTS[q.type];
   box(x + 38, y, w - 76, 32, 'rgba(5,9,28,0.7)');
   txt(q ? `${SHADOW_DEFS[q.type].name.toUpperCase()}: ${aspectSay(A.k, aspectOne(q))}` : 'PICK AN ASPECT', x + w / 2, y + 21, q && txtWidth(`${SHADOW_DEFS[q.type].name.toUpperCase()}: ${aspectSay(A.k, aspectOne(q))}`, 11, 0) > w - 86 ? 9 : 11, q ? '#e0c8ff' : '#ffd75a', 'center', 700, 0);
-  tipFor(x + 38, y, w - 76, 32, () => [['Lone Monarch Aspect', 'title'], ['With no shadows deployed, you get this Aspect at the grade of your best one of that shadow. Not in exams.'], ...(loneAspect(s) ? [['In use now.', 'num']] : [['Not in use: a shadow is deployed.', 'text']])]);
+  tipFor(x + 38, y, w - 76, 32, () => [['Lone Monarch Aspect', 'title'], ['With no shadows deployed, you get this Aspect at the tier of your best one of that shadow. Not in exams.'], ...(loneAspect(s) ? [['In use now.', 'num']] : [['Not in use: a shadow is deployed.', 'text']])]);
 }
 // Which version of a skill to use.
 function drawVersions(id, x, y, w) {

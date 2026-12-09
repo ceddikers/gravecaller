@@ -25,7 +25,7 @@ const ACTIONS = [
   ['command', 'SHADOWS', 'Command', ['KeyF', null], 'Tap to send your shadows at what you aim at. Hold to slow time and pick a signature. Hold near a soul, a fallen shadow or something to take, to raise, re-form or take it. Hold over a fallen boss to Arise.'],
   ['pair', 'SHADOWS', 'Pair skill', ['KeyG', null], 'With the Pair bar full, you and your lead boss shadow do a move together.'],
   ['map', 'OTHER', 'Map', ['KeyM', 'Tab'], 'Open or close the map of a dungeon floor.'],
-  ['status', 'OTHER', 'Status', ['KeyC', null], 'The status and level-up screen.'],
+  ['status', 'OTHER', 'Status', ['KeyC', null], 'Opens the System window.'],
   ['keys', 'OTHER', 'Controls window', ['KeyH', null], 'Fold or open the controls window in the corner.'],
 ];
 const ACT = Object.fromEntries(ACTIONS.map(([id, group, name, def, say]) => [id, { id, group, name, def, say }]));

@@ -101,3 +101,8 @@ const Input = {
     this.typed = '';
   },
 };
+
+// A distance for the player, in metres (plan 21): the game's units are about 50 to a metre, a hunter about 2 m tall.
+// Half metres up to 10, whole ones past it.
+const UNIT_M = 50;
+function meters(u) { const m = u / UNIT_M; return `${m < 10 ? Math.max(0.5, Math.round(m * 2) / 2) : Math.round(m)} m`; }

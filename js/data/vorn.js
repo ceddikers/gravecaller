@@ -27,7 +27,7 @@ Object.assign(ITEMS, {
   moonless: {
     name: 'Moonless', slot: 'weapon', col: VORN_COL, icon: 'iMoonless', cost: { salt: 340, moonsand: 6, moonshard: 1, vTip: 1 },
     say: () => `Heavy attacks deal ${pctOf(GEAR.moonless.k - 1)} more damage to an enemy's back.`,
-    fin: () => `You go through your shadow and come out up to ${WFIN.moonless.move} units ahead, cutting everything on the line. Nothing can hurt you while you cross.`,
+    fin: () => `You go through your shadow and come out up to ${meters(WFIN.moonless.move)} ahead, cutting everything on the line. Nothing can hurt you while you cross.`,
   },
   vcoat: {
     name: 'Moonlit Coat', slot: 'armour', col: VORN_COL, icon: 'iVcoat', cost: { salt: 340, moonsand: 6, moonshard: 1, vArm: 1 },
@@ -49,10 +49,10 @@ const FOURSW = { id: 'FOURSW', wind: 0.16, active: 0.24, rec: 0.34, span: Math.P
 SKILLS.moonline = {
   name: 'Moonline', label: 'MOONLINE', owned: s => !!s.vornLine, how: "Break Vorn's sword tip", cost: MOONLINE.cost, cd: MOONLINE.cd,
   line: 'Go through your shadow toward the cursor and come out on the far side, cutting everything on the way. Nothing can hurt you while you cross.',
-  say: p => [['DAMAGE', sum1(p, MOONLINE.mult)], ['REACH', `${MOONLINE.move} units`], ['STAGGER', `${MOONLINE.stagger}`], ['UNTOUCHABLE', `${MOONLINE.safe} s`]],
+  say: p => [['DAMAGE', sum1(p, MOONLINE.mult)], ['REACH', `${meters(MOONLINE.move)}`], ['STAGGER', `${MOONLINE.stagger}`], ['UNTOUCHABLE', `${MOONLINE.safe} s`]],
 };
 SKILLS.foursword = {
   name: 'Four Swords', label: 'FOUR SWORDS', owned: s => !!s.vornFour, how: "Break one of Vorn's back arms", cost: FOURSW.cost, cd: FOURSW.cd,
   line: 'Four shadow swords come out round you and cut all the way round, twice.',
-  say: p => [['DAMAGE', `${sum1(p, FOURSW.mult)} twice`], ['REACH', `${FOURSW.range} units all round`], ['STAGGER', `${FOURSW.stagger} each`], ['MOVING', '30% speed']],
+  say: p => [['DAMAGE', `${sum1(p, FOURSW.mult)} twice`], ['REACH', `${meters(FOURSW.range)} all round`], ['STAGGER', `${FOURSW.stagger} each`], ['MOVING', '30% speed']],
 };

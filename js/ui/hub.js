@@ -4,11 +4,11 @@
 // tab, and the status key opens it anywhere. The people there talk (ui/talk.js). His deployed shadows follow him.
 // Escape is the pause menu. He doesn't fight at home: the attack keys do nothing here.
 
-const HUB_TABS = [['status', 'STATUS'], ['skills', 'SKILLS'], ['throne', 'THRONE'], ['forge', 'FORGE'], ['shadows', 'SHADOWS'], ['feats', 'MASTERY'], ['controls', 'HELP']];   // (HELP: the controls and every tip seen, ui/help.js)
+const HUB_TABS = [['status', 'STATUS'], ['skills', 'SKILLS'], ['throne', 'THE SEAT'], ['forge', 'FORGE'], ['shadows', 'SHADOWS'], ['feats', 'THE DESK'], ['controls', 'HELP']];   // (HELP: the controls and every tip seen, ui/help.js)
 // where each shadow walks, from the hunter: how far to his side, and behind him (-) or in front (+)
 const HUB_SPOTS = [[-88, -24], [92, -24], [-62, 50], [64, 52], [-122, 36], [124, 38], [-44, -66], [46, -66], [-118, -80], [120, -80], [0, 84]];
 // what each place opens (world/home.js)
-const PLACE_SAYS = { gates: 'CHOOSE A GATE', shadows: 'YOUR SHADOWS', low: 'SEND SHADOWS TO WORK', forge: 'FORGE', throne: 'THE THRONE', feats: 'MASTERY AND FIGHT AGAIN', slate: 'THE POST, YOUR MOVES, DRILLS', chest: 'EVERYTHING YOU HAVE GATHERED' };
+const PLACE_SAYS = { gates: 'CHOOSE A GATE', shadows: 'YOUR SHADOWS', low: 'SEND SHADOWS TO WORK', forge: 'FORGE', throne: 'TALENTS', feats: 'CHALLENGES AND FIGHT AGAIN', slate: 'THE POST, YOUR MOVES, DRILLS', chest: 'EVERYTHING YOU HAVE GATHERED' };
 
 const Hub = {
   room: null, acc: 0, alpha: 0, skill: 'rend', shadow: null, seen: null, boss: 'ashfang',
@@ -111,7 +111,7 @@ const Hub = {
     L.forEach((q, i) => {
       const yy = y + 88 + i * 54;
       txt(`FROM ${GATES[q.gate].name.toUpperCase()}: ${q.types.map(t => SHADOW_DEFS[t].name).join(', ')}`, x + 28, yy, 12, '#c8b4ff', 'left', 700, 1);
-      txt(`+${q.salt} SALT${q.basic ? `    +${q.basic} ${MATS[q.mat].name.toUpperCase()}` : ''}`, x + 28, yy + 22, 14, '#ffd88a', 'left', 700, 1);
+      txt(`+${q.salt} GRAVE SALT${q.basic ? `    +${q.basic} ${MATS[q.mat].name.toUpperCase()}` : ''}`, x + 28, yy + 22, 14, '#ffd88a', 'left', 700, 1);
     });
     txt(`[${Bind.label('command')}] OK`, x + w - 24, y + h - 16, 11, '#8fb4e8', 'right', 700, 1);
   },
@@ -267,7 +267,7 @@ const Hub = {
 // Everything else worth an exact number, listed under the skills.
 const TECHS = {
   finishers: {
-    name: 'Heavy attacks', label: 'HEAVY', icon: 'smash', line: 'Right click. Each light attack (left click) fills a pip, and a heavy attack uses them all. More pips make it stronger.',
+    name: 'Heavy attacks', label: 'HEAVY', icon: 'smash', get line() { return `${Bind.label('heavy')}. Each light attack (${Bind.label('light')}) fills a pip, and a heavy attack uses them all. More pips make it stronger.`; },
     say: p => LONGSWORD.smashes.slice(0, chainMax() + 1).map((a, i) => [`${i} ${i === 1 ? 'PIP' : 'PIPS'}`, `${a.name[0] + a.name.slice(1).toLowerCase()}: ${p.atkP} attack × ${a.mult} = ${Math.round(p.atkP * a.mult)}, ${a.stagger} Stagger${a.counter ? ', can counter' : ''}`]),
   },
   riposte: {
@@ -377,7 +377,7 @@ function drawShadowsPanel(x, y, w, h) {
   for (let i = 0; i < cmdOf(s); i++) diamond(x + 142 + i * 20, y + 83, 4, '#8a6cff', '#04050f', i < used ? 1 : 0, '#1c1448');
   txt(`${used} / ${cmdOf(s)}`, x + 144 + cmdOf(s) * 20, y + 88, 13, '#ffffff', 'left', 800, 1);
   if (lead) txt(`LEAD: ${SHADOW_DEFS[lead.type].name.toUpperCase()}`, x + w - 40, y + 88, 13, '#ffd88a', 'right', 700, 1);
-  tipFor(x + 30, y + 70, w - 60, 26, () => [['Your squad', 'title'], [`One shadow leads, and costs ${LEAD_COST} Command whatever its type costs. The rest cost what they cost, so add small ones, or another champion when you have enough.`], [bond ? `Now: ${SHADOW_DEFS[lead.type].name} leads, with ${bond.name}.` : 'If a champion leads, its bond changes how you fight while it stands.'], [`With no champion out, the fallen come back ${PACK_REFORM} times as fast while another stands.`], ['Each rank exam you pass gives 1 more Command.', 'num']]);
+  tipFor(x + 30, y + 70, w - 60, 26, () => [['Your squad', 'title'], [`One shadow leads, and costs ${LEAD_COST} Command whatever its type costs. The rest cost what they cost, so add small ones, or another boss shadow when you have enough.`], [bond ? `Now: ${SHADOW_DEFS[lead.type].name} leads, with ${bond.name}.` : 'If a boss shadow leads, its bond changes how you fight while it stands.'], [`With no boss shadow out, the fallen come back ${PACK_REFORM} times as fast while another stands.`], ['Each rank exam you pass gives 1 more Command.', 'num']]);
 
   if (!s.shadows.length) {
     txt('NO SHADOWS YET', x + w / 2, y + 270, 18, '#8a9cc0', 'center', 700, 4);
@@ -403,7 +403,7 @@ function drawShadowsPanel(x, y, w, h) {
     diamond(x + 48, Math.round(mid / 2) * 2, 4, isChampion(sh.type) ? '#ffd88a' : '#b49cff', '#04050f', sh.deployed ? 1 : 0, '#141a38');
     const away = isAway(s, sh), n = bodiesOf(sh);
     txt(def.name.toUpperCase() + (n > 1 ? `  ×${n}` : ''), x + 66, mid + (step > 44 ? -2 : 6), 13, away ? '#8a86a4' : isChampion(sh.type) && !on ? '#ffe2a0' : '#ffffff', 'left', 700, 1);
-    if (step > 44) txt(`${GRADES[sh.grade].toUpperCase()}${away ? '  AWAY' : sh === lead ? '  LEADS' : isChampion(sh.type) ? '  CHAMPION' : ''}`, x + 66, mid + 16, 10, on ? '#f4ecff' : away ? '#8a86a4' : GRADE_COL[sh.grade], 'left', 700, 1);
+    if (step > 44) txt(`${GRADES[sh.grade].toUpperCase()}${away ? '  AWAY' : sh === lead ? '  LEADS' : isChampion(sh.type) ? '  BOSS SHADOW' : ''}`, x + 66, mid + 16, 10, on ? '#f4ecff' : away ? '#8a86a4' : GRADE_COL[sh.grade], 'left', 700, 1);
     txt('LV ' + sh.level, x + 280, mid + (step > 44 ? -2 : 6), 12, on ? '#ffffff' : '#c8b4ff', 'right', 800);
   });
 
@@ -411,14 +411,14 @@ function drawShadowsPanel(x, y, w, h) {
   rowPlate(cx, y + 108, cw, h - 138, 'violet');
   drawPortrait(sh.type, cx + 14, y + 120);
   txt(def.name.toUpperCase(), cx + 102, y + 142, 19, '#ffffff', 'left', 800, 2);
-  txt(`${GRADES[sh.grade].toUpperCase()}${isChampion(sh.type) ? '   CHAMPION' : ''}`, cx + 102, y + 162, 11, GRADE_COL[sh.grade], 'left', 700, 1);
+  txt(`${GRADES[sh.grade].toUpperCase()}${isChampion(sh.type) ? '   BOSS SHADOW' : ''}`, cx + 102, y + 162, 11, GRADE_COL[sh.grade], 'left', 700, 1);
   const top = sh.level >= s.level, need = shadowXpNeed(sh.level);
   txt('LEVEL ' + sh.level, cx + 102, y + 188, 13, '#e4d8ff', 'left', 800, 1);
   bar(cx + 196, y + 180, cw - 214, 6, sh.xp / need, top ? '#6a6490' : '#b49cff');
-  tipFor(cx + 100, y + 172, cw - 110, 24, () => [['Shadow levels', 'title'], [`${Math.floor(sh.xp)} / ${need} experience`, 'num'], [`Deployed shadows earn everything you do, those away working ${AWAY_XP * 100}%, the rest ${STORED_XP * 100}%. What you earn can't take one past your own level.`], [def.boss ? `Killing ${def.name} again gives it ${SOUL_XP.boss * 100}% of a level, and can take it up to ${PAST_CAP} levels past yours.` : `Raising another ${def.name} gives it ${Math.round(soulShare(sh.type) * 100)}% of a level (twice that from a marked one), and can take it up to ${PAST_CAP} levels past yours.`, 'num'], ['Each level adds 8% of the starting health and damage.', 'num']]);
+  tipFor(cx + 100, y + 172, cw - 110, 24, () => [['Shadow levels', 'title'], [`${Math.floor(sh.xp)} / ${need} XP`, 'num'], [`Deployed shadows earn everything you do, those away working ${AWAY_XP * 100}%, the rest ${STORED_XP * 100}%. What you earn can't take one past your own level.`], [def.boss ? `Killing ${def.name} again gives it ${SOUL_XP.boss * 100}% of a level, and can take it up to ${PAST_CAP} levels past yours.` : `Raising another ${def.name} gives it ${Math.round(soulShare(sh.type) * 100)}% of a level (twice that from a marked one), and can take it up to ${PAST_CAP} levels past yours.`, 'num'], ['Each level adds 8% of the starting health and damage.', 'num']]);
 
   const big = isChampion(sh.type), B = BONDS[sh.type];
-  const mult = `grade × ${gradeMult(sh.type, sh.grade)}, level × ${shadowLvlMult(sh.level).toFixed(2)}`, T = TRAITS[sh.type], lv = n => sh.level >= n;
+  const mult = `tier × ${gradeMult(sh.type, sh.grade)}, level × ${shadowLvlMult(sh.level).toFixed(2)}`, T = TRAITS[sh.type], lv = n => sh.level >= n;
   // health and damage share one line, so the rest has room
   const half = Math.floor((cw - 32) / 2);
   txt('HEALTH', cx + 16, y + 226, 11, '#b49cff', 'left', 700, 0);
@@ -461,7 +461,7 @@ function drawShadowsPanel(x, y, w, h) {
     txt('BODIES', sx + 54, sy - 6, 9, '#b49cff', 'center', 700, 0);
     const more = n < def.field && (!sh.deployed || squadCost(s.shadows) + costOf(sh) <= cmdOf(s));
     if (btn(sx + 78, sy, 30, 28, '+', { size: 14, disabled: !more })) { setBodies(s, sh, n + 1); writeSave(); }
-    tipFor(sx, sy, 108, 28, () => [['Bodies', 'title'], [`One ${def.name} entry can stand as up to ${def.field} bodies. They share its level, grade and experience.`], [`Each body costs ${def.cost} Command (if it leads, its first body costs ${LEAD_COST}).`, 'num']]);
+    tipFor(sx, sy, 108, 28, () => [['Bodies', 'title'], [`One ${def.name} entry can stand as up to ${def.field} bodies. They share its level, tier and XP.`], [`Each body costs ${def.cost} Command (if it leads, its first body costs ${LEAD_COST}).`, 'num']]);
   }
   if (sh.deployed) {
     const leads = sh === lead, can = canLead(s, sh);

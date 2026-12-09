@@ -47,7 +47,7 @@ function gradeTip(s, type) {
   const best = bestGrade(s, type);
   return [
     ['Fight grade', 'title'],
-    ['Every boss kill gets a grade from its Dominance:'],
+    ['Every boss kill gets a fight grade from its Dominance:'],
     [FGRADE.names.map((n, i) => `${n} ${FGRADE.min[i]}+`).join('   '), 'num'],
     ['Your best grade with each boss adds to all your stats (health, mana, attack, skill power, crit chance): S +1%, SS +2%, SSS +3%. Each boss counts once.'],
     ['S or better also adds to the chance of the boss rising: S +5%, SS +10%, SSS +15%.'],

@@ -46,16 +46,16 @@ Object.assign(ITEMS, {
   rnbrush: {
     name: 'The Wet Brush', slot: 'weapon', job: 'gloam', col: RONIN_COL, icon: 'iRnbrush', cost: { salt: 400, rnStone: 1, rnGourd: 1 },
     say: () => `Gloamblade only. A heavy attack that hits leaves wet ink on the enemy for ${GEAR.rnbrush.time} s. Your light attacks deal ${pctOf(GEAR.rnbrush.k - 1)} more damage to an inked enemy.`,
-    fin: p => `One long cut straight ahead, ${FIN.gloam.rnbrush.range} units, written on the floor as wet ink. ${RN_STROKE.wait} s later the stroke stands up as thorns: ${p.atkP} attack × ${RN_STROKE.burst} = ${Math.round(p.atkP * RN_STROKE.burst)} to everything on it, and it is inked.`,
+    fin: p => `One long cut straight ahead, ${meters(FIN.gloam.rnbrush.range)}, written on the floor as wet ink. ${RN_STROKE.wait} s later the stroke stands up as thorns: ${p.atkP} attack × ${RN_STROKE.burst} = ${Math.round(p.atkP * RN_STROKE.burst)} to everything on it, and it is inked.`,
   },
   rnscythe: {
     name: 'The Ink Scythe', slot: 'weapon', job: 'mourn', col: RONIN_COL, icon: 'iRnscythe', cost: { salt: 400, rnStone: 1, rnInk: 1 },
     say: () => `Mourncaller only. A heavy attack that hits leaves wet ink on the enemy for ${GEAR.rnscythe.time} s. All your hits deal ${pctOf(GEAR.rnscythe.k - 1)} more damage to an inked enemy, skills too.`,
-    fin: p => `A wide low sweep, ${FIN.mourn.rnscythe.range} units, its curve written on the floor as wet ink. ${RN_STROKE.wait} s later the curve stands up as thorns: ${p.atkP} attack × ${RN_STROKE.burst} = ${Math.round(p.atkP * RN_STROKE.burst)} to everything on it, and it is inked.`,
+    fin: p => `A wide low sweep, ${meters(FIN.mourn.rnscythe.range)}, its curve written on the floor as wet ink. ${RN_STROKE.wait} s later the curve stands up as thorns: ${p.atkP} attack × ${RN_STROKE.burst} = ${Math.round(p.atkP * RN_STROKE.burst)} to everything on it, and it is inked.`,
   },
   rncoat: {
     name: 'The Ink Coat', slot: 'armour', col: RONIN_COL, icon: 'iRncoat', cost: { salt: 400, rnStone: 1, rnSilk: 1 },
-    say: p => `When an enemy hits you, ink bursts off the coat: everything within ${GEAR.rncoat.r} units takes ${p.atkP} attack × ${GEAR.rncoat.k} = ${Math.round(p.atkP * GEAR.rncoat.k)} damage and ${GEAR.rncoat.stagger} Stagger. At most every ${GEAR.rncoat.cd} s.`,
+    say: p => `When an enemy hits you, ink bursts off the coat: everything within ${meters(GEAR.rncoat.r)} takes ${p.atkP} attack × ${GEAR.rncoat.k} = ${Math.round(p.atkP * GEAR.rncoat.k)} damage and ${GEAR.rncoat.stagger} Stagger. At most every ${GEAR.rncoat.cd} s.`,
   },
   rnseal: {
     name: 'The Red Seal', slot: 'charm', col: RONIN_COL, icon: 'iRnseal', cost: { salt: 320, rnCloth: 1 },
@@ -76,12 +76,12 @@ const RNTHORN = { id: 'RNTHORN', wind: 0.1, hold: 0.03, active: 0.12, rec: 0.32,
 SKILLS.rnseal = {
   name: 'Seal', label: 'SEAL', owned: s => !!s.rnSealSkill, how: "Break the Ronin General's sword binding", cost: RNSEAL.cost, cd: RNSEAL.cd,
   line: `A short thrust that stamps a seal on the first enemy it hits. Your next ${RNSEAL.marks} hits on that enemy each burst as ink for more damage.`,
-  say: p => [['DAMAGE', sum1(p, RNSEAL.mult)], ['EACH BURST', sum1(p, RNSEAL.burst)], ['BURSTS', `next ${RNSEAL.marks} hits on it, ${RNSEAL.life} s`], ['REACH', `${RNSEAL.range} units`], ['MOVING', '40% speed']],
+  say: p => [['DAMAGE', sum1(p, RNSEAL.mult)], ['EACH BURST', sum1(p, RNSEAL.burst)], ['BURSTS', `next ${RNSEAL.marks} hits on it, ${RNSEAL.life} s`], ['REACH', `${meters(RNSEAL.range)}`], ['MOVING', '40% speed']],
 };
 SKILLS.rnthorn = {
   name: 'Thorn Stroke', label: 'THORN STROKE', owned: s => !!s.rnThornSkill, how: "Break the Ronin General's inked arm", cost: RNTHORN.cost, cd: RNTHORN.cd,
   line: `Rush toward the cursor, cutting everything on the way and writing a stroke of ink behind you. ${RNTHORN.wait} s later the stroke stands up as thorns and hits everything on it.`,
-  say: p => [['RUSH', sum1(p, RNTHORN.mult)], ['THORNS', sum1(p, RNTHORN.burst)], ['REACH', `${RNTHORN.move} units`], ['STAGGER', `${RNTHORN.stagger}, then ${RNTHORN.burstStagger}`]],
+  say: p => [['RUSH', sum1(p, RNTHORN.mult)], ['THORNS', sum1(p, RNTHORN.burst)], ['REACH', `${meters(RNTHORN.move)}`], ['STAGGER', `${RNTHORN.stagger}, then ${RNTHORN.burstStagger}`]],
 };
 
 // ---------------------------------------------------------------- the skills' versions (plan 17 section 4.3)
@@ -102,15 +102,15 @@ Object.assign(VER, {
   rnBack: { move: 180, len: 320, burst: 4, wait: 0.4, safe: 0.3 },
 });
 MUTS.rnseal = [
-  { id: 'A', name: 'Wide Seal', line: `The seal is stamped on every enemy within ${VER.rnWide.r} units of the first one the thrust hits. Each seal holds ${VER.rnWide.marks} bursts instead of ${RNSEAL.marks}.`,
-    say: () => [['WIDE SEAL', `${VER.rnWide.r} units, ${VER.rnWide.marks} bursts each`]] },
+  { id: 'A', name: 'Wide Seal', line: `The seal is stamped on every enemy within ${meters(VER.rnWide.r)} of the first one the thrust hits. Each seal holds ${VER.rnWide.marks} bursts instead of ${RNSEAL.marks}.`,
+    say: () => [['WIDE SEAL', `${meters(VER.rnWide.r)}, ${VER.rnWide.marks} bursts each`]] },
   { id: 'B', name: 'Held Seal', line: `Your hits don't burst the seal. Your next heavy attack on that enemy bursts it once for ${VER.rnHeld.k}× attack and ${VER.rnHeld.stagger} Stagger (the ${RNSEAL.marks} bursts of the plain seal come to ${+(RNSEAL.marks * RNSEAL.burst).toFixed(1)}×). The seal waits ${VER.rnHeld.life} s.`,
     say: p => [['HELD BURST', `${hit1(p, VER.rnHeld.k)} (${VER.rnHeld.k}× attack)`]] },
 ];
 MUTS.rnthorn = [
-  { id: 'A', name: 'Crossed Thorns', line: `A second stroke, ${VER.rnCross.len} units long, is written across the middle of the rush. Both strokes stand up as thorns, each for ${VER.rnCross.mult}× attack instead of ${RNTHORN.burst}×.`,
+  { id: 'A', name: 'Crossed Thorns', line: `A second stroke, ${meters(VER.rnCross.len)} long, is written across the middle of the rush. Both strokes stand up as thorns, each for ${VER.rnCross.mult}× attack instead of ${RNTHORN.burst}×.`,
     say: p => [['EACH STROKE', `${hit1(p, VER.rnCross.mult)} (${VER.rnCross.mult}× attack)`]] },
-  { id: 'B', name: 'Step Back', line: `No rush. You step ${VER.rnBack.move} units straight back from the cursor, and nothing can hurt you for ${VER.rnBack.safe} s. A stroke ${VER.rnBack.len} units long is written in front of you toward the cursor and stands up as thorns ${VER.rnBack.wait} s later.`,
+  { id: 'B', name: 'Step Back', line: `No rush. You step ${meters(VER.rnBack.move)} straight back from the cursor, and nothing can hurt you for ${VER.rnBack.safe} s. A stroke ${meters(VER.rnBack.len)} long is written in front of you toward the cursor and stands up as thorns ${VER.rnBack.wait} s later.`,
     say: p => [['STEP BACK', `thorns ${hit1(p, VER.rnBack.burst)} (${VER.rnBack.burst}× attack)`]] },
 ];
 // their sockets, in the skill book's last row (the Throne places them: jobs/ronin.js)

@@ -254,7 +254,7 @@ function drawResults() {
   panel(x, y, w, h, res.red ? 'RED GATE CLEARED' : 'GATE CLEARED');
   txt('CLEAR TIME', x + 50, y + 96, 13, 'rgba(180,210,255,0.8)', 'left', 600, 3);
   txt(fmtTime(res.time), x + w - 50, y + 96, 18, '#ffffff', 'right', 800, 2);
-  txt(res.firstKill ? `EXPERIENCE   FIRST KILL: BOSS XP × ${FIRST_KILL}` : 'EXPERIENCE', x + 50, y + 124, 13, res.firstKill ? '#ffd75a' : 'rgba(180,210,255,0.8)', 'left', 600, 3);
+  txt(res.firstKill ? `XP   FIRST KILL: BOSS XP × ${FIRST_KILL}` : 'EXPERIENCE', x + 50, y + 124, 13, res.firstKill ? '#ffd75a' : 'rgba(180,210,255,0.8)', 'left', 600, 3);
   txt('+' + res.xp, x + w - 50, y + 124, 18, '#7fe0ff', 'right', 800, 2);
 
   txt('DOMINANCE', x + 50, y + 168, 14, '#cfeaff', 'left', 700, 4);
@@ -271,9 +271,9 @@ function drawResults() {
   const type = G.boss ? G.boss.type : gateNow().boss, kind = res.kind || type, sh = s.shadows.find(v => v.type === kind), mine = featsOf(type);
   const name = shadeName(kind).toUpperCase(), lost = res.odds && !res.won;
   const line = lost ? `${name} REFUSED.  NEXT TIME: AT LEAST ${ariseOdds(s, kind, 0).total}%`
-    : res.odds ? `${name} RAISED AT ${GRADES[res.dom.grade].toUpperCase()} GRADE`
-      : res.won ? `SHADOW GRADE UP: ${GRADES[res.prev].toUpperCase()} > ${GRADES[res.dom.grade].toUpperCase()}`
-        : `SHADOW STAYS ${GRADES[sh ? sh.grade : 0].toUpperCase()} - BEAT THAT GRADE TO IMPROVE IT`;
+    : res.odds ? `${name} RAISED AT ${GRADES[res.dom.grade].toUpperCase()} TIER`
+      : res.won ? `SHADOW TIER UP: ${GRADES[res.prev].toUpperCase()} > ${GRADES[res.dom.grade].toUpperCase()}`
+        : `SHADOW STAYS ${GRADES[sh ? sh.grade : 0].toUpperCase()} - A CLEANER KILL RAISES IT`;
   // a boss he already had: half a level for its shadow, every kill
   if (res.fed) txt(`${name}'S SHADOW  +${Math.round(res.fed.share * 100)}% OF A LEVEL${res.fed.up ? `  ·  NOW LEVEL ${sh.level}` : ''}`, VW / 2, ty + 64, 11, '#c8b4ff', 'center', 700, 1);
   txt(line, VW / 2, ty + 44, 14, lost ? BOSSES[type].tones[1] : res.won ? '#b49cff' : 'rgba(200,220,255,0.7)', 'center', 700, 2);
@@ -322,13 +322,13 @@ function drawDead() {
   // a Red boss: three tries, then the gate throws him out (world/red.js)
   if (boss && isRed() && RedGate.triesLeft() <= 0) {
     txt(`THE GATE THROWS YOU OUT. ${RED.tries} TRIES ARE SPENT`, VW / 2, 340, 14, '#ff8a90', 'center', 600, 4);
-    txt('WHAT YOU GATHERED HERE IS LOST. EXPERIENCE AND SHADOWS ARE KEPT', VW / 2, 364, 12, 'rgba(255,200,190,0.8)', 'center', 600, 3);
+    txt('WHAT YOU GATHERED HERE IS LOST. XP AND SHADOWS ARE KEPT', VW / 2, 364, 12, 'rgba(255,200,190,0.8)', 'center', 600, 3);
     if (btn(VW / 2 - 125, 400, 250, 46, 'RETURN HOME')) Hub.enter('status');
     return;
   }
   if (boss && isRed()) txt(`${RedGate.triesLeft()} OF ${RED.tries} TRIES LEFT AT ${bossInfo().name.toUpperCase()}`, VW / 2, 196, 13, '#ff8a90', 'center', 700, 3);
   if (isRed() && !G.trial) txt('LEAVE AND WHAT YOU GATHERED HERE IS LOST', VW / 2, boss ? 220 : 196, 13, '#ff8a90', 'center', 600, 3);
-  if (!G.trial) txt((isRed() ? 'EXPERIENCE AND SHADOWS ARE KEPT' : 'EXPERIENCE, SHADOWS AND SALT ARE KEPT') + (boss ? `. TRY AGAIN STARTS AT ${bossInfo().name.toUpperCase()}` : ''), VW / 2, 340, 14, 'rgba(255,200,190,0.8)', 'center', 600, 4);
+  if (!G.trial) txt((isRed() ? 'XP AND SHADOWS ARE KEPT' : 'XP, SHADOWS AND GRAVE SALT ARE KEPT') + (boss ? `. TRY AGAIN STARTS AT ${bossInfo().name.toUpperCase()}` : ''), VW / 2, 340, 14, 'rgba(255,200,190,0.8)', 'center', 600, 4);
   if (boss && Run.on() && (G.run.mems.length || G.run.deals.length)) txt("AND YOU KEEP THIS RUN'S MEMORIES AND BOONS", VW / 2, 364, 12, '#9fd0ff', 'center', 600, 3);
   if (G.trial) {
     if (btn(VW / 2 - 270, 400, 250, 46, 'LEAVE TRIAL')) endTrial();
@@ -428,7 +428,7 @@ function derivedTip(name, p, n) {
 
 function drawFeatsPanel(x, y, w, h) {
   const s = G.save, open = Object.keys(GATES).filter(id => gateOpen(s, id)).map(id => GATES[id].boss), type = open.includes(Hub.boss) ? Hub.boss : 'ashfang', B = BOSSES[type], R = B.record(s), list = featsOf(type);
-  panel(x, y, w, h, `${B.name.toUpperCase()} MASTERY`);
+  panel(x, y, w, h, `${B.name.toUpperCase()}: CHALLENGES`);
   // a button for each boss, as wide as its name, from the right
   if (open.length > 1) {
     const nameOf = t => BOSSES[t].name.replace('The ', '').toUpperCase(), pad = Math.min(36, (w - 80 - 8 * (open.length - 1) - open.reduce((n, t) => n + txtWidth(nameOf(t), 11, 1), 0)) / open.length - 2);
@@ -468,14 +468,14 @@ function drawFeatsPanel(x, y, w, h) {
   });
   const gy = y + 134 + list.length * 52 + 26;
   if (Shown.shadows(s)) {
-  txt('SHADOW GRADE BY DOMINANCE', x + 50, gy, 12, 'rgba(180,210,255,0.8)', 'left', 600, 3);
+  txt('SHADOW TIER BY DOMINANCE', x + 50, gy, 12, 'rgba(180,210,255,0.8)', 'left', 600, 3);
   { // each grade right after the last, with the spare room shared out between them
     const L = GRADES.map((g, i) => `${g.toUpperCase()} ${GRADE_MIN[i]}+`), W = L.map(s => txtWidth(s, 13, 1) * 1.1);
     const gap = Math.max(14, Math.floor((w - 100 - W.reduce((a, b) => a + b, 0)) / (L.length - 1)));
     let gx = x + 50;
     L.forEach((s, i) => { txt(s, gx, gy + 26, 13, GRADE_COL[i], 'left', 700, 1); gx += W[i] + gap; });
   }
-  if (sh) txt('A cleaner kill raises the shadow\'s grade, and that never fails.', x + 50, gy + 54, 12, 'rgba(200,220,255,0.65)', 'left', 600, 0.5);
+  if (sh) txt('A cleaner kill raises the shadow\'s tier, and that never fails.', x + 50, gy + 54, 12, 'rgba(200,220,255,0.65)', 'left', 600, 0.5);
   else {
     // the chance: what he has now, and the most Dominance could add
     const O = ariseOdds(s, type, 0), top = ariseOdds(s, type, 100);
@@ -483,7 +483,7 @@ function drawFeatsPanel(x, y, w, h) {
     txt(say, x + 50, gy + 54, 12, '#b49cff', 'left', 700, 0.5);
     // a scar for each time it has refused
     drawScars(type, n, x + 70 + txtWidth(say, 12, 0.5) + n * 10, gy + 34);
-    tipFor(x + 46, gy + 34, w - 100, 30, () => [['Chance to rise', 'title'], [`${BOSSES[type].name}'s will: ${O.parts[0][1]}%`, 'num'], [`Challenges: ${O.parts[2][1]}%  (${ARISE.feat}% each)`, 'num'], [`Grudge: ${O.parts[3][1]}%  (${ARISE.grudge}% each time it refuses)`, 'num'], ...(wears('candle') ? [[`Toller's Candle: ${GEAR.candle.arise}%`, 'num']] : []), [`Dominance: up to ${top.parts[1][1]}%  (${ARISE.dom}% a point)`, 'num'], [`Fight grade S or better: +${FGRADE.arise[4]}% to +${FGRADE.arise[6]}%`, 'num'], ['Once it is yours, raising its grade never fails.']]);
+    tipFor(x + 46, gy + 34, w - 100, 30, () => [['Chance to rise', 'title'], [`${BOSSES[type].name}'s will: ${O.parts[0][1]}%`, 'num'], [`Challenges: ${O.parts[2][1]}%  (${ARISE.feat}% each)`, 'num'], [`Grudge: ${O.parts[3][1]}%  (${ARISE.grudge}% each time it refuses)`, 'num'], ...(wears('candle') ? [[`Toller's Candle: ${GEAR.candle.arise}%`, 'num']] : []), [`Dominance: up to ${top.parts[1][1]}%  (${ARISE.dom}% a point)`, 'num'], [`Fight grade S or better: +${FGRADE.arise[4]}% to +${FGRADE.arise[6]}%`, 'num'], ['Once it is yours, raising its tier never fails.']]);
   }
   }   // (shadows)
   txt(allFeats(s, type) ? 'All five challenges are done: that earned a talent point.' : 'Finish all five challenges to earn a talent point.', x + 50, Shown.shadows(s) ? gy + 78 : gy, 12, '#ffe08a', 'left', 600, 0.5);
@@ -507,7 +507,7 @@ function drawControlsPanel(x, y, w, h) {
       [`${C()}  NEARBY`, `${Bind.holdWord() === 'HOLD' ? 'Hold' : 'Press'} near a soul to raise it, or near a fallen shadow to re-form it`],
     ] : [[`${C()}`, 'Use what you are standing by, or talk to someone']]),
     [Bind.label('potion'), 'Potion (three per run)'],
-    [Bind.label('status'), 'Status and level-up screen. Escape pauses'],
+    [Bind.label('status'), 'The System window, where you spend points. Escape pauses'],
   ];
   rows.forEach((r, i) => {
     const yy = y + 92 + i * 40;

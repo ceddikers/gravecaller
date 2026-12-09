@@ -288,7 +288,7 @@ const Finds = {
         this.empty(r, q);
         Object.assign(k, { left: [type], den: { mult: mult * FIND.den.more, names } });
         q.packs = [k]; r.packs.push(k); taken.push(q);
-        r.marks.push({ icon: 'gHunt', name: "CHAMPION'S DEN", say: 'A lone champion. Beat it and the next fallen hunter offers three memories', x: q.cx, y: q.cy, place: q.i, col: '#ff9a5a', done: () => !!run.paid['den' + n] });
+        r.marks.push({ icon: 'gHunt', name: "MARKED ENEMY", say: 'A lone marked enemy. Beat it and the next fallen hunter offers three memories', x: q.cx, y: q.cy, place: q.i, col: '#ff9a5a', done: () => !!run.paid['den' + n] });
       }
     }
     // the old root: one floor of the first two, in about one run in three
@@ -351,7 +351,7 @@ const Finds = {
       if (run.paid['den' + n]) continue;
       run.paid['den' + n] = true; run.den = (run.den || 0) + 1;
       Sfx.play('levelup');
-      G.toast = { text: 'CHAMPION DOWN. THE NEXT FALLEN HUNTER OFFERS THREE MEMORIES', t: 4.5 };
+      G.toast = { text: 'MARKED ENEMY DOWN. THE NEXT FALLEN HUNTER OFFERS THREE MEMORIES', t: 4.5 };
       writeSave();
     }
     // Deep Root's healing

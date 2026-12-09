@@ -100,7 +100,7 @@ const MUTS = {
     { id: 'B', name: 'Rend Step', line: 'You step through the dark to the first enemy it hits.', say: () => [['UNTOUCHABLE', `${RENDSTEP.safe} s as you arrive`]] },
   ],
   shade: [
-    { id: 'A', name: 'Burst Decoy', line: 'The shade you leave behind explodes as it fades.', say: p => [['BURST', `${sum1(p, BURST.mult)}, within ${BURST.r} units`], ['STAGGER', `${BURST.stagger}`]] },
+    { id: 'A', name: 'Burst Decoy', line: 'The shade you leave behind explodes as it fades.', say: p => [['BURST', `${sum1(p, BURST.mult)}, within ${meters(BURST.r)}`], ['STAGGER', `${BURST.stagger}`]] },
     { id: 'B', name: 'Twin Step', line: 'Holds two charges. Only the second one leaves a shade behind.', say: () => [['CHARGES', `2, one back every ${BLINK.cd} s`]] },
   ],
   vital: [
@@ -108,12 +108,12 @@ const MUTS = {
     { id: 'B', name: 'Impale', line: 'Leaves a blade of shade in the wound. It pins small enemies. On a boss it only tears at the part it struck.', say: p => [['SMALL', `${hit1(p, IMPALE.mult)} every ${IMPALE.every} s for ${IMPALE.time} s`], ['BOSS PART', `${hit1(p, IMPALE.part)} every ${IMPALE.every} s for ${IMPALE.time} s`]] },
   ],
   cyclone: [
-    { id: 'A', name: 'Whirl', line: 'Drags small enemies in as you spin. Large ones and bosses stay where they are, but take 1 more Stagger a hit.', say: () => [['PULLS FROM', `${MAELSTROM.r} units`]] },
+    { id: 'A', name: 'Whirl', line: 'Drags small enemies in as you spin. Large ones and bosses stay where they are, but take 1 more Stagger a hit.', say: () => [['PULLS FROM', `${meters(MAELSTROM.r)}`]] },
     { id: 'B', name: 'Rising Cyclone', line: 'Ends in an upward cut that throws enemies into the air and fills two pips.', say: p => [['LAST CUT', sum1(p, RISE.mult)], ['STAGGER', `${RISE.stagger}`], ['PIPS', `+${RISE.pips}`]] },
   ],
   grave: [
-    { id: 'A', name: 'Last Stand', line: 'Only a few get up, but they are much tougher, stay longer and draw enemies to them.', say: () => [['RAISES', `up to ${VER.stand.most}, for ${VER.stand.life} s`], ['TOUGHER', `${VER.stand.hp}× health, ${VER.stand.dmg}× damage`], ['TAUNT', `enemies within ${VER.stand.taunt} units (not bosses) turn to them, again every ${VER.stand.every} s`]] },
-    { id: 'B', name: 'Pyre', line: 'They get up for a moment, then each one bursts into black fire.', say: p => [['LASTS', `${VER.pyre.life} s`], ['BURST', `${hit1(p, VER.pyre.mult)} each, within ${VER.pyre.r} units`]] },
+    { id: 'A', name: 'Last Stand', line: 'Only a few get up, but they are much tougher, stay longer and draw enemies to them.', say: () => [['RAISES', `up to ${VER.stand.most}, for ${VER.stand.life} s`], ['TOUGHER', `${VER.stand.hp}× health, ${VER.stand.dmg}× damage`], ['TAUNT', `enemies within ${meters(VER.stand.taunt)} (not bosses) turn to them, again every ${VER.stand.every} s`]] },
+    { id: 'B', name: 'Pyre', line: 'They get up for a moment, then each one bursts into black fire.', say: p => [['LASTS', `${VER.pyre.life} s`], ['BURST', `${hit1(p, VER.pyre.mult)} each, within ${meters(VER.pyre.r)}`]] },
   ],
   lunge: [
     { id: 'A', name: 'Double Back', line: 'Press it again soon after to lunge straight back the way you came. The second lunge is free.', say: () => [['AGAIN', `within ${VER.back.t} s`]] },
@@ -121,19 +121,19 @@ const MUTS = {
   ],
   toll: [
     { id: 'A', name: 'Second Toll', line: 'A second, weaker ring follows the first from the same spot.', say: p => [['SECOND RING', `${hit1(p, KNELL.mult * VER.toll2.k)}, ${VER.toll2.delay} s later`]] },
-    { id: 'B', name: 'Stilled Bell', line: 'No ring. Everything near you slows down, attacks and all.', say: () => [['REACH', `${VER.still.r} units`], ['SLOWER', `${Math.round((1 - VER.still.slow) * 100)}% for ${VER.still.time} s, bosses ${Math.round((1 - VER.still.boss) * 100)}%`]] },
+    { id: 'B', name: 'Stilled Bell', line: 'No ring. Everything near you slows down, attacks and all.', say: () => [['REACH', `${meters(VER.still.r)}`], ['SLOWER', `${Math.round((1 - VER.still.slow) * 100)}% for ${VER.still.time} s, bosses ${Math.round((1 - VER.still.boss) * 100)}%`]] },
   ],
   trap: [
     { id: 'A', name: 'Tripwire', line: 'A line of web between you and the cursor instead of a circle. What crosses it is cut and falls.', say: () => [['LASTS', `${VER.trip.life} s`], ['SMALL ONES', `held for ${VER.trip.down} s`]] },
     { id: 'B', name: 'Cocoon', line: 'It catches one enemy only, and holds it longer. Your next heavy attack on it hits much harder.', say: () => [['HELD', `${VER.cocoon.hold} s (small enemies)`], ['NEXT HEAVY', `+${Math.round((VER.cocoon.k - 1) * 100)}%, within ${VER.cocoon.time} s`]] },
   ],
   outcry: [
-    { id: 'A', name: 'Walking Beam', line: 'Half as wide, but you can walk slowly while it sweeps.', say: () => [['WIDTH', `${VER.walk.wide * 2} units`], ['MOVING', `${Math.round(VER.walk.moveK * 100)}% speed`]] },
-    { id: 'B', name: 'Burst', line: 'No sweep. Everything you gathered goes out at once in a short cone and knocks enemies down.', say: p => [['DAMAGE', sum1(p, VER.burst.mult)], ['REACH', `${VER.burst.range} units`], ['STAGGER', `${VER.burst.stagger}`]] },
+    { id: 'A', name: 'Walking Beam', line: 'Half as wide, but you can walk slowly while it sweeps.', say: () => [['WIDTH', `${meters(VER.walk.wide * 2)}`], ['MOVING', `${Math.round(VER.walk.moveK * 100)}% speed`]] },
+    { id: 'B', name: 'Burst', line: 'No sweep. Everything you gathered goes out at once in a short cone and knocks enemies down.', say: p => [['DAMAGE', sum1(p, VER.burst.mult)], ['REACH', `${meters(VER.burst.range)}`], ['STAGGER', `${VER.burst.stagger}`]] },
   ],
   headsman: [
     { id: 'A', name: 'Stay the Blade', line: 'Hold the key to keep the blade raised as long as you like. Brought down on a blue flash, it counters.', say: () => [['HOLD', 'for as long as the key is held'], ['COUNTERS', 'yes']] },
-    { id: 'B', name: 'Quartering', line: 'Three shorter cleaves in a fan instead of one long one. No extra wear on parts.', say: p => [['EACH CLEAVE', sum1(p, VER.quarter.mult)], ['REACH', `${VER.quarter.range} units`]] },
+    { id: 'B', name: 'Quartering', line: 'Three shorter cleaves in a fan instead of one long one. No extra wear on parts.', say: p => [['EACH CLEAVE', sum1(p, VER.quarter.mult)], ['REACH', `${meters(VER.quarter.range)}`]] },
   ],
   gallows: [
     { id: 'A', name: 'Hang', line: 'A small enemy is hung up in the air. A big one or a boss is held on the line and takes Stagger while it holds.', say: () => [['HANGS', `${VER.hang.time} s`], ['BOSS', `${VER.hang.stagger} Stagger a second`]] },
@@ -141,7 +141,7 @@ const MUTS = {
   ],
   moonline: [
     { id: 'A', name: 'Return', line: 'A moment later you come back along the line, cutting again.', say: p => [['SECOND CUT', `${hit1(p, MOONLINE.mult * VER.ret.k)}, ${VER.ret.delay} s later`]] },
-    { id: 'B', name: 'Eclipse Line', line: 'You stay where you are. The cut goes down the line alone.', say: () => [['REACH', `${MOONLINE.move} units`], ['UNTOUCHABLE', 'no']] },
+    { id: 'B', name: 'Eclipse Line', line: 'You stay where you are. The cut goes down the line alone.', say: () => [['REACH', `${meters(MOONLINE.move)}`], ['UNTOUCHABLE', 'no']] },
   ],
   foursword: [
     { id: 'A', name: 'Orbit', line: 'The four swords stay and circle you, each cutting what it touches.', say: p => [['LASTS', `${VER.orbit.time} s`], ['EACH CUT', `${hit1(p, VER.orbit.mult)}, once a second for each sword`]] },
@@ -149,14 +149,14 @@ const MUTS = {
   ],
   odraw: [
     { id: 'A', name: 'Second Oath', line: 'When it stops a hit (a hit that lands within 0.15 s of pressing it) or counters a boss, it is ready again at once.', say: () => [['COOLDOWN', 'none after a counter or an answer']] },
-    { id: 'B', name: 'Long Draw', line: 'Twice as far, through everything, but it cannot counter, and a hit as you press it still hurts.', say: () => [['REACH', `${ODRAW.move * VER.long.k} units`], ['COUNTERS', 'no']] },
+    { id: 'B', name: 'Long Draw', line: 'Twice as far, through everything, but it cannot counter, and a hit as you press it still hurts.', say: () => [['REACH', `${meters(ODRAW.move * VER.long.k)}`], ['COUNTERS', 'no']] },
   ],
   deadaim: [
     { id: 'A', name: 'Fan', line: 'Six shots at once, spread across a cone.', say: p => [['EACH SHOT', sum1(p, VER.fan.mult)], ['SHOTS', `${VER.fan.n}`]] },
     { id: 'B', name: 'One Round', line: 'One charged shot that goes through everything and wears down the part it hits.', say: p => [['DAMAGE', sum1(p, VER.round.mult)], ['PARTS', `${VER.round.part} times the wear`], ['CHARGE', `${VER.round.charge} s`]] },
   ],
   bloodwing: [
-    { id: 'A', name: 'Both Wings', line: 'Both wings open and sweep all the way round you. You stay where you are.', say: () => [['REACH', `${BLOODW.range} units all round`]] },
+    { id: 'A', name: 'Both Wings', line: 'Both wings open and sweep all the way round you. You stay where you are.', say: () => [['REACH', `${meters(BLOODW.range)} all round`]] },
     { id: 'B', name: 'Feathers', line: 'The wing throws a spread of feathers that stick in what they hit. A heavy attack on that enemy bursts them.', say: p => [['FEATHERS', `${VER.feather.n}, they stay ${VER.feather.life} s`], ['EACH BURST', sum1(p, VER.feather.mult)]] },
   ],
   sheathe: [
@@ -169,11 +169,11 @@ const MUTS = {
   ],
   howl: [
     { id: 'A', name: 'Call Out', line: `Every shadow you have out attacks at once: the boss if the howl reached it, otherwise the nearest enemy it reached. Those attacks deal ${Math.round((VER.callOut.boost - 1) * 100)}% more.`, say: () => [['SHADOWS', `attack at once, +${Math.round((VER.callOut.boost - 1) * 100)}% damage`]] },
-    { id: 'B', name: 'Terror', line: `Small enemies it stuns run away from you instead of standing still. If one dies within ${VER.terror.time} s, it bursts and hits enemies within ${VER.terror.r} units.`, say: p => [['BURST', `${hit1(p, VER.terror.burst)} to enemies within ${VER.terror.r} units, if it dies within ${VER.terror.time} s`]] },
+    { id: 'B', name: 'Terror', line: `Small enemies it stuns run away from you instead of standing still. If one dies within ${VER.terror.time} s, it bursts and hits enemies within ${meters(VER.terror.r)}.`, say: p => [['BURST', `${hit1(p, VER.terror.burst)} to enemies within ${meters(VER.terror.r)}, if it dies within ${VER.terror.time} s`]] },
   ],
   sky: [
-    { id: 'A', name: 'Fissure', line: `The slam also sends a crack ${VER.fissure.len} units on the way you leapt. It hits everything it runs under.`, say: p => [['CRACK', `${hit1(p, VER.fissure.mult)}, ${VER.fissure.len} units long, ${VER.fissure.w} wide`]] },
-    { id: 'B', name: 'Grounder', line: `The slam also hits enemies up to ${VER.grounder.up} units off the floor, and knocks small enemies it hits down for ${VER.grounder.down} s.`, say: () => [['REACH UP', `${VER.grounder.up} units`], ['KNOCKED DOWN', `small enemies, ${VER.grounder.down} s`]] },
+    { id: 'A', name: 'Fissure', line: `The slam also sends a crack ${meters(VER.fissure.len)} on the way you leapt. It hits everything it runs under.`, say: p => [['CRACK', `${hit1(p, VER.fissure.mult)}, ${meters(VER.fissure.len)} long, ${meters(VER.fissure.w)} wide`]] },
+    { id: 'B', name: 'Grounder', line: `The slam also hits enemies up to ${meters(VER.grounder.up)} off the floor, and knocks small enemies it hits down for ${VER.grounder.down} s.`, say: () => [['REACH UP', `${meters(VER.grounder.up)}`], ['KNOCKED DOWN', `small enemies, ${VER.grounder.down} s`]] },
   ],
   cuts: [
     { id: 'A', name: 'Advancing Storm', line: `You can walk at ${Math.round(VER.storm.moveK * 100)}% speed while you cut.`, say: () => [['MOVING', `${Math.round(VER.storm.moveK * 100)}% speed`]] },
@@ -181,15 +181,15 @@ const MUTS = {
   ],
   grasp: [
     { id: 'A', name: 'Debris Shield', line: `Tear ${VER.shield.n} stones out of the floor instead. They circle you for ${VER.shield.time} s, destroying enemy shots that touch them, then fly at the cursor one after another. Press it again to throw them sooner.`, say: p => [['EACH STONE', hit1(p, VER.shield.mult)], ['CIRCLING', `${VER.shield.time} s, destroying enemy shots (not large ones)`]] },
-    { id: 'B', name: 'Reel', line: `Instead of throwing, you are pulled up to ${VER.reel.far} units to the enemy nearest the cursor, and cut it as you arrive. With no enemy there, you are pulled toward the cursor. Nothing hits you on the way.`, say: p => [['CUT', hit1(p, VER.reel.mult)], ['PULL', `up to ${VER.reel.far} units`]] },
+    { id: 'B', name: 'Reel', line: `Instead of throwing, you are pulled up to ${meters(VER.reel.far)} to the enemy nearest the cursor, and cut it as you arrive. With no enemy there, you are pulled toward the cursor. Nothing hits you on the way.`, say: p => [['CUT', hit1(p, VER.reel.mult)], ['PULL', `up to ${meters(VER.reel.far)}`]] },
   ],
   quick: [
     { id: 'A', name: 'Overdrive', get line() { return `It lasts ${VER.overdrive.time} s instead of ${QUICK.time} s, but you also deal ${Math.round(VER.overdrive.dmg * 100)}% more damage.`; }, say: () => [['TIME', `${VER.overdrive.time} s`], ['DAMAGE', `+${Math.round(VER.overdrive.dmg * 100)}%`]] },
     { id: 'B', name: 'Clean Run', line: 'The first hit that lands on you during a dash while it lasts counts as a perfect dodge, however late in the dash.', say: () => [['PERFECT DODGE', 'the first hit in a dash, once']] },
   ],
   millstone: [
-    { id: 'A', name: 'Grind', line: 'The ring leaves you and follows the cursor slowly.', say: () => [['SPEED', `${VER.grind.speed} units a second`]] },
-    { id: 'B', name: 'Throw', line: 'It ends by flinging the ring outward as one wide cut.', say: p => [['LAST CUT', sum1(p, VER.throwRing.mult)], ['REACH', `${VER.throwRing.far} units`]] },
+    { id: 'A', name: 'Grind', line: 'The ring leaves you and follows the cursor slowly.', say: () => [['SPEED', `${meters(VER.grind.speed)} a second`]] },
+    { id: 'B', name: 'Throw', line: 'It ends by flinging the ring outward as one wide cut.', say: p => [['LAST CUT', sum1(p, VER.throwRing.mult)], ['REACH', `${meters(VER.throwRing.far)}`]] },
   ],
 };
 
@@ -210,9 +210,9 @@ const BRANCHES = {
     T_('fury', 'Shared Fury', 1, () => `A heavy attack that spends four pips or more sends every shadow at what it hit, at ${SV.fury}x damage for their next attack.`),
     T_('rearise', 'Rearise', 1, () => `Fallen shadows re-form by themselves in ${SV.rearise} s instead of ${REFORM_TIME} s, and re-forming one by hand costs no mana.`),
     T_('quick', 'Quick Call', 1, () => `The Pair bar fills ${Math.round((SV.quick - 1) * 100)}% faster.`),
-    T_('ranks', 'Close Ranks', 2, () => `Shadows within ${SV.ranks.r} units of you deal ${Math.round((SV.ranks.k - 1) * 100)}% more damage.`),
+    T_('ranks', 'Close Ranks', 2, () => `Shadows within ${meters(SV.ranks.r)} of you deal ${Math.round((SV.ranks.k - 1) * 100)}% more damage.`),
     T_('exchange', 'Shadow Exchange', 2, () => `Tap Command while it is cooling down to swap places with your lead shadow. You can't be hit for ${SV.exchange.safe} s as you do. Once every ${SV.exchange.cd} s.`),
-    T_('second', 'Second Aspect', 2, () => `The boss shadow with the highest grade that you own but have not deployed also gives its Aspect, at half.`),
+    T_('second', 'Second Aspect', 2, () => `The boss shadow with the highest tier that you own but have not deployed also gives its Aspect, at half.`),
     T_('encore', 'Encore', 2, () => `For ${SV.encore} s after a pair skill, signatures cost no Authority.`),
     T_('first', 'First Command', 3, () => `The first signature in each fight costs no Authority, and every signature that hits a boss adds ${SV.first} Stagger.`),
     T_('legion', 'Legion', 4, 'You have two more points of Command.'),
@@ -221,15 +221,15 @@ const BRANCHES = {
     T_('keen', 'Flank', 0, () => `Hits from an enemy's side get the +${BACK.crit * 100}% crit chance of hits from behind (not the extra damage).`),
     T_('slip', 'Slipstream', 0, () => `Dashing through an enemy marks it for ${TN.slip} s. Your next hit on it counts as from behind, wherever you stand. Enemies that block still block it.`),
     T_('answer', 'Answer', 0, () => `A counter gives you a pip, and your next attack winds up ${Math.round(TN.answer * 100)}% faster.`),
-    T_('wind', 'Late Step', 1, () => `A dash hit in the last ${TN.late.t} s of its dodge, just too late for a perfect dodge, still gives the dash charge back, +${TN.late.mp} mana, half the Authority and ${TN.late.counter} s of OPENING (every hit crits). No slow motion, and no talents that need a perfect dodge.`),
+    T_('wind', 'Late Step', 1, () => `A dash hit in the last ${TN.late.t} s of its dodge still gives the dash charge back, +${TN.late.mp} mana, half the Authority and ${TN.late.counter} s of OPENING (every hit crits). No slow motion or perfect-dodge talents.`),
     T_('ghost', 'Ghost Walk', 1, () => `After a perfect dodge, enemies lose you for ${TN.ghost} s. They turn to your shadows, or to where you were standing.`),
     T_('read', 'Read', 1, () => `Each counter you land in a fight gives you ${TN.read.k} s longer to counter, up to ${TN.read.most} s more.`),
     T_('twin', 'Twin Riposte', 2, () => `One perfect dodge readies two Ripostes. The second must also start within ${RIPOSTE.window} s.`),
     T_('blink', 'Blink Strike', 2, p => `Hold left click as you dash to cut through everything in your way: ${p.atkP} attack × ${TN.blink.mult} = ${Math.round(p.atkP * TN.blink.mult)}. It keeps your chain and fills a pip.`),
-    T_('predator', 'Predator', 2, () => `Hit the same side of an enemy, or the same part of a boss, ${TN.predator.hits} times in a row to expose it. Your hits there always crit for ${TN.predator.time} s. The same enemy can't be exposed again for ${TN.predator.rest} s after that.`),
+    T_('predator', 'Predator', 2, () => `Hit the same side of an enemy, or the same boss part, ${TN.predator.hits} times in a row: your hits there always crit for ${TN.predator.time} s. That enemy can't be exposed again for ${TN.predator.rest} s.`),
     T_('backstep', 'Backstep', 2, () => `Dashing straight away from a nearby enemy cuts it as you go (${Math.round(TN.backstep * 100)}% of your attack) and keeps you facing it.`),
     T_('tempo', 'Deadly Tempo', 3, () => `Each perfect dodge or counter makes you move and attack ${TN.tempo.k * 100}% faster, up to ${TN.tempo.most} times. Being hit, or leaving the room, ends it.`),
-    T_('after', 'Afterimage', 4, () => `A perfect dodge leaves a shade of you for ${TN.after.life} s. It appears across from you and repeats your next ${TN.after.hits} light attacks, heavy attacks or Ripostes for ${TN.after.k * 100}% of their normal damage. It can't crit or break parts, and enemies ignore it.`),
+    T_('after', 'Afterimage', 4, () => `A perfect dodge leaves a shade of you for ${TN.after.life} s. It repeats your next ${TN.after.hits} light attacks, heavy attacks or Ripostes for ${TN.after.k * 100}% damage. It can't crit or break parts, and enemies ignore it.`),
   ] },
   // Umbra and Vessel (docs/plan/17 sections 5.5 and 5.6, step 10). What they do: jobs/umbra-vessel.js; numbers: UV.
   umbra: { name: 'Umbra', line: 'Skills and mana', col: '#6a8cff', open: true, nodes: [
@@ -253,21 +253,21 @@ const BRANCHES = {
     T_('stone', 'Stoneblood', 1, "While you wind up a heavy attack, hits still hurt but can't push you, make you reel or knock you down."),
     T_('rally', 'Blood Back', 1, () => `For ${UV.rally.time} s after you are hit, each hit you land wins back health: ${Math.round(UV.rally.k * 100)}% of the damage it deals, up to what that hit took.`),
     T_('grit', 'Grit', 1, () => `While you are STEADY (just after getting up), you take ${Math.round(UV.grit * 100)}% less damage.`),
-    T_('alch', 'Field Alchemy', 2, () => `+1 potion. A potion also heals every shadow within ${UV.alch.r} units of you for ${Math.round(UV.alch.k * 100)}% of its health.`),
+    T_('alch', 'Field Alchemy', 2, () => `+1 potion. A potion also heals every shadow within ${meters(UV.alch.r)} of you for ${Math.round(UV.alch.k * 100)}% of its health.`),
     T_('charge', 'Break Charges', 2, () => `Heavy attacks that spend four pips or more wear a boss's parts down ${UV.charge}× as fast.`),
-    T_('iron', 'Iron Will', 2, () => `Once each fight, a hit that would kill you leaves you at 1 health instead and throws back every enemy within ${UV.iron.r} units.`),
+    T_('iron', 'Iron Will', 2, () => `Once each fight, a hit that would kill you leaves you at 1 health instead and throws back every enemy within ${meters(UV.iron.r)}.`),
     T_('gasp', 'Last Gasp', 2, () => `Below ${Math.round(UV.gasp.at * 100)}% health, potions heal ${UV.gasp.k}× as much.`),
     T_('berserk', 'Berserk', 3, () => `Below ${Math.round(UV.berserk.at * 100)}% health you move and attack ${Math.round(UV.berserk.spd * 100)}% faster and gain Authority ${UV.berserk.auth}× as fast.`),
-    T_('lone', 'Lone Monarch', 4, () => `With none of your shadows standing in a fight, each point of your Command gives you ${Math.round(UV.lone.dmg * 100)}% more damage and ${Math.round(UV.lone.taken * 100)}% less damage taken. With no shadows deployed, you also get the Aspect of one boss shadow you pick here, at its grade (not doubled).`),
+    T_('lone', 'Lone Monarch', 4, () => `With none of your shadows standing, each point of Command gives you ${Math.round(UV.lone.dmg * 100)}% more damage and ${Math.round(UV.lone.taken * 100)}% less damage taken. With none deployed, you also get one boss shadow's Aspect, picked here, at its tier.`),
   ] },
   blade: { name: 'Blade', line: 'Light and heavy attacks', col: '#ffd75a', open: true, nodes: [
     T_('whet', 'Honed', 0, () => `Every ${['', '', 'second', 'third', 'fourth'][TN.honed.every]} light attack in a row on the same enemy deals ${Math.round(TN.honed.k * 100)}% more. Hitting something else, or a heavy attack, starts the count again.`),
     T_('moving', 'Moving Edge', 0, () => `You move at ${TN.moving * 100}% speed during light attacks, up from 60%.`),
-    T_('launcher', 'Launcher', 1, () => `Rising Fang can launch armoured enemies, though not the largest. Your light attacks hold up anything in the air for longer and deal +${Math.round((TN.launcher.dmg - 1) * 100)}% damage to it. On a boss, which can't be launched, your launching attack deals ${TN.launcher.boss}× Stagger instead.`),
+    T_('launcher', 'Launcher', 1, () => `Rising Fang can launch armoured enemies, but not the largest. Your light attacks keep anything in the air up longer and deal +${Math.round((TN.launcher.dmg - 1) * 100)}% damage to it. On a boss, your launching attack deals ${TN.launcher.boss}× Stagger instead.`),
     T_('charged', 'Charged Edge', 0, () => `Hold the heavy attack as it winds up, for up to ${TN.charged.most} s, to charge it: up to ${Math.round(TN.charged.k * 100)}% more damage and Stagger.`),
     T_('roll', 'Rolling Edge', 1, () => `You can follow any heavy attack with a light attack twice as soon. That light attack is the ${['first', 'second', 'third', 'fourth'][TN.roll.pips]} of a chain, so you are at ${TN.roll.pips + 1} pips after it.`),
     T_('cross', 'Cross Cut', 1, () => `Press light attack just as a heavy attack lands (within ${TN.cross.t} s) to cross it at once with a second cut: ${Math.round(TN.cross.k * 100)}% of your attack.`),
-    T_('fifth', 'Fifth Strike', 2, p => `Your chain gains a fifth light attack. At five pips your heavy attack is Severance, a dash that cuts everything in its path a moment later: ${p.atkP} attack × ${SEVER.mult} = ${Math.round(p.atkP * SEVER.mult)}, ${SEVER.stagger} Stagger. You can't be hit during the dash.`),
+    T_('fifth', 'Fifth Strike', 2, p => `You gain a fifth light attack. At five pips your heavy attack is Severance: a dash you can't be hit during, cutting everything in its path for ${p.atkP} attack × ${SEVER.mult} = ${Math.round(p.atkP * SEVER.mult)}, ${SEVER.stagger} Stagger.`),
     T_('aftercut', 'Aftercut', 2, () => `After a heavy attack at four pips or more lands, the same cut strikes again ${TN.aftercut.delay} s later for ${TN.aftercut.k * 100}% damage.`),
     T_('reach', 'Reaper\'s Reach', 2, p => `When a heavy attack kills, breaks a boss's part or knocks a boss down, a crescent flies on from it: ${p.atkP} attack × ${TN.reach.mult} = ${Math.round(p.atkP * TN.reach.mult)} to everything in its path.`),
     T_('whetstone', 'Whetstone Turn', 2, () => `A heavy attack with no pips, started within ${TN.whetstone} s of a dash, gives you two pips.`),
@@ -294,7 +294,7 @@ const BRANCHES = {
     T_('mPall', 'Pallbearers', 2, 'Reaping Order sends the wraith as well as your shadows.'),
     T_('mKnot', 'Knot', 2, () => `An enemy threaded three times is knotted: held for 1 s (a boss takes ${PATHK.knot} Stagger instead). Once every ${PATHK.knotGap} s on each enemy.`),
     T_('mMourn', 'Mourning', 3, () => `When one of your shadows falls, you attack ${Math.round(PATHK.mourn * 100)}% faster for 6 s.`),
-    T_('mCortege', 'Cortege', 3, 'Your shadows never stray more than 300 units from you, and their hits on threaded enemies fill your pips.', { kind: 'key' }),
+    T_('mCortege', 'Cortege', 3, `Your shadows never stray more than ${meters(300)} from you, and their hits on threaded enemies fill your pips.`, { kind: 'key' }),
   ] },
   // Tempering (docs/plan/17, the user's 'general tree of mixed bonuses'): anything that fits no branch
   tempering: { name: 'Tempering', line: 'Parts, footing, gear and gates', col: '#e8a04a', open: true, nodes: [
@@ -352,7 +352,7 @@ const gradeOfAny = types => Math.max(...types.map(gradeOf));
 const RING = [
   { id: 'rWolf', boss: 'ashfang', name: 'Pack Hunter', say: () => { const k = TN.wolf.k[gradeOf('ashfang')]; return `Your dash sends a wolf of shade ahead, which bites the first enemy it reaches for ${Math.round(k * 100)}% of Ashfang's damage${owned_('ashfang') ? `: ${Math.round(wolfBite() * 10) / 10}` : ''}. A higher grade makes it stronger.`; } },
   { id: 'r0' },
-  { id: 'rResonance', boss: 'bell', name: 'Resonance', say: p => { const R = TN.res, k = R.stagger[gradeOf('bell')]; return `Every fourth heavy attack that lands sends out a ring: ${k} Stagger and ${Math.round(p.atkP * R.mult)} damage to everything within ${R.r} units. A higher grade adds more Stagger.`; } },
+  { id: 'rResonance', boss: 'bell', name: 'Resonance', say: p => { const R = TN.res, k = R.stagger[gradeOf('bell')]; return `Every fourth heavy attack that lands sends out a ring: ${k} Stagger and ${Math.round(p.atkP * R.mult)} damage to everything within ${meters(R.r)}. A higher grade adds more Stagger.`; } },
   { id: 'rSilk', boss: 'matron', name: 'Silkstep', say: () => { const S = TN.silk, g = gradeOf('matron'); return `A perfect dodge leaves a web where you were for ${S.life} s. Small and large enemies on it are ${Math.round((1 - S.slow[g]) * 100)}% slower, attacks and all. A boss on it takes ${S.stagger[g]} Stagger a second instead. A higher grade makes both stronger.`; } },
   ...Array(2).fill(0).map((q, i) => ({ id: 'r' + (i + 2) })),
   { id: 'rMirror', boss: 'vael', name: 'Mirror', say: p => { const k = TN.mirror.k[gradeOf('vael')]; return `Your Riposte hits twice. The second hit deals ${Math.round(k * 100)}% of its damage: ${Math.round(p.atkP * RIPOSTE.mult * BACK.dmg * k)}, plus any perfect dodge bonus. A higher grade makes it stronger.`; } },

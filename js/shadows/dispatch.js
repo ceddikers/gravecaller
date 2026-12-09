@@ -98,7 +98,7 @@ const LowGate = {
       rowPlate(X + 30, y, W - 60, 64, 'violet');
       txt(`PARTY ${i + 1}  ·  AWAY IN ${GATES[q.gate].name.toUpperCase()}`, X + 50, y + 26, 13, '#e4d8ff', 'left', 700, 2);
       txt(q.types.map(t => SHADOW_DEFS[t].name).join(', '), X + 50, y + 48, 12, '#b49cff', 'left', 600, 0);
-      txt(`BRINGING ${h.salt} SALT${h.basic ? `   ${h.basic} ${MATS[h.mat].name.toUpperCase()}` : ''}`, X + W - 50, y + 26, 13, '#ffd88a', 'right', 700, 1);
+      txt(`BRINGING ${h.salt} GRAVE SALT${h.basic ? `   ${h.basic} ${MATS[h.mat].name.toUpperCase()}` : ''}`, X + W - 50, y + 26, 13, '#ffd88a', 'right', 700, 1);
       txt(s.worked ? 'COMING HOME WITH YOU' : 'BACK AFTER YOUR NEXT GATE RUN', X + W - 50, y + 48, 11, '#8a86a4', 'right', 700, 1);
       y += 74;
     });
@@ -133,8 +133,8 @@ const LowGate = {
     const h = haulOf(s, this.gate, this.pick), by = Y + H - 56;
     txt(this.pick.length ? `${this.pick.length} OF ${DISPATCH.size}  ·  CARRY ${h.carry}` : `PICK UP TO ${DISPATCH.size}`, X + 40, by + 24, 13, '#c8b4ff', 'left', 700, 1);
     if (this.pick.length) {
-      txt(`THEY WILL BRING ${h.salt} SALT${h.basic ? `  AND ${h.basic} ${MATS[h.mat].name.toUpperCase()}` : ''}`, X + 300, by + 24, 13, '#ffd88a', 'left', 700, 1);
-      tipFor(X + 290, by, 420, 34, () => [['The haul', 'title'], [`Salt: ${DISPATCH.salt * 100}% of ${RUN_SALT[this.gate]} for each point of carry, at most ${Math.floor(RUN_SALT[this.gate] * DISPATCH.saltMost)}.`, 'num'], [`${MATS[h.mat].name}: one for every two points of carry, at most ${DISPATCH.basicMost}.`, 'num'], ['Never keepsakes or broken parts. Those come only from fights you win.'], [`While away they earn ${AWAY_XP * 100}% of your XP.`, 'num']]);
+      txt(`THEY WILL BRING ${h.salt} GRAVE SALT${h.basic ? `  AND ${h.basic} ${MATS[h.mat].name.toUpperCase()}` : ''}`, X + 300, by + 24, 13, '#ffd88a', 'left', 700, 1);
+      tipFor(X + 290, by, 420, 34, () => [['The haul', 'title'], [`Grave Salt: ${DISPATCH.salt * 100}% of ${RUN_SALT[this.gate]} for each point of carry, at most ${Math.floor(RUN_SALT[this.gate] * DISPATCH.saltMost)}.`, 'num'], [`${MATS[h.mat].name}: one for every two points of carry, at most ${DISPATCH.basicMost}.`, 'num'], ['Never keepsakes or broken parts. Those come only from fights you win.'], [`While away they earn ${AWAY_XP * 100}% of your XP.`, 'num']]);
     }
     if (btn(X + W - 260, by, 120, 36, 'SEND', { size: 14, disabled: !this.pick.length })) {
       if (sendParty(s, this.gate, this.pick)) { Sfx.play('reform'); Hub.sync(false); Hub.partyOut(); this.pick = []; }

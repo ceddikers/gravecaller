@@ -35,12 +35,12 @@ const SKILLS = {
   rend: {
     name: 'Umbral Rend', label: 'REND', lvl: 1, cost: REND.cost, cd: REND.cd,
     line: 'Throw a crescent that cuts through everything in its path.',
-    say: p => [['DAMAGE', verIs('rend', 'A') ? sum1(p, TWIN.mult) + ' a hit' : sum1(p, REND.mult)], ['REACH', `${Math.round(REND.speed * REND.life)} units, through every enemy`], ['STAGGER', `${REND.stagger}`], ['MOVING', '60% speed']],
+    say: p => [['DAMAGE', verIs('rend', 'A') ? sum1(p, TWIN.mult) + ' a hit' : sum1(p, REND.mult)], ['REACH', `${meters(Math.round(REND.speed * REND.life))}, through every enemy`], ['STAGGER', `${REND.stagger}`], ['MOVING', '60% speed']],
   },
   shade: {
     name: 'Shade Step', label: 'SHADE', lvl: 3, cost: BLINK.cost, cd: BLINK.cd,
     line: 'Step through the dark toward the cursor. The shade you leave behind draws attacks.',
-    say: p => [['REACH', `up to ${BLINK.range} units`], ['UNTOUCHABLE', `${BLINK.safe} s`], ...(verIs('shade', 'B') ? [] : [['SHADE', `lasts ${BLINK.life} s, and nothing can end it early`]]), ...(mutOf('shade') ? [] : [['DAMAGE', 'none']])],
+    say: p => [['REACH', `up to ${meters(BLINK.range)}`], ['UNTOUCHABLE', `${BLINK.safe} s`], ...(verIs('shade', 'B') ? [] : [['SHADE', `lasts ${BLINK.life} s, and nothing can end it early`]]), ...(mutOf('shade') ? [] : [['DAMAGE', 'none']])],
   },
   vital: {
     name: 'Vital Thrust', label: 'VITAL', lvl: 5, cost: VITAL.cost, cd: VITAL.cd, counter: true,
@@ -55,32 +55,32 @@ const SKILLS = {
   lunge: {
     name: 'Alpha Lunge', label: 'LUNGE', owned: s => s.linkSkill, how: "Break Ashfang's fang", cost: LUNGE.cost, cd: LUNGE.cd,
     line: "Ashfang's own lunge. If his shadow is out, he attacks with you.",
-    say: p => [['DAMAGE', sum1(p, LUNGE.mult)], ['REACH', `${Math.round(LUNGE.speed * LUNGE.dur)} units, through every enemy`], ['STAGGER', `${LUNGE.stagger}`], ['UNTOUCHABLE', `${(LUNGE.dur + LUNGE.after).toFixed(1)} s`], ['ASHFANG', 'lunges too, at twice his damage']],
+    say: p => [['DAMAGE', sum1(p, LUNGE.mult)], ['REACH', `${meters(Math.round(LUNGE.speed * LUNGE.dur))}, through every enemy`], ['STAGGER', `${LUNGE.stagger}`], ['UNTOUCHABLE', `${(LUNGE.dur + LUNGE.after).toFixed(1)} s`], ['ASHFANG', 'lunges too, at twice his damage']],
   },
 };
 
 SKILLS.toll = {
   name: 'Toll', label: 'TOLL', owned: s => !!s.bellSkill, how: "Crack the Bell Warden's bell", cost: KNELL.cost, cd: KNELL.cd,
   line: "Strike the floor, and a ring runs out from you. If the Bell Warden's shadow is out, he rings with you.",
-  say: p => [['DAMAGE', sum1(p, KNELL.mult)], ['REACH', `${KNELL.r} units, through every enemy`], ['STAGGER', `${KNELL.stagger}`], ['BELL WARDEN', `rings too, for ${Math.round(KNELL.his * 100)}% of his damage, and everything he hits turns to him`], ['MOVING', '40% speed']],
+  say: p => [['DAMAGE', sum1(p, KNELL.mult)], ['REACH', `${meters(KNELL.r)}, through every enemy`], ['STAGGER', `${KNELL.stagger}`], ['BELL WARDEN', `rings too, for ${Math.round(KNELL.his * 100)}% of his damage, and everything he hits turns to him`], ['MOVING', '40% speed']],
 };
 
 SKILLS.trap = {
   name: 'Web Trap', label: 'TRAP', owned: s => !!s.silkSkill, how: "Break Matron Silk's spinnerets", cost: TRAP.cost, cd: TRAP.cd,
   line: "Throw a web on the floor toward the cursor. It catches whatever walks into it. If Matron Silk's shadow is out, she comes for the first thing it catches.",
-  say: p => [['DAMAGE', sum1(p, TRAP.mult)], ['WIDTH', `${TRAP.r * 2} units, for ${TRAP.life} s`], ['SMALL ENEMIES', `held for ${TRAP.bind} s`], ['THE REST', `${TRAP.stagger} Stagger`], ['CATCHES', 'each enemy once']],
+  say: p => [['DAMAGE', sum1(p, TRAP.mult)], ['WIDTH', `${meters(TRAP.r * 2)}, for ${TRAP.life} s`], ['SMALL ENEMIES', `held for ${TRAP.bind} s`], ['THE REST', `${TRAP.stagger} Stagger`], ['CATCHES', 'each enemy once']],
 };
 
 SKILLS.outcry = {
   name: 'Outcry', label: 'OUTCRY', owned: s => !!s.tholeSkill, how: "Break Thole's shoulder", cost: OUTCRY.cost, cd: OUTCRY.cd,
   line: "Stand still, gather a beam, then sweep it across. Dashing stops it. If Thole's shadow is out, he sweeps back the other way.",
-  say: p => [['DAMAGE', sum1(p, OUTCRY.mult)], ['REACH', `${OUTCRY.len} units, through every enemy`], ['SWEEP', `60 degrees, in ${OUTCRY.active} s, after ${OUTCRY.wind} s`], ['STAGGER', `${OUTCRY.stagger}`], ['THOLE', 'hits for twice his damage']],
+  say: p => [['DAMAGE', sum1(p, OUTCRY.mult)], ['REACH', `${meters(OUTCRY.len)}, through every enemy`], ['SWEEP', `60 degrees, in ${OUTCRY.active} s, after ${OUTCRY.wind} s`], ['STAGGER', `${OUTCRY.stagger}`], ['THOLE', 'hits for twice his damage']],
 };
 
 SKILLS.grave = {
   name: 'Gravecall', label: 'GRAVE', owned: s => Shown.grave(s), how: 'Defeat the Bell Warden', cost: GRAVE.cost, cd: GRAVE.cd,
   line: 'Every small enemy that just died near you gets up and fights for you. They come back at full strength, not as weak as the ones you killed.',
-  say: p => [['RAISES', `up to ${GRAVE.most}, for ${GRAVE.life} s`], ['REACH', `${GRAVE.r} units`], ['THE DEAD', `for ${GRAVE.since} s after they fall. A low flame burns on each`], ['TOO FEW', `this gate's own dead make up ${GRAVE.least}`], ['COMMAND', 'none']],
+  say: p => [['RAISES', `up to ${GRAVE.most}, for ${GRAVE.life} s`], ['REACH', `${meters(GRAVE.r)}`], ['THE DEAD', `for ${GRAVE.since} s after they fall. A low flame burns on each`], ['TOO FEW', `this gate's own dead make up ${GRAVE.least}`], ['COMMAND', 'none']],
 };
 
 const ownsSkill = (s, id) => !!SKILLS[id] && (SKILLS[id].owned ? !!SKILLS[id].owned(s) : s.level >= SKILLS[id].lvl);
@@ -147,11 +147,11 @@ const GNASH = { mult: 0.9, span: 1.9, reach: 78, wind: 0.2, dur: 0.56, stagger: 
 const SIG_MULT = 3, SIG_STAGGER = 10;
 const SIGS = {
   fangling: { name: 'Rending Rush', n: [3, 5], mult: 2, say: (S, hi) => `${S.n[+hi]} lunges in a row, each at ${S.mult} times its damage` },
-  ridgeback: { name: 'Quake', r: [150, 200], mult: 3, stagger: 14, grow: S => `reaches ${S.r[1]} units`, say: (S, hi) => `leaps and lands on its mark: ${S.mult} times its damage and ${S.stagger} Stagger to everything within ${S.r[+hi]} units` },
+  ridgeback: { name: 'Quake', r: [150, 200], mult: 3, stagger: 14, grow: S => `reaches ${meters(S.r[1])}`, say: (S, hi) => `leaps and lands on its mark: ${S.mult} times its damage and ${S.stagger} Stagger to everything within ${meters(S.r[+hi])}` },
   ashfang: { name: 'Pack Howl', t: [6, 9], you: 0.2, grow: S => `lasts ${S.t[1]} s`, say: (S, hi) => `for ${S.t[+hi]} s he is faster and hits 30% harder, and you attack and run ${S.you * 100}% faster` },
   vael: { name: 'Oathless Draw', move: 'draw', say: () => `cuts straight through everything in his way: ${SIG_MULT} times his draw, adding ${SIG_STAGGER} Stagger to the first enemy he hits` },
-  bell: { name: 'Toll', move: 'toll', say: () => `rings his bell: ${SIG_MULT} times his damage within 260 units, and ${SIG_STAGGER} Stagger to the first enemy. All turn to him for ${TAUNT} s` },
-  matron: { name: 'Her Net', move: 'net', say: () => `throws her net, ${MS.r * 2} units wide: ${SIG_MULT} times its damage, and ${SIG_STAGGER} Stagger to the first enemy. Small ones are held for ${MS.hold} s` },
+  bell: { name: 'Toll', move: 'toll', say: () => `rings his bell: ${SIG_MULT} times his damage within ${meters(260)}, and ${SIG_STAGGER} Stagger to the first enemy. All turn to him for ${TAUNT} s` },
+  matron: { name: 'Her Net', move: 'net', say: () => `throws her net, ${meters(MS.r * 2)} wide: ${SIG_MULT} times its damage, and ${SIG_STAGGER} Stagger to the first enemy. Small ones are held for ${MS.hold} s` },
   thole: { name: 'Reaching', move: 'reach', say: () => `brings hands up in 3 lines, or 5 from Knight: ${SIG_MULT} times his damage, and ${SIG_STAGGER} Stagger to the first enemy` },
   serpent: { name: 'Grave Wheel', move: 'wheel', say: () => `whips round once with the blade in its jaws: ${SIG_MULT} times its damage to everything round it, and ${SIG_STAGGER} Stagger to the first enemy` },
   chiyo: { name: 'Elsewhere', move: 'away', say: () => `sweeps a giant blade of blossoms across its mark: ${SIG_MULT} times her damage, and ${SIG_STAGGER} Stagger to the first enemy` },

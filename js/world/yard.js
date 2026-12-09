@@ -634,7 +634,7 @@ const Yard = {
       if (done[D.id] || D.got(Y) < D.need()) continue;
       done[D.id] = 1;
       addMat(s, 'salt', YARD.salt);
-      G.toast = { text: `DRILL DONE: ${D.name.toUpperCase()}   +${YARD.salt} SALT`, t: 4 };
+      G.toast = { text: `DRILL DONE: ${D.name.toUpperCase()}   +${YARD.salt} GRAVE SALT`, t: 4 };
       Sfx.play('salt'); Sfx.play('learn');
       FX.text(G.player.x, G.player.y, `+${YARD.salt} SALT`, '#ffd88a', 20, 150);
       if (drillsDone(s) === DRILLS.length) {
@@ -794,7 +794,7 @@ const Slate = {
 
   drawDrills(X, y, W) {
     const s = G.save, done = s.drills || {}, n = drillsDone(s);
-    txt(`Brannoch's drills. Each pays ${YARD.salt} salt, once. All six earn a title.`, X + 34, y + 4, 12, '#cfe2ff', 'left', 600, 0);
+    txt(`Brannoch's drills. Each pays ${YARD.salt} Grave Salt, once. All six earn a title.`, X + 34, y + 4, 12, '#cfe2ff', 'left', 600, 0);
     DRILLS.forEach((D, i) => {
       const yy = y + 20 + i * 58, ok = !!done[D.id];
       rowPlate(X + 30, yy, W - 60, 52, ok ? 'gold' : 'blue');

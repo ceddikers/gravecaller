@@ -27,28 +27,28 @@ const QUICK = { id: 'QUICK', time: 8, speed: 0.3, dash: 1, cost: 30, cd: 25 };
 
 SKILLS.veil = {
   name: 'Mirror Veil', label: 'VEIL', lvl: 9, cost: VEIL.cost, cd: VEIL.cd, counter: true,
-  line: `Stand ready for ${VEIL.stance} s. The first hit that lands on you in that time does no damage, and you answer it with a cut toward whatever struck you. Grabs go through it. If it stops a boss's hit, the cut counts as a counter.`,
+  line: `Stand ready for ${VEIL.stance} s. The first hit on you does no damage, and you cut back at whatever struck you. Grabs go through it. Against a boss, the cut counts as a counter.`,
   say: p => [['STANCE', `${VEIL.stance} s, walking at ${Math.round(VEIL.moveK * 100)}% speed`], ['ANSWER', sum1(p, VEIL.mult)], ['STAGGER', `${VEIL.stagger}`], ['GRABS', 'not stopped']],
 };
 SKILLS.howl = {
   name: 'Dread Howl', label: 'HOWL', lvl: 11, cost: HOWL.cost, cd: HOWL.cd,
-  line: `Howl. Small enemies within ${HOWL.r} units are stunned for ${HOWL.stun} s. Bosses and large enemies in reach are marked for ${HOWL.mark} s, and your shadows deal ${Math.round(HOWL.markK * 100)}% more damage to them.`,
-  say: () => [['REACH', `${HOWL.r} units all round`], ['STUNNED', `small enemies, ${HOWL.stun} s`], ['MARKED', `bosses and large enemies, ${HOWL.mark} s: +${Math.round(HOWL.markK * 100)}% from your shadows`]],
+  line: `Howl. Small enemies within ${meters(HOWL.r)} are stunned for ${HOWL.stun} s. Bosses and large enemies in reach are marked for ${HOWL.mark} s, and your shadows deal ${Math.round(HOWL.markK * 100)}% more damage to them.`,
+  say: () => [['REACH', `${meters(HOWL.r)} all round`], ['STUNNED', `small enemies, ${HOWL.stun} s`], ['MARKED', `bosses and large enemies, ${HOWL.mark} s: +${Math.round(HOWL.markK * 100)}% from your shadows`]],
 };
 SKILLS.sky = {
   name: 'Skybreaker', label: 'SKY', lvl: 13, cost: SKYB.cost, cd: SKYB.cd,
-  line: `Leap up to ${SKYB.leap} units toward the cursor and slam down, hitting everything within ${SKYB.r} units of where you land. You can steer the leap until its highest point. On a boss, it wears down the part under the cursor ${SKYB.part} times as fast as a heavy attack.`,
-  say: p => [['DAMAGE', sum1(p, SKYB.mult)], ['LEAP', `up to ${SKYB.leap} units`], ['REACH', `${SKYB.r} units round where you land`], ['STAGGER', `${SKYB.stagger}`], ['PARTS', `${SKYB.part}x a heavy attack`]],
+  line: `Leap up to ${meters(SKYB.leap)} toward the cursor and slam down, hitting everything within ${meters(SKYB.r)}. Steer it until its highest point. It wears down the boss part under the cursor ${SKYB.part}× as fast as a heavy attack.`,
+  say: p => [['DAMAGE', sum1(p, SKYB.mult)], ['LEAP', `up to ${meters(SKYB.leap)}`], ['REACH', `${meters(SKYB.r)} round where you land`], ['STAGGER', `${SKYB.stagger}`], ['PARTS', `${SKYB.part}x a heavy attack`]],
 };
 SKILLS.cuts = {
   name: 'Thousand Cuts', label: 'CUTS', lvl: 15, cost: CUTS.cost, cd: CUTS.cd,
   line: `Cut ${CUTS.n} times in ${CUTS.time} s at everything in front of you, then a last, harder cut. You stand still while you do it. Afterwards you have ${CUTS.pips} pips.`,
-  say: p => [['EACH CUT', `${sum1(p, CUTS.mult)}, ${CUTS.n} cuts in ${CUTS.time} s`], ['LAST CUT', sum1(p, CUTS.last)], ['REACH', `${CUTS.range} units, in front`], ['STAGGER', `${CUTS.stagger} a cut, ${CUTS.lastStagger} for the last`], ['PIPS', `${CUTS.pips} afterwards`]],
+  say: p => [['EACH CUT', `${sum1(p, CUTS.mult)}, ${CUTS.n} cuts in ${CUTS.time} s`], ['LAST CUT', sum1(p, CUTS.last)], ['REACH', `${meters(CUTS.range)}, in front`], ['STAGGER', `${CUTS.stagger} a cut, ${CUTS.lastStagger} for the last`], ['PIPS', `${CUTS.pips} afterwards`]],
 };
 SKILLS.grasp = {
   name: "Ruler's Grasp", label: 'GRASP', lvl: 17, cost: GRASP.cost, cd: GRASP.cd, counter: true,
-  line: `Seize a small enemy within ${GRASP.pick} units of the cursor, or if there is none, tear a stone out of the floor, and throw it toward the cursor. It hits the first enemy in its way, and a small enemy you threw is hit too. If it hits a boss that is flashing blue, it counts as a counter.`,
-  say: p => [['DAMAGE', sum1(p, GRASP.mult)], ['SEIZES', `a small enemy within ${GRASP.pick} units of the cursor and ${GRASP.reach} of you`], ['THROW', `up to ${GRASP.far} units`], ['STAGGER', `${GRASP.stagger}`], ['COUNTERS', 'a boss flashing blue']],
+  line: `Throw a small enemy near the cursor, or a stone torn from the floor, at the cursor. It hits the first enemy in its way. On a boss flashing blue, it counts as a counter.`,
+  say: p => [['DAMAGE', sum1(p, GRASP.mult)], ['SEIZES', `a small enemy within ${meters(GRASP.pick)} of the cursor and ${meters(GRASP.reach)} of you`], ['THROW', `up to ${meters(GRASP.far)}`], ['STAGGER', `${GRASP.stagger}`], ['COUNTERS', 'a boss flashing blue']],
 };
 SKILLS.quick = {
   name: 'Quicksilver', label: 'QUICK', lvl: 20, cost: QUICK.cost, cd: QUICK.cd,
