@@ -108,7 +108,7 @@ const LENS_FS = {
     c += (texture2D(t0,uv+dir*3.2308).rgb+texture2D(t0,uv-dir*3.2308).rgb)*0.0703;
     gl_FragColor = vec4(c,1.); }`,
   final: LENS_HEAD + `uniform sampler2D tSoft, tB1, tB2;
-    uniform vec2 res, size, ctr, q0; uniform float f, focus, tilt, scale, dim, sat;
+    uniform vec2 res, size, ctr, q0; uniform float f, focus, tilt, scale, dim, sat, bloom, vig;
     void main(){
       vec2 q = vec2(uv.x, 1.-uv.y)*res;                       // the logical view, y down
       vec2 s = ctr + (q - q0)/f;                              // scene pixels, y down
@@ -122,7 +122,7 @@ const LENS_FS = {
       float d = (q.y - focus)/res.y;
       float k = d < 0. ? smoothstep(0.2,0.5,-d) : smoothstep(0.24,0.52,d);
       c = mix(c, soft, k*tilt);
-      c += texture2D(tB1,su).rgb*0.5 + texture2D(tB2,su).rgb*0.55;
+      c += (texture2D(tB1,su).rgb*0.5 + texture2D(tB2,su).rgb*0.55)*bloom;
       // grade: cool shadows, warm light, a soft shoulder and a little more contrast
       float l = dot(c, vec3(.3,.59,.11));
       c = max(mix(vec3(l), c, sat), 0.);
@@ -131,7 +131,7 @@ const LENS_FS = {
       c = c*(1.0+c*0.12)/(1.0+c*0.2)*1.1;
       c = mix(c, c*c*(3.-2.*c), 0.22*step(max(c.r,max(c.g,c.b)),1.));
       vec2 v = (q/res-0.5)*vec2(1.05,1.15);
-      c *= 1.-smoothstep(0.16,0.72,dot(v,v)*1.5)*0.8;
+      c *= 1.-smoothstep(0.16,0.72,dot(v,v)*1.5)*0.8*vig;
       gl_FragColor = vec4(c*dim,1.);
     }`,
 };
@@ -225,6 +225,8 @@ function drawLensGL(L, S, tw, th, o) {
     gl.uniform1f(u.tilt, G.settings.blur === false ? 0 : o.tilt === undefined ? 0.85 : o.tilt);
     gl.uniform1f(u.dim, o.dim === undefined ? 1 : o.dim);
     gl.uniform1f(u.sat, o.sat === undefined ? 1.12 : o.sat);
+    gl.uniform1f(u.bloom, o.bloom === undefined ? 1 : o.bloom);   // (a pale, flat-lit room turns its bloom and vignette down: the Ronin's courtyard)
+    gl.uniform1f(u.vig, o.vig === undefined ? 1 : o.vig);
   });
   for (let n = 1; n < 4; n++) bind(n, null);
   gl.activeTexture(gl.TEXTURE0);

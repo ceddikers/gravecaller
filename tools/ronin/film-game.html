@@ -1,0 +1,40 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>ronin in the game: a film</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}#f{border:0;width:1280px;height:720px;position:absolute;left:-2000px}#s{display:block}</style></head>
+<body><canvas id="s"></canvas><iframe id="f" src="../../index.html?lab=ronin"></iframe>
+<script>
+// The Ronin General in the real game, filmed: the game is stepped by hand at 60 a second and every `every`th frame is
+// cropped round the middle of the screen and laid on one sheet (tools/ronin/film.sh cuts the sheet into a GIF).
+//   ?do=move=<id> | seal | dot  &act=2 &stance=crane  &pre=<seconds stepped first, not filmed>  &dur=<seconds filmed>
+//   &every=2 (30 a second)  &cw=720 &ch=450 (crop)  &cols=4  &dy=-60 (crop centre moved up)
+const Q = new URLSearchParams(location.search), num = (k, d) => (Q.has(k) ? +Q.get(k) : d);
+const DO = Q.get('do') || 'move=eight', ACT = num('act', 1), ST = Q.get('stance') || '', PRE = num('pre', 0), DUR = num('dur', 4), EV = num('every', 2);
+const CW = num('cw', 720), CH = num('ch', 450), COLS = num('cols', 4), DY = num('dy', -40), K = num('k', 1), FW = Math.round(CW * K), FH = Math.round(CH * K);
+const f = document.getElementById('f');
+f.onload = () => {
+  const W = f.contentWindow, E = code => W.eval(code);
+  const tick = setInterval(() => {
+    E(`if (G.save && G.save.tut) for (const k in TUT_FIGHT) G.save.tut[k] = 1; Tut.on = null;`);
+    if (!E(`!!(G.boss && G.boss.type === 'ronin' && G.boss.state !== 'intro')`)) return;
+    clearInterval(tick);
+    try {
+      E(`(() => { const b = G.boss, P = G.player;
+        if (${ACT} === 2 || '${DO}' === 'dot') { BOSSES.ronin.labAct(b, 2); if ('${ST}') { b.stance = '${ST}'; b.body.stanceNow = '${ST}'; } }
+        b.gapT = 999; b.queue = []; b.move = null; b.state = 'idle';
+        P.x = b.x + 40; P.y = b.y + 200; G.lab = { god: true }; drawLab = () => {};
+        window.__pin = { x: P.x, y: P.y };
+        if ('${DO}' === 'seal') b.startMech('seal');
+        else if ('${DO}' === 'dot') b.startMech('dot');
+        else b.begin('${DO.slice(5)}');
+      })()`);
+      const step = n => E(`for (let i = 0; i < ${n}; i++) { G.player.x = __pin.x; G.player.y = __pin.y; G.player.hp = G.player.maxHp; if (Tut.on) Tut.on = null; frame(1 / 60); }`);
+      step(Math.round(PRE * 60));
+      const n = Math.round(DUR * 60 / EV), rows = Math.ceil(n / COLS), s = document.getElementById('s'), g = s.getContext('2d');
+      s.width = FW * COLS; s.height = FH * rows; g.imageSmoothingEnabled = K < 1; g.imageSmoothingQuality = 'high';
+      const gc = W.document.querySelector('canvas'), sx = Math.round(gc.width / 2 - CW / 2), sy = Math.round(gc.height / 2 - CH / 2 + DY);
+      for (let i = 0; i < n; i++) { step(EV); g.drawImage(gc, sx, sy, CW, CH, (i % COLS) * FW, Math.floor(i / COLS) * FH, FW, FH); }
+      document.title = `FILMED ${n} ${COLS} ${CW} ${CH} ${s.width} ${s.height}`;
+      console.log(document.title);
+    } catch (e) { document.title = 'ERR ' + e.message; console.log('ERR ' + e.stack); }
+  }, 100);
+};
+</script></body></html>

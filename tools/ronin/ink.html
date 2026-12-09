@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Ronin ink lab</title>
+<style>body{margin:0;background:#2a2830;color:#ddd;font:14px monospace}canvas{display:block;image-rendering:pixelated}</style></head>
+<body><canvas id="out"></canvas>
+<script src="../../js/boss/ronin-ink.js"></script>
+<script>
+// The ink kit next to the reference sheets in ref/ink, every effect frame by frame.
+//   ?only=anatomy|swing|wash|splat|thorns|seal|dry   one section   &z= how big an art pixel is (3)
+//   ?film=section&n=frames&every=seconds&at=start     frames side by side at z=1 (for GIFs)
+//   ?play=section                                     plays it, looping
+const Q = new URLSearchParams(location.search), num = (k, d) => (Q.has(k) ? +Q.get(k) : d);
+const PAPER = inkPack('#e6dfd2'), GROOVE = inkPack('#d3cab9'), GROOVE2 = inkPack('#ddd5c6'), DARK = inkPack('#3a3d4c'), DARK2 = inkPack('#41455a');
+// the raked gravel: wavy parallel grooves (the wash runs along them)
+const rakeV = (x, y) => (y + 4 * Math.sin(x * 0.06 + 0.7) + 2.5 * Math.sin(x * 0.021)) / 6;
+function rake(x, y) {
+  const v = rakeV(x, y), fr = v - Math.floor(v); if (fr > 0.2) return null;
+  const dy = -(4 * 0.06 * Math.cos(x * 0.06 + 0.7) + 2.5 * 0.021 * Math.cos(x * 0.021)), l = Math.hypot(1, dy);
+  return { g: 1, mid: fr > 0.02 && fr < 0.18, tx: 1 / l, ty: dy / l };
+}
+function floor(S, kind) {
+  for (let y = 0; y < S.ch; y++) for (let x = 0; x < S.cw; x++) {
+    let c = PAPER;
+    if (kind === 'rake') { const v = rakeV(x, y), fr = v - Math.floor(v); if (fr < 0.2) c = GROOVE; else if (fr < 0.3) c = GROOVE2; }
+    else if (kind === 'dark') c = ihash(x, y, 98) < 0.1 ? DARK2 : DARK;
+    else if (ihash(x, y, 99) < 0.04) c = GROOVE2;
+    S.put(x, y, c);
+  }
+}
+class Sink {
+  constructor(w, h) { this.w = w; this.h = h; this.img = new ImageData(w, h); this.px = new Uint32Array(this.img.data.buffer); this.at(0, 0, w, h); }
+  at(ox, oy, cw, ch) { this.ox = ox; this.oy = oy; this.cw = cw; this.ch = ch; return this; }
+  put(x, y, c) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= this.cw || y >= this.ch) return; const X = x + this.ox, Y = y + this.oy; if (X >= 0 && Y >= 0 && X < this.w && Y < this.h) this.px[Y * this.w + X] = c; }
+}
+const arcPts = (cx, cy, rx, ry, a0, a1, dur, ease) => { const out = []; for (let i = 0; i <= 40; i++) { const q = i / 40, a = a0 + (a1 - a0) * q; out.push({ x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry, t: dur * ease(q) }); } return out; };
+const wave = (x0, y0, len, amp, ph) => { const out = []; for (let i = 0; i <= 30; i++) { const q = i / 30; out.push({ x: x0 + q * len, y: y0 + Math.sin(q * 3 + ph) * amp - q * 4 }); } return out; };
+
+const SECTIONS = {
+  anatomy: { ref: '01-brushstroke-anatomy.png', cw: 170, ch: 150, times: [0.5], floor: 'paper', label: 'brushstroke: slow and wet (top) to fast and dry (bottom)',
+    make() { return [0.05, 0.3, 0.55, 0.8, 1].map((v, i) => inkStroke(wave(14, 18 + i * 28, 140, 3, i), { w: 15 - i, seed: 3 + i * 7, speed: f => v * (0.6 + f * 0.6), dryness: 0.4 + v * 1.3, lift: 0.3, flick: i >= 3, hair: 0.2 + v * 0.4 })); },
+    draw(S, m, t) { for (const k of m) k.render(S, t, INK_FLOOR); } },
+  swing: { ref: '02-ink-sword-slash.png', cw: 150, ch: 110, times: [0.04, 0.08, 0.14, 0.3, 0.5, 0.75, 1.05, 1.4], floor: 'rake', label: 'the swing in the air: written, hangs and drips, dries and flakes',
+    make() { return inkStroke(arcPts(78, 66, 62, 40, 2.8, 5.45, 0.12, q => Math.pow(q, 1.6)), { w: 18, seed: 21, vmax: 2400, dryness: 1.5, lift: 0.5, press: false, start: 0.5, curl: -1.2, splay: 2.2, flick: true, hang: 3, ground: 102, hair: 1 }); },
+    draw(S, m, t) { m.render(S, t, INK_AIR); inkHangDraw(S, m, t, INK_AIR); } },
+  wash: { ref: '03-ink-pools-and-splatter.png', cw: 110, ch: 70, times: [0.04, 0.1, 0.2, 0.6], floor: 'rake', label: 'a wash spreading along the grooves',
+    make() { return new InkWash(40, 30, 17, { seed: 4, grain: rake, reach: 2.6 }); },
+    draw(S, m, t) { m.render(S, t, { grow: 6, hold: 3 }); } },
+  splat: { ref: '03-ink-pools-and-splatter.png', cw: 80, ch: 60, times: [0.1], floor: 'paper', label: 'landed drops: comet, star, comet, blot',
+    make() { return [inkSplat(24, 44, { kind: 'comet', ang: -0.75, r: 4.6, seed: 1 }), inkSplat(112, 30, { kind: 'star', r: 5.2, seed: 2 }), inkSplat(184, 44, { kind: 'comet', ang: -0.6, r: 3.6, seed: 3 }), inkSplat(284, 26, { kind: 'star', r: 3.8, seed: 5 }), inkSplat(256, 44, { kind: 'blot', r: 2.6, seed: 6 }), inkSplat(266, 36, { kind: 'blot', r: 1.4, seed: 8 })]; },
+    cells: 4, wide: true,
+    draw(S, m, t) { for (const k of m) k.render(S, t, INK_FLOOR); } },
+  thorns: { ref: '04-rising-ink-thorns.png', cw: 90, ch: 70, times: [0.06, 0.14, 0.24, 0.4, 0.95, 1.12], floor: 'paper', label: 'thorns rise out of a stroke, crack and break',
+    make() { return new InkThorns([{ x: 8, y: 62 }, { x: 40, y: 56 }, { x: 82, y: 48 }], { seed: 7, h: 44, gap: 15, run: 0.22, crack: 0.9 }); },
+    draw(S, m, t) { m.render(S, t); } },
+  seal: { ref: '05-vermilion-seal.png', cw: 60, ch: 70, times: [0.2, 0.37, 0.41, 0.45, 0.5, 0.95], floor: 'paper', label: 'the seal comes down: outline, fill, squeeze; lifts',
+    make() { return new InkSeal(30, 50, { seed: 3 }); },
+    draw(S, m, t) { m.render(S, t); } },
+  dry: { ref: '06-ink-drying-and-flaking.png', cw: 90, ch: 46, times: [0.3, 0.8, 1.3, 2.4, 2.9, 3.3], floor: 'paper', label: 'drying: from the edges in, rests grey, then flakes away',
+    make() { return inkStroke(arcPts(48, 46, 40, 26, 3.35, 5.6, 0.15, q => q), { w: 14, seed: 9, speed: f => 0.2 + f * 0.6, dryness: 0.9, lift: 0.3, hair: 0.5 }); },
+    draw(S, m, t) { m.render(S, t, { write: 0.15, hold: 0.3, dry: 1.1, rest: 0.8, fade: 1.4 }); } },
+  drydark: { ref: '06-ink-drying-and-flaking.png', cw: 90, ch: 46, times: [0.3, 0.8, 1.3, 2.4, 2.9, 3.3], floor: 'dark', label: 'the same drying on a dark floor: rests one tone darker than the floor, then drops out pixel by pixel',
+    make() { return SECTIONS.dry.make(); },
+    draw(S, m, t) { m.render(S, t, { write: 0.15, hold: 0.3, dry: 1.1, rest: 0.8, fade: 1.4, top: 2 }); } },
+};
+
+const out = document.getElementById('out'), g = out.getContext('2d'), errs = [];
+addEventListener('error', e => errs.push(e.message + ' @' + e.lineno));
+function cell(sec, m, t, S) { floor(S, sec.floor); sec.draw(S, m, t); }
+function load(src) { return new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = src; }); }
+
+addEventListener('load', async () => {
+  try {
+    if (Q.has('film')) {
+      const sec = SECTIONS[Q.get('film')], n = num('n', 12), every = num('every', 0.05), at = num('at', 0), m = sec.make(), w = sec.wide ? sec.cw * 4 : sec.cw;
+      const S = new Sink(w * n, sec.ch);
+      for (let i = 0; i < n; i++) cell(sec, m, at + i * every, S.at(i * w, 0, w, sec.ch));
+      out.width = S.w; out.height = S.h; g.putImageData(S.img, 0, 0);
+    } else if (Q.has('play')) {
+      const sec = SECTIONS[Q.get('play')], m = sec.make(), z = num('z', 4), w = sec.wide ? sec.cw * 4 : sec.cw, S = new Sink(w, sec.ch), c = document.createElement('canvas');
+      c.width = w; c.height = sec.ch; out.width = w * z; out.height = sec.ch * z; g.imageSmoothingEnabled = false;
+      const len = Math.max(...sec.times) + 0.6, t0 = performance.now();
+      const tick = () => { const t = ((performance.now() - t0) / 1000) % len; cell(sec, m, t, S.at(0, 0, w, sec.ch)); c.getContext('2d').putImageData(S.img, 0, 0); g.drawImage(c, 0, 0, w * z, sec.ch * z); requestAnimationFrame(tick); };
+      tick();
+    } else {
+      const z = num('z', 3), names = Q.has('only') ? Q.get('only').split(',') : Object.keys(SECTIONS), maxW = num('maxw', 1800), pieces = [];
+      let Y = 0, W = 0;
+      for (const name of names) {
+        const sec = SECTIONS[name], m = sec.make(), w = sec.wide ? sec.cw * 4 : sec.cw, per = Math.max(1, Math.floor(maxW / (w * z))), rows = Math.ceil(sec.times.length / per);
+        const S = new Sink(w * Math.min(per, sec.times.length), sec.ch * rows);
+        sec.times.forEach((t, i) => cell(sec, m, t, S.at((i % per) * w, Math.floor(i / per) * sec.ch, w, sec.ch)));
+        const ref = await load('ref/ink/' + sec.ref), rh = 240, rw = ref ? Math.round(ref.width * rh / ref.height) : 0;
+        pieces.push({ name, sec, S, y: Y, ref, rw, rh }); Y += 24 + S.h * z + 8 + S.h * 2 + 8 + rh + 24; W = Math.max(W, S.w * z, rw);
+      }
+      out.width = W + 20; out.height = Y; g.imageSmoothingEnabled = false; g.fillStyle = '#2a2830'; g.fillRect(0, 0, out.width, out.height);
+      for (const p of pieces) {
+        const c = document.createElement('canvas'); c.width = p.S.w; c.height = p.S.h; c.getContext('2d').putImageData(p.S.img, 0, 0);
+        let y = p.y; g.fillStyle = '#ddd'; g.fillText(p.name + ': ' + p.sec.label + '   (frames at ' + p.sec.times.join(', ') + ' s)', 10, y + 16); y += 24;
+        g.drawImage(c, 10, y, p.S.w * z, p.S.h * z); y += p.S.h * z + 8;
+        g.drawImage(c, 10, y, p.S.w * 2, p.S.h * 2); g.fillText('true size in the game', p.S.w * 2 + 20, y + 14); y += p.S.h * 2 + 8;
+        if (p.ref) { g.drawImage(p.ref, 10, y, p.rw, p.rh); g.fillText('reference', p.rw + 20, y + 14); }
+      }
+    }
+  } catch (e) { errs.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 4).join(' | ')); }
+  console.log('SHOWN errors=' + errs.join('|'));
+});
+</script></body></html>

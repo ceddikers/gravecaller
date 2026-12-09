@@ -1,0 +1,46 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>ronin weapons: ink on the swings, a film</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}#f{border:0;width:1280px;height:720px;position:absolute;left:-2000px}#s{display:block}</style></head>
+<body><canvas id="s"></canvas><iframe id="f"></iframe>
+<script>
+// The Wet Brush's / Ink Scythe's ink on light and heavy attacks, in the real game, filmed (tools/ronin/ink-film.sh cuts
+// the sheet into a GIF). The boss is sent away; held test enemies stand ahead of him; presses are fed in order.
+//   lab=ronin (his pale gravel) | vael | thole | demon ... (any boss lab: its floor)   job=gloam|mourn (weapon follows)
+//   seq=LLLL.H  (L light, H heavy, . wait 12 frames; each press waits until it can be used)   aim=<radians> mobs=3 calm=1 (motes kept at 0: no Kindled fire)
+//   pre=<s stepped first>  dur=<s filmed>  every=2  cw=720 ch=450 cols=4 dy=-40 k=1
+const Q = new URLSearchParams(location.search), num = (k, d) => (Q.has(k) ? +Q.get(k) : d);
+const LAB = Q.get('lab') || 'ronin', JOBN = Q.get('job') || 'gloam', SEQ = Q.get('seq') || 'LLLL', AIM = num('aim', 0.35), MOBS = num('mobs', 3), CALM = num('calm', 1);
+const PRE = num('pre', 0.1), DUR = num('dur', 3), EV = num('every', 2), CW = num('cw', 720), CH = num('ch', 450), COLS = num('cols', 4), DY = num('dy', -40), K = num('k', 1), FW = Math.round(CW * K), FH = Math.round(CH * K);
+const f = document.getElementById('f');
+f.src = `../../index.html?lab=${LAB}`;
+f.onload = () => {
+  const W = f.contentWindow, E = code => W.eval(code);
+  const tick = setInterval(() => {
+    E(`if (G.save && G.save.tut) for (const k in TUTS) G.save.tut[k] = 1; Tut.on = null;`);
+    if (!E(`!!(G.boss && G.boss.state !== 'intro' && !G.cine)`)) return;
+    clearInterval(tick);
+    try {
+      E(`window.__f0 = frame; frame = function (r, d) { if (!window.__man) return; return window.__f0(r, d); };`);
+      E(`(() => { const s = G.save; s.job = '${JOBN}'; s.worn.weapon = '${JOBN}' === 'gloam' ? 'rnbrush' : 'rnscythe'; jobSync(); G.lab = { god: true }; drawLab = () => {}; G.lockInput = false;
+        const p = G.player, b = G.boss; b.update = function () {}; b.x = p.x + 1400; b.y = p.y - 900; b.hidden = true; b.absent = true;
+        window.__mobs = [];
+        for (let i = 0; i < ${MOBS}; i++) { const a = ${AIM} + (i - (${MOBS} - 1) / 2) * 0.7, m = makeMob('fangling', p.x + Math.cos(a) * 115, p.y + Math.sin(a) * 115, 'foe', 0);
+          m.hp = m.maxHp = 99999; m.state = 'chase'; const u0 = m.update, x0 = m.x, y0 = m.y; m.update = function (dt) { u0.call(this, dt); if (this.dead) return; this.x = x0; this.y = y0; this.vx = this.vy = 0; this.state = 'chase'; this.t = 0; this.atkT = 9; }; G.enemies.push(m); __mobs.push(m); }
+        p.thU = p.aim = ${AIM}; window.__pin = { x: p.x, y: p.y }; const tg = Cam.toGround.bind(Cam); Cam.toGround = (x, y) => window.__aimPt || tg(x, y); FX.clear && FX.clear(); })()`);
+      E(`window.__seq = '${SEQ}'.split(''); window.__w = 0;`);
+      const step = n => E(`window.__man = true; for (let i = 0; i < ${n}; i++) { const P = G.player; P.hp = P.maxHp; if (${CALM}) JOB.motes = 0; G.lockInput = false; if (Tut.on) Tut.on = null;
+        window.__aimPt = { x: __pin.x + Math.cos(${AIM}) * 150, y: __pin.y + Math.sin(${AIM}) * 150 };
+        if (__w > 0) __w--; else if (__seq.length) { const c = __seq[0];
+          if (c === '.') { __seq.shift(); __w = 12; }
+          else { const ty = c === 'H' ? 'smash' : 'light'; if (P.state === 'move' || P.canAct(ty)) { __seq.shift(); P.buf = { type: ty, t: 0.2 }; } } }
+        window.__f0(1 / 60); } window.__f0(0, true); window.__man = false;`);
+      step(Math.round(PRE * 60));
+      const n = Math.round(DUR * 60 / EV), rows = Math.ceil(n / COLS), s = document.getElementById('s'), g = s.getContext('2d');
+      s.width = FW * COLS; s.height = FH * rows; g.imageSmoothingEnabled = K < 1; g.imageSmoothingQuality = 'high';
+      const gc = W.document.querySelector('canvas'), sx = Math.round(gc.width / 2 - CW / 2), sy = Math.round(gc.height / 2 - CH / 2 + DY);
+      for (let i = 0; i < n; i++) { step(EV); g.drawImage(gc, sx, sy, CW, CH, (i % COLS) * FW, Math.floor(i / COLS) * FH, FW, FH); }
+      const err = E(`(window.__errs || []).join(' | ')`);
+      document.title = `FILMED ${n} ${err || ''}`;
+    } catch (e) { document.title = 'ERR ' + e.message; }
+  }, 100);
+};
+</script></body></html>

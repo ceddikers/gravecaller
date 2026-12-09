@@ -1,0 +1,206 @@
+<!doctype html>
+<meta charset="utf-8"><title>The Ink Temple: floors and monsters</title>
+<style>body{margin:0;background:#000;color:#ddd;font:12px monospace}#game{display:none}canvas{display:block}</style>
+<canvas id="game"></canvas><canvas id="cv"></canvas>
+<pre id="out">running</pre>
+<script>
+// The Ink Temple's floors and monsters in the real game (boss/temple-floors.js, monsters/temple.js). Nothing is stored.
+//   (no query)                       the tests, written below the picture (headless: --dump-dom)
+//   ?floor=0..2 &job=hall &zoom=1.5 &drip   one floor, round the hunter in its biggest place of that job
+//   ?sheet=pupil &mv=cut &at=0.5 &zoom=3    a monster in all 8 facings (in a move, at that many seconds), one row
+//   ?flow                            floor 1 to 2 to 3 through each portal, then the courtyard
+const Q = new URLSearchParams(location.search), num = (k, d) => (Q.has(k) ? +Q.get(k) : d);
+const lines = []; function log(s) { lines.push(s); console.log(s); const o = document.getElementById('out'); if (o) o.textContent = lines.join(String.fromCharCode(10)); }
+// the game in a frame of its own (as tools/check.html runs it), its own loop stopped; this page's code runs inside it
+addEventListener('load', () => {
+  const f = document.createElement('iframe');
+  f.style.cssText = 'position:fixed;left:-2000px;width:1280px;height:720px';
+  f.src = '../../index.html?step';
+  f.onload = () => {
+    const W = f.contentWindow;
+    W.errs = []; W.addEventListener('error', e => { W.errs.push(e.message + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno); log('ERROR ' + e.message + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno); });
+    { const bad = W.performance.getEntriesByType('resource').filter(e => /\.js/.test(e.name) && (e.responseStatus >= 400 || e.responseStatus === 0)); if (bad.length) log('NOT LOADED ' + bad.map(e => e.name.split('/').pop() + ' ' + e.responseStatus).join(', ')); }
+    W.log = log; W.Q = Q; W.num = num; W.outCv = document.getElementById('cv');
+    setTimeout(() => { try { W.eval('Crash.guard = () => {};' + document.getElementById('body').textContent); } catch (e) { log('FAILED ' + e.message + ' ' + e.stack); } }, 400);
+  };
+  document.body.appendChild(f);
+});
+</script>
+<script type="text/plain" id="body">
+(() => {
+  Sfx.play = () => {}; Sfx.intensity = () => {}; frame = () => {};
+  canvas.width = VW; canvas.height = VH; view.s = 1; view.ox = 0; view.oy = 0;
+  let bad = 0, ran = 0, P, ctrl = {};
+  const want = (what, ok, more = '') => { ran++; if (!ok) bad++; log(`${ok ? 'ok ' : 'BAD'} ${what} ${more}`); };
+  const test = (name, fn) => { if (Q.get('only') && !name.includes(Q.get('only'))) return; try { fn(); } catch (e) { bad++; log(`BAD ${name} ERROR ${e.stack.split('\n').slice(0, 6).join(' | ')}`); } };
+  window.readCtrl = () => ({ mx: 0, my: 0, aim: { x: P.x + 100, y: P.y }, light: false, lightHeld: false, smash: false, dash: false, q: false, e: false, r: false, t: false, potion: false, held: [], ...ctrl });
+  const TYPES = ['pupil', 'brushmonk', 'inkspirit', 'sealbearer'];
+  // a temple floor, emptied, with the hunter in its biggest place of a job
+  const floor = (n, job = 'hall') => {
+    G.lab = null; G.trial = null; G.again = null; G.save = { ...newSave(), level: 24, rank: 3, clears: 3, ariseUnlocked: true, command: 8 };
+    G.gate = 'temple'; startRun(0); if (n) Floor.start(G.run.dseed, n);
+    const r = G.room; r.title = 0; G.keysBox = null; r.packs = []; if (!Q.has('floor') && !Q.has('sheet')) { r.blocks = []; for (const q of r.places) q.blocks = []; } G.enemies = []; G.allies = [];
+    P = G.player; P.maxHp = P.hp = 1e6; P.mp = P.maxMp = 999; ctrl = {};
+    const q = r.places.filter(q => q.job === job).sort((a, b) => b.W * b.H - a.W * a.H)[0] || r.places[0];
+    P.place(q.cx, q.cy + 120, -Math.PI / 2); P.px = P.x; P.py = P.y;
+    return { r, q };
+  };
+  const add = (type, x, y, team = 'foe') => { const m = makeMob(type, x, y, team, 0); m.state = 'chase'; m.t = 0; (team === 'foe' ? G.enemies : G.allies).push(m); return m; };
+  const hold = m => { m.wait = 99; m.flairCd = 99; m.atkCd = 99; };
+  const go = (t, each) => {
+    for (let i = 0, n = Math.round(t / STEP); i < n; i++) {
+      G.time += STEP; simStep(STEP); FX.update(STEP);
+      for (const m of [...G.enemies, ...G.allies]) if (!isFinite(m.x + m.y + m.ang)) throw new Error('not a number: ' + m.type + ' ' + m.state + ' ' + m.mv);
+      if (each && each(i) === 'stop') return true;
+    }
+    return false;
+  };
+  const out = outCv, o = out.getContext('2d');
+
+  // ---- one floor, round the hunter
+  if (Q.has('floor')) {
+    const { r, q } = floor(+Q.get('floor'), Q.get('job') || 'hall');
+    if (Q.has('x')) P.place(q.x + q.W * +Q.get('x'), q.y + q.H * +Q.get('y'), -Math.PI / 2);
+    // &drip: wait until drops are falling and lying near him
+    if (Q.has('drip')) { const k = r.racks.find(k => k.scrolls.filter(s => s.wet).length > 1) || r.racks[0], sc = k.scrolls.find(s => s.wet); P.place(sc.x + 50, k.y + 30, -Math.PI / 2); go(num('wait', 3.4), () => { P.hp = P.maxHp; }); }
+    else go(0.5);
+    for (const m of (Q.get('mobs') || '').split(',').filter(Boolean)) { const k = add(m, P.x + rand(-300, 300), P.y + rand(-200, 100)); hold(k); }
+    if (Q.get('mobs')) go(1.5);
+    G.fade = 0; r.title = 0;
+    Cam.snap(scrX(P.x, P.y), scrY(P.x, P.y, 40)); Cam.zoom = num('zoom', 1.5); render(1);
+    out.width = VW; out.height = VH; o.drawImage(canvas, 0, 0);
+    log('FLOOR ' + Q.get('floor') + ' places ' + r.places.length + ' props ' + r.props.length + ' racks ' + (r.racks || []).length + ' drips ' + (r.drips || []).length + ' errs ' + errs.length);
+    return;
+  }
+
+  // ---- a monster in all 8 facings
+  if (Q.has('sheet')) {
+    const type = Q.get('sheet'), mv = Q.get('mv'), at = num('at', 0.5), Z = num('zoom', 3), cw = num('cw', 300), ch = num('ch', 280);
+    out.width = cw * 8; out.height = ch;
+    for (let f = 0; f < 8; f++) {
+      const { q } = floor(num('fl', 1), 'hall'), a = f * Math.PI / 4, X = q.cx, Y = q.cy;
+      P.place(X + 3000, Y, 0);
+      const m = add(type, X, Y); hold(m); m.ang = a;
+      if (mv) { P.place(X + Math.cos(a) * num('d', 150), Y + Math.sin(a) * num('d', 150), a + Math.PI); m.begin(mv, P); }
+      else if (Q.has('walk')) { P.place(X + Math.cos(a) * 900, Y + Math.sin(a) * 900, 0); m.wait = 0; }
+      go(at, () => { if (!mv && !Q.has('walk')) { m.ang = a; } });
+      if (Q.has('lone')) P.place(X + 3000, Y, 0);
+      G.fade = 0; G.room.title = 0;
+      Cam.snap(scrX(m.x, m.y), scrY(m.x, m.y, 40)); Cam.zoom = Z; render(1);
+      o.drawImage(canvas, (VW - cw) / 2, (VH - ch) / 2 - 20, cw, ch, f * cw, 0, cw, ch);
+      o.fillStyle = '#fff'; o.fillText(`${type} ${mv || (Q.has('walk') ? 'walk' : 'idle')} face ${f} ${m.state}`, f * cw + 6, 14);
+    }
+    log('SHEET ' + type + ' ' + mv + ' errs ' + errs.join(' / '));
+    return;
+  }
+
+  // ---- floor to floor
+  if (Q.has('flow')) {
+    G.save = { ...newSave(), level: 24, rank: 3, clears: 3 };
+    G.gate = 'temple'; startRun(0);
+    const seen = [];
+    for (let k = 0; k < 3; k++) {
+      const r = G.room; seen.push('floor ' + r.n + ' (' + r.look.main.floor[3] + ', ' + (r.racks || []).length + ' drying lines)');
+      r.portal = { x: r.gate.x, y: r.gate.y, glow: '#c42e24' }; G.enemies = [];
+      P = G.player; P.place(r.portal.x, r.portal.y + 20, 0);
+      go(3); let n = 0; while (Loading.on && n++ < 5000) Loading.step();
+    }
+    seen.push('then ' + (G.room.floor ? 'floor ' + G.room.n : 'room ' + G.room.i + ' boss ' + (G.boss && G.boss.type)));
+    log('FLOW ' + seen.join(' -> ') + ' errs ' + errs.length);
+    return;
+  }
+
+  // ---- the tests
+  test('the gate', () => {
+    want('the temple has its own three floors', !!Dungeon.GATES.temple && Dungeon.GATES.temple.floors.length === 3 && floorOn() !== undefined);
+    want('and its own road', !!ROADS.temple && ROADS.temple.brood.every(t => TYPES.includes(t)) && ROADS.temple.marked.every(q => TYPES.includes(q[0])));
+    want('its rooms have only its own monsters', TEMPLE_ROOMS.filter(d => !d.boss).every(d => d.mixes.every(w => w.flat().every(([t]) => TYPES.includes(t)))));
+  });
+  test('every floor builds', () => {
+    for (let n = 0; n < 3; n++) for (const seed of [1, 22, 333]) {
+      const e0 = errs.length;
+      G.save = { ...newSave(), level: 24, rank: 3 }; G.gate = 'temple'; startRun(0); G.run.dseed = seed; Floor.start(seed, n);
+      const r = G.room;
+      want(`floor ${n + 1} seed ${seed}`, r.floor && r.n === n && r.look.temple && errs.length === e0, `places ${r.places.length} props ${r.props.length} racks ${(r.racks || []).length}`);
+      if (n === 1) want('  the scriptorium has drying lines with soaked scrolls', r.racks.length > 2 && r.racks.some(k => k.scrolls.some(s => s.wet)));
+      if (n !== 1) want('  only the scriptorium drips', !r.racks.length);
+      // the furniture: no kennel columns or braziers left
+      want('  its furniture is the temple\'s', r.props.every(p => p.st), '');
+    }
+  });
+  test('they exist', () => {
+    for (const t of TYPES) {
+      want(t + ' has a kit, shadow, signature, aspect and bestiary page', !!KITS[t] && !!SHADOW_DEFS[t] && !!SIGS[t] && !!ASPECTS[t] && BEASTS.some(q => q.id === t) && !!KITS[t].moves[SIGS[t].move]);
+      want(t + ' moves are tagged', Object.values(KITS[t].moves).every(mv => mv.range && mv.range.length === 2 && mv.shape || mv.mark));
+      const pic = portraitSprite(t);
+      want(t + ' portrait', !!pic && pic.w > 10, pic ? pic.w + 'x' + pic.h : 'none');
+      for (const k of ['tell', 'attack', 'yelp', 'die']) want(`  ${t} ${k} sound`, typeof Sfx.list === 'undefined' || !!Sfx.list[KITS[t].voice[k]]);
+    }
+  });
+  test('drawn from every side, in every move', () => {
+    for (const t of TYPES) {
+      const e0 = errs.length;
+      const { q } = floor(1); P.place(q.cx + 2000, q.cy, 0);
+      const m = add(t, q.cx, q.cy); hold(m);
+      for (let f = 0; f < 8; f++) { m.ang = f * Math.PI / 4; go(0.1); render(1); }
+      for (const mv of Object.keys(KITS[t].moves)) for (let f = 0; f < 8; f += 1) { P.place(m.x + Math.cos(f) * 170, m.y + Math.sin(f) * 170, 0); m.begin(mv, P); go(2.4, i => { if (i % 6 === 0) render(1); }); }
+      want(t + ' drawn and moved with no error', errs.length === e0, errs.slice(e0).join(' / '));
+    }
+  });
+  test('each move lands', () => {
+    const at = { cut: 90, pass: 200, flick: 260, stroke: 200, sweep: 100, jab: 90, lash: 120, flow: 400, burst: 100, stamp: 150, ram: 200 };
+    for (const t of TYPES) for (const mv of Object.keys(KITS[t].moves)) {
+      if (Q.get('mob') && Q.get('mob') !== t) continue;
+      const { q } = floor(1), m = add(t, q.cx - at[mv], q.cy); hold(m); m.ang = 0;
+      P.place(q.cx, q.cy, Math.PI);
+      const hp = P.hp; m.begin(mv, P);
+      let inside = 0, min = 1e9;
+      go(3, (i) => { const d = dist(m, P); min = Math.min(min, d); if (m.state === 'recover' && d < m.r + P.r - 4) inside++; if (Q.has('trace') && i % 6 === 0) log(`   ${m.state} ${m.mv} m ${m.x.toFixed(0)},${m.y.toFixed(0)} P ${P.x.toFixed(0)},${P.y.toFixed(0)} hp ${P.hp.toFixed(0)}`); });
+      want(`${t} ${mv} hits`, P.hp < hp, `${(hp - P.hp).toFixed(1)}`);
+      // (the spirit's flow comes up under you: inside is where it means to end, as the eel's does)
+      if (mv !== 'flow') want(`  and does not end inside him`, !inside, `closest ${min.toFixed(0)}`);
+      if (mv === 'pass' || mv === 'ram') want(`  ${mv} goes through and out past him`, m.x > P.x + P.r, `at ${(m.x - P.x).toFixed(0)} past`);
+    }
+  });
+  test('ink slows', () => {
+    const { q } = floor(0), m = add('brushmonk', q.cx - 200, q.cy); hold(m); m.ang = 0;
+    P.place(q.cx, q.cy, Math.PI);
+    m.begin('stroke', P);
+    let slow = false, wet = 0;
+    go(2.2, () => { if (Web.drag(P) < 0.7) slow = true; wet = Math.max(wet, tmPools(m).filter(p => p.wet).length); });
+    want('a stroke leaves wet ink', wet > 0);
+    want('standing in it slows the hunter by 40%', slow, Web.drag(P).toFixed(2));
+    go(3.2, () => { if (m.state === 'chase') { hold(m); m.state = 'chase'; } m.wait = 99; });
+    want('it dries and is gone', !tmPools(m).length && Web.drag(P) === 1, `${tmPools(m).length} pools, ${m.state} ${m.mv}, drag ${Web.drag(P)}`);
+  });
+  test('the drips', () => {
+    const { r } = floor(1);
+    const k = r.racks[0], s = k.scrolls.find(s => s.wet);
+    P.place(s.x, k.y + 4, 0);
+    let warned = 0, landed = false, hp = P.hp, slowed = false;
+    go(6, () => { for (const d of r.drips) { if (d.t < d.tell) warned++; if (d.wet) landed = true; } if (Web.drag(P) < 0.7) slowed = true; });
+    want('drops are warned before they land', warned > 10);
+    want('and land as wet ink', landed);
+    want('a drop that lands on him hurts', P.hp < hp, (hp - P.hp).toFixed(1));
+    want('and its ink slows him', slowed);
+    const e = add('pupil', s.x + 30, k.y - 6); hold(e); const eh = e.hp;
+    go(8, () => { e.x = s.x; e.y = k.y + 4; });
+    want('drops hurt monsters too', e.hp < eh, `${(eh - e.hp).toFixed(0)} of ${e.maxHp}`);
+    want('the tip is ready', !!TUT_FIGHT.tmDrip && TUT_FIGHT.tmDrip.say().join(' ').includes('3 seconds'), TUT_FIGHT.tmDrip.say().join(' '));
+  });
+  test('as shadows', () => {
+    for (const t of TYPES) {
+      if (Q.get('mob') && Q.get('mob') !== t) continue;
+      const e0 = errs.length, { q } = floor(1);
+      const sh = { type: t, grade: 2, deployed: true, level: 12, xp: 0 };
+      G.save.shadows = [sh];
+      const w = makeMob(t, q.cx - 100, q.cy, 'ally', 2); bindShadow(w, sh); G.allies.push(w);
+      const foe = add('pupil', q.cx + 120, q.cy); foe.hp = foe.maxHp = 1e5; hold(foe);
+      const h0 = foe.hp; go(6, (i) => { foe.x = q.cx + 120; foe.y = q.cy; if (Q.has('trace') && i % 10 === 0) log(`   ${w.state} ${w.mv} w ${w.x.toFixed(0)},${w.y.toFixed(0)} tg ${w.target && w.target.type} foe ${foe.hp.toFixed(0)} wait ${w.wait}`); });
+      want(`${t} as a shadow fights`, foe.hp < h0 && errs.length === e0, `${(h0 - foe.hp).toFixed(0)} ${errs.slice(e0).join(' / ')}`);
+    }
+  });
+  log(`\n${ran - bad}/${ran} ok` + (bad ? `, ${bad} BAD` : ''));
+  log('DONE');
+})();
+</script>

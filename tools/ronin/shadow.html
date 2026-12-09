@@ -1,0 +1,234 @@
+<!doctype html>
+<meta charset="utf-8"><title>The Ronin General's shadow</title>
+<style>body { margin: 0; background: #000; color: #ddd; font: 12px monospace; }</style>
+<canvas id="game"></canvas>
+<pre id="out"></pre>
+<script>
+// His Arise and his shadow in the real game (js/boss/ronin-shadow.js): the scene won, lost, held, willing and
+// remembered; the shadow's moves, signature, trait, bond and pair skill. Nothing is stored. Results in the <pre>.
+//   ?only=word                       just the tests whose name has it
+//   ?shot=arise-won|lost|held|willing|knows&at=s     one frame of the scene
+//   ?shot=shade-sweep|crane|line|pair|bond&at=s       one frame of the shadow fighting
+//   ?shot=dirs[&act=wing&at=0.8]                       the shadow from all 8 facings, side by side
+// Shots: bash tools/ronin/shadow-shot.sh out.png "shot=..." (the frame is logged as a data URL and saved).
+const Q = new URLSearchParams(location.search), ONLY = Q.get('only') || '';
+let sn = 11; Math.random = () => { sn = (sn + 0x6D2B79F5) | 0; let t = Math.imul(sn ^ (sn >>> 15), 1 | sn); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const STORE = {};
+Storage.prototype.setItem = (k, v) => { STORE[k] = v; };
+Storage.prototype.getItem = k => STORE[k] ?? null;
+Storage.prototype.removeItem = k => { delete STORE[k]; };
+const list = new XMLHttpRequest(); list.open('GET', '../../index.html', false); list.send();
+for (const m of list.responseText.matchAll(/src="(js\/[^"?]+)/g)) document.write(`<script src="../../${m[1]}?t=${Date.now()}"><\/script>`);
+window.errs = []; addEventListener('error', e => { errs.push(e.message); log('ERROR ' + e.message + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno); });
+const lines = []; function log(s) { lines.push(s); console.log(s); const o = document.getElementById('out'); if (o) o.textContent = lines.join('\n'); }
+</script>
+<script>
+addEventListener('load', () => {
+  // (a busy server can drop a file now and then: load again, a few times)
+  if (errs.length && (+Q.get('try') || 0) < 8) { Q.set('try', (+Q.get('try') || 0) + 1); location.replace('?' + Q); return; }
+  Sfx.play = () => {}; Sfx.intensity = () => {}; frame = () => {};
+  let bad = 0, ran = 0, P, b, ctrl = {};
+  const want = (what, ok, more = '') => { ran++; if (!ok) bad++; log(`${ok ? 'ok ' : 'BAD'} ${what} ${more}`); };
+  const test = (name, fn) => { if (ONLY && !ONLY.split(',').some(w => name.includes(w))) return; try { fn(); } catch (e) { bad++; log(`BAD ${name} ERROR ${e.stack.split('\n').slice(0, 6).join(' | ')}`); } };
+  readCtrl = () => ({ mx: 0, my: 0, aim: { x: P.x + 100, y: P.y }, light: false, lightHeld: false, smash: false, dash: false, q: false, e: false, r: false, t: false, potion: false, held: [], ...ctrl });
+  canvas.width = 1280; canvas.height = 720;
+  const start = (o = {}) => {
+    G.lab = o.lab === false ? null : { god: true }; G.trial = null; G.again = null; G.yard = null; G.exam = null;
+    G.save = { ...newSave(), level: 21, rank: 3, ariseUnlocked: true, command: 6 };
+    G.save.bosses.rourke = { clears: 1, best: 300 };
+    G.gate = 'temple';
+    startRun(); enterRoom(gateNow().rooms.length - 1);
+    b = G.boss; P = G.player; ctrl = {};
+    b.go('idle'); b.rest(); b.gapT = 999; Stage.reset(); G.lockInput = false; Tut.on = null;
+    P.maxHp = P.hp = 1e6; P.mp = P.maxMp = 999;
+    return b;
+  };
+  const go = (t, each) => {
+    for (let i = 0, n = Math.round(t / STEP); i < n; i++) {
+      G.time += STEP; Stage.update(STEP); simStep(STEP); FX.update(STEP); Tut.on = null;
+      if (i % 6 === 0) render(1);
+      if (each && each(i) === 'stop') return true;
+    }
+    return false;
+  };
+  // straight to his end, with the hunter beside him, and on to the screen after it
+  const toCorpse = how => {
+    start({ lab: false });
+    if (how === 'willing') G.save.shadows.push({ type: 'rnGeneral', grade: 1, deployed: false, level: 1, xp: 0 });
+    P.place(b.x + 220, b.y + 80, Math.PI);
+    b.die();
+    go(16, () => (b.state === 'corpse' && G.sub !== 'play' ? 'stop' : 0));
+  };
+  // his shadow on the hunter's side, against three that can't die
+  const shadeFight = (level = 12, grade = 2) => {
+    start({ lab: false });
+    const sh = { type: 'rnGeneral', grade, deployed: true, level, xp: 0, lead: true };
+    G.save.shadows = [sh];
+    b.hp = 0; b.state = 'corpse'; G.enemies = G.enemies.filter(e => e !== b);
+    const w = makeMob('rnGeneral', P.x - 100, P.y - 60, 'ally', grade); bindShadow(w, sh); G.allies.push(w);
+    const foes = [0, 1, 2].map(i => { const e = makeMob('thrall', P.x + 60 + i * 60, P.y - 160 + (i - 1) * 50, 'foe', 0); e.hp = e.maxHp = 1e6; G.enemies.push(e); return e; });
+    return { w, foes };
+  };
+  const snap = (cx, cy, h = 60) => { G.fade = 0; G.impact = null; for (let i = 0; i < 150; i++) updateCamera(STEP, 1); Cam.snap(scrX(cx, cy), scrY(cx, cy, h)); render(1); };
+  // the scene, stepped
+  const cine = (how, secs, each) => {
+    const c = G.cine, at = [0, 1, 2].map(surgeLands);
+    for (let n = 0; n < secs / STEP && G.sub === 'cine'; n++) {
+      G.time += STEP;
+      Bind.down = how === 'held' ? k => k === 'command' && at.some(t => c.t >= t - 0.05 && c.t <= t + 0.05) : () => false;
+      updateCine(STEP); FX.update(STEP);
+      if (each) each(n);
+      if (n % 5 === 0) render(1);
+    }
+    Bind.down = () => false;
+  };
+  const setRoll = how => {
+    const R = G.results;
+    if (how === 'willing') { R.odds = null; R.won = true; return; }
+    R.roll = how === 'lost' || how === 'knows' ? 99.5 : how === 'held' ? R.need + 2 : 0; R.won = R.roll < R.need;
+    if (how === 'knows') R.grudge = 1;
+    if (R.won) G.save.owed.push({ type: 'rnGeneral', grade: R.dom.grade }); else G.save.grudge.rnGeneral = 1;
+  };
+
+  // one picture: S says which (shot=..., at=..., act=...), logged as SHOT name data-url
+  const shotOne = (S, name) => {
+    Object.assign(view, { s: 1, ox: 0, oy: 0 });
+    try {
+      const Q = S, id = Q.get('shot'), at = +Q.get('at') || 1;
+      if (id.startsWith('arise')) {
+        const how = id.split('-')[1] || 'won';
+        toCorpse(how); setRoll(how); startCine(); cine(how, at);
+        G.fade = 0; render(1); log('STATE cine ' + G.cine.kind + ' t ' + G.cine.t.toFixed(2) + ' k ' + (G.cine.k || 0).toFixed(2));
+        return;
+      }
+      if (id.startsWith('shade')) {
+        const mv = id.split('-')[1];
+        const { w, foes } = shadeFight(); const e = foes[1];
+        w.x = e.x - 170; w.y = e.y + 20; w.rig.reset(w.x, w.y, 0); w.state = 'chase';
+        go(0.3);
+        if (mv === 'line') { P.auth = 99; w.sigNext = { target: e }; }
+        else if (mv === 'pair') { P.pairG = PAIR.max; P.aim = angTo(P, e); Pair.use(); }
+        else if (mv === 'bond') { P.bondAt = 0; P.bondDodge(e); }
+        else if (mv) w.begin(mv, e);
+        go(at);
+        snap((w.x + e.x) / 2, (w.y + e.y) / 2);
+        log('STATE shade ' + w.state + ' ' + w.mv + ' ' + w.rig.b.id);
+        return;
+      }
+      if (id === 'dirs') {
+        start({ lab: false }); b.hp = 0; b.state = 'corpse'; G.enemies = [];
+        const cx = P.x, cy = P.y - 40, act = Q.get('act');
+        for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI / 4, w = makeMob('rnGeneral', cx + (i - 3.5) * 120, cy, 'ally', 0);
+          w.rig.reset(w.x, w.y, a); w.state = 'chase';
+          if (act) { w.rig.b.go(act, a); }
+          w.update = function (dt) { this.rig.face = a; this.rig.x = this.x; this.rig.y = this.y; if (act) this.rig.at = Math.min(+Q.get('at') || 0, this.rig.b.t + dt * 4); this.rig.update(dt); };
+          G.allies.push(w);
+        }
+        P.place(cx, cy + 400, -Math.PI / 2);
+        go(act ? 1.5 : 1);
+        Object.assign(view, { s: 1 }); G.fade = 0; for (let i = 0; i < 150; i++) updateCamera(STEP, 1);
+        Cam.snap(scrX(cx, cy), scrY(cx, cy, 50)); Cam.zoom = Cam.z = BASE_ZOOM * 0.9; render(1);
+        log('STATE dirs');
+        return;
+      }
+    } catch (e) { log('SHOTERR ' + name + ' ' + e.stack); }
+    finally { log('SHOT ' + name + ' ' + canvas.toDataURL('image/png')); }
+  };
+  // ?shot=...: one; ?batch=name:shot=dirs,act=wing,at=0.8|name2:...  several in one load
+  if (Q.has('shot') || Q.has('batch')) {
+    document.getElementById('out').style.display = 'none';
+    const items = Q.has('batch') ? Q.get('batch').split('|').map(it => { const [n, q] = it.split(':'); return [n, new URLSearchParams(q.replace(/,/g, '&'))]; }) : [['shot', Q]];
+    for (const [n, S] of items) { errs.length = 0; shotOne(S, n); }
+    return;
+  }
+
+  // ---- the data
+  test('data', () => {
+    want('a boss shadow, from him', SHADOW_DEFS.rnGeneral && SHADOW_DEFS.rnGeneral.from === 'ronin' && SHADOW_DEFS.rnGeneral.boss);
+    want('bond, trait, signature, aspect, pair skill', !!(BONDS.rnGeneral && TRAITS.rnGeneral && SIGS.rnGeneral && ASPECTS.rnGeneral && PAIRS.rnGeneral));
+    want('his Arise is open', !BOSSES.ronin.noArise);
+    want('the words have their numbers', /2\.6/.test(BONDS.rnGeneral.say(BONDS.rnGeneral, 4)) && /0\.5/.test(TRAITS.rnGeneral.say(TRAITS.rnGeneral)) && /560/.test(SIGS.rnGeneral.say()), SIGS.rnGeneral.say());
+    want('his gate name for the card', KITS.rnGeneral.gate === 'The Ink Temple', KITS.rnGeneral.gate);
+    let ok = true; try { const s = portraitSprite('rnGeneral'); ok = s !== undefined; } catch (e) { ok = false; log(e.stack); }
+    want('a portrait for the hub', ok);
+  });
+
+  // ---- the Arise. how: won, lost, held (won by holding every surge), willing (already his), knows (refused before)
+  const arise = how => {
+    toCorpse(how);
+    const R = G.results;
+    if (how !== 'willing') want(`arise ${how}: he can be raised`, G.sub === 'arisePrompt' && R && R.kind === 'rnGeneral' && R.odds && R.odds.total > 0, G.sub + ' ' + (R && R.kind));
+    if (!R) return;
+    setRoll(how);
+    startCine();
+    const c = G.cine; let up = 0, upAt3 = 0, strokes = 0, offered = false;
+    cine(how, 14, () => {
+      const S = b.rnShade; if (!S) return;
+      up = Math.max(up, S.up || 0); strokes = Math.max(strokes, (b.rnStrokes || []).filter(Boolean).length);
+      if (S.id === 'xoffer' && S.t >= 1.3) offered = true;
+      if (c.t > 2.9 && c.t < 3.0) upAt3 = S.up;
+    });
+    want(`arise ${how}: the scene ends`, G.sub === 'results', G.sub + ' ' + c.kind);
+    const has = G.save.shadows.some(x => x.type === 'rnGeneral');
+    const no = how === 'lost' || how === 'knows';
+    want(`arise ${how}: ${no ? 'no shadow, a grudge' : 'his shadow is yours'}`, no ? !has && G.save.grudge.rnGeneral > 0 : has, `holds ${c.holds} has ${has}`);
+    if (!c.willing) want(`arise ${how}: he writes a stroke at you each surge`, strokes === 3, strokes);
+    if (!no) want(`arise ${how}: he comes all the way up, kneels and holds out the sword`, up > 0.99 && offered, up.toFixed(2) + ' ' + b.rnShade.id);
+    if (how === 'knows') want('arise knows: he is already well up when you get there', upAt3 >= 0.39, upAt3.toFixed(2));
+    if (no) want(`arise ${how}: he goes back down into the ink and it dries`, b.rnAway && b.rnShade.up < 0.02 && b.rnPool.r < 2, (b.rnShade.up || 0).toFixed(2) + ' ' + b.rnPool.r.toFixed(1));
+    want(`arise ${how}: no errors`, !errs.length, errs.join(' | '));
+  };
+  for (const how of ['won', 'lost', 'held', 'willing', 'knows']) test('arise ' + how, () => arise(how));
+
+  // ---- the shadow
+  test('shadow', () => {
+    const { w, foes } = shadeFight(12), moves = new Set();
+    let thorns = 0;
+    go(16, () => { if (w.mv && w.state === 'strike') moves.add(w.mv); thorns = Math.max(thorns, w.rig.b.fx.thorns.length); });
+    const hurt = foes.filter(e => e.hp < e.maxHp).length;
+    want('his shadow fights', hurt > 0 && !w.dead, `hurt ${hurt} moves ${[...moves]}`);
+    want('Wing Cut', moves.has('sweep'), [...moves].join());
+    want('Crane Dive at level 12', moves.has('crane'), [...moves].join());
+    want('never his signature on its own', !moves.has('line'));
+    want('Ink Thorns stand up where he hits', thorns > 0, thorns);
+    // the signature
+    const tg = foes[1], hp = tg.hp; P.auth = 99; w.sigNext = { target: tg };
+    let sig = false, burst = false;
+    go(5, () => { if (w.mv === 'line' && w.state === 'strike') { sig = true; if (w.burst) burst = true; } });
+    want('The Single Line, cut and burst', sig && burst && tg.hp < hp, `${sig} ${burst} ${Math.round(hp - tg.hp)}`);
+    // the bond
+    want('his bond is live', !!bondNow('rnGeneral'));
+    const e = foes[2], hp2 = e.hp; P.bondAt = 0;
+    P.bondDodge(e);
+    const cd = P.bondAt - G.simTime;
+    go(0.5);
+    want('Crane from Below: a crane up under the attacker, and it is hurt', e.hp < hp2, Math.round(hp2 - e.hp));
+    want('and its wait is the grade\'s', Math.abs(cd - BONDS.rnGeneral.cd[2]) < 0.01, cd.toFixed(2));
+    want('shadow: no errors', !errs.length, errs.join(' | '));
+  });
+  test('shadow at level 3', () => {
+    const { w } = shadeFight(3), moves = new Set();
+    go(12, () => { if (w.mv && w.state === 'strike') moves.add(w.mv); });
+    want('below level 10, no Crane Dive', !moves.has('crane') && moves.has('sweep'), [...moves].join());
+    want('below level 5, no Ink Thorns', w.rig.b.fx.thorns.length === 0);
+  });
+  test('pair skill', () => {
+    const { w, foes } = shadeFight(12);
+    go(0.5);
+    const hps = foes.map(e => e.hp);
+    P.pairG = PAIR.max; P.aim = angTo(P, foes[1]);
+    want('Ink and Seal starts', Pair.use() && P.state === 'pair', P.state);
+    let strokes = 0, landed = false, z = 0;
+    go(3, () => { if (P.pairOn) { strokes = P.pairOn.wrote; landed = landed || P.pairOn.landed; z = Math.max(z, P.z); } });
+    want('four strokes, the leap, the seal', strokes === 4 && landed && z > 40, `${strokes} ${landed} ${Math.round(z)}`);
+    want('it lands on them', foes.filter((e, i) => e.hp < hps[i]).length >= 2, foes.map((e, i) => Math.round(hps[i] - e.hp)).join());
+    want('and is over', P.state !== 'pair' && w.state !== 'pair' && !w.pairOn, P.state + ' ' + w.state);
+    go(2);
+    want('he fights on after', ['chase', 'windup', 'strike', 'recover'].includes(w.state), w.state);
+    want('pair: no errors', !errs.length, errs.join(' | '));
+  });
+
+  log(`${bad ? 'FAILED' : 'ALL OK'}: ${ran} checks, ${bad} bad, errors ${errs.length}`);
+});
+</script>

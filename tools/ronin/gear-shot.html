@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>ronin gear: one moment</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}iframe{border:0;width:1280px;height:720px;display:block}</style></head>
+<body><iframe id="f" src="../../index.html?lab=ronin"></iframe>
+<script>
+// The Ronin General's gear and skills in the real game, at one moment, for a headless screenshot (tools/ronin/shot.sh with
+// this page in place of game-shot.html: bash tools/ronin/gear-shot.sh out.png "setup=...&sim=0.6").
+//   setup=<js, run once in the game when his fight has begun>   sim=<seconds stepped by hand after it>   each=<js, run every step>
+// The game's own clock is stopped first, so the picture is the moment the steps end.
+const Q = new URLSearchParams(location.search), f = document.getElementById('f');
+f.onload = () => {
+  const W = f.contentWindow, E = code => W.eval(code);
+  const tick = setInterval(() => {
+    E(`if (G.save && G.save.tut) for (const k in TUTS) G.save.tut[k] = 1; Tut.on = null;`);
+    if (!E(`!!(G.boss && G.boss.type === 'ronin' && G.boss.state !== 'intro')`)) return;
+    clearInterval(tick);
+    try {
+      E(`window.__f0 = frame; frame = function (r, d) { if (!window.__man) return; return window.__f0(r, d); };`);
+      E(Q.get('setup') || '');
+      const each = Q.get('each') || '';
+      E(`window.__man = true; for (let i = 0; i < ${Math.round(+(Q.get('sim') || 0) * 60)}; i++) { ${each}; G.player.hp = G.player.maxHp; if (Tut.on) Tut.on = null; window.__f0(1 / 60); } window.__f0(0, true); window.__man = false;`);
+      document.title = 'done';
+    } catch (e) { document.title = 'ERR ' + e.message; document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;top:0;left:0;color:#f00;background:#fff;font:14px monospace">${e.message}</div>`); }
+  }, 100);
+};
+</script></body></html>

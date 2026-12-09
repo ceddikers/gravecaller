@@ -1,0 +1,36 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>ronin skill versions: one moment</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}iframe{border:0;width:1280px;height:720px;display:block}#out{position:fixed;left:0;top:0;color:#0f0;font:11px monospace;display:none}</style></head>
+<body><iframe id="f" src="../../index.html?lab=ronin"></iframe><pre id="out"></pre>
+<script>
+// Seal's and Thorn Stroke's versions (Wide Seal, Held Seal, Crossed Thorns, Step Back) in the real game, driven by JS,
+// for a headless screenshot or a DOM dump of numbers (tools/ronin/ver-shot.sh). As gear-shot.html, plus:
+//   job=gloam|mourn  seal=A|B|''  thorn=A|B|''   the path and the versions picked (both skills learned, both sockets)
+//   mobs=n           n test enemies (fanglings, held in place and never attacking, 99999 health) in an arc 150 ahead of him, the boss sent away
+//   after=<js>       run at the end; its value is written into <pre id="out"> (for --dump-dom)
+// Steps: the setup runs, then sim seconds are stepped by hand, running each every step.
+const Q = new URLSearchParams(location.search), f = document.getElementById('f');
+f.onload = () => {
+  const W = f.contentWindow, E = code => W.eval(code);
+  const tick = setInterval(() => {
+    E(`if (G.save && G.save.tut) for (const k in TUTS) G.save.tut[k] = 1; Tut.on = null;`);
+    if (!E(`!!(G.boss && G.boss.type === 'ronin' && G.boss.state !== 'intro')`)) return;
+    clearInterval(tick);
+    try {
+      E(`window.__f0 = frame; frame = function (r, d) { if (!window.__man) return; return window.__f0(r, d); };`);
+      const job = Q.get('job') || 'gloam', n = +(Q.get('mobs') || 0);
+      E(`(() => { const s = G.save; s.job = '${job}'; jobSync(); s.rnSealSkill = s.rnThornSkill = true; s.talents.sRnseal = s.talents.sRnthorn = true;
+        s.muts.rnseal = '${Q.get('seal') || ''}'; s.muts.rnthorn = '${Q.get('thorn') || ''}'; s.loadout[0] = 'rnseal'; s.loadout[1] = 'rnthorn';
+        const p = G.player, b = G.boss; b.update = function () {}; b.x = p.x + 900; b.y = p.y - 300; b.hidden = true;
+        window.__mobs = [];
+        for (let i = 0; i < ${n}; i++) { const a = -Math.PI / 2 + (i - (${n} - 1) / 2) * 0.5, m = makeMob('fangling', p.x + Math.cos(a) * 150, p.y + Math.sin(a) * 150, 'foe', 0);
+          m.hp = m.maxHp = 99999; m.state = 'chase'; const u0 = m.update, x0 = m.x, y0 = m.y; m.update = function (dt) { u0.call(this, dt); if (this.dead) return; this.x = x0; this.y = y0; this.vx = this.vy = 0; this.state = 'chase'; this.t = 0; }; G.enemies.push(m); __mobs.push(m); }
+        p.thU = p.aim = -Math.PI / 2; G.mouseWorld = { x: p.x, y: p.y - 150 }; FX.clear && FX.clear(); })()`);
+      E(Q.get('setup') || '');
+      const each = Q.get('each') || '';
+      E(`window.__man = true; for (let i = 0; i < ${Math.round(+(Q.get('sim') || 0) * 60)}; i++) { window.__i = i; ${each}; G.player.hp = G.player.maxHp; if (Tut.on) Tut.on = null; window.__f0(1 / 60); } window.__f0(0, true); window.__man = false;`);
+      if (Q.get('after')) document.getElementById('out').textContent = '#' + '#R#' + String(E(Q.get('after'))) + '#' + '#R#';
+      document.title = 'done';
+    } catch (e) { document.title = 'ERR ' + e.message; document.getElementById('out').textContent = 'ERR ' + e.message + '\n' + e.stack; document.getElementById('out').style.display = 'block'; }
+  }, 100);
+};
+</script></body></html>

@@ -1,0 +1,36 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>ronin in the game: one moment</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}iframe{border:0;width:1280px;height:720px;display:block}</style></head>
+<body><iframe id="f" src="../../index.html?lab=ronin"></iframe><div id="dbg" style="position:fixed;left:8px;top:120px;color:#f00;font:12px monospace;background:#fff8;display:none"></div>
+<script>
+// The Ronin General in the real game, set up at one moment, for a headless screenshot (tools/ronin/shot.sh):
+//   ?do=f1 | dom | seal | dot | poem | move=<id>[&act=2]   &wait=<seconds of fight after the set-up>   &at=x,y (pin the hunter,
+//   so the camera holds there)   &sim=<seconds> (step the game by hand first)   &dbg=1 (a line of state)
+const Q = new URLSearchParams(location.search), DO = Q.get('do') || 'f1', WAIT = +(Q.get('wait') || 3), ACT = +(Q.get('act') || 1), AT = Q.get('at');
+const f = document.getElementById('f');
+f.onload = () => {
+  const W = f.contentWindow, E = code => W.eval(code);
+  // (the game's globals are top-level consts: reach them through the frame's own eval)
+  E(`window.shotSetUp = (DO, ACT) => {
+    const b = G.boss, P = G.player;
+    if (DO === 'dom' || DO === 'dot' || DO === 'poem' || ACT === 2) BOSSES.ronin.labAct(b, 2);
+    if (DO === 'seal') b.startMech('seal');
+    if (DO === 'dot') b.startMech('dot');
+    if (DO === 'poem') { b.mechDone = { seal: true, dot: true }; b.queue = []; b.move = null; b.state = 'idle'; b.hp = b.maxHp * 0.14; }
+    if (DO.startsWith('move=')) { b.queue = [DO.slice(5)]; b.state = 'idle'; b.move = null; }
+    // the hunter close below him, so the camera holds them both
+    P.x = b.x + 40; P.y = b.y + 170;
+  };`);
+  const tick = setInterval(() => {
+    E(`if (G.save && G.save.tut) for (const k in TUT_FIGHT) G.save.tut[k] = 1; Tut.on = null;`);
+    if (!E(`!!(G.boss && G.boss.type === 'ronin' && G.boss.state !== 'intro')`)) return;
+    clearInterval(tick);
+    try { W.shotSetUp(DO, ACT); } catch (e) { document.title = 'ERR ' + e.message; console.error(e); }
+    if (Q.get('dbg')) { const d = document.getElementById('dbg'); d.style.display = 'block'; setInterval(() => { try { d.textContent = E(`(() => { const b = G.boss, M = b.M; return [b.state, b.act, M && M.id, M && M.phase, M && M.done, M && M.knots && M.knots.length, b.body.id, G.room.floor ? 'FLOOR' : 'room', G.room.set && G.room.set.K === RnCourt.K, RnDomain.on, (G.simTime|0)].join(' | '); })()`); } catch (e) { d.textContent = e.message; } }, 100); }
+    if (AT) { const [x, y] = AT.split(',').map(Number); setInterval(() => E(`G.player.x = ${x}; G.player.y = ${y};`), 50); }
+    // &sim=<seconds>: step the game by hand that long (headless frames come too slowly to wait for), the hunter pinned
+    const SIM = +(Q.get('sim') || 0), pin = AT ? `G.player.x = ${AT.split(',')[0]}; G.player.y = ${AT.split(',')[1]};` : '';
+    if (SIM) E(`for (let i = 0; i < ${SIM * 60}; i++) { ${pin} G.player.hp = G.player.maxHp; if (Tut.on) Tut.on = null; frame(1 / 60); }`);
+    setTimeout(() => { if (!document.title.startsWith('ERR')) document.title = 'done'; }, WAIT * 1000);
+  }, 100);
+};
+</script></body></html>

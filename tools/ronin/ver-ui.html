@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><body style="margin:0;background:#000;overflow:hidden"><iframe id="f" style="width:1280px;height:720px;border:0" src="../../index.html?step"></iframe><script>
+// The Throne's SKILLS tab and the hub's Skills window with Seal's and Thorn Stroke's sockets, for a headless screenshot:
+// ?own=1 (both skills learned, both sockets, Wide Seal and Step Back picked) or not; ?win=throne|skills; ?pick=<talent id>
+// (bash: chrome --headless=new --screenshot ... "http://localhost:8123/tools/ronin/ver-ui.html?own=1&win=throne&pick=sRnseal")
+const f = document.getElementById('f'), Q = new URLSearchParams(location.search);
+f.onload = () => setTimeout(() => { const W = f.contentWindow, ev = c => W.eval(c);
+  ev('Crash.guard = () => {}; G.settings.tut = false; Tut.on = null;');
+  const own = Q.get('own') === '1', win = Q.get('win') || 'throne';
+  ev(`(() => { const s = G.save; Object.assign(s, { level: 30, clears: 5, job: 'gloam', rnSealSkill: ${own}, rnThornSkill: ${own} }); jobSync();
+    s.talents = ${own} ? { sRnseal: true, sRnthorn: true } : {}; s.muts = ${own} ? { rnseal: 'A', rnthorn: 'B' } : {}; s.loadout[0] = ${own} ? 'rnseal' : s.loadout[0];
+    for (const k in TUTS) s.tut[k] = 1; G.state = 'hub'; Hub.enter('${win}'); Hub.open('${win}'); THRONE.pick = '${Q.get('pick') || 'sRnseal'}'; Hub.skill = '${Q.get('skill') || 'rnseal'}'; })()`);
+  for (let i = 0; i < 40; i++) { if (i === 20) ev(`Input.mouse.x = Input.mouse.y = -999; THRONE.pick = '${Q.get('pick') || 'sRnseal'}'`); W.frame(1 / 60, true); }
+  document.title = 'done';
+}, 2500);
+</script></body></html>

@@ -82,7 +82,8 @@ function claimShadow(s, o) {
 // The game was closed before he raised them: they are waiting for him.
 function fixArise(s) {
   if (!s.grudge || typeof s.grudge !== 'object' || Array.isArray(s.grudge)) s.grudge = {};
-  for (const id in s.grudge) if (!BOSSES[id] || !(s.grudge[id] > 0)) delete s.grudge[id];
+  // (grudges are kept by boss, or by the shadow kind a boss's Arise is for: vorn, the twins, the Ronin General)
+  for (const id in s.grudge) if (!(BOSSES[id] || SHADOW_DEFS[id]) || !(s.grudge[id] > 0)) delete s.grudge[id];
   s.owed = (Array.isArray(s.owed) ? s.owed : []).filter(o => o && SHADOW_DEFS[o.type] && GRADES[o.grade]);
   for (const o of [...s.owed]) {
     claimShadow(s, o);

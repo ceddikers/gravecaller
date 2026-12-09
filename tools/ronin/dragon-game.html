@@ -1,0 +1,39 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>ronin in the game: the spirit dragon</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}iframe{border:0;width:1280px;height:720px;display:block}</style></head>
+<body><iframe id="f" src="../../index.html?lab=ronin"></iframe>
+<script>
+// The spirit dragon in the real game (like game-shot.html, but the game is stepped by hand and then frozen, so the
+// picture is of exactly that moment): bash tools/ronin/shot.sh is not used; run Chrome on this page directly.
+//   ?do=dot|poem  &sim=<seconds stepped after the dragon is out>  &follow=1 (the hunter, and so the camera, kept on the dragon)
+//   do=dot: the eyes are dotted (the hunter cuts no knots, so the clock runs out and the dragon sweeps the court)
+//   do=poem: the death poem (its fourth line is the dragon's)
+const Q = new URLSearchParams(location.search), DO = Q.get('do') || 'dot', SIM = +(Q.get('sim') || 0.3), FOLLOW = Q.has('follow');
+const f = document.getElementById('f');
+f.onload = () => {
+  const W = f.contentWindow, E = code => W.eval(code);
+  const tick = setInterval(() => {
+    E(`if (G.save && G.save.tut) for (const k in TUT_FIGHT) G.save.tut[k] = 1; Tut.on = null;`);
+    if (!E(`!!(G.boss && G.boss.type === 'ronin' && G.boss.state !== 'intro')`)) return;
+    clearInterval(tick);
+    try {
+      E(`(() => { const b = G.boss, P = G.player; BOSSES.ronin.labAct(b, 2);
+        if ('${DO}' === 'dot') b.startMech('dot');
+        if ('${DO}' === 'poem') { b.mechDone = { seal: true, dot: true }; b.queue = []; b.move = null; b.state = 'idle'; b.hp = b.maxHp * 0.14; }
+        P.x = b.x + 40; P.y = b.y + 170; })()`);
+      E(`window.__drag = () => { const s = (G.boss.body.fx.spirits || []).find(o => o instanceof RnDragonSpirit); return s; };
+        // up to 90 s until the dragon is out, then ${SIM} s more
+        let after = -1;
+        for (let i = 0; i < 90 * 60 && after < ${Math.round(SIM * 60)}; i++) {
+          if (after >= 0 || __drag()) after++;
+          G.player.hp = G.player.maxHp; if (Tut.on) Tut.on = null;
+          const d = ${FOLLOW} && __drag(); if (d && d.J) { G.player.x = d.J.root.x; G.player.y = d.J.root.y; G.player.vx = G.player.vy = 0; }
+          frame(1 / 60, false);
+        }
+        window.__frame = frame; frame = () => {}; render(1);`);
+      const d = E(`(() => { const s = __drag(); return s ? ['dragon t=' + s.t.toFixed(2), 'born=' + s.born.toFixed(2), 'ink=' + s.ink.toFixed(2), 'k=' + s.k].join(' ') : 'no dragon'; })()`);
+      console.log('DRAGON ' + d);
+      document.title = 'done ' + d;
+    } catch (e) { document.title = 'ERR ' + e.message; console.log('ERR ' + e.message + ' ' + e.stack); }
+  }, 100);
+};
+</script></body></html>

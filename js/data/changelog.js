@@ -5,6 +5,16 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.97.0', name: 'The Ink Temple', lines: [
+    ['A new B-rank gate, the Ink Temple, opens once you hold B rank. Its boss is the first B-rank gate boss: two forms, two mechanics and a last act of his own.', s => (s.rank || 0) > 2],
+    ["He has his own music for each form and his own sounds, made from the music's drums, bells and flutes.", s => (s.rank || 0) > 2],
+    ["The temple has three floors of its own: the outer stairs, the scriptorium and the sword garden, with four new monsters. In the scriptorium, ink-soaked scrolls drip: a red circle fills for 1 s, then the drop hits for 16 and leaves wet ink that slows you by 40% for 3 s.", s => (s.rank || 0) > 2],
+    ['Beating him gives an Ink Stone; breaking his parts gives their own materials. From them: The Wet Brush (Gloamblade sword), The Ink Scythe (Mourncaller scythe), The Ink Coat and The Red Seal charm.', s => !!(s.bosses.ronin && s.bosses.ronin.clears)],
+    ['Two skills from his parts: Seal (stamp an enemy; your next 3 hits on it burst for 1.6 times your attack) and Thorn Stroke (a rush whose path stands up as thorns).', s => !!(s.bosses.ronin && s.bosses.ronin.clears)],
+    ['Seal and Thorn Stroke each have two versions: Wide Seal and Held Seal, Crossed Thorns and Step Back. The Wet Brush and The Ink Scythe have their own blades, and their light and heavy attacks write in ink: each swing leaves a brushstroke that dries grey and fades in about 1 s, hits splash ink, and heavy attacks leave a blot on the floor.', s => !!(s.bosses.ronin && s.bosses.ronin.clears)],
+    ['He can be raised with Arise. His shadow brings a pair skill, Ink and Seal, and adds max mana.', s => !!(s.bosses.ronin && s.bosses.ronin.clears)],
+    ['Fix: Arise grudges for Vorn and Hale and Hollow are now kept between sessions.', s => !!(s.bosses.demon && s.bosses.demon.clears) || !!(s.bosses.twins && s.bosses.twins.clears)],
+  ] },
   { v: '0.96.0', name: 'Red Songs', lines: [
     ['Red Gate bosses have their own music: a darker, faster, lower take on the boss theme, with a heartbeat drum and a choir under it. Each Red boss has two versions, one for each form.', s => Object.keys(GATES).some(g => redOpen(s, g))],
     ["The Archmage's last mechanic has its own music: a ticking clock under a choir that climbs while you hold the book open.", s => !!(s.bosses.mage && s.bosses.mage.clears)],

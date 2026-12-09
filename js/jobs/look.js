@@ -821,7 +821,8 @@ function jobFrame(st, J, P, f, opts) {
   const weapon = () => {
     const a0 = PR.cur, sk = sheathLen(P); blade = (job === 'mourn' && !P.lent ? jobScythe : hunterSword)(Q(gl), Q(add(gl, { x: bd.x * sk, g: bd.g * sk, u: bd.u * sk })), P, f.hot, f.tick, c); blade.ids = [a0 + 1, PR.cur];
     const motes = job === 'gloam' && typeof JOB !== 'undefined' ? JOB.motes : 0;
-    if (job === 'gloam' && !P.lent) {
+    // (P.inkBlade: the Ronin General's ink weapons, set only in their looks in jobs/ronin.js: no violet smoke on them)
+    if (job === 'gloam' && !P.lent && !P.inkBlade) {
       // a ribbon of violet smoke coiled round the blade, crawling toward the point; thicker with every mote
       const A = blade[0], Bq = blade[1], bx = Bq.x - A.x, by = Bq.y - A.y, BL = Math.hypot(bx, by) || 1, px = -by / BL, py = bx / BL, amp = 1.4 + motes * 0.35;
       for (let i = 0; i <= 14; i++) {
@@ -950,7 +951,7 @@ function jobFrame(st, J, P, f, opts) {
   st.glow = []; st.fx = [];
   const rnd = k => { const v = Math.sin((f.tick + 1) * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
   const ember = (x, y, b, a) => st.fx.push({ x: Math.round(x), y: Math.round(y), c: P.soul[b], a });
-  if (blade) {
+  if (blade && !(P.inkBlade && !P.lent)) {   // (the ink weapons, jobs/ronin.js: no job embers or glow along the blade; ink drips instead)
     const [p, q] = blade;
     for (const t of [0.15, 0.5, 0.85]) st.glow.push({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t, r: f.hot ? 7 : 5, a: f.hot ? 0.13 : 0.06, c: P.edgeGlow });
     for (let k = 0, m = f.hot ? 11 : 4; k < m; k++) {
