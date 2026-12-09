@@ -544,8 +544,9 @@ These are the showpieces (rule 11):
     his Arise, shadow and pair skill Ink and Seal (js/boss/ronin-shadow.js, NOTES-shadow.md); the temple's three floors,
     four monsters and the dripping-scroll hazard (js/boss/temple-floors.js, js/monsters/temple.js, NOTES-temple.md); the
     tiger rebuilt on its own cat skeleton in the crane's ink look (NOTES-tiger.md); a real spirit dragon (js/boss/ronin-dragon.js,
-    NOTES-dragon.md). All awaiting the user's look. Still open: weapon sprites for the two weapons (recoloured blades now),
-    skill versions for Seal and Thorn Stroke, the blade hidden at rest when he faces away, his par from real play.
+    NOTES-dragon.md). All awaiting the user's look. Since done (checked 2026-12-09): the two weapons' own sprites and
+    skill versions for Seal and Thorn Stroke (NOTES-gear.md), and the blade in sight at rest and walking from all 8 sides
+    (RN_SHOWN in ronin-body.js). v0.97.1 added the torn binding and his shadow's Grave Kin. Still open: his par from real play.
 
 ## 12. Questions for the user
 
