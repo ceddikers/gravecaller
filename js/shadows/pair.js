@@ -1059,94 +1059,7 @@ function tholeOrbAt(w) {
 }
 const THWILD_ORB = { f: 30, u: 6 };
 
-// Mirror Outcry: Thole, gone over into his corrupted form, stands right behind him on his line and fires his Outcry
-// into the hunter's back; he takes it through himself and it goes on out of his blade on the same line, wider.
-// back: how far behind him Thole stands; wild: when he has gone over; gather, fire: the orb, then the beam; catch:
-// when it reaches him; beam: how long it runs; w, wOut: how thick it is going in and coming out.
-const MIRROR = { back: 190, wild: 0.45, gather: 0.5, fire: 1.2, catch: 1.28, beam: 1.05, dur: 2.9, w: 9, wOut: 15, len: 620,
-  hit: { mult: 1.5, every: 0.14, wide: 80, kb: 150, stagger: 5, tier: 2 }, end: { mult: 3.4, wide: 100, kb: 320, stagger: 12, tier: 3 } };
 const PAIR_THOLE = {};
-PAIR_THOLE.mirror = {
-  name: 'Mirror Outcry', turn: 12,
-  start(p, w, P) {
-    const M = MIRROR, a = P.ang, q = { x: p.x - Math.cos(a) * M.back, y: p.y - Math.sin(a) * M.back, r: 40 };
-    keepInRoom(q, 40);
-    pairBring(w, q.x, q.y, a);
-    w.x = q.x; w.y = q.y; w.ang = a;
-    w.state = 'pair'; w.t = 0;
-    P.dur = M.dur; P.f = a; P.t2 = M.catch + M.beam; P.at = q;
-    P.rays = new PairRays(P, P => this.rays(p, w, P), () => []);
-    G.projectiles.push(P.rays);
-    tholeTurns(w);
-    p.thU = a;
-  },
-  rays(p, w, P) {
-    const t = P.t, M = MIRROR, out = [];
-    if (t < M.fire || t > P.t2 + 0.12) return out;
-    const end = clamp((P.t2 + 0.12 - t) * 7, 0, 1), on = clamp((t - M.fire) * 12, 0, 1), q = tholeOrbAt(w), m = pairMuzzle(p), pulse = 1 + 0.08 * Math.sin(t * 40);
-    // Thole's, into his back: it runs on the hunter's own line, and stops at him
-    const back = { x: p.x - Math.cos(P.f) * 10, y: p.y - Math.sin(P.f) * 10 }, into = Math.max(0, dist(q, back)) * clamp((t - M.fire) / (M.catch - M.fire), 0, 1);
-    out.push({ x: q.x, y: q.y, u: q.u, ang: angTo(q, back), len: into, w: M.w * on * end * pulse, glow: 34, u2: m.u, a: 0.26 });
-    // and on out of his blade, the same line, wider
-    if (t >= M.catch) {
-      const grow = clamp((t - M.catch) * 8, 0, 1);
-      out.push({ x: m.x, y: m.y, u: m.u, ang: P.f, len: Math.min(M.len, Math.max(60, rayToEdge(m.x, m.y, P.f))) * grow, w: M.wOut * grow * end * pulse, from: 1, glow: 44, a: 0.3 });
-    }
-    return out;
-  },
-  shadow(w, P) { w.x = P.at.x; w.y = P.at.y; return P.f; },
-  shadowPose(w, P) {
-    const t = P.t, M = MIRROR;
-    if (t < M.gather) return THWILD.wild(2.4);
-    if (t < M.fire) return THWILD.gather(smooth((t - M.gather) / (M.fire - M.gather)));
-    if (t < P.t2) return THWILD.fire(Math.sin(t * 7));
-    return THWILD.back(t < P.t2 + 0.3 ? 2.6 : 1.5);
-  },
-  step(p, w, P, dt) {
-    const t = P.t, M = MIRROR;
-    if (t >= M.gather && t < M.fire) {
-      const k = (t - M.gather) / (M.fire - M.gather), q = tholeOrbAt(w);
-      Cam.shake(1 + 3 * k, 0.1);
-      if (Math.random() < dt * (20 + 40 * k)) { const a = rand(TAU), r = rand(50, 110); FX.bit(q.x + Math.cos(a) * r, q.y + Math.sin(a) * r, { z: q.u, vx: -Math.cos(a) * r * 3, vy: -Math.sin(a) * r * 3, vz: 0, grav: 0, life: 0.3, cols: SHADE_BITS }); }
-    }
-    if (t >= M.fire && !P.fired) { P.fired = true; Sfx.play('thBeam'); Cam.shake(6, 0.25); const q = tholeOrbAt(w); FX.ring(q.x, q.y, 10, 90, PAIR.col, 0.35, 6); }
-    if (t >= M.catch && !P.caught) {
-      P.caught = true; Sfx.play('thBeam'); Sfx.play('slashHeavy'); Cam.shake(10, 0.35); feel(3);
-      const m = pairMuzzle(p); FX.burst(m.x, m.y, 20, '#e4d8ff', { z: m.u, speed: 320 }); FX.ring(p.x, p.y, 20, 160, PAIR.col, 0.45, 9); FX.crack(p.x, p.y, 60);
-    }
-    if (t >= M.catch && t < P.t2) {
-      const H = M.hit, m = pairMuzzle(p), len = Math.min(M.len, rayToEdge(p.x, p.y, P.f));
-      pairLane(P, p.x, p.y, P.f, len, H.wide, H.every, e => { if (p.strike(e, p.atkP * H.mult * p.skillP * P.k, { id: 'MIRROR', kb: H.kb, stagger: H.stagger, tier: H.tier, ang: P.f }, true)) feel(1, e); landBlow(true, e, w.dmg * 0.3 * P.k, w, { ang: P.f, kb: 0, stagger: 0, tier: 1 }); });
-      Cam.shake(3, 0.1);
-      const ex = p.x + Math.cos(P.f) * len, ey = p.y + Math.sin(P.f) * len;
-      if (Math.random() < dt * 50) FX.bitBurst(ex, ey, 14, 4, { ang: P.f + Math.PI, spread: 1.3, speed: 320, up: 240, cols: SHADE_BITS });
-      if (Math.random() < dt * 40) FX.bitBurst(m.x, m.y, m.u, 2, { speed: 200, up: 120, cols: SHADE_BITS });
-    }
-    // the last of it goes out as one blow down the line
-    if (t >= P.t2 && !P.last1) {
-      P.last1 = true;
-      const E = M.end;
-      pairLane(P, p.x, p.y, P.f, Math.min(M.len, rayToEdge(p.x, p.y, P.f)), E.wide, 0, e => p.strike(e, p.atkP * E.mult * p.skillP * P.k, { id: 'MIRROR', kb: E.kb, stagger: E.stagger, tier: E.tier, ang: P.f }, true));
-      FX.slash({ src: p, ang: P.f, z: 46, thrust: true, w: 30, len: 340, sweep: 0.04, life: 0.3, cols: VS.stab });
-      Sfx.play('thCut', 2); Cam.shake(7, 0.25);
-    }
-    if (t >= P.t2 + 0.1 && !P.back) { P.back = true; shadeBurst(w.x, w.y, 8, 60, 30); }
-    // the beam into his back pushes him on a little
-    const push = t >= M.catch && t < P.t2 ? 20 : 0;
-    p.fvx = Math.cos(P.f) * push; p.fvy = Math.sin(P.f) * push; p.z = 0;
-    p.thU = P.f; p.atkAng = p.thU;
-    p.dY = Math.max(0, w.y - p.y) + 12;
-  },
-  end(p, w, P) { if (!w.dead) { w.state = 'chase'; w.t = 0; w.move = null; } },
-  pose(p, P, base) {
-    const t = P.t, M = MIRROR, A = AP.OUTCRY, G2 = A.G2 || A.G;
-    if (t < M.catch) return mixPose(base, G2, smooth(clamp(t / 0.5, 0, 1)));
-    if (t < M.catch + 0.08) return mixPose(G2, A.S, smooth((t - M.catch) / 0.08));
-    if (t < P.t2) { const s = mixPose(A.S, A.F, 0.5 + 0.5 * Math.sin(t * 30)); s.k = 5; return s; }
-    return mixPose(A.F, base, smooth(clamp((t - P.t2) / 0.5, 0, 1)));
-  },
-};
-
 // An afterimage: a copy of a body's last drawn sprite, washed violet, left where it was and fading (with a streak to
 // where it went). Uses Rourke's snapshot (rkSnap), so any rig with a drawn sprite can leave one.
 class PairEcho {
@@ -1288,8 +1201,8 @@ PAIR_THOLE.son = {
     return mixPose(A.F, base, smooth(clamp((t - P.t2) / 0.5, 0, 1)));
   },
 };
-// (the user picked Father and Son, 2026-12-07; ?tholepair=mirror still plays the other)
-PAIRS.thole = PAIR_THOLE[new URLSearchParams(location.search).get('tholepair') === 'mirror' ? 'mirror' : 'son'];
+// (the user picked Father and Son, 2026-12-07; the other, Mirror Outcry, was removed in plan 21)
+PAIRS.thole = PAIR_THOLE.son;
 
 // ---------------------------------------------------------------- a weapon handed to him
 

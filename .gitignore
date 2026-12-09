@@ -191,3 +191,17 @@ _site/
 /tools/wrap-debug.html
 /tools/yard-test.html
 docs/plan/SPOILERS-ronin-general.md
+
+# plan 21 build 10: every shot and film folder under tools/, by pattern, so `git add tools` can't take hundreds of MB
+# of review media (the hand-listed lines above stay). To commit one anyway: git add -f <path>
+tools/**/shots*/
+tools/**/*-shots/
+tools/**/music-shots/
+tools/film/*/
+tools/film/*.png
+tools/film/*.py
+tools/film/*.sh
+tools/ronin/ref/
+tools/ronin/*.png
+tools/new-music/previews/
+tools/rider/

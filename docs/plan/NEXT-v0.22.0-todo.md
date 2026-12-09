@@ -1,3 +1,7 @@
+> **CLOSED (2026-12-09, plan 21 build 10).** v0.22.0 shipped long ago and the gear has been reworked since (one part
+> per boss in v0.99.8). Nothing below is still to do: salt tuning and finisher looks belong to later passes, and the
+> old test pages it names are workshop files. Kept only as a record.
+
 # v0.22.0 "The Fourth Cut": what's left (as of 2026-12-02)
 
 The gear rework from the user's handwritten notes is built but **not committed or pushed**. The design and the user's

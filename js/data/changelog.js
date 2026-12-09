@@ -5,6 +5,9 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.99.11', name: 'Tidy', lines: [
+    "Housekeeping only: old code nothing used is gone (the stone Measure exam, Thole's unused second pair skill), and a few picture stores that only grew are emptied once full, so a long session uses less memory.",
+  ] },
   { v: '0.99.10', name: 'Safer Saves', lines: [
     "The save from before each session is kept as a backup. If your save can't be read, the backup is loaded and you are told, and the broken one is kept, not written over.",
     "If the browser refuses to save your progress, you are told at once, and pointed to OPTIONS > SAVE to copy a save code.",

@@ -173,7 +173,6 @@ function drawHud() {
     drawBossStatus(b, bx, by, bw, by + (b.parts ? 60 : 36));
   }
 
-  if (G.exam && G.exam.foe) drawMeasureBar(G.exam.foe);
   if (r.goal && r.goal.hud && !r.cleared) r.goal.hud();
   if (!b && !(r.goal instanceof HuntGoal && !r.cleared)) drawMarkedBar();   // (a champion that isn't the room's goal: world/goals.js)
 

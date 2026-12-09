@@ -17,7 +17,7 @@ function glow(ctx, x, y, r, color, alpha = 1) {
     g.globalAlpha = 0.9;
     g.fillStyle = gr;
     g.fillRect(0, 0, 64, 64);
-    glowCache[color] = c;
+    capCache(glowCache, 300); glowCache[color] = c;
   }
   const prev = ctx.globalAlpha;
   ctx.globalAlpha = prev * alpha;
@@ -158,6 +158,7 @@ const cssCache = {};
 function cssRGB(c) {
   if (cssCache[c]) return cssCache[c];
   const m = /rgba?\(([^)]+)\)/.exec(c);
+  capCache(cssCache, 3000);
   if (m) { const v = m[1].split(',').map(Number); return (cssCache[c] = [v[0], v[1], v[2], v[3] === undefined ? 1 : v[3]]); }
   return (cssCache[c] = [...hexRGB(c.length === 4 ? '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3] : c), 1]);
 }
@@ -171,6 +172,7 @@ const fxToneCache = {};
 function fxTones(color) {
   if (fxToneCache[color]) return fxToneCache[color];
   const c = cssRGB(color).slice(0, 3), pale = Math.min(...c) > 225, P = (a, b, k) => packRGB(...mixRGB(a, b, k));
+  capCache(fxToneCache, 600);
   return (fxToneCache[color] = [P(c, [255, 255, 255], 0.65), pale ? P(c, [130, 160, 235], 0.4) : packRGB(...c), P(c, [34, 18, 92], 0.5), P(c, [8, 6, 26], 0.8)]);
 }
 

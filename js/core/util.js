@@ -106,3 +106,7 @@ const Input = {
 // Half metres up to 10, whole ones past it.
 const UNIT_M = 50;
 function meters(u) { const m = u / UNIT_M; return `${m < 10 ? Math.max(0.5, Math.round(m * 2) / 2) : Math.round(m)} m`; }
+
+// A cache that would only grow is emptied once it has taken `most` new entries (plan 21 build 10; pixui.js textCache
+// does the same). Call it as an entry goes in.
+function capCache(o, most) { if ((o.__n = (o.__n || 0) + 1) > most) { for (const k in o) delete o[k]; o.__n = 1; } }

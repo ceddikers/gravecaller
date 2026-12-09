@@ -291,7 +291,6 @@ function enterRoom(i) {
   Cam.snap(scrX(p.x, p.y), scrY(p.x, p.y, 45));
   G.fade = 1;
   // nobody comes into an exam with him
-  if (G.exam && !def.boss) { G.room.cleared = true; setupMeasure(G.room); return; }
   // (into a promotion he brings one boss shadow only: his lead if it is one, else the first he has out)
   if (G.exam) { p.potions = 0; const sh = examShadow(G.save); if (sh) spawnWolf(sh.type, p.x - 90, p.y + 30, 'ally', sh.grade, sh); } else fielded(G.save).forEach((s, k) => {
     const side = k % 2 ? 1 : -1;
@@ -582,7 +581,6 @@ function drawWorld(alpha) {
     drawRoomFires(ctx, r);
     if (r.pit) for (const c of r.cages) c.drawEyes(ctx);
 
-    if (G.exam) drawExamSeals(ctx);
     if (r.goal && r.goal.ground) r.goal.ground(ctx);
     if (r.floor) FloorArt.ground(ctx, r);
     FX.drawGround(ctx);   // solid pixels, so it goes under everything that can hurt: burning floor, then warnings

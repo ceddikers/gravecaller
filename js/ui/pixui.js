@@ -300,6 +300,7 @@ function uiArt(key, w, h, fn) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d');
   fn((x, y, rw, rh, col) => { g.fillStyle = col; g.fillRect(x, y, rw, rh); }, g, w, h);
+  capCache(artCache, 800);
   return (artCache[key] = c);
 }
 // Fills a rectangle from one tone to the next, dithered. tones: light to dark, top to bottom.
@@ -488,6 +489,7 @@ const toneCache = {};
 // A colour made brighter or darker: times f, plus up.
 function toneOf(color, f, up = 0) {
   const key = color + f + ',' + up;
+  if (!toneCache[key]) capCache(toneCache, 3000);
   return toneCache[key] || (toneCache[key] = `rgb(${cssRGB(color).slice(0, 3).map(v => Math.round(Math.min(255, v * f + up))).join()})`);
 }
 
