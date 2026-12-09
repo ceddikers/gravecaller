@@ -257,6 +257,11 @@ const FULL_SAVE = `(() => {
     r = ev(`(() => { const s = readSave(JSON.stringify(Object.assign(newSave(), { clears: 1, ariseUnlocked: true, level: 6 }))); return [Shown.grave(s), hasCrown(s)].join(); })()`);
     check('a new save after one kill has neither yet', r === 'false,false', r);
     ev(FULL_SAVE);
+    // plan 21 build 4: no tip runs long, and HELP's tips page draws with every tip seen
+    r = ev(`(() => { const long = []; for (const k in TUTS) { let n = 0; try { n = TUTS[k].say().join(' ').split(/\s+/).length; } catch (e) {} if (n > 45) long.push(k + ' ' + n); } return long.join() || 'ok'; })()`);
+    check('every tip is 45 words or fewer', r === 'ok', r);
+    r = ev(`(() => { const t = G.save.tut; G.save.tut = Object.fromEntries(Object.keys(TUTS).map(k => [k, 1])); try { Help.page = 'tips'; for (const [g] of HELP_GROUPS) { Help.group = g; Help.pick = null; drawHelpPanel(300, 100, 900, 520); } return 'ok'; } catch (e) { return e.message; } finally { G.save.tut = t; Help.page = 'controls'; } })()`);
+    check('HELP shows every tip group', r === 'ok', r);
     // the opening with a first frame shorter than one step (crashed before v0.98.2), then a normal one
     ev('Hub.win = false; G.save = newSave(); Opening.start();');
     r = (() => { try { W.frame(0, true); W.frame(0.004, true); W.frame(1 / 60, true); return errs(); } catch (e) { return ['THROWN ' + e.message]; } })();

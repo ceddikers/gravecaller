@@ -33,7 +33,7 @@ const TUT_FIGHT = {
   // the first time an unlit grave light (world/run.js) is close by: the window is round the flame itself
   glight: { title: 'A GRAVE LIGHT', at: () => { const t = graveLightNear(); if (!t) return null; const [sx, sy] = tutScreen(t.x, t.y, 20); return [sx - 70, sy - 80, 140, 120]; },
     when: c => !!c.r.floor && !c.run.red && !!graveLightNear(380),
-    say: () => ['A pale flame on a few stones. Every floor hides one, off the straight way down. Walk into it to light it.', `Light all three in one run and the boss pays more: +${LIGHTS.arise} to the Arise roll or, if you already have its shadow, its keepsake for sure.`, 'The three pale diamonds after the floor number, top left, show how many are lit.'] },
+    say: () => ['A pale flame. Every floor hides one off the main way. Walk into it to light it.', `Light all three in one run and the boss pays more: +${LIGHTS.arise} to the Arise roll, or its keepsake for sure if you have its shadow.`] },
   squad: { title: 'YOUR SHADOWS', at: [20, 70, 262, 130], when: c => G.allies.length > 0 && c.t > 2,
     say: () => ['The dead you have raised fight beside you. Each one\'s health is here, and a fallen one comes back by itself.', `${Bind.label('command')} sends them all at whatever is under the cursor.`] },
   soul: { title: 'A FLAME', at: null, when: c => G.souls.length > 0 && c.s.ariseUnlocked,
@@ -43,14 +43,14 @@ const TUT_FIGHT = {
   boss: { title: 'A BOSS', at: [280, 12, 720, 92], when: c => !!c.b && c.b.state !== 'intro' && !c.b.dead && !G.exam,
     say: () => ['Red is its health. The bar under it is STAGGER: your hits fill it, heavy attacks most of all, and a full bar knocks it down for a while.', 'The diamonds are three parts of it you can break.'] },
   mech: { title: 'A MECHANIC', at: [280, 12, 720, 92], when: c => !!c.b && !!c.b.mech && !c.b.dead,
-    say: () => ["Its bars went grey: this is a MECHANIC. Until it is over the boss can't be hurt or staggered, and nothing you do will stop it.", "It gives you a job instead. Do it, or take a huge hit. Pair skills and dodges won't save you from it."] },
+    say: () => ["Its bars went grey: a MECHANIC. Until it ends the boss can't be hurt or staggered.", "It gives you a job instead: do it, or take a huge hit. Pair skills and dodges won't save you."] },
   twins: { title: 'TWO BODIES, ONE LIFE', at: [280, 12, 720, 92], when: c => !!c.b && c.b.type === 'twins' && c.seen('boss') && c.b.state !== 'intro' && !c.b.dead && c.bossT > 4,
     say: () => ['One bar for both. Hurting Hale burns it from the left, hurting Hollow from the right. Each has his own stagger bar under it.', 'Left alone, Hale sharpens his axe and Hollow ties a noose. Any hit stops them.'] },
   // Vorn (plan 16): his iai stance, and flight
   stance: { title: 'HAND ON THE HILT', at: null, when: c => !!c.b && c.b.type === 'demon' && c.b.body && c.b.body.id === 'iai' && c.b.body.t > 0.95 && c.b.body.t < 2.1 && !c.b.body.drew,
-    say: () => ['He is waiting with his sword sheathed. Attack or dash inside the pale ring and he draws first, straight through you.', 'Stay out of the ring, or stand still and wait. When he draws, a red line crosses the hall: step off it.'] },
+    say: () => ['His sword is sheathed. Attack or dash inside the pale ring and he draws first, straight through you.', 'Stay out of the ring, or stand still. When he draws, a red line crosses the hall: step off it.'] },
   aloft: { title: 'IN THE AIR', at: null, when: c => !!c.b && c.b.type === 'demon' && (c.b.z || 0) > 70 && !c.b.dead,
-    say: () => ["He is flying: your melee can't reach him up there. Skills that fly or land at range still hit.", 'His shadow on the floor shows where he is. When he comes down he stays crouched a moment: that is the time to hit him.'] },
+    say: () => ["He is flying: your sword can't reach him. Skills that fly or land at range still hit.", 'His shadow on the floor shows where he is. When he lands he stays crouched a moment: hit him then.'] },
   sentence: { title: 'SENTENCED', at: null, when: c => !!c.b && c.b.type === 'demon' && !!c.b.body && (c.b.body.fx.live || []).some(h => h.hp !== undefined && !h.fell),
     say: () => ['A red line rings your neck. Until it fades, anything that hits you brings his big blade down on you.', 'Dodge everything for a few seconds. The small cuts count too.'] },
   thorns: { title: 'THORNS', at: null, when: c => !!c.b && c.b.type === 'demon' && !!c.b.body && (c.b.body.fx.live || []).filter(h => h.thorn).length > 4 && c.b.body.id !== 'thorn',
@@ -86,11 +86,13 @@ const TUT_FIGHT = {
   blue: { title: 'A BLUE FLASH', at: null, when: c => !!c.b && bossBlue(c.b) && dist(c.p, c.b) < 520,
     say: () => ['It flashed BLUE: this one attack can be COUNTERED.', 'One light attack, then a heavy attack, from in front, started while the blue shows. It knocks the boss flat.', 'The diamond on a key marks a move that can counter.'] },
   knocked: { title: 'KNOCKED DOWN', at: null, when: c => c.p.state === 'knock' && !!c.p.kn && c.p.kn.down,
-    say: () => ["The biggest hits throw you off your feet. Nothing can hit you while you are down. You get up by yourself after a moment, or press SPACE to push yourself up on your hands and hop clear at once: that is GET UP, on your action bar, and it has a cooldown.", "Once you are up you can't be knocked down again for a few seconds (STEADY, over your health bar). Hits still hurt and push you."] },
+    say: () => ['The biggest hits throw you off your feet. Nothing can hit you while you are down.', `You get up by yourself, or press ${Bind.label('dash')} to GET UP at once. GET UP is on your action bar and can be used every ${KNOCK.cd} seconds.`] },
+  steady: { title: 'STEADY', at: null, when: c => c.seen('knocked') && c.p.state !== 'knock' && (c.p.kdGuard || 0) > 0,
+    say: () => [`After you get up you can't be knocked down again for ${KNOCK.guard} seconds: STEADY, over your health bar.`, 'Hits still hurt and push you.'] },
   held: { title: 'HELD', at: () => [VW / 2 - 230, VH - 214, 460, 62], when: c => !!c.p.wrap,
     say: () => ['Something has hold of you. Press any attack, quickly, to break out: each press is one of the diamonds.', 'A shadow that hits whatever holds you frees you at once.'] },
   parts: { title: 'BREAKING PARTS', at: [560, 76, 160, 34], when: c => c.seen('boss') && !!c.b && !c.b.dead && c.b.state !== 'intro' && c.bossT > (tutorialFight(c.b) ? 5 : 14),
-    say: () => ['Stand on a part\'s side of the boss and put the cursor on it. Gold corners mean your hits are wearing it down.', 'A broken part stops what the boss was doing, and what it leaves can be forged into gear.', ...(tutorialFight(G.boss) ? ['Something in that fang is worth taking. Break it and see what the System makes of it.'] : [])] },
+    say: () => ['Stand on a part\'s side of the boss and aim at it. Gold corners mean your hits are wearing it down.', 'A broken part interrupts the boss, and what it drops can be forged into gear.', ...(tutorialFight(G.boss) ? ['Something in that fang is worth taking. Break it and see what the System makes of it.'] : [])] },
   // the first time a broken part teaches him a skill (the user, 2026-12-05)
   link: { title: 'A LINK SKILL', at: null, when: c => !!c.run.learned && !!SKILLS[c.run.learned],
     say: () => { const S = SKILLS[G.run.learned]; return [`The System took the broken piece and studied it, down to the blood. What made the boss strong is yours now: ${S.name}.`, 'Some parts of every boss carry one of its moves. Break the right one and you learn it, once.', 'It goes on a free key if there is one. If not, put it on a key under Skills at home.']; } },
@@ -101,11 +103,11 @@ const TUT_FIGHT = {
     say: () => [`You have ${dashMax()} dashes in a row. The dial by your head shows them, one slice per charge; an empty slice fills round again by itself.`, 'A perfect dodge gives one back at once.'] },
   anchor: { title: 'AN ANCHOR', at: () => { const a = anchorNear(); if (!a) return null; const [sx, sy] = tutScreen(a.x, a.y, 60); return [sx - 90, sy - 110, 180, 170]; },
     when: c => !!c.r.floor && !c.r.active && !!anchorNear(460),
-    say: () => [`A splinter of the gate. Strike it: its room shuts and sets you a task, written at the top. Finish it and the splinter breaks.`, `The diamonds after the floor's number, top left, are how many must break before the portal ${G.room.n === 2 ? 'to the boss' : 'down'} opens.`] },
+    say: () => [`An anchor of the gate. Strike it: its room shuts and sets you a task, written at the top. Finish it and the anchor breaks.`, `The diamonds after the floor number show how many must break before the way ${G.room.n === 2 ? 'to the boss' : 'down'} opens.`] },
   hall: { title: 'SHUT IN', at: [VW / 2 - 200, 28, 400, 28], when: c => { const r = c.r; if (!r.floor || !r.places) return false; const q = r.places[Floor.regionAt(c.p.x, c.p.y)]; return !!q && !!q.flow && r.locked.has(q.i) && Floor.stirs(q); },
     say: () => ['The ways out of this hall are shut until it is cleared. More climb out of the cracks as the first ones fall.', 'The number at the top is how many are still to come.'] },
   fire: { title: 'A FIRE', at: () => { const f = G.room.fire; if (!f) return null; const [sx, sy] = tutScreen(f.x, f.y - 120, 20); return [sx - 130, sy - 120, 260, 190]; }, when: c => !!c.r.floor && !!c.r.fire,
-    say: () => ['If you die on this floor you wake here, with the potions you had when you lit it, and your fallen shadows come back to it.', 'Its light shows the floor\'s fallen hunter and grave light on your map. The gifts beside it: take one.'] },
+    say: () => ['If you die on this floor you wake here, with the potions you had when you lit it, and your fallen shadows come back.', 'It also marks the fallen hunter and grave light on your map. Take one gift beside it.'] },
   fallen: { title: 'A FALLEN HUNTER', at: () => { const h = thingNear(FallenHunter, 420); if (!h) return null; const [sx, sy] = tutScreen(h.x, h.y, 50); return [sx - 110, sy - 120, 220, 170]; },
     when: c => !!thingNear(FallenHunter, 420, h => !h.used && h.ready()),
     say: () => [`Hold ${Bind.label('command')} by them to take one of their MEMORIES: a power that lasts until you go home.`, 'What you carry lines up under your shadows, top left. Rest the mouse on one to read it.'] },
@@ -117,13 +119,13 @@ const TUT_FIGHT = {
   hazard: { title: 'A HAZARD ROOM', at: null, when: c => !!c.r.active && c.r.active.goal === 'traps' && c.r.active.on,
     say: () => ['The floor here is a trap. Each plate glows before it strikes: be somewhere else when it does.', 'Clear the room and you choose a memory.'] },
   champion: { title: 'A CHAMPION', at: null, when: c => !!markedNear(560),
-    say: () => { const e = markedNear(900), T = e && TRAITS_M[e.marked.trait]; return ['One of them has a name. It is bigger, hits harder and is harder to stagger, and it pays more.', ...(T ? [`${T.name}: ${T.say}.`] : []), 'Its name and what it does are over its bar at the top, and the mouse on the bar says what that means.']; } },
+    say: () => { const e = markedNear(900), T = e && TRAITS_M[e.marked.trait]; return ['One of them has a name: bigger, harder to stagger, hits harder, and pays more.', ...(T ? [`${T.name}: ${T.say}.`] : []), 'Rest the mouse on its bar at the top to read what it does.']; } },
   statuses: { title: 'BUFFS AND DEBUFFS', at: () => statusRect(), when: c => !!statusRect(),
-    say: () => ['These marks are what is on you, and on the boss: a gold edge helps, a red edge hurts. The dark that grows over one is its time running out, and a number is its stacks.', 'Rest the mouse on one to see what it does and how long is left.'] },
+    say: () => ['These marks are what is on you and on the boss: a gold edge helps, a red edge hurts. The dark growing over one is its time running out.', 'Rest the mouse on one to read it.'] },
   enrage: { title: 'ENRAGED', at: [VW / 2 - 330, 14, 716, 60], when: c => !!c.b && c.b.rageStage > 0 && !c.b.dead,
-    say: () => ['The fight has gone on long. The boss is ENRAGED: it moves and hits harder, and grows angrier every 30 seconds.', 'Go long enough and it goes into a FRENZY. The diamond right of its bar fills toward this; rest the mouse on it to see when.'] },
+    say: () => ['The fight has gone on long: the boss is ENRAGED. It moves and hits harder, and more every 30 seconds.', 'Later it goes into a FRENZY. Rest the mouse on the diamond right of its bar to see when.'] },
   red: { title: 'A RED GATE', at: null, when: c => !!c.run.red && c.t > 1.5,
-    say: () => [`The same gate, crueller: one sealed floor, and every anchor must break to reach the boss. Its boss has more health, hits harder, and does things it never did before.`, `You may fall to the Red boss ${RED.tries} times; the next fall throws you out. It pays half as much again.`] },
+    say: () => [`The same gate, crueller: one sealed floor, and every anchor must break. Its boss is stronger and has new moves.`, `You may fall to it ${RED.tries} times; the next fall throws you out. It pays 50% more.`] },
 };
 // What the new tips look for
 const thingNear = (K, d, ok = () => true) => { const r = G.room, p = G.player; return r && r.things && p ? r.things.find(t => t instanceof K && dist(t, p) < d && ok(t)) : null; };
@@ -146,7 +148,7 @@ const TUT_HOME = {
     say: () => ['The hunters\' gatehouse. Everything you do between gates is in this hall, and the people here have things to say.', `Walk up to something and press ${Bind.label('command')}.`] },
   system: { title: 'THE SYSTEM', at: [6, VH - 46, 250, 30], when: c => c.home && c.seen('home') && c.homeT > 4,
     say: () => [`${Bind.label('status')} opens the System window anywhere: your status, skills and controls. More tabs appear as you earn them.`, 'A gold diamond beside it means there is something to spend or make.'] },
-  gate: { title: 'THE GATE', near: 'gate', say: () => ['Every gate you have opened is through here, with your best time, best grade and the challenges still to do in each.', 'Beating a gate\'s boss opens the next; the rank exams open the rank after.'] },
+  gate: { title: 'THE GATE', near: 'gate', say: () => ['Every gate you have opened is through here, with your best time, best grade and challenges left in each.', 'Beating a gate\'s boss opens the next; the rank exams open the rank after.'] },
   forge: { title: 'THE FORGE', near: 'forge', say: () => ['Dagny makes weapons, armour and charms from what the gates leave. Each shows what it takes and how much of it you have.', 'A weapon changes your fourth heavy attack.'] },
   chest: { title: 'YOUR CHEST', near: 'chest', say: () => ['Everything you have gathered, where each thing comes from, and what it can be made into.'] },
   seat: { title: 'THE SEAT', near: 'seat', say: () => ['The Throne: talents, bought with the points that levels and challenges earn. Each tree has a tab.', 'You can take them all back at any time.'] },
@@ -179,6 +181,16 @@ const TUT_HOME = {
 };
 const TUTS = { ...TUT_FIGHT, ...TUT_HOME };
 
+// Plan 21 build 4: calmer teaching.
+// NOTE tips never stop the game: a small card at the left edge for a few seconds.
+const TUT_NOTE = new Set(['map', 'level', 'hall', 'glight', 'fire', 'champion', 'statuses', 'shop', 'enrage', 'steady', 'charges', 'squad']);
+// these always stop the game, however soon after another tip: missing them gets you killed
+const TUT_MUST = new Set(['move', 'light', 'heavy', 'dash', 'skill', 'potion', 'blue', 'knocked', 'held', 'mech', 'boss', 'red', 'anchor', 'mems', 'fallen', 'soul']);
+// not before his first boss fight: the first run teaches fighting, the rest can wait
+const TUT_LATER = new Set(['glight', 'fire', 'champion', 'statuses', 'hazard', 'shop']);
+const TUT_GAP = 25;      // seconds between two tips that stop the game; one due sooner shows as a note instead
+const TUT_NOTE_T = 7;    // how long a note stays
+
 const Tut = {
   on: null, t: 0, bossT: 0, homeT: 0,
   // (off in the automated checks, which drive the game with ?step, unless they ask for it with ?tut)
@@ -192,9 +204,15 @@ const Tut = {
   },
   reset() { G.save.tut = {}; writeSave(); },
   show(id) { this.on = id; this.t = 0; G.save.tut[id] = 1; writeSave(); Sfx.play('ui', 0.6); },
+  clock: 0, lastPause: -1e9, note: null,
+  must: id => TUT_MUST.has(id) || /c\.b\.type|rn\(c\)/.test(String(TUTS[id].when)),
+  // whether a tip that is due shows as a note (never at home: nothing is in a hurry there)
+  asNote(id) { return G.state === 'run' && (TUT_NOTE.has(id) || (!this.must(id) && this.clock - this.lastPause < TUT_GAP)); },
 
   // Called every frame before anything else is updated. True while a tip is up: nothing under it moves.
   step(rdt) {
+    this.clock += rdt;
+    if (this.note && (this.note.t += rdt) > TUT_NOTE_T) this.note = null;
     if (this.on) {
       this.t += rdt;
       const m = Input.mouse;
@@ -207,8 +225,14 @@ const Tut = {
     if (G.settings.tutor === 'again') { G.settings.tutor = 'on'; writeSettings(); if (G.save) this.reset(); }
     if (this.off() || !G.save || !G.player) return false;
     const id = this.due();
-    if (id) { this.show(id); return true; }
-    return false;
+    if (!id) return false;
+    if (this.asNote(id)) {
+      if (this.note) return false;   // (one note at a time: the next waits, unseen, for its moment to come again)
+      this.note = { id, t: 0 }; G.save.tut[id] = 1; writeSave(); Sfx.play('ui', 0.35);
+      return false;
+    }
+    this.show(id); this.lastPause = this.clock;
+    return true;
   },
   // The first tip whose moment has come
   due() {
@@ -222,7 +246,8 @@ const Tut = {
       if (this.runRef !== G.run) { this.runRef = G.run; this.runT = 0; }
       this.runT += 1 / 60;   // (his own time in this run: the run's clock only counts fights)
       const c = { s, p, b, r: G.room, run: G.run, t: this.runT, seen: k => this.seen(k), bossT: this.bossT, near: d => G.enemies.some(e => !e.dead && !e.hidden && dist(e, p) < d) };
-      for (const k in TUT_FIGHT) if (!s.tut[k] && TUT_FIGHT[k].when(c)) return k;
+      const early = !s.clears && !s.bossMet;   // (before his first boss fight: plan 21)
+      for (const k in TUT_FIGHT) if (!s.tut[k] && !(early && TUT_LATER.has(k)) && TUT_FIGHT[k].when(c)) return k;
       return null;
     }
     if (G.state !== 'hub' || !Hub.on) return null;
@@ -251,7 +276,24 @@ const Tut = {
     return typeof T.at === 'function' ? T.at() : T.at;
   },
 
+  // A note: the tip's words in a small card at the left edge, over the game, which goes on
+  drawNote() {
+    const N = this.note; if (!N || this.on) return;
+    const T = TUTS[N.id], a = Math.min(1, N.t / 0.2, (TUT_NOTE_T - N.t) / 0.5), PW = 340;
+    if (!T || a <= 0) return;
+    const wrap = l => { const out = []; for (const word of l.split(' ')) { const i = out.length - 1; if (i >= 0 && txtWidth(out[i] + ' ' + word, 11, 0) <= PW - 40) out[i] += ' ' + word; else out.push(word); } return out; };
+    let rows; try { rows = T.say().map(wrap); } catch (e) { this.note = null; return; }
+    const n = rows.reduce((q, r) => q + r.length, 0), PH = 70 + n * 15 + (rows.length - 1) * 6;
+    const px = 20, py = Math.round(VH / 2 - PH / 2 + 30);
+    ctx.globalAlpha = a;
+    panel(px, py, PW, PH, T.title);
+    let yy = py + 74;
+    for (const r of rows) { for (const l of r) { txt(l, px + 20, yy, 11, '#e4f2ff', 'left', 600, 0); yy += 15; } yy += 6; }
+    ctx.globalAlpha = 1;
+  },
+
   draw() {
+    this.drawNote();
     if (!this.on) return;
     const T = TUTS[this.on], R = this.rect(T), k = clamp(this.t / 0.18, 0, 1), dark = `rgba(0,0,0,${0.68 * k})`;
     // the black sheet, with a window left in it

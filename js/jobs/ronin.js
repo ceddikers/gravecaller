@@ -471,7 +471,7 @@ window.addEventListener('load', () => {
   // first-time tips (and the tips added after ui/tutor.js read its list: put them where it looks them up)
   if (typeof TUT_FIGHT === 'undefined') return;
   TUT_FIGHT.rnBind = { title: 'THE BINDING', at: null, when: c => !!c.b && c.b.type === 'ronin' && !c.b.dead && c.b.parts && c.b.parts.binding && !c.b.parts.binding.broken && rnSealDown(c.b),
-    say: () => ['While he is down under his seal, the cloth binding on his sword can be broken. Aim at the sword.', 'Broken, his Ink Stride and The Single Line hit for half, and Ink Stride leaves no thorns, until his second form.'] };
+    say: () => ['While he is pinned under his seal, the cloth on his sword can be broken: aim at the sword.', 'Broken, Ink Stride and The Single Line hit for half, and Ink Stride leaves no thorns, until his second form.'] };
   TUT_FIGHT.rnStamp = { title: 'SEALED', at: null, when: c => G.projectiles.some(q => q instanceof RnStampMark && !q.dead),
     say: () => mutOf('rnseal') === 'B' ? [`The pale-edged seal over it is yours (Held Seal). Your hits don't burst it: your next heavy attack on it bursts it once for ${VER.rnHeld.k}× attack.`, `It waits ${VER.rnHeld.life} s.`]
       : [`The red seal over it is yours. Each of your next ${mutOf('rnseal') === 'A' ? VER.rnWide.marks : RNSEAL.marks} hits on it bursts as ink for more damage; the dots under the seal count them.`, `It lasts ${RNSEAL.life} s.`] };

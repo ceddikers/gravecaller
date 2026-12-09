@@ -38,9 +38,9 @@ window.addEventListener('load', () => {
   const rn = c => !!c.b && c.b.type === 'ronin' && !c.b.dead;
   Object.assign(TUT_FIGHT, {
     rnStance: { title: 'STANCES', at: null, when: c => rn(c) && c.b.act === 2 && c.b.state !== 'release' && !c.b.M && c.b.state !== 'last',
-      say: () => ['He fights in one stance at a time, and the spirit behind him shows which. He changes stance every two or three attacks.', 'TIGER charges and claws. CRANE strikes from above, and while he stands still in it, hitting him gets you cut back. SERPENT reaches far and coils.'] },
+      say: () => ['He fights in one stance at a time: the spirit behind him shows which. It changes every two or three attacks.', 'TIGER charges and claws. CRANE strikes from above, and cuts back if you hit him while he stands still. SERPENT reaches far.'] },
     rnSeal: { title: 'THE SEAL', at: null, when: c => rn(c) && !!c.b.M && c.b.M.id === 'seal' && c.b.M.phase === 'live',
-      say: () => ['A great seal hangs over the court on four cords. Hit the iron ring at the end of each cord to cut it.', 'Cut all four in 30 seconds and the seal falls on him. If not, it falls on you.'] },
+      say: () => ['A seal hangs over the court on four cords. Hit the iron ring at the end of each cord to cut it.', 'Cut all four within 30 seconds and the seal falls on him. If not, on you.'] },
     rnDot: { title: 'THE DRAGON', at: null, when: c => rn(c) && !!c.b.M && c.b.M.id === 'dot' && c.b.M.phase === 'live',
       say: () => ['He is painting a dragon along the floor. Break the red knots on its body before he paints its eyes (30 seconds).', 'Wet ink slows you. Break all five knots and the painting tears.'] },
     rnDuel: { title: 'ONE CUT', at: null, when: c => rn(c) && c.b.state === 'last' && !c.b.duelBlue,

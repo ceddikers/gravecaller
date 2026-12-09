@@ -228,7 +228,7 @@ function drawPairBar(x, y) {
 
 TUT_FIGHT.pair = {
   title: 'PAIR SKILL', at: () => Pair.barAt, when: c => !!Pair.lead() && c.p.pairG >= PAIR.max,
-  say: () => ['The bar under the crown fills through a fight, and faster each time you spend Authority (the crown) on a signature.', `${Bind.label('pair')}: you and your lead boss shadow do a move together. Neither of you can be hurt while it plays.`],
+  say: () => ['The bar under the crown fills through a fight, faster each time you spend the crown on a signature.', `${Bind.label('pair')}: you and your lead boss shadow do a move together. Neither of you can be hurt while it plays.`],
 };
 
 // ---------------------------------------------------------------- the moves

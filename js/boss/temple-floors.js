@@ -592,7 +592,7 @@ window.addEventListener('load', () => {
   TUT_FIGHT.tmDrip = {
     title: 'WET INK', at: null,
     when: c => G.gate === 'temple' && !!c.r.floor && !!c.r.drips && c.r.drips.some(d => d.t < d.tell && dist(d, c.p) < 420),
-    say: () => [`Ink-soaked scrolls hang on the drying lines and drip. A red circle shows where a drop lands, ${D.tell} second before it does.`,
-      `Where it lands, wet black ink lies for ${D.live} seconds: it hits for ${Math.round(ROADS.temple.spike * D.hurt)} as it lands and slows you by ${Math.round((1 - D.slow) * 100)}% while you stand in it. Grey ink is dry and safe.`],
+    say: () => [`Ink drips from the scrolls. A red circle shows where a drop lands, ${D.tell} second ahead.`,
+      `It hits for ${Math.round(ROADS.temple.spike * D.hurt)}, and the wet ink slows you by ${Math.round((1 - D.slow) * 100)}% for ${D.live} seconds. Grey ink is dry and safe.`],
   };
 });

@@ -5,6 +5,13 @@
 // Every new version gets an entry here, in the same commit.
 
 const CHANGES = [
+  { v: '0.99.2', name: 'Fewer Stops', lines: [
+    "Tips stop the game less. After one tip stops it, the next 25 seconds only show small notes at the left edge, and the game keeps going. Tips about something that can kill you still stop it.",
+    "Some tips are always notes now: the map, level up, the grave light, fires, champions, buffs and debuffs, enrage, dash charges and the Undertaker.",
+    "Your first run teaches fighting only. Grave lights, fires, champions, buffs and hazards wait until after your first boss fight.",
+    "Long tips are shorter, and STEADY has its own tip after your first knockdown.",
+    "CONTROLS is now HELP. It has the controls and a TIPS page with every tip you have seen, to read again.",
+  ] },
   { v: '0.99.1', name: 'One Tree at a Time', lines: [
     "The first Ashfang kill no longer opens everything at once. It wakes the Throne with two trees, BLADE and PHANTOM, and gives you Arise, your first shadow and Riposte.",
     "The crown, Authority and signatures (holding the Command key) open once you have beaten a second boss, or a shadow reaches level 2. SOVEREIGN and SOCKETS open with them.",

@@ -4,7 +4,7 @@
 // tab, and the status key opens it anywhere. The people there talk (ui/talk.js). His deployed shadows follow him.
 // Escape is the pause menu. He doesn't fight at home: the attack keys do nothing here.
 
-const HUB_TABS = [['status', 'STATUS'], ['skills', 'SKILLS'], ['throne', 'THRONE'], ['forge', 'FORGE'], ['shadows', 'SHADOWS'], ['feats', 'MASTERY'], ['controls', 'CONTROLS']];
+const HUB_TABS = [['status', 'STATUS'], ['skills', 'SKILLS'], ['throne', 'THRONE'], ['forge', 'FORGE'], ['shadows', 'SHADOWS'], ['feats', 'MASTERY'], ['controls', 'HELP']];   // (HELP: the controls and every tip seen, ui/help.js)
 // where each shadow walks, from the hunter: how far to his side, and behind him (-) or in front (+)
 const HUB_SPOTS = [[-88, -24], [92, -24], [-62, 50], [64, 52], [-122, 36], [124, 38], [-44, -66], [46, -66], [-118, -80], [120, -80], [0, 84]];
 // what each place opens (world/home.js)
@@ -258,7 +258,7 @@ const Hub = {
     if (wornTitle()) txt(wornTitle(), 46, 160, 12, '#ffd88a', 'left', 700, 3, 'line');
     if (btn(44, wornTitle() ? 176 : 156, 200, 34, 'HUNTER CARD', { size: 11 })) HunterCard.open();   // (ui/card.js)
     const px = 490, py = 70, pw = 740, ph = 590;
-    ({ status: drawStatusPanel, skills: drawSkillsPanel, forge: drawForgePanel, shadows: drawShadowsPanel, feats: drawFeatsPanel, controls: drawControlsPanel }[G.hubTab] || drawStatusPanel)(px, py, pw, ph);
+    ({ status: drawStatusPanel, skills: drawSkillsPanel, forge: drawForgePanel, shadows: drawShadowsPanel, feats: drawFeatsPanel, controls: drawHelpPanel }[G.hubTab] || drawStatusPanel)(px, py, pw, ph);
   },
 };
 
